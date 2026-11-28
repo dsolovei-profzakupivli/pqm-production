@@ -12,9 +12,11 @@ class StatusEventProducerTests(unittest.TestCase):
     def setUp(self):
         self.con=database();self.addCleanup(self.con.close)
         for field in ('pretty_id','title','dk_code','organizer_edrpou','agreement_id','date_modified','synced_at'):
-            self.con.execute(f"ALTER TABLE frameworks ADD COLUMN {field} TEXT DEFAULT ''")
+            if field not in {row[1] for row in self.con.execute('PRAGMA table_info(frameworks)') }:
+                self.con.execute(f"ALTER TABLE frameworks ADD COLUMN {field} TEXT DEFAULT ''")
         for field in ('id','qualification_id','milestones_json','raw_json','synced_at'):
-            self.con.execute(f"ALTER TABLE registry_contracts ADD COLUMN {field} TEXT DEFAULT ''")
+            if field not in {row[1] for row in self.con.execute('PRAGMA table_info(registry_contracts)') }:
+                self.con.execute(f"ALTER TABLE registry_contracts ADD COLUMN {field} TEXT DEFAULT ''")
         self.con.execute('CREATE TABLE framework_service_directory(framework_id TEXT,pretty_id TEXT)')
         self.framework={'id':'f','frameworkType':'electronicCatalogue','status':'active','agreementID':'a',
           'date':'2026-09-01T10:00:00+03:00','dateModified':'2026-09-01T10:00:00+03:00',
@@ -27,12 +29,13 @@ class StatusEventProducerTests(unittest.TestCase):
              'dateModified':'2026-09-01T11:00:00+03:00','dueDate':'2026-10-01T00:00:00+03:00'}]}
         self.con.execute('''INSERT INTO registry_contracts(id,framework_id,qualification_id,supplier_code,status,raw_json)
           VALUES('c','f','q','44368854','active',?)''',(json.dumps(self.contract),))
-        self.con.execute("INSERT INTO submissions VALUES('s','44368854','Supplier','2026-08-19')")
-        self.con.execute("INSERT INTO application_fields VALUES('s','admit','2026-09-01T11:00:00+03:00','Admission UO','')")
-        self.con.execute("INSERT INTO qualifications VALUES('q','active','s')")
+        self.con.execute("INSERT INTO submissions(id,supplier_code,supplier_name,date_published) VALUES('s','44368854','Supplier','2026-08-19')")
+        self.con.execute("INSERT INTO application_fields(submission_id,protocol_decision,protocol_date,protocol_officer,review_officer) VALUES('s','admit','2026-09-01T11:00:00+03:00','Admission UO','')")
+        self.con.execute("INSERT INTO qualifications(id,status,submission_id) VALUES('q','active','s')")
         self.con.execute('CREATE UNIQUE INDEX ix_contract_fixture_id ON registry_contracts(id)')
         for field in ('manager_name','manager_name_source'):
-            self.con.execute(f"ALTER TABLE application_fields ADD COLUMN {field} TEXT DEFAULT ''")
+            if field not in {row[1] for row in self.con.execute('PRAGMA table_info(application_fields)') }:
+                self.con.execute(f"ALTER TABLE application_fields ADD COLUMN {field} TEXT DEFAULT ''")
         self.con.execute("INSERT INTO supplier_edr_profiles(supplier_code,full_name,manager_name,edr_checked_at,edr_officer,synced_at,last_google_received_at) VALUES('44368854','Verified name','Manager','2026-09-02T11:00:00+03:00','Google UO','old technical','actual Google receipt')")
         self.con.commit()
 

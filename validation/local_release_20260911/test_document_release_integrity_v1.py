@@ -134,7 +134,13 @@ class DocumentReleaseIntegrity(unittest.TestCase):
     def test_historical_browser_fixture_has_sandbox_guard(self):
         with tempfile.TemporaryDirectory() as folder:
             env = {'PQM_UI001_EVIDENCE': folder + '/ui001', 'PQM_UI002_EVIDENCE': folder + '/ui002', 'PQM_CURRENT_FUNCTIONALITY_BROWSER_EVIDENCE': folder + '/current'}
-            with patch.dict(os.environ, env), patch.object(history.subprocess, 'run', return_value=SimpleNamespace(returncode=7)):
+            # The accepted-history bridge performs real Git preflight before
+            # invoking this simulated browser command. Replace this module's
+            # subprocess binding only; patching the shared module's ``run``
+            # function also intercepted bridge Git calls.
+            simulated_subprocess = SimpleNamespace(
+                run=lambda *args, **kwargs: SimpleNamespace(returncode=7))
+            with patch.dict(os.environ, env), patch.object(history, 'subprocess', simulated_subprocess):
                 self.assertEqual(history.run_accepted(ROOT, 'browser'), 7)
             html = (Path(folder) / 'ui002/accepted-0678d46/sandbox-index.html').read_text(encoding='utf8')
             self.assertIn('data-pqm-environment="sandbox"', html)

@@ -5,7 +5,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 import edr_sync_v2 as sync
 import edr_monitoring_projection as projection
-from validation.local_release_20260911.test_edr_sync_v2 import database, row, snapshot
+from validation.local_release_20260911.test_edr_sync_v2 import database, eligible_supplier, row, snapshot
 
 _PROJECTION_BUILD = projection.build
 
@@ -72,6 +72,7 @@ class GoogleAlignmentBackend(unittest.TestCase):
         self.projection_patch.start()
         self.addCleanup(self.projection_patch.stop)
         self.con.execute("INSERT INTO supplier_edr_profiles(supplier_code,full_name,short_name,manager_name,edr_status,edr_checked_at,edr_officer,synced_at) VALUES ('12345678','Verified name','Short','Manager','Зареєстровано','2026-10-12T17:03:00+03:00','Original UO','Prozorro technical time')")
+        eligible_supplier(self.con, '12345678', name='Verified name')
 
     def apply(self, source):
         return sync.apply(self.con, source, source['source_fingerprint'], confirmed=True,
@@ -94,7 +95,9 @@ class GoogleAlignmentBackend(unittest.TestCase):
         self.assertEqual(actual,before)
 
     def test_noop_receipt_advances_without_verification_events_and_missing_row_does_not(self):
-        source=snapshot(row(checked='2026-10-12T17:03:00+03:00',manager='Manager'))
+        values = row(checked='2026-10-12T17:03:00+03:00',manager='Manager',officer='Original UO')
+        values[13], values[14] = 'Verified name', 'Short'
+        source=snapshot(values)
         self.assertEqual(self.apply(source)['verification_events'],0)
         first=self.con.execute('SELECT received_at FROM supplier_google_receipts').fetchone()[0]
         result=sync.apply(self.con,source,source['source_fingerprint'],confirmed=True,actor='manual-test',synced_at='2026-10-13T10:01:00+03:00')
@@ -123,11 +126,11 @@ class GoogleAlignmentBackend(unittest.TestCase):
         self.assertEqual(tuple(self.con.execute('SELECT full_name,short_name FROM supplier_edr_profiles').fetchone()), ('Verified name','Short'))
 
     def test_pending_name_and_internal_uo_decision_are_not_population_evidence(self):
-        self.con.execute("INSERT INTO submissions VALUES ('old','00001234','Decided name','2025-10-13')")
-        self.con.execute("INSERT INTO qualifications VALUES ('q-old','unsuccessful','old')")
-        self.con.execute("INSERT INTO submissions VALUES ('new','00001234','Pending name','2026-10-12')")
-        self.con.execute("INSERT INTO qualifications VALUES ('q-new','pending','new')")
-        self.con.execute("INSERT INTO application_fields VALUES ('new','admit','2026-10-12','Internal UO','')")
+        self.con.execute("INSERT INTO submissions(id,supplier_code,supplier_name,date_published,qualification_id) VALUES ('old','00001234','Decided name','2025-10-13','q-old')")
+        self.con.execute("INSERT INTO qualifications(id,status,submission_id) VALUES ('q-old','unsuccessful','old')")
+        self.con.execute("INSERT INTO submissions(id,supplier_code,supplier_name,date_published,qualification_id) VALUES ('new','00001234','Pending name','2026-10-12','q-new')")
+        self.con.execute("INSERT INTO qualifications(id,status,submission_id) VALUES ('q-new','pending','new')")
+        self.con.execute("INSERT INTO application_fields(submission_id,protocol_decision,protocol_date,protocol_officer,review_officer) VALUES ('new','admit','2026-10-12','Internal UO','')")
         self.assertEqual(sync._latest_application_names(self.con)['00001234'],'Decided name')
         self.assertIn('00001234',sync._eligible_codes(self.con))
         self.con.execute("DELETE FROM qualifications WHERE id='q-old'")
@@ -135,9 +138,9 @@ class GoogleAlignmentBackend(unittest.TestCase):
 
     def test_rejected_application_does_not_replace_verification(self):
         before = sync.current_verification_projections(self.con, ['12345678'])['12345678']
-        self.con.execute("INSERT INTO submissions VALUES ('rejected','12345678','New application','2026-10-13')")
-        self.con.execute("INSERT INTO qualifications VALUES ('q-rejected','unsuccessful','rejected')")
-        self.con.execute("INSERT INTO application_fields VALUES ('rejected','reject','2026-10-13','Reject UO','')")
+        self.con.execute("INSERT INTO submissions(id,supplier_code,supplier_name,date_published,qualification_id) VALUES ('rejected','12345678','New application','2026-10-13','q-rejected')")
+        self.con.execute("INSERT INTO qualifications(id,status,submission_id) VALUES ('q-rejected','unsuccessful','rejected')")
+        self.con.execute("INSERT INTO application_fields(submission_id,protocol_decision,protocol_date,protocol_officer,review_officer) VALUES ('rejected','reject','2026-10-13','Reject UO','')")
         after = sync.current_verification_projections(self.con, ['12345678'])['12345678']
         self.assertEqual(after['verification_date'],before['verification_date'])
         self.assertEqual(after['verification_officer'],before['verification_officer'])

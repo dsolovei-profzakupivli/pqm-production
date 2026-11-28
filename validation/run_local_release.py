@@ -430,7 +430,7 @@ def main():
                 return 0 if result.wasSuccessful() and background_threads_ok else 1
             candidate_ok=result.wasSuccessful() and background_threads_ok
             v1_overlay=run_release_subprocess(
-                [sys.executable, str(ROOT/'validation/run_messages_integrated_v1_history_addendum.py')],
+                [sys.executable, str(ROOT/'validation/run_messages_integrated_v1_history_addendum.py'), '--history-only'],
                 cwd=old_cwd, check=False)
             v2_overlay=run_release_subprocess(
                 [sys.executable, str(ROOT/'validation/run_classification_parent_integrity.py'),'--messages-v2'],

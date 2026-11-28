@@ -91,6 +91,8 @@ def extract_history_snapshot(repo, target, commit=HISTORY_COMMIT):
     if hashlib.sha256(archive_bytes).hexdigest() != snapshot["delta_zip_sha256"]:
         raise RuntimeError("Pinned Messages/NAZK delta archive SHA-256 mismatch")
     records = snapshot["files"]
+    followup = bridge.read_followup(repo)
+    base_blobs = followup["base_blob_lf_base64"]
     if (repo / ".git").exists():
         verify_history_identity(repo, commit)
         raw_listing = subprocess.check_output(
@@ -122,7 +124,10 @@ def extract_history_snapshot(repo, target, commit=HISTORY_COMMIT):
             exported = delta[name]
             blob = exported.replace(b"\r\n", b"\n") if record["archive_eol"] == "crlf" else exported
         else:
-            candidate = (repo / Path(*relative.parts)).read_bytes()
+            if name in base_blobs:
+                candidate = base64.b64decode(base_blobs[name], validate=True)
+            else:
+                candidate = (repo / Path(*relative.parts)).read_bytes()
             candidates = (candidate, candidate.replace(b"\r\n", b"\n"))
             blob = next((candidate_blob for candidate_blob in candidates
                         if hashlib.sha1(b"blob " + str(len(candidate_blob)).encode("ascii") + b"\0" + candidate_blob)

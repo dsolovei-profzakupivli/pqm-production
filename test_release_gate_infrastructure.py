@@ -231,6 +231,22 @@ def _validated_v31_workflow_step(workflow):
 
 
 class ReleaseGateInfrastructureTests(unittest.TestCase):
+    def test_full_candidate_runner_uses_exact_historical_v311_delegate(self):
+        runner = (REPOSITORY_ROOT / "validation/run_local_release.py").read_text(encoding="utf-8")
+        tree = ast.parse(runner)
+        calls = [node for node in ast.walk(tree)
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                 and node.func.id == "run_release_subprocess" and node.args
+                 and isinstance(node.args[0], ast.List)
+                 and any(isinstance(item, ast.Constant) and
+                         item.value == "validation/run_messages_integrated_v1_history_addendum.py"
+                         for item in ast.walk(node.args[0]))]
+        self.assertEqual(len(calls), 1, "Full candidate Gate must have one Messages history delegate")
+        arguments = [item.value for item in ast.walk(calls[0].args[0])
+                     if isinstance(item, ast.Constant) and isinstance(item.value, str)]
+        self.assertIn("--history-only", arguments,
+                      "Historical Messages checks must use the exact pinned V31.1 bridge route")
+
     def test_ci_evidence_stays_outside_v311_checkout_scope_and_is_uploaded(self):
         workflow_path = REPOSITORY_ROOT / ".github/workflows/release-checks.yml"
         workflow = workflow_path.read_text(encoding="utf-8")

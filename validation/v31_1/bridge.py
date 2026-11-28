@@ -105,7 +105,8 @@ def read_followup(root):
         raise RuntimeError('V31.1 follow-up contract SHA mismatch')
     try:manifest=json.loads(raw)
     except (UnicodeDecodeError,json.JSONDecodeError) as exc:raise RuntimeError('Invalid V31.1 follow-up contract') from exc
-    required={'contract','base_commit','base_tree','allowed_paths','base_lf_sha256','base_raw_sha256','current_lf_sha256',
+    required={'contract','base_commit','base_tree','allowed_paths','base_lf_sha256','base_raw_sha256',
+              'base_blob_lf_base64','current_lf_sha256',
               'staging_files','bridge_files'}
     if (set(manifest)!=required or manifest.get('contract')!='sandbox-v31.1-followup-test-only'
             or manifest.get('base_commit')!=FOLLOWUP_BASE or manifest.get('base_tree')!=FOLLOWUP_BASE_TREE):
@@ -127,6 +128,14 @@ def read_followup(root):
     if (not isinstance(base_raw,dict) or not set(base_raw)<=set(base)
             or any(not re.fullmatch(r'[0-9a-f]{64}',value) for value in base_raw.values())):
         raise RuntimeError('V31.1 follow-up base raw-hash inventory mismatch')
+    base_blobs=manifest.get('base_blob_lf_base64')
+    if not isinstance(base_blobs,dict) or not set(base_blobs)<=set(base):
+        raise RuntimeError('V31.1 follow-up base-blob inventory mismatch')
+    for name,encoded in base_blobs.items():
+        try:blob=base64.b64decode(encoded,validate=True)
+        except (ValueError,TypeError) as exc:raise RuntimeError('Invalid V31.1 follow-up base blob: '+name) from exc
+        if sha(blob.replace(b'\r\n',b'\n'))!=base[name]:
+            raise RuntimeError('V31.1 follow-up base blob SHA mismatch: '+name)
     for key in ('staging_files','bridge_files'):
         paths=manifest.get(key)
         if not isinstance(paths,list) or paths!=sorted(set(paths)) or not set(paths)<=set(allowed):
