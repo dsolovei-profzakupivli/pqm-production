@@ -24,9 +24,9 @@ jobs:
           fetch-depth: 0
       - name: Record tested revision
         run: |
-          mkdir -p ci-evidence
-          git rev-parse HEAD > ci-evidence/tested-sha.txt
-          printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > ci-evidence/scope.txt
+          mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"
+          printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > "$RUNNER_TEMP/pqm-ci-evidence/scope.txt"
       - name: Setup Node.js for browser regressions
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -222,7 +222,7 @@ jobs:
           PQM_CALENDAR_EVIDENCE: ${{ runner.temp }}/pqm-calendar-evidence
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$(cat ci-evidence/tested-sha.txt)"
+          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt")"
           mkdir -p "$PQM_BROWSER_EVIDENCE_DIR"
           mkdir -p "$PQM_UO_EVIDENCE_DIR"
           node validation/appeals_justification_browser.cjs
@@ -397,6 +397,7 @@ jobs:
           name: pqm-checks-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ci-evidence/
+            ${{ runner.temp }}/pqm-ci-evidence/
             ${{ runner.temp }}/pqm-v311-evidence/
             ${{ runner.temp }}/pqm-uo-work-layout-evidence/
             ${{ runner.temp }}/pqm-registry-filter-evidence/

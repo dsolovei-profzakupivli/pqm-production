@@ -26,8 +26,11 @@ ARCHIVE = 'validation/v31_1/baseline_v31.zip'
 INVENTORY = 'validation/v31_1/bridge_manifest.json'
 ADDENDUM_MANIFEST = 'validation/v31_1/addendum_manifest.json'
 ADDENDUM_MANIFEST_SHA256 = '2024ab838a58fa87259f773b5acdb1cac14f96a3dacca0502af030105fb07e5c'
+FOLLOWUP_MANIFEST = 'validation/v31_1/followup_manifest.json'
 ACCEPTED_CANDIDATE = '9c71c52bb4e7698a80b85577dc4caad6d220e60e'
 ACCEPTED_CANDIDATE_TREE = 'c0c6c866daa8eff5a6e1bbe2c50085011f8226d1'
+FOLLOWUP_BASE = '36ea1776188740ded0d6bd37680386dca0ef580f'
+FOLLOWUP_BASE_TREE = '25a1cc5f17c7b3b32ee1ee1d9d6cd48d153106ae'
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -80,12 +83,14 @@ def validate_current(root, contract=CONTRACT):
         if sha(safe_source(root, name).read_bytes().replace(b'\r\n', b'\n')) != expected:
             raise RuntimeError('Current V31.1 runtime SHA mismatch: ' + name)
     package = inventory(root)
+    accepted=validate_addendum(root)
+    followup=read_followup(root)
     for name, expected in package['test_lf_sha256'].items():
+        expected=followup['current_lf_sha256'].get(name,expected)
         if sha(safe_source(root, name).read_bytes().replace(b'\r\n', b'\n')) != expected:
             raise RuntimeError('V31.1 test infrastructure SHA mismatch: ' + name)
-    for name in package['staging_files'] + package['bridge_files']:
+    for name in package['staging_files'] + package['bridge_files'] + followup['staging_files'] + followup['bridge_files']:
         safe_source(root, name)
-    validate_addendum(root)
     return package
 
 def validate_lf_file(root, name, expected):
@@ -93,6 +98,64 @@ def validate_lf_file(root, name, expected):
     if sha(content.replace(b'\r\n',b'\n'))!=expected:
         raise RuntimeError('V31.1 addendum file SHA mismatch: '+name)
     return content
+
+def read_followup(root):
+    raw=safe_source(root,FOLLOWUP_MANIFEST).read_bytes().replace(b'\r\n',b'\n')
+    if sha(raw)!=pins.FOLLOWUP_MANIFEST_SHA256:
+        raise RuntimeError('V31.1 follow-up contract SHA mismatch')
+    try:manifest=json.loads(raw)
+    except (UnicodeDecodeError,json.JSONDecodeError) as exc:raise RuntimeError('Invalid V31.1 follow-up contract') from exc
+    required={'contract','base_commit','base_tree','allowed_paths','base_lf_sha256','base_raw_sha256','current_lf_sha256',
+              'staging_files','bridge_files'}
+    if (set(manifest)!=required or manifest.get('contract')!='sandbox-v31.1-followup-test-only'
+            or manifest.get('base_commit')!=FOLLOWUP_BASE or manifest.get('base_tree')!=FOLLOWUP_BASE_TREE):
+        raise RuntimeError('V31.1 follow-up contract identity mismatch')
+    allowed=manifest.get('allowed_paths')
+    if not isinstance(allowed,list) or not allowed or allowed!=sorted(set(allowed)):
+        raise RuntimeError('Invalid V31.1 follow-up path allowlist')
+    for name in allowed:relative(name)
+    manifest_path=FOLLOWUP_MANIFEST
+    authenticated_by_inventory={'validation/v31_1/pins.py'}
+    expected_current=set(allowed)-{manifest_path}-authenticated_by_inventory
+    current=manifest.get('current_lf_sha256')
+    base=manifest.get('base_lf_sha256')
+    base_raw=manifest.get('base_raw_sha256')
+    if not isinstance(current,dict) or set(current)!=expected_current:
+        raise RuntimeError('V31.1 follow-up current-file inventory mismatch')
+    if not isinstance(base,dict) or set(base)!=set(allowed)-{manifest_path}:
+        raise RuntimeError('V31.1 follow-up base-file inventory mismatch')
+    if (not isinstance(base_raw,dict) or not set(base_raw)<=set(base)
+            or any(not re.fullmatch(r'[0-9a-f]{64}',value) for value in base_raw.values())):
+        raise RuntimeError('V31.1 follow-up base raw-hash inventory mismatch')
+    for key in ('staging_files','bridge_files'):
+        paths=manifest.get(key)
+        if not isinstance(paths,list) or paths!=sorted(set(paths)) or not set(paths)<=set(allowed):
+            raise RuntimeError('Invalid V31.1 follow-up '+key+' inventory')
+    for name,expected in current.items():validate_lf_file(root,name,expected)
+    return manifest
+
+def validate_followup(root, accepted):
+    manifest=read_followup(root)
+    base=manifest['base_lf_sha256']
+    allowed=manifest['allowed_paths']
+    for name,expected in base.items():
+        if name in accepted.get('candidate_lf_sha256',{}) and expected!=accepted['candidate_lf_sha256'][name]:
+            raise RuntimeError('V31.1 follow-up does not preserve accepted candidate pin: '+name)
+    git_root=Path(root).resolve()
+    if (git_root/'.git').is_dir() or (git_root/'.git').is_file():
+        head=_git(git_root,'rev-parse','--verify','HEAD').strip()
+        tree=_git(git_root,'rev-parse','--verify',FOLLOWUP_BASE+'^{tree}').strip()
+        if tree!=FOLLOWUP_BASE_TREE:
+            raise RuntimeError('V31.1 follow-up base tree is unavailable or mismatched')
+        if subprocess.run(['git','-C',str(git_root),'merge-base','--is-ancestor',FOLLOWUP_BASE,head],
+                          capture_output=True,check=False,env=_git_environment()).returncode:
+            raise RuntimeError('V31.1 follow-up is not based on the accepted final candidate')
+        for name,expected in base.items():
+            result=subprocess.run(['git','-C',str(git_root),'show',FOLLOWUP_BASE+':'+name],
+                capture_output=True,check=False,env=_git_environment())
+            if result.returncode or sha(result.stdout.replace(b'\r\n',b'\n'))!=expected:
+                raise RuntimeError('V31.1 follow-up base-file SHA mismatch: '+name)
+    return manifest
 
 def validate_history_snapshot(manifest):
     snapshot=manifest.get('history_snapshot')
@@ -191,8 +254,14 @@ def validate_addendum(root):
     if not isinstance(allowed,list) or not allowed or allowed!=sorted(set(allowed)):
         raise RuntimeError('Invalid V31.1 additive path allowlist')
     for name in allowed:relative(name)
+    followup=validate_followup(root,manifest)
+    followup_paths=set(followup['allowed_paths'])
     for name,expected in manifest.get('candidate_lf_sha256',{}).items():
-        validate_lf_file(root,name,expected)
+        if name in followup_paths:
+            if followup['base_lf_sha256'].get(name)!=expected:
+                raise RuntimeError('V31.1 accepted candidate hash is not preserved by follow-up: '+name)
+        else:
+            validate_lf_file(root,name,expected)
     candidate_test='validation/local_release_20260911/test_nazk_authority_request_integrity.py'
     if candidate_test not in manifest.get('candidate_lf_sha256',{}):
         raise RuntimeError('Required current NAZK route test is not integrity-pinned')
@@ -200,13 +269,23 @@ def validate_addendum(root):
     for name,record in manifest['history_snapshot']['files'].items():
         if record['delivery']=='candidate':safe_source(root,name)
     for name,expected in manifest.get('protected_lf_sha256',{}).items():
-        validate_lf_file(root,name,expected)
+        if name in followup_paths:
+            if followup['base_lf_sha256'].get(name)!=expected:
+                raise RuntimeError('Follow-up does not preserve protected V31.1 file: '+name)
+        else:
+            validate_lf_file(root,name,expected)
     for name,expected in manifest.get('protected_raw_sha256',{}).items():
-        if sha(safe_source(root,name).read_bytes())!=expected:
+        if name in followup_paths:
+            if followup['base_raw_sha256'].get(name)!=expected:
+                raise RuntimeError('Follow-up does not preserve protected raw file: '+name)
+        elif sha(safe_source(root,name).read_bytes())!=expected:
             raise RuntimeError('V31.1 protected binary SHA mismatch: '+name)
     if os.name=='nt':
         for name,expected in manifest.get('protected_windows_raw_sha256',{}).items():
-            if sha(safe_source(root,name).read_bytes())!=expected:
+            if name in followup_paths:
+                if followup['base_raw_sha256'].get(name)!=expected:
+                    raise RuntimeError('Follow-up does not preserve protected Windows raw file: '+name)
+            elif sha(safe_source(root,name).read_bytes())!=expected:
                 raise RuntimeError('V31.1 protected Windows file SHA mismatch: '+name)
     git_root=Path(root).resolve()
     git_marker=git_root/'.git'
@@ -230,8 +309,9 @@ def validate_addendum(root):
         untracked={x for x in _git(git_root,'ls-files','--others','--exclude-standard','-z').split('\x00') if x}
         untracked={x for x in untracked if not x.startswith('evidence/')}
         actual=changed|untracked
-        if actual!=set(allowed):
-            raise RuntimeError('V31.1 additive changed-file scope mismatch: '+repr(sorted(actual^set(allowed))))
+        expected=set(allowed)|followup_paths
+        if actual!=expected:
+            raise RuntimeError('V31.1 additive changed-file scope mismatch: '+repr(sorted(actual^expected)))
     return manifest
 
 def validate_snapshot(root):
@@ -341,13 +421,16 @@ def historical_source(root):
 def stage(root, target, *, baseline=False):
     root, target = validate_paths(root, target)
     package = preflight(root)
+    followup=read_followup(root)
     if baseline:
         extract_snapshot(root,target)
         # New test harness only; no historical file or assertion is overwritten.
         copy_files(root, target, package['bridge_files'])
+        copy_files(root,target,followup['bridge_files'])
         copy_files(root, target, ('edr_monitoring_projection.py','edr_sync_comparison.py','edr_sync_identity.py'))
     else:
         copy_files(root, target, package['staging_files'] + package['bridge_files'])
+        copy_files(root,target,followup['staging_files']+followup['bridge_files'])
     references(root, target)
     if not baseline:
         # Verify the actual delivered tree after copying, not only its source.

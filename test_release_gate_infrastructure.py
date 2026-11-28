@@ -231,6 +231,25 @@ def _validated_v31_workflow_step(workflow):
 
 
 class ReleaseGateInfrastructureTests(unittest.TestCase):
+    def test_ci_evidence_stays_outside_v311_checkout_scope_and_is_uploaded(self):
+        workflow_path = REPOSITORY_ROOT / ".github/workflows/release-checks.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        steps = _workflow_steps(workflow)
+        record = next(step for step in steps if step["name"] == "Record tested revision")
+        self.assertIn('mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"', record["run"])
+        self.assertIn('> "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"', record["run"])
+        self.assertIn('> "$RUNNER_TEMP/pqm-ci-evidence/scope.txt"', record["run"])
+        self.assertNotRegex(record["run"], r"(?m)(?:mkdir -p|>\s*)ci-evidence/")
+
+        browser = next(step for step in steps
+                       if step["name"] == "Run Appeals browser regressions on the checked-out revision")
+        self.assertIn('cat "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"', browser["run"])
+        self.assertIn('test "$(git rev-parse HEAD)" = ', browser["run"])
+
+        artifact = workflow[workflow.index("      - name: Save evidence"):]
+        self.assertIn("ci-evidence/", artifact)
+        self.assertIn("${{ runner.temp }}/pqm-ci-evidence/", artifact)
+
     def test_v311_route_is_active_and_negative_mutations_fail_closed(self):
         workflow_path = REPOSITORY_ROOT / ".github/workflows/release-checks.yml"
         workflow = workflow_path.read_text(encoding="utf-8")
@@ -1255,14 +1274,15 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             root = Path(tmp)
             repo = root / "repo"
             repo.mkdir()
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Snapshot Test"], check=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.email", "snapshot-test@example.invalid"], check=True)
+            git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Snapshot Test"], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "snapshot-test@example.invalid"], check=True, env=git_env)
             (repo / "test_example_integrity.py").write_bytes(b"# exact historical test\n")
-            subprocess.run(["git", "-C", str(repo), "add", "test_example_integrity.py"], check=True)
-            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "snapshot fixture"], check=True)
-            commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
-            tree = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True).strip()
+            subprocess.run(["git", "-C", str(repo), "add", "test_example_integrity.py"], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "snapshot fixture"], check=True, env=git_env)
+            commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True, env=git_env).strip()
+            tree = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True, env=git_env).strip()
             test_hash = hashlib.sha256((repo / "test_example_integrity.py").read_bytes()).hexdigest()
             route = {"commit": commit, "tree": tree, "tests": [{
                 "module": "test_example_integrity", "path": "test_example_integrity.py", "sha256": test_hash,

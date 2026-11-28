@@ -1,0 +1,33 @@
+{
+  "contract": "sandbox-v31.1-followup-test-only",
+  "base_commit": "36ea1776188740ded0d6bd37680386dca0ef580f",
+  "base_tree": "25a1cc5f17c7b3b32ee1ee1d9d6cd48d153106ae",
+  "allowed_paths": [
+    ".github/workflows/release-checks.yml",
+    "test_release_gate_infrastructure.py",
+    "validation/v31_1/bridge.py",
+    "validation/v31_1/followup_manifest.json",
+    "validation/v31_1/pins.py",
+    "validation/v31_1/test_addendum.py"
+  ],
+  "base_lf_sha256": {
+    ".github/workflows/release-checks.yml": "735f9a296a3661978827e83653cef10df30d445ac5d367c259826339d6b9e1e0",
+    "test_release_gate_infrastructure.py": "58b914372ea321db8632dd57a324717b09b0310b45192cc96773fc686292037a",
+    "validation/v31_1/bridge.py": "0a0c9d57a6012c0f8b212375f92d6c23b82a10eec831d08a0e8e2d7d61a45a28",
+    "validation/v31_1/pins.py": "1f75aaf11e125258c7267bc0504ac154c5a9fa932392fc9900cdd24aead09620",
+    "validation/v31_1/test_addendum.py": "aaaf1c221dd236394bcc41af82e9358544ae6b8e7592af28a4aa0eb3a380f82f"
+  },
+  "base_raw_sha256": {
+    "test_release_gate_infrastructure.py": "6a026614ad43765e7b1729ddc679e9b0e79a69a968e9f9afcd343434167b8b41"
+  },
+  "current_lf_sha256": {
+    ".github/workflows/release-checks.yml": "54e0ea4494d16d364768399fd32e588859ce378ed810a552eda4e7c6df8dd533",
+    "test_release_gate_infrastructure.py": "e904eadc35388ec077f317959f6413bc4ea3caf40423da36d762adff0fa7dfbd",
+    "validation/v31_1/bridge.py": "c63f4d2ddb9df7f36c1aef42b660f760d6c0dcc09f0b5a54ba2729e389348097",
+    "validation/v31_1/test_addendum.py": "afa12cdb77900bb2831446ce0aa2560213c8d69bcf4f474d0404f6457766708b"
+  },
+  "staging_files": [],
+  "bridge_files": [
+    "validation/v31_1/followup_manifest.json"
+  ]
+}

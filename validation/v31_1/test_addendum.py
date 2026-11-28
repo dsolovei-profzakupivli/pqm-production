@@ -34,6 +34,22 @@ class V311AddendumTests(unittest.TestCase):
         self.assertEqual(messages_addendum.CURRENT_CANDIDATE_TEST, manifest['candidate_test'])
         self.assertEqual(sorted(set(manifest['allowed_paths'])), manifest['allowed_paths'])
 
+    def test_followup_contract_is_versioned_and_pins_current_test_only_files(self):
+        followup=bridge.validate_followup(self.source,bridge.validate_addendum(self.source))
+        self.assertEqual(followup['base_commit'],bridge.FOLLOWUP_BASE)
+        self.assertEqual(followup['base_tree'],bridge.FOLLOWUP_BASE_TREE)
+        self.assertEqual(sorted(set(followup['allowed_paths'])),followup['allowed_paths'])
+
+    def test_followup_scope_rejects_unrelated_untracked_checkout_file(self):
+        outsider=self.source/'unrelated-v311-followup-scope-probe.txt'
+        self.assertFalse(outsider.exists())
+        outsider.write_text('synthetic outsider\n',encoding='utf-8')
+        try:
+            with self.assertRaisesRegex(RuntimeError,'changed-file scope mismatch'):
+                bridge.validate_addendum(self.source)
+        finally:
+            outsider.unlink(missing_ok=True)
+
     def test_wrong_history_commit_fails_closed(self):
         with self.assertRaisesRegex(RuntimeError, 'Unapproved Messages/NAZK historical commit'):
             messages_addendum.verify_history_identity(self.source, 'c246edefaa676d137d3f38d40f18d039f7b5bac2')
