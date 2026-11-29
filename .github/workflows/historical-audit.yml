@@ -352,7 +352,7 @@ jobs:
             scripts/pqm-google-writer/sandbox-full-apply.test.cjs \
             scripts/pqm-google-writer/sandbox-expanded-change-audit.test.cjs \
             2>&1 | tee ci-evidence/daily-sync.log
-      - name: Run current-candidate regression suite in container
+      - name: Run V31.1 addendum and routing regressions in container
         shell: bash
         run: |
           set -euo pipefail
@@ -430,7 +430,11 @@ jobs:
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v20-snapshot.zip \
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256" \
             --entrypoint python pqm-ci:tested \
-            -B validation/run_local_release.py --mandatory 2>&1 | tee ci-evidence/regression.log
+            -B -X utf8 validation/v31_1/test_addendum.py -v 2>&1 | tee ci-evidence/v311-addendum-container.log
+          docker run --rm --network none --entrypoint python \
+            -e PQM_V311_SOURCE_ROOT=/app \
+            -e PQM_V311_TEST_SCOPE=mandatory pqm-ci:tested \
+            -B -X utf8 validation/v31_1/test_bridge.py 2>&1 | tee ci-evidence/v311-routing-container.log
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
