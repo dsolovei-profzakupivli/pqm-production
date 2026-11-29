@@ -108,10 +108,9 @@ class V311AddendumTests(unittest.TestCase):
             phase.assert_called_once_with(self.source, 'python', 'local')
 
     def test_historical_source_uses_preflighted_checkout_for_reduced_release_stage(self):
-        temp_root = Path(os.environ.get('PQM_V311_TEMP_ROOT') or self.source.parent).resolve()
         trusted = Path(os.environ.get('PQM_RELEASE_SOURCE_ROOT') or self.source).resolve()
         index = bridge.validate_snapshot(trusted)
-        with tempfile.TemporaryDirectory(prefix='pqm-v311-reduced-stage-', dir=temp_root) as folder:
+        with bridge.isolated_temporary(self.source, prefix='pqm-v311-reduced-stage-') as folder:
             stage = Path(folder)
             bridge_path = stage / 'validation/v31_1/bridge.py'
             bridge_path.parent.mkdir(parents=True)
@@ -196,14 +195,29 @@ class T:
         manifest = bridge.validate_addendum(self.source)
         name = 'edr_sync_v2.py'
         expected = manifest['protected_lf_sha256'][name]
-        temp_root = Path(os.environ.get('PQM_V311_TEMP_ROOT') or self.source.parent).resolve()
-        if not temp_root.is_dir() or temp_root == self.source or self.source in temp_root.parents or temp_root in self.source.parents:
-            self.fail('addendum test temporary root is not isolated')
-        with tempfile.TemporaryDirectory(prefix='pqm-v311-addendum-mutation-', dir=temp_root) as folder:
+        with bridge.isolated_temporary(self.source, prefix='pqm-v311-addendum-mutation-') as folder:
             target = Path(folder) / name
             target.write_bytes((self.source / name).read_bytes() + b'\n# mutation\n')
             with self.assertRaisesRegex(RuntimeError, 'addendum file SHA mismatch'):
                 bridge.validate_lf_file(folder, name, expected)
+
+    def test_addendum_temp_root_uses_isolated_system_temp_and_rejects_unsafe_roots(self):
+        with patch.dict(os.environ, {'PQM_V311_TEMP_ROOT': ''}):
+            os.environ.pop('PQM_V311_TEMP_ROOT', None)
+            with bridge.isolated_temporary(self.source, prefix='pqm-v311-addendum-isolation-') as isolated:
+                self.assertEqual(isolated.parent, Path(tempfile.gettempdir()).resolve())
+                self.assertTrue(isolated.is_dir())
+
+        for unsafe in (self.source, self.source / 'validation'):
+            with self.subTest(unsafe=unsafe), patch.dict(os.environ, {'PQM_V311_TEMP_ROOT': str(unsafe)}):
+                with self.assertRaisesRegex(RuntimeError, 'must not be inside the source tree'):
+                    with bridge.isolated_temporary(self.source, prefix='pqm-v311-unsafe-'):
+                        self.fail('unsafe temp root was accepted')
+
+        with patch.dict(os.environ, {'PQM_V311_TEMP_ROOT': str(self.source.parent)}):
+            with bridge.isolated_temporary(self.source, prefix='pqm-v311-sibling-') as sibling:
+                self.assertEqual(sibling.parent, self.source.parent)
+                bridge.validate_paths(self.source, sibling)
 
     def _candidate_route_suite(self, root, module_file):
         module_name = messages_addendum.CURRENT_CANDIDATE_TEST.rsplit('.', 2)[0]
@@ -218,8 +232,7 @@ class T:
         return module_name, module, suite
 
     def test_required_current_test_is_verified_from_actual_staging(self):
-        temp_root = Path(os.environ.get('PQM_V311_TEMP_ROOT') or self.source.parent).resolve()
-        with tempfile.TemporaryDirectory(prefix='pqm-v311-staged-nazk-', dir=temp_root) as folder:
+        with bridge.isolated_temporary(self.source, prefix='pqm-v311-staged-nazk-') as folder:
             stage = Path(folder) / 'stage'
             stage.mkdir()
             bridge.stage(self.source, stage)
@@ -299,10 +312,9 @@ class T:
                 b'    def test_generation_route_uses_tasks_manage_and_direction_is_separate(self):',
                 b'    def test_generation_route_removed(self):', 1),
         }
-        temp_root = Path(os.environ.get('PQM_V311_TEMP_ROOT') or self.source.parent).resolve()
         for label, mutate in mutations.items():
             with self.subTest(mutation=label):
-                with tempfile.TemporaryDirectory(prefix='pqm-v311-child-mutation-', dir=temp_root) as folder:
+                with bridge.isolated_temporary(self.source, prefix='pqm-v311-child-mutation-') as folder:
                     evidence = Path(folder) / 'evidence'
 
                     def stage_then_mutate(source, target, *, baseline=False):
@@ -320,8 +332,7 @@ class T:
                                 evidence=evidence, arguments=('--history-only',))
 
     def test_pinned_messages_history_bundle_materializes_exact_git_tree(self):
-        temp_root = Path(os.environ.get('PQM_V311_TEMP_ROOT') or self.source.parent).resolve()
-        with tempfile.TemporaryDirectory(prefix='pqm-v311-history-bundle-', dir=temp_root) as folder:
+        with bridge.isolated_temporary(self.source, prefix='pqm-v311-history-bundle-') as folder:
             snapshot = Path(folder) / 'snapshot'
             count = messages_addendum.extract_history_snapshot(self.source, snapshot)
             self.assertEqual(721, count)

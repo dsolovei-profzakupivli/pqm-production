@@ -54,9 +54,9 @@
     "validation/run_local_release.py": "17bc4f8bf668d27b97dd7c071a18fe7c3cd85f425421ed2c713ba99636c5f8c0",
     "validation/run_messages_integrated_v1_history_addendum.py": "2aeb790f3abcf06bf6a19b403bc0c76c9cc4b19804e082bd86002e921b9297cd",
     "validation/sandbox_experience_history.py": "8cb39d8f4966c5e1a2b633873474e98d9623014ebf7bccd1daa52902baf0e026",
-    "validation/v31_1/bridge.py": "728a82a209e2a26fdc86c479f72cec96d39fd5d82b8e4bac4e230c7fe4b46293",
-    "validation/v31_1/test_addendum.py": "afa12cdb77900bb2831446ce0aa2560213c8d69bcf4f474d0404f6457766708b",
-    "validation/v31_1/test_bridge.py": "6c3d536fe12b9ec74bcac29bb009644dfc557f6cc87ba3c7f7c1cb1e222a4306"
+    "validation/v31_1/bridge.py": "df7409ed3307d6269bd5bfbb02646de076607316e8c74fa5e7e1b171da380a2b",
+    "validation/v31_1/test_addendum.py": "f3a498df9e16734eefbbbc6357a1374ace986e6b15593b7cf2cd35f045e34fa6",
+    "validation/v31_1/test_bridge.py": "c1033d174f2760a9f6b55a34eaf19408422d86945ec155d67e77e29047e6b474"
   },
   "staging_files": [
     "test_google_alignment_backend.py",

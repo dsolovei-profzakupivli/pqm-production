@@ -23,10 +23,9 @@ SOURCE=Path(os.environ['PQM_V311_SOURCE_ROOT']).resolve()
 class BridgeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        protected=Path(os.environ.get('PQM_V311_TEMP_ROOT') or tempfile.gettempdir()).resolve()
-        cls.temp=tempfile.TemporaryDirectory(prefix='pqm-v311-route-tests-',dir=protected)
-        cls.addClassCleanup(cls.temp.cleanup)
-        cls.base=Path(cls.temp.name)
+        cls.temp=bridge.isolated_temporary(SOURCE,prefix='pqm-v311-route-tests-')
+        cls.base=cls.temp.__enter__()
+        cls.addClassCleanup(cls.temp.__exit__,None,None,None)
         child_temp=cls.base/'bridge-temp';child_temp.mkdir()
         # Nested bridge invocations need a distinct sibling temp root: the
         # bridge intentionally rejects a temp root that contains its source.
@@ -246,12 +245,40 @@ class BridgeTests(unittest.TestCase):
             path=folder;self.assertNotIn(self.current,folder.parents);(folder/'own').write_text('synthetic')
         self.assertFalse(path.exists())
 
+    def test_isolated_temporary_is_unique_in_parallel_and_cleans_on_exception(self):
+        barrier=threading.Barrier(2)
+        def allocate(_):
+            with bridge.isolated_temporary(self.current,prefix='pqm-v311-parallel-') as folder:
+                (folder/'marker').write_text('owned')
+                barrier.wait(timeout=10)
+                return folder
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            paths=list(pool.map(allocate,range(2)))
+        self.assertEqual(len(set(paths)),2)
+        for path in paths:self.assertFalse(path.exists())
+
+        removed=None
+        with self.assertRaisesRegex(RuntimeError,'synthetic context failure'):
+            with bridge.isolated_temporary(self.current,prefix='pqm-v311-exception-') as folder:
+                removed=folder
+                raise RuntimeError('synthetic context failure')
+        self.assertIsNotNone(removed)
+        self.assertFalse(removed.exists())
+
     def test_configured_protected_temporary_root_is_used_and_scoped(self):
         safe=self.base/'protected-temp';safe.mkdir(exist_ok=True)
         with patch.dict(os.environ,{'PQM_V311_TEMP_ROOT':str(safe)}):
             with bridge.temporary(self.current) as folder:
                 self.assertEqual(folder.parent,safe.resolve())
                 self.assertNotIn(self.current,folder.parents)
+
+    def test_child_environment_preserves_windows_and_linux_temp_overrides(self):
+        custom={'TEMP':str(self.base/'win-temp'),'TMP':str(self.base/'win-tmp'),
+                'TMPDIR':str(self.base/'linux-tmp')}
+        with patch.dict(os.environ,custom):
+            env=bridge.child_environment(self.current,self.base,self.base/'temp-env-evidence')
+        for name,value in custom.items():
+            self.assertEqual(env[name],value)
 
     def test_insufficient_disk_blocks(self):
         with patch.object(bridge.shutil,'disk_usage',return_value=type('Usage',(),{'free':1})()):

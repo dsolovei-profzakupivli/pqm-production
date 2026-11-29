@@ -363,6 +363,25 @@ def temporary_base(root):
         raise RuntimeError('V31.1 temporary root must be outside and disjoint from the source tree')
     return base
 
+@contextmanager
+def isolated_temporary(root, prefix='pqm-v311-test-'):
+    """Create a unique temp child, then validate the realized path before use.
+
+    The temp base may be an ancestor of a staged source tree (for example,
+    /tmp while the checkout is under /tmp/runner/runtime). The created child
+    must still be disjoint; a base inside the source tree is rejected before
+    any directory is created.
+    """
+    root=Path(root).resolve()
+    configured=os.environ.get('PQM_V311_TEMP_ROOT')
+    base=Path(configured).expanduser().resolve() if configured else Path(tempfile.gettempdir()).resolve()
+    if not base.is_dir():raise RuntimeError('V31.1 temporary root must already exist')
+    if base==root or root in base.parents:
+        raise RuntimeError('V31.1 temporary root must not be inside the source tree')
+    with tempfile.TemporaryDirectory(prefix=prefix,dir=base) as folder:
+        validate_paths(root,folder)
+        yield Path(folder)
+
 def preflight(root, entrypoint='local', contract=CONTRACT):
     root = Path(root).resolve()
     if entrypoint not in ENTRYPOINTS:
@@ -447,7 +466,7 @@ def stage(root, target, *, baseline=False):
     return len(package['staging_files'] + package['bridge_files'])
 
 def child_environment(root, folder, evidence, baseline=False):
-    allowed = ('PATH','SystemRoot','WINDIR','COMSPEC','TEMP','TMP','LOCALAPPDATA','HOME',
+    allowed = ('PATH','SystemRoot','WINDIR','COMSPEC','TEMP','TMP','TMPDIR','LOCALAPPDATA','HOME',
                'NODE_PATH','PQM_NODE','PQM_CHROMIUM','PLAYWRIGHT_BROWSERS_PATH')
     env = {k:os.environ[k] for k in allowed if k in os.environ}
     env['PQM_RELEASE_SOURCE_ROOT']=str(Path(root).resolve())
