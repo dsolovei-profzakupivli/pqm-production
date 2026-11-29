@@ -393,16 +393,21 @@ class T:
 MANDATORY_HISTORICAL_ONLY_TESTS={
     'V311AddendumTests.test_stock_messages_delegate_rejects_tampered_staged_current_test',
 }
+GITLESS_CHECKOUT_ONLY_TESTS={
+    'V311AddendumTests.test_followup_scope_rejects_unrelated_untracked_checkout_file',
+}
 
 def load_tests(loader,tests,pattern):
-    if os.environ.get('PQM_V311_TEST_SCOPE')!='mandatory':
+    scope=os.environ.get('PQM_V311_TEST_SCOPE')
+    if scope not in {'mandatory','gitless'}:
         return tests
+    excluded=MANDATORY_HISTORICAL_ONLY_TESTS if scope=='mandatory' else GITLESS_CHECKOUT_ONLY_TESTS
     selected=unittest.TestSuite()
     def visit(group):
         for item in group:
             if isinstance(item,unittest.TestSuite):
                 visit(item)
-            elif '.'.join(item.id().split('.')[-2:]) not in MANDATORY_HISTORICAL_ONLY_TESTS:
+            elif '.'.join(item.id().split('.')[-2:]) not in excluded:
                 selected.addTest(item)
     visit(tests)
     return selected

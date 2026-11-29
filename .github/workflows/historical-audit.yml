@@ -357,6 +357,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none \
+            -e PQM_V311_TEST_SCOPE=gitless \
             --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v10-snapshot.zip,dst=/tmp/pqm-integrated-v10-snapshot.zip,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v11-snapshot.zip,dst=/tmp/pqm-integrated-v11-snapshot.zip,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v12-snapshot.zip,dst=/tmp/pqm-integrated-v12-snapshot.zip,readonly" \

@@ -68,7 +68,7 @@
   },
   "current_lf_sha256": {
     ".github/workflows/extended-regression.yml": "22784974220eb93c381ea953aaae0413a9bd2d59eec853f5acca8a2892c490f5",
-    ".github/workflows/historical-audit.yml": "0a5fbba442ac311408bdbc541b46937148553334124e9ca01fccae4f8d6dbbd7",
+    ".github/workflows/historical-audit.yml": "f19a9b6f6c5cb900113e2626bf8de1be67df4b05f9dce276d4137f102a8d625c",
     ".github/workflows/release-checks.yml": "1e10ed2b3e768f50e9078b487f5b30ca0f9a7e40ef3833afa25bc06be2773fff",
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs": "7d2cc1104f1aced0747b2909b4d2008f07146d367fa61bd9bf25554c82a90241",
     "scripts/pqm-google-writer/sandbox-full-apply.test.cjs": "e9d00d092f36d14d154b1188812c238073286ef2c3562cf3306ca2345f54f84f",
@@ -89,7 +89,7 @@
     "validation/sandbox_experience_history.py": "8cb39d8f4966c5e1a2b633873474e98d9623014ebf7bccd1daa52902baf0e026",
     "validation/sandbox_functionality_history.py": "04809d5405123fd57ffa4f762b0618b9b451e289241a9bcbe8ccfe3cc3154c07",
     "validation/v31_1/bridge.py": "8fbf5a7f33d5d6d4aa2cb0ec49346c32ebb7687e9f6ab6f20370973a7347dd9d",
-    "validation/v31_1/test_addendum.py": "2d93283063c65dd012f320741193cbe888131ff09800949da86f5917c5c1f817",
+    "validation/v31_1/test_addendum.py": "3a4097c81e3c8e1fda3232d3745c444d1f3cc1ec7100fc349bafecc35350b86d",
     "validation/v31_1/test_bridge.py": "72f2d3c8fa3295cd566547235dc0ef5a01bac9bc119e60868f099ba0bc067fa4"
   },
   "staging_files": [
