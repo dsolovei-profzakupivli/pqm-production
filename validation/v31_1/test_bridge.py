@@ -1,5 +1,6 @@
 """Routing acceptance: native filesystem/subprocess, no live config or data."""
 import ast
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import hashlib
 import json
@@ -8,7 +9,9 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 import zipfile
 
@@ -283,6 +286,45 @@ class BridgeTests(unittest.TestCase):
                 bridge.legacy_entry(self.current,'validation/document_release_history_v2.py',['-v','test_missing'])
         with self.assertRaisesRegex(RuntimeError,'No legacy test selection'):
             bridge.legacy_entry(self.current,'validation/csv_ui_gate_history.py',[])
+
+    def test_legacy_delegate_temp_is_unique_for_parallel_runs_and_cleaned(self):
+        barrier=threading.Barrier(2)
+        observations=[]
+        def run(command,*,cwd,env,check):
+            delegated=Path(env['PQM_V311_TEMP_ROOT'])
+            observations.append((delegated,Path(cwd),delegated.is_dir()))
+            barrier.wait(timeout=10)
+            return SimpleNamespace(returncode=0)
+
+        with patch.object(bridge,'preflight'), patch.object(bridge,'stage'), \
+             patch.object(bridge,'child_environment',return_value={}), \
+             patch.object(bridge,'subprocess',SimpleNamespace(run=run)):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results=list(pool.map(lambda _:bridge.legacy_entry(
+                    self.current,'validation/document_release_history_v2.py',['-v','test_synthetic']),range(2)))
+
+        self.assertEqual(results,[0,0])
+        self.assertEqual(len(observations),2)
+        paths=[item[0] for item in observations]
+        self.assertEqual(len(set(paths)),2)
+        for delegated,cwd,existed_during_run in observations:
+            self.assertTrue(existed_during_run)
+            self.assertEqual(delegated.parent,cwd.parent)
+            self.assertFalse(delegated.exists(),'delegate temp root must be cleaned after its run')
+
+        failed_paths=[]
+        def fail(command,*,cwd,env,check):
+            delegated=Path(env['PQM_V311_TEMP_ROOT'])
+            failed_paths.append((delegated,delegated.is_dir()))
+            return SimpleNamespace(returncode=23)
+        with patch.object(bridge,'preflight'), patch.object(bridge,'stage'), \
+             patch.object(bridge,'child_environment',return_value={}), \
+             patch.object(bridge,'subprocess',SimpleNamespace(run=fail)):
+            with self.assertRaisesRegex(RuntimeError,'Historical delegate test failed'):
+                bridge.legacy_entry(self.current,'validation/document_release_history_v2.py',['-v','test_synthetic'])
+        self.assertEqual(len(failed_paths),1)
+        self.assertTrue(failed_paths[0][1])
+        self.assertFalse(failed_paths[0][0].exists(),'delegate temp root must be cleaned after failure')
 
     def test_only_three_exact_tests_are_version_owned(self):
         self.assertEqual(len(SUPERSEDED),3)

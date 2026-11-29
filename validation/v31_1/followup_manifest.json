@@ -16,7 +16,8 @@
     "validation/v31_1/bridge.py",
     "validation/v31_1/followup_manifest.json",
     "validation/v31_1/pins.py",
-    "validation/v31_1/test_addendum.py"
+    "validation/v31_1/test_addendum.py",
+    "validation/v31_1/test_bridge.py"
   ],
   "base_lf_sha256": {
     ".github/workflows/release-checks.yml": "735f9a296a3661978827e83653cef10df30d445ac5d367c259826339d6b9e1e0",
@@ -31,7 +32,8 @@
     "validation/sandbox_experience_history.py": "861cf244dd6e667b5a39ce07675d06a31710c4c35f2faff75debc7f8f4043d50",
     "validation/v31_1/bridge.py": "0a0c9d57a6012c0f8b212375f92d6c23b82a10eec831d08a0e8e2d7d61a45a28",
     "validation/v31_1/pins.py": "1f75aaf11e125258c7267bc0504ac154c5a9fa932392fc9900cdd24aead09620",
-    "validation/v31_1/test_addendum.py": "aaaf1c221dd236394bcc41af82e9358544ae6b8e7592af28a4aa0eb3a380f82f"
+    "validation/v31_1/test_addendum.py": "aaaf1c221dd236394bcc41af82e9358544ae6b8e7592af28a4aa0eb3a380f82f",
+    "validation/v31_1/test_bridge.py": "c83b4b404be1929db81778f723457795c52e89aa8255dc0092255ddbe6f4b12d"
   },
   "base_raw_sha256": {
     "test_google_alignment_backend.py": "4476b1363cf8c817412b4362d220a55f298e71dc0385df6adfe11b589045db11",
@@ -52,8 +54,9 @@
     "validation/run_local_release.py": "17bc4f8bf668d27b97dd7c071a18fe7c3cd85f425421ed2c713ba99636c5f8c0",
     "validation/run_messages_integrated_v1_history_addendum.py": "2aeb790f3abcf06bf6a19b403bc0c76c9cc4b19804e082bd86002e921b9297cd",
     "validation/sandbox_experience_history.py": "8cb39d8f4966c5e1a2b633873474e98d9623014ebf7bccd1daa52902baf0e026",
-    "validation/v31_1/bridge.py": "c94866c1a5409d0c4754ec0c573e55a650644f39103342fe218b7900f5e90aba",
-    "validation/v31_1/test_addendum.py": "afa12cdb77900bb2831446ce0aa2560213c8d69bcf4f474d0404f6457766708b"
+    "validation/v31_1/bridge.py": "728a82a209e2a26fdc86c479f72cec96d39fd5d82b8e4bac4e230c7fe4b46293",
+    "validation/v31_1/test_addendum.py": "afa12cdb77900bb2831446ce0aa2560213c8d69bcf4f474d0404f6457766708b",
+    "validation/v31_1/test_bridge.py": "6c3d536fe12b9ec74bcac29bb009644dfc557f6cc87ba3c7f7c1cb1e222a4306"
   },
   "staging_files": [
     "test_google_alignment_backend.py",
@@ -63,7 +66,8 @@
     "validation/local_release_20260911/test_sandbox_experience_integrity.py",
     "validation/run_local_release.py",
     "validation/run_messages_integrated_v1_history_addendum.py",
-    "validation/sandbox_experience_history.py"
+    "validation/sandbox_experience_history.py",
+    "validation/v31_1/test_bridge.py"
   ],
   "bridge_files": [
     "validation/v31_1/followup_manifest.json"

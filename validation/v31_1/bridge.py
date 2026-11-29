@@ -543,21 +543,20 @@ def legacy_entry(root, script, arguments):
         target=folder/'runtime';target.mkdir();stage(root,target)
         evidence=Path(os.environ.get('PQM_V311_EVIDENCE') or root/'evidence').resolve()
         env=child_environment(target,folder,evidence)
-        # The delegated runtime tree is nested under this invocation's temp
-        # folder. Give its child bridge a disjoint sibling temp root so the
-        # recursive-copy guard remains active without rejecting our own stage.
-        delegate_temp=folder.parent.parent/(folder.parent.name+'-delegate-temp')
-        delegate_temp.mkdir(exist_ok=True)
-        env['PQM_V311_TEMP_ROOT']=str(delegate_temp.resolve())
-        env.update(PQM_ENV='test_web',PQM_SANDBOX='0',PQM_AUTH_ENABLED='0',PQM_USERS_JSON='',
-            PQM_DATA_DIR=str(folder/'data'),PQM_DB_PATH=str(folder/'data/pqm_sandbox.sqlite3'),
-            PQM_TEST_NETWORK_ISOLATION='1',PQM_RELEASE_SCHEMA_ONLY='1',
-            PQM_DISABLE_BACKGROUND_JOBS='1',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_SCHEDULER='0',
-            PQM_ENABLE_NAZK_SCHEDULER='0',PQM_ENABLE_PROZORRO_SCHEDULER='0',PQM_ENABLE_VIOLATION_SCHEDULER='0')
-        env['PYTHONPATH']=str(target/'validation/test_runtime')
-        env['PQM_V311_INNER_LEGACY']=str(target)+'|'+script+'|'+pins.INVENTORY_SHA256
-        result=subprocess.run([sys.executable,'-B',str(target/script),*arguments],cwd=target,env=env,check=False)
-        if result.returncode:raise RuntimeError('Historical delegate test failed: '+script)
+        # The child source tree is folder/runtime. Keep its bridge temp root in
+        # a unique, owned subdirectory beside that tree. Deriving it from
+        # folder.parent.parent can turn system temp (/tmp) into /tmp-delegate-temp.
+        with tempfile.TemporaryDirectory(prefix='pqm-v311-delegate-',dir=folder) as delegate_temp:
+            env['PQM_V311_TEMP_ROOT']=str(Path(delegate_temp).resolve())
+            env.update(PQM_ENV='test_web',PQM_SANDBOX='0',PQM_AUTH_ENABLED='0',PQM_USERS_JSON='',
+                PQM_DATA_DIR=str(folder/'data'),PQM_DB_PATH=str(folder/'data/pqm_sandbox.sqlite3'),
+                PQM_TEST_NETWORK_ISOLATION='1',PQM_RELEASE_SCHEMA_ONLY='1',
+                PQM_DISABLE_BACKGROUND_JOBS='1',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_SCHEDULER='0',
+                PQM_ENABLE_NAZK_SCHEDULER='0',PQM_ENABLE_PROZORRO_SCHEDULER='0',PQM_ENABLE_VIOLATION_SCHEDULER='0')
+            env['PYTHONPATH']=str(target/'validation/test_runtime')
+            env['PQM_V311_INNER_LEGACY']=str(target)+'|'+script+'|'+pins.INVENTORY_SHA256
+            result=subprocess.run([sys.executable,'-B',str(target/script),*arguments],cwd=target,env=env,check=False)
+            if result.returncode:raise RuntimeError('Historical delegate test failed: '+script)
         return 0
 
 def route_suite(suite, source, entrypoint='local', *, required=False):
