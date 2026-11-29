@@ -345,6 +345,12 @@ class BridgeTests(unittest.TestCase):
         env=bridge.child_environment(self.current,self.base,self.base/'utf8-evidence')
         self.assertEqual(env.get('PYTHONUTF8'),'1')
 
+    def test_child_environment_preserves_playwright_executable_override(self):
+        executable=str(self.base/'chromium'/'chrome')
+        with patch.dict(os.environ,{'PQM_CHROMIUM_EXECUTABLE':executable}):
+            env=bridge.child_environment(self.current,self.base,self.base/'browser-evidence')
+        self.assertEqual(env.get('PQM_CHROMIUM_EXECUTABLE'),executable)
+
     def test_insufficient_disk_blocks(self):
         with patch.object(bridge.shutil,'disk_usage',return_value=type('Usage',(),{'free':1})()):
             with self.assertRaisesRegex(RuntimeError,'Insufficient'):bridge.preflight(self.current)
@@ -374,6 +380,12 @@ class BridgeTests(unittest.TestCase):
         historical=(self.current/'.github/workflows/historical-audit.yml').read_text(encoding='utf-8')
         history_step=historical.split('      - name: Run Apps Script legacy reconciliation evidence regressions',1)[1].split('      - name:',1)[0]
         self.assertIn('PQM_V311_TRUSTED_SOURCE_ROOT: ${{ github.workspace }}',history_step)
+        for candidate in (workflow,historical):
+            record_step=candidate.split('      - name: Record tested',1)[1].split('      - name:',1)[0]
+            build_step=candidate.split('      - name: Build release image',1)[1].split('      - name:',1)[0]
+            self.assertIn('mkdir -p ci-evidence',record_step)
+            self.assertLess(record_step.index('mkdir -p ci-evidence'),candidate.index('tee ci-evidence/build.log'))
+            self.assertIn('docker build --tag pqm-ci:tested .',build_step)
         source=(self.current/'validation/run_local_release.py').read_text(encoding='utf-8')
         self.assertIn('v311.route_suite(suite,ROOT',source)
         self.assertIn("phase_name='mandatory' if mandatory_run else 'python'",source)

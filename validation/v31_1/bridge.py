@@ -500,7 +500,7 @@ def stage(root, target, *, baseline=False, mandatory=False):
 
 def child_environment(root, folder, evidence, baseline=False):
     allowed = ('PATH','SystemRoot','WINDIR','COMSPEC','TEMP','TMP','TMPDIR','LOCALAPPDATA','HOME',
-               'NODE_PATH','PQM_NODE','PQM_CHROMIUM','PLAYWRIGHT_BROWSERS_PATH',
+               'NODE_PATH','PQM_NODE','PQM_CHROMIUM','PQM_CHROMIUM_EXECUTABLE','PLAYWRIGHT_BROWSERS_PATH',
                'PQM_V311_TRUSTED_SOURCE_ROOT')
     env = {k:os.environ[k] for k in allowed if k in os.environ}
     # Historical fixtures and manifests are UTF-8 on every platform. Keep

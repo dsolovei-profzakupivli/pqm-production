@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
       - name: Record tested revision
         run: |
-          mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"
+          mkdir -p ci-evidence "$RUNNER_TEMP/pqm-ci-evidence"
           git rev-parse HEAD > "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"
           printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > "$RUNNER_TEMP/pqm-ci-evidence/scope.txt"
       - name: Setup Node.js for browser regressions
