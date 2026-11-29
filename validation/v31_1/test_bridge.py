@@ -359,11 +359,21 @@ class BridgeTests(unittest.TestCase):
         self.assertNotIn('run_integrated_writer_ui_v',workflow)
         self.assertNotIn('document_release_history_v2.py',workflow)
         self.assertNotIn('SNAPSHOT_ARCHIVE',workflow)
+        mandatory_start=workflow.index('Core current-candidate browser regressions')
+        mandatory_end=workflow.index('Build release image',mandatory_start)
+        mandatory_browser=workflow[mandatory_start:mandatory_end]
+        self.assertLess(
+            mandatory_browser.index('cp "$PQM_DOCUMENT_EVIDENCE/sandbox-index.html" "$RUNNER_TEMP/pqm-mvs-status-evidence/sandbox-index.html"'),
+            mandatory_browser.index('node validation/mvs_parameter_statuses_browser.cjs'),
+        )
         predeploy=(self.current/'validation/docker_release_gate.py').read_text(encoding='utf-8')
         self.assertIn("'--entrypoint', 'predeploy', '--phase', 'mandatory'",predeploy)
         container=(self.current/'validation/docker_release_gate_csv_ui_v3.py').read_text(encoding='utf-8')
         self.assertIn("v311.preflight(root,'container')",container)
         self.assertNotIn('SNAPSHOT_ARCHIVE',container)
+        historical=(self.current/'.github/workflows/historical-audit.yml').read_text(encoding='utf-8')
+        history_step=historical.split('      - name: Run Apps Script legacy reconciliation evidence regressions',1)[1].split('      - name:',1)[0]
+        self.assertIn('PQM_V311_TRUSTED_SOURCE_ROOT: ${{ github.workspace }}',history_step)
         source=(self.current/'validation/run_local_release.py').read_text(encoding='utf-8')
         self.assertIn('v311.route_suite(suite,ROOT',source)
         self.assertIn("phase_name='mandatory' if mandatory_run else 'python'",source)

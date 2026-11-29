@@ -73,6 +73,8 @@ jobs:
           "$RUNNER_TEMP/pqm-release-python/bin/python" -m pip install --disable-pip-version-check -r requirements.txt
       - name: Run Apps Script legacy reconciliation evidence regressions
         shell: bash
+        env:
+          PQM_V311_TRUSTED_SOURCE_ROOT: ${{ github.workspace }}
         run: |
           set -euo pipefail
           node --test \

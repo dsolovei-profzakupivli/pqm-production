@@ -68,8 +68,8 @@
   },
   "current_lf_sha256": {
     ".github/workflows/extended-regression.yml": "22784974220eb93c381ea953aaae0413a9bd2d59eec853f5acca8a2892c490f5",
-    ".github/workflows/historical-audit.yml": "a4f65f915bb26581483efd1c90b632bbe1fba175983ca61531efe34f4c8f07ce",
-    ".github/workflows/release-checks.yml": "c57cb64ccb83dfe3576df9fce3c8b41f7378b44021e1858ff3054e6d650a5da3",
+    ".github/workflows/historical-audit.yml": "3dd6bfc98d9aec407464fc45f45029a933573d7c13a6018eee9777d4ca534cff",
+    ".github/workflows/release-checks.yml": "ae3d3a4c81908061749275f35454f4ef302d5bece536daa9ecea25b9420c3a9f",
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs": "7d2cc1104f1aced0747b2909b4d2008f07146d367fa61bd9bf25554c82a90241",
     "scripts/pqm-google-writer/sandbox-full-apply.test.cjs": "e9d00d092f36d14d154b1188812c238073286ef2c3562cf3306ca2345f54f84f",
     "test_google_alignment_backend.py": "22a995df903d5c896b48caa2e4ce3ab6b688ce91200a4b9c2c05b4c06ddffcc2",
@@ -90,7 +90,7 @@
     "validation/sandbox_functionality_history.py": "04809d5405123fd57ffa4f762b0618b9b451e289241a9bcbe8ccfe3cc3154c07",
     "validation/v31_1/bridge.py": "1f48a17f5c51325b4369a2a7e513e984953e1cde19e14f49eba398c08c45964c",
     "validation/v31_1/test_addendum.py": "2d93283063c65dd012f320741193cbe888131ff09800949da86f5917c5c1f817",
-    "validation/v31_1/test_bridge.py": "6447d6805b8f4ce85326742e8e935aa358bebf9ddecf12a6f53abb4e45186ca3"
+    "validation/v31_1/test_bridge.py": "aa7e736bf08be3d6dbcff0cde0af6ae8afa40506b255eac19c258f293a139e2f"
   },
   "staging_files": [
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs",

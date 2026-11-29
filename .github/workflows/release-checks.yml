@@ -115,6 +115,7 @@ jobs:
           PQM_UI001_EVIDENCE="$RUNNER_TEMP/pqm-document-evidence" node validation/document_partial_selection_browser.cjs
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-document-evidence" node validation/document_check_partial_browser.cjs
           "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest validation.test_mvs_parameter_analysis
+          cp "$PQM_DOCUMENT_EVIDENCE/sandbox-index.html" "$RUNNER_TEMP/pqm-mvs-status-evidence/sandbox-index.html"
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence" node validation/mvs_parameter_statuses_browser.cjs
 
       - name: Build release image
