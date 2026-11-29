@@ -58,7 +58,8 @@ jobs:
           fetch-depth: 0
       - name: Record tested revision
         run: |
-          mkdir -p ci-evidence "$RUNNER_TEMP/pqm-ci-evidence"
+          mkdir -p ci-evidence
+          mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"
           git rev-parse HEAD > "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"
           printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > "$RUNNER_TEMP/pqm-ci-evidence/scope.txt"
       - name: Setup Node.js for browser regressions
@@ -351,7 +352,7 @@ jobs:
             scripts/pqm-google-writer/sandbox-full-apply.test.cjs \
             scripts/pqm-google-writer/sandbox-expanded-change-audit.test.cjs \
             2>&1 | tee ci-evidence/daily-sync.log
-      - name: Run delivered regression suite
+      - name: Run current-candidate regression suite in container
         shell: bash
         run: |
           set -euo pipefail
@@ -429,7 +430,7 @@ jobs:
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v20-snapshot.zip \
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256" \
             --entrypoint python pqm-ci:tested \
-            -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
+            -B validation/run_local_release.py --mandatory 2>&1 | tee ci-evidence/regression.log
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

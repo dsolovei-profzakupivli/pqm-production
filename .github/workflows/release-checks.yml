@@ -27,7 +27,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p ci-evidence "$RUNNER_TEMP/pqm-ci-evidence"
+          mkdir -p ci-evidence
+          mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"
           git rev-parse HEAD > "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/pqm-ci-evidence/tested-tree.txt"
 
