@@ -255,6 +255,17 @@ class BridgeTests(unittest.TestCase):
         for name in ('evidence','tmp-old','pqm-old-temp','.git'):
             self.assertFalse((target/name).exists(),name)
 
+    def test_mandatory_stage_omits_archives_but_keeps_candidate_integrity_fail_closed(self):
+        target=self.base/'mandatory-stage';target.mkdir()
+        bridge.stage(SOURCE,target,mandatory=True)
+        self.assertFalse(list(target.rglob('*.zip')))
+        self.assertTrue((target/'validation/local_release_20260911/test_edr_sync_v2.py').is_file())
+        self.assertTrue((SOURCE/'validation/v31_1/baseline_v31.zip').is_file())
+        candidate_test=target/'validation/local_release_20260911/test_edr_sync_v2.py'
+        candidate_test.unlink()
+        with self.assertRaises((FileNotFoundError,RuntimeError)):
+            bridge.validate_addendum(target,allow_omitted_candidate_archives=True)
+
     def test_stock_package_staging_uses_explicit_files(self):
         import importlib.util
         sys.path.insert(0,str(self.current))
@@ -341,19 +352,22 @@ class BridgeTests(unittest.TestCase):
     def test_current_workflow_and_delegates_enforce_shared_bridge(self):
         workflow=(self.current/'.github/workflows/release-checks.yml').read_text(encoding='utf-8')
         commands=[line.strip() for line in workflow.splitlines() if 'validation/v31_1/bridge.py' in line and not line.lstrip().startswith('#')]
-        self.assertEqual(len(commands),2)
-        self.assertTrue(any('--entrypoint github --phase python' in c for c in commands))
+        self.assertEqual(len(commands),1)
         self.assertTrue(any('--entrypoint github --phase browser' in c for c in commands))
-        self.assertLess(workflow.index('--phase python'),workflow.index('Install Playwright and Chromium'))
         self.assertGreater(workflow.index('--phase browser'),workflow.index('Install Playwright and Chromium'))
-        for name,entry in (('validation/docker_release_gate.py','predeploy'),('validation/docker_release_gate_csv_ui_v3.py','container')):
-            tree=ast.parse((self.current/name).read_text(encoding='utf-8'))
-            fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='main')
-            commands=next(n.value for n in fn.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='commands' for t in n.targets))
-            text=ast.unparse(commands.elts[0])
-            self.assertIn('validation/v31_1/bridge.py',text);self.assertIn(entry,text);self.assertIn('python',text)
+        self.assertIn('validation/run_local_release.py --mandatory',workflow)
+        self.assertNotIn('run_integrated_writer_ui_v',workflow)
+        self.assertNotIn('document_release_history_v2.py',workflow)
+        self.assertNotIn('SNAPSHOT_ARCHIVE',workflow)
+        predeploy=(self.current/'validation/docker_release_gate.py').read_text(encoding='utf-8')
+        self.assertIn("'--entrypoint', 'predeploy', '--phase', 'mandatory'",predeploy)
+        container=(self.current/'validation/docker_release_gate_csv_ui_v3.py').read_text(encoding='utf-8')
+        self.assertIn("v311.preflight(root,'container')",container)
+        self.assertNotIn('SNAPSHOT_ARCHIVE',container)
         source=(self.current/'validation/run_local_release.py').read_text(encoding='utf-8')
         self.assertIn('v311.route_suite(suite,ROOT',source)
+        self.assertIn("phase_name='mandatory' if mandatory_run else 'python'",source)
+        self.assertIn("sys.argv[1:]==['--mandatory']",source)
         self.assertIn('refusing source-tree generation in V31.1',source)
 
     def test_legacy_delegate_isolated_and_unknown_token_fails(self):
@@ -369,14 +383,16 @@ class BridgeTests(unittest.TestCase):
             bridge.legacy_entry(self.current,'validation/csv_ui_gate_history.py',[])
 
     def test_workflow_exports_v29_archive_to_the_host_delegate_and_next_steps(self):
-        workflow=(self.current/'.github/workflows/release-checks.yml').read_text(encoding='utf-8')
+        workflow=(self.current/'.github/workflows/historical-audit.yml').read_text(encoding='utf-8')
+        archive_builder=workflow.index('validation/run_integrated_writer_ui_v29_history.py')
+        archive_presence_check=workflow.index('test -s "$V29_SNAPSHOT_ARCHIVE"')
         archive_export=workflow.index('export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE=')
         sha_export=workflow.index('export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=')
-        archive_builder=workflow.index('validation/run_integrated_writer_ui_v29_history.py')
         python_bridge=workflow.index('validation/v31_1/bridge.py --entrypoint github --phase python')
         history_delegate=workflow.index('validation/document_release_history_v2.py -v')
-        self.assertLess(archive_export,archive_builder)
-        self.assertLess(archive_builder,sha_export)
+        self.assertLess(archive_builder,archive_presence_check)
+        self.assertLess(archive_presence_check,archive_export)
+        self.assertLess(archive_export,sha_export)
         self.assertLess(sha_export,python_bridge)
         self.assertLess(python_bridge,history_delegate)
         self.assertIn('echo "PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256" >> "$GITHUB_ENV"',workflow)
@@ -399,6 +415,7 @@ class BridgeTests(unittest.TestCase):
             if source_git.returncode:
                 self.skipTest('No archive was supplied and this source root is not a Git checkout')
             archive=self.base/'pqm-integrated-v29-history-test.zip'
+            self.assertFalse(archive.exists(),'workflow archive must be absent before its builder runs')
             build_env=bridge.child_environment(SOURCE,self.base,self.base/'v29-archive-evidence')
             for key in (archive_key,digest_key,archive_key+'_OUT'):
                 build_env.pop(key,None)
@@ -508,4 +525,19 @@ class BridgeTests(unittest.TestCase):
         adapter=(self.current/'validation/v31_1/history_run.py').read_text(encoding='utf-8')
         self.assertIn('restricted to explicit in-memory legacy fixtures',adapter)
 
-if __name__=='__main__':unittest.main(verbosity=2)
+if __name__=='__main__':
+    suite=unittest.defaultTestLoader.loadTestsFromTestCase(BridgeTests)
+    if os.environ.get('PQM_V311_TEST_SCOPE')=='mandatory':
+        historical_only={
+            'test_nested_document_history_route_hydrates_all_pinned_unchanged_inputs_at_execution',
+            'test_current_mutation_fails_while_historical_integrity_passes',
+            'test_legacy_delegate_isolated_and_unknown_token_fails',
+            'test_workflow_exports_v29_archive_to_the_host_delegate_and_next_steps',
+            'test_v29_snapshot_archive_survives_the_gitless_legacy_delegate',
+        }
+        present={test._testMethodName for test in suite}
+        if not historical_only<=present:
+            raise RuntimeError('Mandatory/Historical Audit V31.1 test partition is incomplete')
+        suite=unittest.TestSuite(test for test in suite if test._testMethodName not in historical_only)
+    result=unittest.TextTestRunner(verbosity=2).run(suite)
+    raise SystemExit(not result.wasSuccessful())

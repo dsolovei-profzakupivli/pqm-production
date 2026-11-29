@@ -70,7 +70,8 @@ def inventory(root):
         for name in values: relative(name)
     return result
 
-def validate_current(root, contract=CONTRACT):
+def validate_current(root, contract=CONTRACT, *, required_paths=None,
+                     allow_omitted_candidate_archives=False):
     if contract != CONTRACT:
         raise RuntimeError('Unknown current contract: ' + str(contract))
     raw = safe_source(root, 'validation/v31_1/contract.json').read_bytes().replace(b'\r\n', b'\n')
@@ -83,13 +84,16 @@ def validate_current(root, contract=CONTRACT):
         if sha(safe_source(root, name).read_bytes().replace(b'\r\n', b'\n')) != expected:
             raise RuntimeError('Current V31.1 runtime SHA mismatch: ' + name)
     package = inventory(root)
-    accepted=validate_addendum(root)
+    accepted=validate_addendum(
+        root,allow_omitted_candidate_archives=allow_omitted_candidate_archives)
     followup=read_followup(root)
     for name, expected in package['test_lf_sha256'].items():
         expected=followup['current_lf_sha256'].get(name,expected)
         if sha(safe_source(root, name).read_bytes().replace(b'\r\n', b'\n')) != expected:
             raise RuntimeError('V31.1 test infrastructure SHA mismatch: ' + name)
-    for name in package['staging_files'] + package['bridge_files'] + followup['staging_files'] + followup['bridge_files']:
+    names=(package['staging_files'] + package['bridge_files'] + followup['staging_files']
+           + followup['bridge_files']) if required_paths is None else required_paths
+    for name in names:
         safe_source(root, name)
     return package
 
@@ -105,7 +109,7 @@ def read_followup(root):
         raise RuntimeError('V31.1 follow-up contract SHA mismatch')
     try:manifest=json.loads(raw)
     except (UnicodeDecodeError,json.JSONDecodeError) as exc:raise RuntimeError('Invalid V31.1 follow-up contract') from exc
-    required={'contract','base_commit','base_tree','allowed_paths','base_lf_sha256','base_raw_sha256',
+    required={'contract','base_commit','base_tree','allowed_paths','new_paths','base_lf_sha256','base_raw_sha256',
               'base_blob_lf_base64','current_lf_sha256',
               'staging_files','bridge_files'}
     if (set(manifest)!=required or manifest.get('contract')!='sandbox-v31.1-followup-test-only'
@@ -115,6 +119,11 @@ def read_followup(root):
     if not isinstance(allowed,list) or not allowed or allowed!=sorted(set(allowed)):
         raise RuntimeError('Invalid V31.1 follow-up path allowlist')
     for name in allowed:relative(name)
+    new_paths=manifest.get('new_paths')
+    if (not isinstance(new_paths,list) or new_paths!=sorted(set(new_paths))
+            or not set(new_paths)<=set(allowed)):
+        raise RuntimeError('Invalid V31.1 follow-up new-file allowlist')
+    for name in new_paths:relative(name)
     manifest_path=FOLLOWUP_MANIFEST
     authenticated_by_inventory={'validation/v31_1/pins.py'}
     expected_current=set(allowed)-{manifest_path}-authenticated_by_inventory
@@ -123,7 +132,7 @@ def read_followup(root):
     base_raw=manifest.get('base_raw_sha256')
     if not isinstance(current,dict) or set(current)!=expected_current:
         raise RuntimeError('V31.1 follow-up current-file inventory mismatch')
-    if not isinstance(base,dict) or set(base)!=set(allowed)-{manifest_path}:
+    if not isinstance(base,dict) or set(base)!=set(allowed)-{manifest_path}-authenticated_by_inventory-set(new_paths):
         raise RuntimeError('V31.1 follow-up base-file inventory mismatch')
     if (not isinstance(base_raw,dict) or not set(base_raw)<=set(base)
             or any(not re.fullmatch(r'[0-9a-f]{64}',value) for value in base_raw.values())):
@@ -147,6 +156,7 @@ def validate_followup(root, accepted):
     manifest=read_followup(root)
     base=manifest['base_lf_sha256']
     allowed=manifest['allowed_paths']
+    new_paths=manifest['new_paths']
     for name,expected in base.items():
         if name in accepted.get('candidate_lf_sha256',{}) and expected!=accepted['candidate_lf_sha256'][name]:
             raise RuntimeError('V31.1 follow-up does not preserve accepted candidate pin: '+name)
@@ -164,6 +174,11 @@ def validate_followup(root, accepted):
                 capture_output=True,check=False,env=_git_environment())
             if result.returncode or sha(result.stdout.replace(b'\r\n',b'\n'))!=expected:
                 raise RuntimeError('V31.1 follow-up base-file SHA mismatch: '+name)
+        for name in new_paths:
+            result=subprocess.run(['git','-C',str(git_root),'ls-tree','--name-only',FOLLOWUP_BASE,'--',name],
+                capture_output=True,check=False,env=_git_environment())
+            if result.returncode or result.stdout.strip():
+                raise RuntimeError('V31.1 follow-up new path already existed at base: '+name)
     return manifest
 
 def validate_history_snapshot(manifest):
@@ -233,7 +248,7 @@ def _git(root,*args):
         raise RuntimeError('Required V31.1 addendum Git check failed: '+result.stderr.strip())
     return result.stdout
 
-def validate_addendum(root):
+def validate_addendum(root, *, allow_omitted_candidate_archives=False):
     root=Path(root).resolve()
     raw=safe_source(root,ADDENDUM_MANIFEST).read_bytes().replace(b'\r\n',b'\n')
     if sha(raw)!=ADDENDUM_MANIFEST_SHA256:
@@ -266,6 +281,9 @@ def validate_addendum(root):
     followup=validate_followup(root,manifest)
     followup_paths=set(followup['allowed_paths'])
     for name,expected in manifest.get('candidate_lf_sha256',{}).items():
+        if (allow_omitted_candidate_archives and name.lower().endswith('.zip')
+                and not (root/name).is_file()):
+            continue
         if name in followup_paths:
             if followup['base_lf_sha256'].get(name)!=expected:
                 raise RuntimeError('V31.1 accepted candidate hash is not preserved by follow-up: '+name)
@@ -276,7 +294,11 @@ def validate_addendum(root):
         raise RuntimeError('Required current NAZK route test is not integrity-pinned')
     validate_history_snapshot(manifest)
     for name,record in manifest['history_snapshot']['files'].items():
-        if record['delivery']=='candidate':safe_source(root,name)
+        if record['delivery']=='candidate':
+            if (allow_omitted_candidate_archives and name.lower().endswith('.zip')
+                    and not (root/name).is_file()):
+                continue
+            safe_source(root,name)
     for name,expected in manifest.get('protected_lf_sha256',{}).items():
         if name in followup_paths:
             if followup['base_lf_sha256'].get(name)!=expected:
@@ -284,6 +306,9 @@ def validate_addendum(root):
         else:
             validate_lf_file(root,name,expected)
     for name,expected in manifest.get('protected_raw_sha256',{}).items():
+        if (allow_omitted_candidate_archives and name.lower().endswith('.zip')
+                and not (root/name).is_file()):
+            continue
         if name in followup_paths:
             if followup['base_raw_sha256'].get(name)!=expected:
                 raise RuntimeError('Follow-up does not preserve protected raw file: '+name)
@@ -446,7 +471,7 @@ def historical_source(root):
         target=folder/'v31';target.mkdir();extract_snapshot(root,target)
         yield target
 
-def stage(root, target, *, baseline=False):
+def stage(root, target, *, baseline=False, mandatory=False):
     root, target = validate_paths(root, target)
     package = preflight(root)
     followup=read_followup(root)
@@ -457,12 +482,20 @@ def stage(root, target, *, baseline=False):
         copy_files(root,target,followup['bridge_files'])
         copy_files(root, target, ('edr_monitoring_projection.py','edr_sync_comparison.py','edr_sync_identity.py'))
     else:
-        copy_files(root, target, package['staging_files'] + package['bridge_files'])
-        copy_files(root,target,followup['staging_files']+followup['bridge_files'])
+        names=(package['staging_files'] + package['bridge_files']
+               + followup['staging_files'] + followup['bridge_files'] + followup['new_paths'])
+        if mandatory:
+            # Keep the exact authenticated V31.1 file inventory available to
+            # its current-candidate checks. Historical archive payloads are
+            # validated in the source preflight and are not copied into the
+            # Mandatory run's disposable tree.
+            names=[name for name in names if not name.lower().endswith('.zip')]
+        copy_files(root, target, names)
     references(root, target)
     if not baseline:
         # Verify the actual delivered tree after copying, not only its source.
-        validate_current(target)
+        validate_current(target,required_paths=names if mandatory else None,
+            allow_omitted_candidate_archives=mandatory)
     return len(package['staging_files'] + package['bridge_files'])
 
 def child_environment(root, folder, evidence, baseline=False):
@@ -507,10 +540,10 @@ raise SystemExit(code)
 """
     return [sys.executable,'-B','-X','utf8','-c',bootstrap,str(script)]
 
-def run_script(root, script, *, baseline=False, evidence=None, extra=None, arguments=()):
+def run_script(root, script, *, baseline=False, evidence=None, extra=None, arguments=(), mandatory=False):
     evidence = Path(evidence or Path(root)/'evidence').resolve();evidence.mkdir(parents=True,exist_ok=True)
     with temporary(root) as folder:
-        target = folder/'runtime';target.mkdir();stage(root,target,baseline=baseline)
+        target = folder/'runtime';target.mkdir();stage(root,target,baseline=baseline,mandatory=mandatory)
         env = child_environment(root,folder,evidence,baseline)
         if extra:env.update(extra)
         command=monitored_command(script)+list(arguments)
@@ -535,16 +568,29 @@ def phase(root, name, entrypoint='local', evidence=None):
     if name=='python':
         for part in ('pin','superseded','unit','history','routing'):phase(root,part,entrypoint,evidence)
         return
+    if name=='mandatory':
+        # Current-candidate coverage only. Historical baselines and delegated
+        # release-history runners are kept in the separate Historical Audit.
+        run_script(root,'validation/v31_1/test_current.py',evidence=evidence,mandatory=True)
+        run_script(root,'validation/v31_1/history_run.py',evidence=evidence,mandatory=True)
+        run_script(root,'validation/v31_1/test_addendum.py',evidence=evidence,mandatory=True,
+            extra={'PQM_V311_TEST_SCOPE':'mandatory'})
+        return run_script(root,'validation/v31_1/test_bridge.py',evidence=evidence,
+            extra={'PQM_V311_TEST_SCOPE':'mandatory'})
     if name=='superseded':
         return run_script(root,'validation/v31_1/history_run.py',baseline=True,evidence=evidence,
             extra={'PQM_V311_SUPERSEDED_ONLY':'1'})
-    scripts={'unit':'test_current.py','history':'history_run.py','browser':'browser.py',
+    scripts={'unit':'test_current.py','history':'history_run.py','candidate':'history_run.py','browser':'browser.py',
              'routing':'test_bridge.py','profile':'profile_run.py','measure':'measure.py'}
     if name not in scripts:raise RuntimeError('Unknown V31.1 phase: '+str(name))
     if name=='history':
         run_script(root,'validation/v31_1/'+scripts[name],evidence=evidence)
         run_script(root,'validation/run_messages_integrated_v1_history_addendum.py',
             evidence=evidence,arguments=('--history-only',))
+        run_script(root,'validation/v31_1/test_addendum.py',evidence=evidence)
+        return
+    if name=='candidate':
+        run_script(root,'validation/v31_1/'+scripts[name],evidence=evidence)
         run_script(root,'validation/v31_1/test_addendum.py',evidence=evidence)
         return
     return run_script(root,'validation/v31_1/'+scripts[name],evidence=evidence)
@@ -585,7 +631,7 @@ def legacy_entry(root, script, arguments):
             if result.returncode:raise RuntimeError('Historical delegate test failed: '+script)
         return 0
 
-def route_suite(suite, source, entrypoint='local', *, required=False):
+def route_suite(suite, source, entrypoint='local', *, required=False, phase_name='python'):
     import unittest
     leaves=[]
     def visit(group):
@@ -626,8 +672,8 @@ def route_suite(suite, source, entrypoint='local', *, required=False):
         module=test.__class__.__module__.rsplit('.',1)[-1]
         if module in routed_modules or test.id().endswith(V31_INFRASTRUCTURE_CONTRACT):
             if not replaced:
-                result.append(unittest.FunctionTestCase(lambda:phase(source,'python',entrypoint),
-                    description='V31.1 exact version routing: current 41+120, historical pin+3, routing negatives'))
+                result.append(unittest.FunctionTestCase(lambda:phase(source,phase_name,entrypoint),
+                    description='V31.1 current candidate and exact version routing'))
                 replaced=True
         else:result.append(test)
     if required and not replaced:raise RuntimeError('Missing version-routed tests in full Release suite')
@@ -636,7 +682,7 @@ def route_suite(suite, source, entrypoint='local', *, required=False):
 def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument('--entrypoint',choices=ENTRYPOINTS,required=True)
-    parser.add_argument('--phase',choices=('check','pin','superseded','unit','history','browser','routing','python'),required=True)
+    parser.add_argument('--phase',choices=('check','pin','superseded','unit','candidate','history','browser','routing','mandatory','python'),required=True)
     parser.add_argument('--root',type=Path,default=ROOT)
     parser.add_argument('--contract',default=CONTRACT)
     parser.add_argument('--evidence',type=Path)

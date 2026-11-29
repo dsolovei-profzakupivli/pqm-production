@@ -13,7 +13,7 @@ import tempfile
 
 
 def isolated_test_environment(source=None):
-    """Keep the synthetic gate isolated while forwarding only pinned history archives."""
+    """Keep the synthetic container smoke isolated from live configuration."""
     source = os.environ if source is None else source
     env = {
         "PATH": "/usr/local/bin:/usr/bin:/bin",
@@ -24,12 +24,6 @@ def isolated_test_environment(source=None):
         "PQM_RELEASE_SCHEMA_ONLY": "1",
         "PQM_ENABLE_NAZK_WORKFLOW": "0",
     }
-    for version in range(10, 31):
-        for suffix in ("SNAPSHOT_ARCHIVE", "SNAPSHOT_ARCHIVE_SHA256"):
-            key = f"PQM_INTEGRATED_V{version}_{suffix}"
-            value = str(source.get(key, "")).strip()
-            if value:
-                env[key] = value
     return env
 
 
@@ -43,7 +37,6 @@ def main():
     v311.preflight(root,'container')
     env = isolated_test_environment()
     commands = [
-        [sys.executable, str(root/'validation/v31_1/bridge.py'), '--entrypoint', 'container', '--phase', 'python'],
         [sys.executable, str(root / "validation/test_sandbox_theme.py")],
         [sys.executable, str(root / "validation/sandbox_smoke.py")],
         [sys.executable, str(root / "validation/sandbox_editable_smoke.py")],
@@ -71,27 +64,10 @@ def main():
         ["node", "validation/appeals_refresh_ui.cjs"],
         ["node", "validation/appeals_declension_ui.cjs"],
         ["node", "validation/supplier_ux_current.cjs"],
-        [sys.executable, "validation/run_local_release.py", "test_nazk_workflow.py"],
-        [sys.executable, "validation/run_local_release.py", "test_release_gate_infrastructure.py"],
-        [sys.executable, "validation/run_local_release.py", "test_nazk_task_relevance.py"],
-        [sys.executable, "validation/run_local_release.py", "test_historical_applications_read_only.py"],
     ]
-    commands.append([sys.executable, str(root / "validation/csv_ui_gate_history.py"), "--supplier-history"])
-    commands.extend([
-        [sys.executable, str(root / "validation/document_release_history_v2.py"), "--accepted-node"],
-        ["node", "validation/document_partial_selection.test.cjs"],
-        ["node", "validation/sandbox_functionality_partial_ui.cjs"],
-        [sys.executable, "validation/run_local_release.py", "test_document_release_integrity_v1.py"],
-        [sys.executable, "-m", "unittest", "validation.test_document_partial_selection",
-         "validation.test_document_partial_http", "validation.test_mvs_parameter_statuses",
-         "validation.test_mvs_parameter_analysis", "validation.test_document_check_policy"],
-    ])
     for command in commands:
         print("DOCKER GATE: synthetic check", command[-1], flush=True)
-        if len(command)>1 and command[1]==str(root/'validation/v31_1/bridge.py'):
-            subprocess.run(command, cwd=root, env=env, check=True, timeout=600)
-        else:
-            subprocess.run(command, cwd=root, env=env, check=True, timeout=180)
+        subprocess.run(command, cwd=root, env=env, check=True, timeout=180)
 
     # Converter smoke cannot generate or replace any operational document.
     from docx import Document
@@ -112,7 +88,7 @@ def main():
             raise RuntimeError("STOP: invalid PDF output")
         if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
             raise RuntimeError("STOP: converter altered source DOCX")
-    print("DOCKER GATE: GO — HTTP, evidence, UI and PDF fixture passed; live DB writes=0", flush=True)
+    print("DOCKER GATE: GO — isolated container smoke and PDF fixture passed; live DB writes=0", flush=True)
 
 
 if __name__ == "__main__":
