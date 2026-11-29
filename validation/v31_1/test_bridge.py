@@ -56,6 +56,56 @@ class BridgeTests(unittest.TestCase):
             with self.subTest(entry=entry):
                 result=self.cli(entry);self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
+    def test_nested_document_history_route_hydrates_all_pinned_unchanged_inputs_at_execution(self):
+        import importlib
+        history = importlib.import_module('validation.document_release_history_v2')
+        staged=self.base/'sparse-gitless-history-source';staged.mkdir()
+        rels = (
+            'artifacts/nazk_authority_request_samples/Запит_до_НАЗК_ФОП_Салій_зразок.docx',
+            'artifacts/nazk_authority_request_samples/Запит_до_НАЗК_юридична_особа_синтетичний_зразок.docx',
+            'artifacts/rendered/Запит_до_НАЗК_ФОП_Салій_зразок.pdf',
+        )
+        from validation.sandbox_integrity_routes import digest
+        repair = json.loads((SOURCE/'validation/sandbox_functionality_repair_v1.json').read_text(encoding='utf-8'))
+        expected = {name: repair['unchanged_files'][name] for name in rels}
+        for name in rels:
+            self.assertEqual(digest((SOURCE/name).read_bytes(), name), expected[name])
+            self.assertFalse((staged/name).exists(), 'filtered staging must omit unchanged binary inputs')
+        docx=rels[0]
+        pinned=subprocess.run(['git','-C',str(SOURCE),'show',
+            '525cfd4153cdf38c7ff3b3172b6b5cea62700870:'+docx],capture_output=True,check=False)
+        self.assertEqual(pinned.returncode,0,pinned.stderr.decode('utf-8','replace'))
+        self.assertEqual(hashlib.sha256(pinned.stdout).hexdigest(),
+            '3933a251a7ad3384292fbd645845b7dd4f8fc48db316cf130f6deceffb9f7247')
+        module_path='validation/local_release_20260911/test_sandbox_functionality_integrity.py'
+        copied_module=staged/module_path;copied_module.parent.mkdir(parents=True,exist_ok=True)
+        copied_module.write_bytes((SOURCE/module_path).read_bytes())
+        module=SimpleNamespace(ROOT=SOURCE,__file__=str(copied_module))
+        module_name='validation.local_release_20260911.test_sandbox_functionality_integrity'
+        old_module=sys.modules.get(module_name)
+        sys.modules[module_name]=module
+        class PinnedInputs(unittest.TestCase):
+            def runTest(inner):
+                for name in rels:
+                    target=sparse/name
+                    inner.assertTrue(target.is_file(),name)
+                    inner.assertEqual(digest(target.read_bytes(),name),expected[name],name)
+        PinnedInputs.__module__=module_name
+        suite=unittest.TestSuite([PinnedInputs()])
+        try:
+            with patch.dict(os.environ,{'PQM_V311_TRUSTED_SOURCE_ROOT':str(SOURCE)}):
+                history.route_integrity_suite(suite,SOURCE,module_root=staged)
+                sparse=Path(module.ROOT)
+                result=unittest.TestResult();suite.run(result)
+                self.assertTrue(result.wasSuccessful(),str(result.errors+result.failures))
+                # Every unchanged file in the historical repair manifest is
+                # required by the final view, not just the original DOCX case.
+                for name,sha in repair['unchanged_files'].items():
+                    self.assertEqual(digest((sparse/name).read_bytes(),name),sha,name)
+        finally:
+            if old_module is None:sys.modules.pop(module_name,None)
+            else:sys.modules[module_name]=old_module
+
     def test_actual_stock_entrypoint_preflights(self):
         for script in ('validation/run_local_release.py','validation/docker_release_gate_csv_ui_v3.py','validation/docker_release_gate.py'):
             result=subprocess.run([sys.executable,'-B',str(self.current/script),'--v31-1-preflight'],
@@ -280,6 +330,10 @@ class BridgeTests(unittest.TestCase):
         for name,value in custom.items():
             self.assertEqual(env[name],value)
 
+    def test_child_environment_uses_utf8_for_pinned_historical_fixtures(self):
+        env=bridge.child_environment(self.current,self.base,self.base/'utf8-evidence')
+        self.assertEqual(env.get('PYTHONUTF8'),'1')
+
     def test_insufficient_disk_blocks(self):
         with patch.object(bridge.shutil,'disk_usage',return_value=type('Usage',(),{'free':1})()):
             with self.assertRaisesRegex(RuntimeError,'Insufficient'):bridge.preflight(self.current)
@@ -313,6 +367,90 @@ class BridgeTests(unittest.TestCase):
                 bridge.legacy_entry(self.current,'validation/document_release_history_v2.py',['-v','test_missing'])
         with self.assertRaisesRegex(RuntimeError,'No legacy test selection'):
             bridge.legacy_entry(self.current,'validation/csv_ui_gate_history.py',[])
+
+    def test_workflow_exports_v29_archive_to_the_host_delegate_and_next_steps(self):
+        workflow=(self.current/'.github/workflows/release-checks.yml').read_text(encoding='utf-8')
+        archive_export=workflow.index('export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE=')
+        sha_export=workflow.index('export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=')
+        archive_builder=workflow.index('validation/run_integrated_writer_ui_v29_history.py')
+        python_bridge=workflow.index('validation/v31_1/bridge.py --entrypoint github --phase python')
+        history_delegate=workflow.index('validation/document_release_history_v2.py -v')
+        self.assertLess(archive_export,archive_builder)
+        self.assertLess(archive_builder,sha_export)
+        self.assertLess(sha_export,python_bridge)
+        self.assertLess(python_bridge,history_delegate)
+        self.assertIn('echo "PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256" >> "$GITHUB_ENV"',workflow)
+
+    def test_v29_snapshot_archive_survives_the_gitless_legacy_delegate(self):
+        archive_key='PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE'
+        digest_key=archive_key+'_SHA256'
+        archive_path=os.environ.get(archive_key)
+        expected_sha=os.environ.get(digest_key)
+        self.assertEqual(bool(archive_path),bool(expected_sha),'V29 archive path and SHA must be supplied together')
+
+        if archive_path:
+            archive=Path(archive_path).resolve()
+            self.assertTrue(archive.is_file(),f'V29 snapshot archive is unavailable: {archive}')
+            actual_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(actual_sha,expected_sha,'V29 archive environment SHA does not match its bytes')
+        else:
+            source_git=subprocess.run(['git','-C',str(SOURCE),'rev-parse','--show-toplevel'],
+                check=False,capture_output=True,text=True)
+            if source_git.returncode:
+                self.skipTest('No archive was supplied and this source root is not a Git checkout')
+            archive=self.base/'pqm-integrated-v29-history-test.zip'
+            build_env=bridge.child_environment(SOURCE,self.base,self.base/'v29-archive-evidence')
+            for key in (archive_key,digest_key,archive_key+'_OUT'):
+                build_env.pop(key,None)
+            build_env[archive_key+'_OUT']=str(archive)
+            built=subprocess.run([sys.executable,'-B',str(SOURCE/'validation/run_integrated_writer_ui_v29_history.py')],
+                cwd=SOURCE,env=build_env,capture_output=True,text=True,timeout=300)
+            self.assertEqual(built.returncode,0,built.stdout+built.stderr)
+            self.assertTrue(archive.is_file(),built.stdout+built.stderr)
+            expected_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+
+        command=[sys.executable,'-B',str(self.current/'validation/document_release_history_v2.py'),
+            '-v','test_google_writer_integrated_candidate_integrity_v29']
+        base_env=bridge.child_environment(self.current,self.base,self.base/'v29-delegate-evidence')
+        base_env[archive_key]=str(archive)
+        base_env[digest_key]=expected_sha
+
+        passed=subprocess.run(command,cwd=self.base,env=base_env,capture_output=True,text=True,timeout=300)
+        self.assertEqual(passed.returncode,0,passed.stdout+passed.stderr)
+        self.assertIn('test_original_v29_contract_runs_from_its_pinned_commit',passed.stdout+passed.stderr)
+        self.assertIn('Ran 2 tests',passed.stdout+passed.stderr)
+
+        missing_archive_env=dict(base_env)
+        missing_archive_env.pop(archive_key,None)
+        missing_archive_env.pop(digest_key,None)
+        missing=subprocess.run(command,cwd=self.base,env=missing_archive_env,capture_output=True,text=True,timeout=300)
+        self.assertNotEqual(missing.returncode,0,missing.stdout+missing.stderr)
+        self.assertIn('Could not read immutable snapshot file',missing.stdout+missing.stderr)
+        self.assertIn('not a git repository',missing.stdout+missing.stderr)
+
+        missing_sha_env=dict(base_env)
+        missing_sha_env.pop(digest_key,None)
+        missing_sha=subprocess.run(command,cwd=self.base,env=missing_sha_env,capture_output=True,text=True,timeout=300)
+        self.assertNotEqual(missing_sha.returncode,0,missing_sha.stdout+missing_sha.stderr)
+        self.assertIn('Expected immutable snapshot archive SHA-256 is missing or malformed',missing_sha.stdout+missing_sha.stderr)
+
+        wrong_sha_env=dict(base_env)
+        wrong_sha_env[digest_key]='0'*64 if expected_sha!='0'*64 else '1'*64
+        wrong_sha=subprocess.run(command,cwd=self.base,env=wrong_sha_env,capture_output=True,text=True,timeout=300)
+        self.assertNotEqual(wrong_sha.returncode,0,wrong_sha.stdout+wrong_sha.stderr)
+        self.assertIn('Immutable snapshot archive SHA-256 mismatch',wrong_sha.stdout+wrong_sha.stderr)
+
+        checkout=subprocess.run(['git','-C',str(SOURCE),'rev-parse','--show-toplevel'],
+            check=False,capture_output=True,text=True)
+        if checkout.returncode:
+            self.skipTest('True-checkout Git fallback is unavailable in this gitless image')
+        fallback_env=bridge.child_environment(SOURCE,self.base,self.base/'v29-git-fallback-evidence')
+        for key in (archive_key,digest_key,archive_key+'_OUT'):
+            fallback_env.pop(key,None)
+        fallback=subprocess.run([sys.executable,'-B',str(SOURCE/'validation/run_integrated_writer_ui_v29_history.py')],
+            cwd=SOURCE,env=fallback_env,capture_output=True,text=True,timeout=300)
+        self.assertEqual(fallback.returncode,0,fallback.stdout+fallback.stderr)
+        self.assertIn('Ran 2 tests',fallback.stdout+fallback.stderr)
 
     def test_legacy_delegate_temp_is_unique_for_parallel_runs_and_cleaned(self):
         barrier=threading.Barrier(2)

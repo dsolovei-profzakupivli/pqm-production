@@ -467,9 +467,16 @@ def stage(root, target, *, baseline=False):
 
 def child_environment(root, folder, evidence, baseline=False):
     allowed = ('PATH','SystemRoot','WINDIR','COMSPEC','TEMP','TMP','TMPDIR','LOCALAPPDATA','HOME',
-               'NODE_PATH','PQM_NODE','PQM_CHROMIUM','PLAYWRIGHT_BROWSERS_PATH')
+               'NODE_PATH','PQM_NODE','PQM_CHROMIUM','PLAYWRIGHT_BROWSERS_PATH',
+               'PQM_V311_TRUSTED_SOURCE_ROOT')
     env = {k:os.environ[k] for k in allowed if k in os.environ}
+    # Historical fixtures and manifests are UTF-8 on every platform. Keep
+    # delegated Python interpreters deterministic on Windows locales such as
+    # cp1251, matching the UTF-8 behavior of Linux CI.
+    env['PYTHONUTF8']='1'
     env['PQM_RELEASE_SOURCE_ROOT']=str(Path(root).resolve())
+    trusted_source=os.environ.get('PQM_V311_TRUSTED_SOURCE_ROOT') or str(Path(root).resolve())
+    env['PQM_V311_TRUSTED_SOURCE_ROOT']=str(Path(trusted_source).resolve())
     for key,value in os.environ.items():
         if (key.startswith('PQM_INTEGRATED_V') and key.endswith(('_SNAPSHOT_ARCHIVE','_SNAPSHOT_ARCHIVE_SHA256'))
                 or key in {'PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE','PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256'}

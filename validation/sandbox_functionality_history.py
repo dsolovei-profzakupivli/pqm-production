@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import subprocess
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -21,10 +23,60 @@ ROUTED = {'test_google_writer_update_append_v2_integrity',
           'test_sandbox_functionality_integrity_v2'}
 _TEMP = []
 _ROOTS = {}
+FUNCTIONALITY_PINNED_COMMIT='525cfd4153cdf38c7ff3b3172b6b5cea62700870'
 
 def digest(data, name):
     from validation.sandbox_integrity_routes import digest as normalized
     return normalized(data, name)
+
+def _pinned_functionality_source(source):
+    """Build the original 525cfd tree from Git objects for sparse nested routes."""
+    from validation import sandbox_gate449_history as gate
+    source=Path(source).resolve()
+    archive_raw=(source/gate.ARCHIVE).read_bytes()
+    if hashlib.sha256(archive_raw).hexdigest()!=gate.ARCHIVE_SHA256:
+        raise AssertionError('Pinned functionality transport archive changed')
+    with zipfile.ZipFile(BytesIO(archive_raw)) as bundle:
+        index_raw=bundle.read('INDEX.json')
+        if hashlib.sha256(index_raw).hexdigest()!=gate.INDEX_SHA256:
+            raise AssertionError('Pinned functionality transport index changed')
+        index=json.loads(index_raw)
+    expected=set(index['files'])
+    temporary=tempfile.TemporaryDirectory(prefix='pqm-functionality-pinned-525cfd4-')
+    root=Path(temporary.name).resolve()
+    env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')}
+    process=subprocess.Popen(['git','-C',str(source),'archive','--format=tar',FUNCTIONALITY_PINNED_COMMIT],
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
+    found=set()
+    try:
+        try:archive_stream=tarfile.open(fileobj=process.stdout,mode='r|')
+        except tarfile.ReadError as exc:
+            process.stdout.close();error=process.stderr.read();code=process.wait();temporary.cleanup()
+            raise RuntimeError(f'Pinned functionality Git archive unavailable at {source} (exit {code}): '
+                +error.decode('utf-8','replace')) from exc
+        with archive_stream as archive:
+            for member in archive:
+                name=member.name.replace('\\','/')
+                relative=Path(name)
+                if relative.is_absolute() or '..' in relative.parts:
+                    raise AssertionError('Unsafe pinned Git archive member: '+name)
+                if name not in expected or not member.isfile():continue
+                stream=archive.extractfile(member)
+                if stream is None:raise AssertionError('Unreadable pinned Git archive member: '+name)
+                target=(root/name).resolve();target.relative_to(root)
+                target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(stream.read());found.add(name)
+        error=process.stderr.read();code=process.wait()
+    finally:
+        if process.stdout:process.stdout.close()
+        if process.stderr:process.stderr.close()
+    if code:
+        temporary.cleanup()
+        raise RuntimeError('Pinned functionality Git archive unavailable: '+error.decode('utf-8','replace'))
+    if found!=expected:
+        temporary.cleanup()
+        raise AssertionError('Pinned functionality Git tree is incomplete: '+repr(sorted(expected-found)[:8]))
+    copied=root/gate.ARCHIVE;copied.parent.mkdir(parents=True,exist_ok=True);copied.write_bytes(archive_raw)
+    return temporary
 
 def parent_root(source):
     source = Path(source).resolve()
@@ -58,6 +110,7 @@ def parent_root(source):
 
 def route_integrity_suite(suite, source, module_root=None):
     from validation.sandbox_integrity_routes import bind_historical_module
+    trusted_source=Path(os.environ.get('PQM_V311_TRUSTED_SOURCE_ROOT') or source).resolve()
     modules=set()
     def visit(node):
         if isinstance(node,unittest.TestSuite):
@@ -81,7 +134,12 @@ def route_integrity_suite(suite, source, module_root=None):
             continue
         if short=='test_sandbox_functionality_integrity':
             from validation.sandbox_gate449_history import bind_previous_guard
-            bind_previous_guard(module,source)
+            # Rebuild the source tree from the exact pinned Git commit before
+            # applying its compact archive. The delivered checkout can have
+            # later changes to files classified as unchanged by that archive.
+            pinned_source=_pinned_functionality_source(trusted_source)
+            try:bind_previous_guard(module,pinned_source.name)
+            finally:pinned_source.cleanup()
             continue
         path=Path(module.__file__).resolve();path.relative_to(Path(module_root or source).resolve())
         root,index=parent_root(source)

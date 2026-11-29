@@ -534,9 +534,9 @@ for (const environment of ['prod', 'sandbox']) test(environment + ': eight compl
       daytime: {i: '2026-09-21', g: 'Changed G', j: '', k: 'Changed K', m: ''},
       final: ['2026-09-21', 'Officer A']},
     {pqm: '2026-09-20', po: 'Officer A', google: '2026-09-20', go: 'Officer A',
-      e: 'Немає інформації', final: ['2026-09-20', 'Officer A']},
+      e: 'Зареєстровано', final: ['2026-09-20', 'Officer A']},
     {pqm: '2026-09-20', po: 'Officer A', google: '2026-09-20', go: 'Officer B',
-      e: 'Зареєстровано', factual: 'Припинено', final: ['2026-09-20', 'Officer A']}
+      e: 'Припинено', factual: 'Припинено', final: ['2026-09-20', 'Officer A']}
   ];
   for (const [index, s] of scenarios.entries()) {
     // Round trips use the current merged writer, never the legacy date-only writer.
@@ -556,7 +556,7 @@ for (const environment of ['prod', 'sandbox']) test(environment + ': eight compl
     if (s.startingGjkm) for (const [position, column] of [6, 9, 10, 12].entries()) {
       setGoogleCell(f, column, s.startingGjkm[position]);
     }
-    if (s.e) setGoogleCell(f, 4, s.e);
+    setGoogleCell(f, 4, s.e || s.factual || 'Зареєстровано');
     const protectedBeforeMorning = protectedGoogleValues();
     const morning = f.context.pqmSandboxFullApplyPreview();
     arm(f, morning);
@@ -576,18 +576,10 @@ for (const environment of ['prod', 'sandbox']) test(environment + ': eight compl
       env: {...process.env, PYTHONIOENCODING: 'utf-8',
         PQM_GOOGLE_REGISTRY_SPREADSHEET_ID: 'SYNTHETIC_AUTHORIZED'},
       input: JSON.stringify({pqm_date: item.verification_date, pqm_officer: s.po, pqm_status: s.factual || 'Зареєстровано',
-        factual: s.factual, pqm_gjkm: s.startingGjkm, google, expect_conflict: index === 7})});
+        factual: s.factual, pqm_gjkm: s.startingGjkm, google, active_qualification: true})});
     assert.equal(run.status, 0, `scenario ${index + 1}: ${run.stderr}`);
     const evening = JSON.parse(run.stdout);
-    if (index === 7) {
-      assert.equal(evening.apply_skipped, true, 'same-timestamp conflicting EDR status blocks Apply');
-      assert.equal(evening.conflicts.length, 1, 'the actual same-timestamp discrepancy is reported');
-      assert.equal(evening.profile_unchanged, true, 'conflict does not mutate PQM profile');
-      assert.equal(evening.events_unchanged, true, 'conflict does not append a verification event');
-      assert.equal(evening.date, item.verification_date.replace(/([+-]\d\d:\d\d)$/, '.000$1'));
-      assert.equal(evening.officer, s.po);
-      continue;
-    }
+    assert.equal(evening.first.conflicts, 0, `scenario ${index + 1}: valid Google E enables Apply`);
     assert.deepEqual([evening.date, evening.officer],
       [s.final[0] + 'T17:03:19.000+03:00', s.final[1]], `scenario ${index + 1}`);
     assert.equal(evening.second.verification_event_changes, 0, `scenario ${index + 1}: repeat evening`);
@@ -648,6 +640,45 @@ for (const environment of ['prod', 'sandbox']) test(environment + ': eight compl
     assert.ok(finalPlan.changes.every(change => !('8' in change.cells) && !('11' in change.cells)),
       `scenario ${index + 1}: repeated morning I/L`);
   }
+});
+
+for (const environment of ['prod', 'sandbox']) test(environment + ': missing or unknown Google E blocks evening Apply without database changes', () => {
+  const python = process.env.PQM_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const repo = process.env.PQM_PERMANENT_REPO || path.resolve(__dirname, '../..');
+  const bridge = path.join(repo, 'validation/local_release_20260911/daily_cycle_evening_fixture.py');
+  for (const status of ['', 'Немає інформації']) {
+    const google = {i: '2026-09-25T17:03:19.000+03:00', l: 'Officer B', e: status,
+      g: 'New G', j: '2026-09-25', k: 'New K', m: 'New M'};
+    const run = spawnSync(python, [bridge], {cwd: repo, encoding: 'utf8',
+      env: {...process.env, PYTHONIOENCODING: 'utf-8', PQM_GOOGLE_REGISTRY_SPREADSHEET_ID: 'SYNTHETIC_AUTHORIZED'},
+      input: JSON.stringify({pqm_date: '2026-09-20T17:03:19+03:00', pqm_officer: 'Officer A',
+        pqm_status: 'Зареєстровано', google, active_qualification: true, expect_conflict: true})});
+    assert.equal(run.status, 0, `${environment}, E=${JSON.stringify(status)}: ${run.stderr}`);
+    const outcome = JSON.parse(run.stdout);
+    assert.equal(outcome.apply_skipped, true, `${environment}, E=${JSON.stringify(status)}`);
+    assert.ok(outcome.reasons.includes('google_edr_status_required'),
+      `${environment}, E=${JSON.stringify(status)} reasons=${JSON.stringify(outcome.reasons)}`);
+    assert.equal(outcome.profile_unchanged, true, `${environment}, E=${JSON.stringify(status)} profile`);
+    assert.equal(outcome.events_unchanged, true, `${environment}, E=${JSON.stringify(status)} events`);
+  }
+});
+
+test('same-timestamp EDR status conflict skips the entire evening Apply', () => {
+  const python = process.env.PQM_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const repo = process.env.PQM_PERMANENT_REPO || path.resolve(__dirname, '../..');
+  const bridge = path.join(repo, 'validation/local_release_20260911/daily_cycle_evening_fixture.py');
+  const google = {i: '2026-09-20T17:03:19.000+03:00', l: 'Officer A', e: 'Зареєстровано',
+    g: 'New G', j: '2026-09-25', k: 'New K', m: 'New M'};
+  const run = spawnSync(python, [bridge], {cwd: repo, encoding: 'utf8',
+    env: {...process.env, PYTHONIOENCODING: 'utf-8', PQM_GOOGLE_REGISTRY_SPREADSHEET_ID: 'SYNTHETIC_AUTHORIZED'},
+    input: JSON.stringify({pqm_date: '2026-09-20T17:03:19+03:00', pqm_officer: 'Officer A',
+      pqm_status: 'Припинено', google, active_qualification: true, expect_conflict: true})});
+  assert.equal(run.status, 0, run.stderr);
+  const outcome = JSON.parse(run.stdout);
+  assert.equal(outcome.apply_skipped, true);
+  assert.equal(outcome.conflicts.length, 1);
+  assert.equal(outcome.profile_unchanged, true);
+  assert.equal(outcome.events_unchanged, true);
 });
 
 test('pending-only supplier stays out of morning queue until a decision; pending follow-up keeps H', () => {

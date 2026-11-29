@@ -173,9 +173,11 @@ jobs:
           PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v28-candidate-snapshot.zip" \
             "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v28_candidate_history.py
           echo "PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v28-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-          PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v29-candidate-snapshot.zip" \
+          export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE="$RUNNER_TEMP/pqm-integrated-v29-candidate-snapshot.zip"
+          PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_OUT="$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE" \
             "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v29_history.py
-          echo "PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v29-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256="$(sha256sum "$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE" | cut -d' ' -f1)"
+          echo "PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256" >> "$GITHUB_ENV"
           PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v30-candidate-snapshot.zip" \
             "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v30_history.py
           echo "PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v30-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
