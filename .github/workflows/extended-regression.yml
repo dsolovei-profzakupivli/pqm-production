@@ -81,6 +81,7 @@ jobs:
           PQM_CONTEXT_EVIDENCE_DIR: ${{ runner.temp }}/pqm-context-filter-evidence
           PQM_LIVE_FIX_EVIDENCE: ${{ runner.temp }}/pqm-full-page-filter-evidence
           PQM_CALENDAR_EVIDENCE: ${{ runner.temp }}/pqm-calendar-evidence
+          PQM_CURRENT_FUNCTIONALITY_BROWSER_EVIDENCE: ${{ runner.temp }}/pqm-current-functionality-browser-evidence
         run: |
           set -euo pipefail
           mkdir -p "$PQM_BROWSER_EVIDENCE_DIR" "$PQM_UO_EVIDENCE_DIR" "$PQM_LIVE_FIX_EVIDENCE"
@@ -100,7 +101,7 @@ jobs:
           node validation/filter_panels_unified_browser.cjs
           node validation/filter_panels_context_browser.cjs
           node validation/v27_live_regressions_browser.cjs
-          node validation/halloween_resource_gate_browser.cjs
+          PQM_SERVED_HTML="$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" node validation/halloween_resource_gate_browser.cjs
       - name: Upload extended evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -113,4 +114,5 @@ jobs:
             ${{ runner.temp }}/pqm-unified-filter-evidence/
             ${{ runner.temp }}/pqm-context-filter-evidence/
             ${{ runner.temp }}/pqm-full-page-filter-evidence/
+            ${{ runner.temp }}/pqm-current-functionality-browser-evidence/
             ${{ runner.temp }}/pqm-calendar-evidence/
