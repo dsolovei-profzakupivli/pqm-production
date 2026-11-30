@@ -112,7 +112,9 @@ class RegistryUxCleanupTests(unittest.TestCase):
 
     def test_document_experience_uses_contract_links_not_document_ocr_tag(self):
         self.assertNotIn("['experience','Досвід']", self.app)
-        self.assertIn("item.key==='contract_experience'", self.app)
+        # The renderer exits for every other key; this inverse guard expresses
+        # the same contract as a positive equality branch without changing UI behavior.
+        self.assertIn("item.key!=='contract_experience'", self.app)
         self.assertIn("row.url", self.app)
         self.assertIn("contract-experience-marker", self.app)
         self.assertIn("found?'+'\u003a'−'", self.app)

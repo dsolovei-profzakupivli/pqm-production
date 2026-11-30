@@ -13,7 +13,7 @@ import tempfile
 
 
 def isolated_test_environment(source=None):
-    """Keep the synthetic gate isolated while forwarding only pinned history archives."""
+    """Keep the synthetic predeploy gate isolated from live configuration."""
     source = os.environ if source is None else source
     env = {
         "PATH": "/usr/local/bin:/usr/bin:/bin",
@@ -24,19 +24,6 @@ def isolated_test_environment(source=None):
         "PQM_RELEASE_SCHEMA_ONLY": "1",
         "PQM_ENABLE_NAZK_WORKFLOW": "0",
     }
-    for version in (*range(10, 31), 127, 128):
-        for suffix in ("SNAPSHOT_ARCHIVE", "SNAPSHOT_ARCHIVE_SHA256"):
-            key = f"PQM_INTEGRATED_V{version}_{suffix}"
-            value = str(source.get(key, "")).strip()
-            if value:
-                env[key] = value
-    for key in (
-        "PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE",
-        "PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256",
-    ):
-        value = str(source.get(key, "")).strip()
-        if value:
-            env[key] = value
     return env
 
 
@@ -50,7 +37,7 @@ def main():
     v311.preflight(root,'predeploy')
     env = isolated_test_environment()
     commands = [
-        [sys.executable, str(root/'validation/v31_1/bridge.py'), '--entrypoint', 'predeploy', '--phase', 'python'],
+        [sys.executable, str(root/'validation/v31_1/bridge.py'), '--entrypoint', 'predeploy', '--phase', 'mandatory'],
         [sys.executable, str(root / "validation/test_sandbox_theme.py")],
         [sys.executable, str(root / "validation/sandbox_smoke.py")],
         [sys.executable, str(root / "validation/sandbox_editable_smoke.py")],

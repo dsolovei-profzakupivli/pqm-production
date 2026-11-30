@@ -98,7 +98,9 @@ class GoogleRuntimeTests(unittest.TestCase):
                 f"http://127.0.0.1:{http.server_port}{path}", data=json.dumps(payload).encode(),
                 headers={"Content-Type": "application/json", "X-PQM-Local-Role": role}, method="POST")
             try:
-                response = urllib.request.urlopen(request, timeout=5)
+                # Building the complete conflict workbook can exceed the short
+                # timeout when the same integration test runs in multiple suites.
+                response = urllib.request.urlopen(request, timeout=30)
             except urllib.error.HTTPError as exc:
                 response = exc
             with response:

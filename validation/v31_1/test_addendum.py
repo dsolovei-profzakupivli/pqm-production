@@ -1,5 +1,6 @@
 """Fail-closed tests for the additive V31.1 fixture and history contract."""
 import ast
+import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -122,9 +123,29 @@ class V311AddendumTests(unittest.TestCase):
                     self.assertFalse((pinned / 'V31_SNAPSHOT_INDEX.json').exists())
 
     def test_current_functional_route_is_mandatory_and_not_a_historical_skip(self):
-        self.assertEqual(messages_addendum.CURRENT_CANDIDATE_TEST,
-                         bridge.validate_addendum(self.source)['candidate_test'])
+        manifest=bridge.validate_addendum(self.source)
+        candidate_test=manifest['candidate_test']
+        self.assertEqual(messages_addendum.CURRENT_CANDIDATE_TEST,candidate_test)
         self.assertIn('test_nazk_authority_request_integrity', routing.HISTORICAL_MESSAGES_MODULES)
+        module_name,class_name,method_name=candidate_test.rsplit('.',2)
+        relative=Path(*module_name.split('.')).with_suffix('.py').as_posix()
+        verified=bridge.validate_lf_file(
+            self.source,relative,manifest['candidate_lf_sha256'][relative])
+        sys.path.insert(0,str(self.source))
+        try:
+            spec=importlib.util.spec_from_file_location(module_name,self.source/relative)
+            if spec is None or spec.loader is None:
+                self.fail('Current candidate test could not be loaded from the checked-out tree')
+            module=importlib.util.module_from_spec(spec)
+            sys.modules[module_name]=module
+            exec(compile(verified,str(self.source/relative),'exec'),module.__dict__)
+            suite=unittest.defaultTestLoader.loadTestsFromName(
+                class_name+'.'+method_name,module=module)
+            self.assertEqual(1,suite.countTestCases())
+            result=unittest.TextTestRunner(verbosity=2).run(suite)
+            self.assertTrue(result.wasSuccessful(),'Current candidate NAZK route test failed')
+        finally:
+            if sys.path and sys.path[0]==str(self.source):sys.path.pop(0)
 
     def test_edr_fixture_adapter_is_case_scoped_and_preserves_assertions(self):
         source = (self.source / 'validation/v31_1/history_run.py').read_text(encoding='utf-8')
@@ -317,8 +338,8 @@ class T:
                 with bridge.isolated_temporary(self.source, prefix='pqm-v311-child-mutation-') as folder:
                     evidence = Path(folder) / 'evidence'
 
-                    def stage_then_mutate(source, target, *, baseline=False):
-                        result = original_stage(source, target, baseline=baseline)
+                    def stage_then_mutate(source, target, *, baseline=False, mandatory=False):
+                        result = original_stage(source, target, baseline=baseline, mandatory=mandatory)
                         delivered = target / relative
                         if label == 'current test removed':
                             delivered.unlink()
@@ -368,6 +389,28 @@ class T:
         snapshot['delta_zip_sha256'] = hashlib.sha256(changed).hexdigest()
         with self.assertRaisesRegex(RuntimeError, 'delta blob mismatch'):
             bridge.validate_history_snapshot(substituted)
+
+MANDATORY_HISTORICAL_ONLY_TESTS={
+    'V311AddendumTests.test_stock_messages_delegate_rejects_tampered_staged_current_test',
+}
+GITLESS_CHECKOUT_ONLY_TESTS={
+    'V311AddendumTests.test_followup_scope_rejects_unrelated_untracked_checkout_file',
+}
+
+def load_tests(loader,tests,pattern):
+    scope=os.environ.get('PQM_V311_TEST_SCOPE')
+    if scope not in {'mandatory','gitless'}:
+        return tests
+    excluded=MANDATORY_HISTORICAL_ONLY_TESTS if scope=='mandatory' else GITLESS_CHECKOUT_ONLY_TESTS
+    selected=unittest.TestSuite()
+    def visit(group):
+        for item in group:
+            if isinstance(item,unittest.TestSuite):
+                visit(item)
+            elif '.'.join(item.id().split('.')[-2:]) not in excluded:
+                selected.addTest(item)
+    visit(tests)
+    return selected
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
