@@ -230,6 +230,79 @@ EXACT_TREE_OVERLAY_MODULES={
     'test_legacy_sheet_read_bounds_integrity_v1',
     'validation.local_release_20260911.test_legacy_sheet_read_bounds_integrity_v1',
 }
+MANDATORY_HISTORICAL_ONLY_MODULES={
+    'test_csv_ui_gate_integrity', 'test_csv_ui_integration_integrity',
+    'test_document_release_integrity_v1', 'test_google_writer_update_append_v2_integrity',
+    'test_memory_v28_integration_integrity', 'test_sandbox_clarity_csv',
+    'test_sandbox_clarity_integrity', 'test_sandbox_experience_integrity',
+    'test_sandbox_functionality_integrity', 'test_sandbox_functionality_integrity_v2',
+    'test_sandbox_integrity_audit', 'test_permanent_edr_sync_safety',
+    'test_integrated_snapshot_staging', 'test_release_test_package',
+    'test_sandbox_eds_transport',
+    # These modules assert immutable pre-V31 snapshots and require archive
+    # fixtures. They remain in Historical Audit; Mandatory runs the current
+    # V31.1 EDR/NAZK behavior through its candidate-owned fixtures.
+    'test_memory_stage1_integrity', 'test_messages_historical_line_endings',
+    'test_sandbox_admin_officer_link_integrity', 'test_sandbox_appeals_scenario_api_integrity',
+    'test_sandbox_appeals_scenario_readonly_integrity',
+    'test_sandbox_nazk_appeals_stabilization_integrity',
+    'test_sandbox_nazk_appeals_stabilization_v3_integrity',
+    'test_sandbox_nazk_appeals_stabilization_v4_integrity',
+    'test_sandbox_nazk_appeals_stabilization_v5_integrity',
+    'test_sandbox_nazk_columns_integrity', 'test_sandbox_nazk_preview_integrity',
+    'test_sandbox_nazk_recovery_qualification_integrity', 'test_sandbox_nazk_scroll_integrity',
+    'test_sandbox_protocol_fixes_integrity_v2', 'test_sandbox_edr_google_nazk_contract_v2_integrity',
+    'test_sandbox_ui_integrated_d457_integrity', 'test_partial_apply_reconciliation_integrity_v2',
+}
+MANDATORY_HISTORICAL_ONLY_TEST_IDS={
+    'test_release_gate_infrastructure.ReleaseGateInfrastructureTests.'
+    'test_integrated_history_runners_are_present_in_the_delivered_test_package',
+}
+MANDATORY_EXTENDED_ONLY_MODULES={
+    'test_contract_experience_search', 'test_history_document_groups',
+    'test_memory_stage1', 'test_memory_stage1_followup', 'test_supplier_edr_filter',
+}
+EXTENDED_HISTORICAL_ONLY_MODULES={
+    # These Stage 1 tests assert the immutable pre-V31 document projection.
+    # The current saved-result behavior is covered by the candidate acceptance
+    # and browser suites; the original assertions remain in Historical Audit.
+    'test_memory_stage1', 'test_memory_stage1_followup',
+}
+EXTENDED_HISTORICAL_ONLY_TEST_IDS={
+    # This assertion requires the retired seal check and is preserved by the
+    # Historical Audit router; current MVS acceptance has its own test.
+    'test_contract_experience_search.OnDemandDocumentCheckTests.'
+    'test_valid_mvs_and_verified_signature_are_green',
+    # These two assertions pin the prior five-column Clarity export contract.
+    'test_supplier_edr_filter.SupplierEdrFilterTests.'
+    'test_clarity_export_preserves_contract_and_defaults_to_monitored_population',
+    'test_supplier_edr_filter.SupplierEdrFilterTests.'
+    'test_clarity_csv_matches_real_input_shape',
+}
+
+def adapt_extended_candidate_paths(suite, staging_root):
+    """Preserve the nested test's documented relative-path behavior in staging."""
+    from unittest.mock import patch
+    nested=Path(staging_root)/'validation/local_release_20260911/test_history_document_groups.py'
+    leaves=[]
+    def visit(node):
+        for test in node:
+            if isinstance(test,unittest.TestSuite):visit(test)
+            else:leaves.append(test)
+    visit(suite)
+    for test in leaves:
+        if (test.__class__.__module__.rsplit('.',1)[-1]=='test_history_document_groups'
+                and test._testMethodName=='test_registry_modal_splits_supplier_and_decision_documents'
+                and not getattr(test,'_extended_candidate_path_routed',False)):
+            if not nested.is_file():
+                raise FileNotFoundError('Missing staged nested document-group test: '+str(nested))
+            module=sys.modules[test.__class__.__module__]
+            original=test.run
+            def run(result=None, original=original, module=module, nested=nested):
+                with patch.object(module,'__file__',str(nested)):
+                    return original(result)
+            test.run=run
+            test._extended_candidate_path_routed=True
 
 def selected_suite(suite,mode):
     selected=[]
@@ -241,7 +314,17 @@ def selected_suite(suite,mode):
                 if modules & EXACT_TREE_OVERLAY_MODULES:
                     continue
                 historic=bool(modules & HISTORICAL_INTEGRITY_MODULES)
-                if (mode=='historical_integrity' and historic) or (mode!='historical_integrity' and not historic):
+                mandatory_history=bool(modules & MANDATORY_HISTORICAL_ONLY_MODULES)
+                mandatory_extended=bool(modules & MANDATORY_EXTENDED_ONLY_MODULES)
+                mandatory_history_test=test.id() in MANDATORY_HISTORICAL_ONLY_TEST_IDS
+                extended_history=bool(modules & EXTENDED_HISTORICAL_ONLY_MODULES)
+                extended_history_test=test.id() in EXTENDED_HISTORICAL_ONLY_TEST_IDS
+                if ((mode=='historical_integrity' and historic)
+                        or (mode=='mandatory' and not historic and not mandatory_history
+                            and not mandatory_extended and not mandatory_history_test)
+                        or (mode=='extended' and mandatory_extended
+                            and not extended_history and not extended_history_test)
+                        or (mode not in {'historical_integrity','mandatory','extended'} and not historic)):
                     selected.append(test)
     visit(suite)
     return unittest.TestSuite(selected)
@@ -316,7 +399,37 @@ def install_windows_sqlite_uri_compatibility():
 
 def main():
     old_cwd=Path.cwd()
+    mandatory_requested=sys.argv[1:]==['--mandatory']
+    extended_requested=sys.argv[1:]==['--extended']
+    if mandatory_requested:
+        os.environ['PQM_RELEASE_MODE']='mandatory'
+        sys.argv=[]
+    elif extended_requested:
+        os.environ['PQM_RELEASE_MODE']='extended'
+        sys.argv=[]
+    configured_source=os.environ.get('PQM_RELEASE_SOURCE_ROOT')
+    explicit_current_source=bool(configured_source and ROOT==Path(configured_source).resolve()
+        and os.environ.get('PQM_RELEASE_MODE')!='historical_integrity')
+    v311_bridge = ((ROOT/'validation/v31_1/bridge.py').is_file() or ROOT==INFRA_ROOT or explicit_current_source)
+    if v311_bridge:
+        sys.path.insert(0,str(ROOT))
+        from validation.v31_1 import bridge as v311
+        if sys.argv[1:]==['--v31-1-preflight']:
+            return v311.main(['--root',str(ROOT),'--entrypoint','local','--phase','check'])
+        v311.preflight(ROOT,'local')
+        if os.environ.get('PQM_RELEASE_MODE','') not in {'','baseline_full','baseline_candidate','historical_integrity','mandatory','extended'}:
+            raise RuntimeError('Unknown Release Gate mode')
+        if len(sys.argv)>2 or sys.argv[1:] and not sys.argv[1].endswith('.py'):
+            raise RuntimeError('Unknown Release Gate test selection')
+        if len(sys.argv)>1 and Path(sys.argv[1]).stem in {*v311.MODULES,'test_google_writer_integrated_candidate_integrity_v31'}:
+            if Path(sys.argv[1]).stem=='test_google_writer_integrated_candidate_integrity_v31':v311.phase(ROOT,'pin','local')
+            else:
+                v311.phase(ROOT,'history','local');v311.phase(ROOT,'superseded','local')
+            return 0
     mode=os.environ.get('PQM_RELEASE_MODE','')
+    mandatory_run=mode=='mandatory'
+    extended_run=mode=='extended'
+    candidate_only_run=mandatory_run or extended_run
     manifest_root=ROOT
     if mode=='historical_integrity' and not (ROOT/PACKAGE_MANIFEST).is_file():
         manifest_root=INFRA_ROOT
@@ -329,11 +442,15 @@ def main():
         validation_target=root/'validation'
         validation_target.mkdir(parents=True,exist_ok=True)
         for relative_path,expected_sha256 in package_manifest['pinned_release_files'].items():
+            if candidate_only_run and relative_path.lower().endswith('.zip'):
+                continue
             source_path=ROOT/relative_path
             if source_path.is_file():
                 copy_pinned_release_file(ROOT,root,relative_path,expected_sha256)
         v2_archive=ROOT/'validation/fixtures/pqm_sync_ui_integrated_v2_0d7e059.zip'
-        if mode!='historical_integrity' and not v2_archive.is_file():
+        if v311_bridge and mode not in {'historical_integrity','mandatory','extended'} and not v2_archive.is_file():
+            raise RuntimeError('Missing pinned v2 archive: refusing source-tree generation in V31.1')
+        if mode not in {'historical_integrity','mandatory','extended'} and not v2_archive.is_file():
             v2_archive.parent.mkdir(parents=True,exist_ok=True)
             archive_env=os.environ.copy()
             archive_env['PQM_INTEGRATED_V2_ARCHIVE_OUT']=str(v2_archive)
@@ -357,7 +474,7 @@ def main():
         # Stage all declared test-package dependencies from one manifest after
         # generated immutable fixtures are available at the source root.
         stage_declared_files(ROOT,root,INFRA_ROOT,mode,package_manifest)
-        stage_dynamic_package_files(ROOT,root,INFRA_ROOT,package_manifest)
+        stage_dynamic_package_files(ROOT,root,INFRA_ROOT,package_manifest,mode=mode)
         # Delivered tests assume runtime DOCX copies have already been installed.
         shutil.copytree(root/'templates', root/'data/templates', dirs_exist_ok=True)
         preflight_package(ROOT,root,INFRA_ROOT,mode,package_manifest)
@@ -385,11 +502,18 @@ def main():
             with closing(server.db()) as con:
                 with con:scheduler_runtime.migrate(con)
             suite=unittest.defaultTestLoader.discover(str(root),pattern=sys.argv[1] if len(sys.argv)>1 else 'test_*.py')
-            if mode=='historical_integrity' or full_candidate_run or mode=='baseline_candidate':
-                suite=selected_suite(suite,'historical_integrity' if mode=='historical_integrity' else 'candidate')
-            from validation.document_release_history_v2 import route_integrity_suite
-            route_integrity_suite(suite, ROOT, module_root=root)
-            if full_candidate_run:
+            if v311_bridge and suite.countTestCases()==0:raise RuntimeError('Empty Release Gate test selection')
+            if mode=='historical_integrity' or full_candidate_run or mode=='baseline_candidate' or candidate_only_run:
+                suite=selected_suite(suite,'historical_integrity' if mode=='historical_integrity'
+                    else mode if candidate_only_run else 'candidate')
+            if extended_run:
+                adapt_extended_candidate_paths(suite,root)
+            if not candidate_only_run:
+                from validation.document_release_history_v2 import route_integrity_suite
+                route_integrity_suite(suite, root if v311_bridge else ROOT, module_root=root)
+            if v311_bridge:suite=v311.route_suite(suite,ROOT,'local',required=full_candidate_run or mandatory_run,
+                phase_name='mandatory' if mandatory_run else 'python')
+            if full_candidate_run or mandatory_run:
                 suite.addTests(unittest.defaultTestLoader.loadTestsFromNames(['validation.test_document_check_policy', 'validation.test_application_documents_source_indexes', 'validation.test_document_partial_selection', 'validation.test_document_partial_http', 'validation.test_mvs_parameter_statuses', 'validation.test_mvs_parameter_analysis']))
             background_exceptions=UnhandledThreadExceptionMonitor()
             background_exceptions.install()
@@ -407,7 +531,7 @@ def main():
                 return 0 if result.wasSuccessful() and background_threads_ok else 1
             candidate_ok=result.wasSuccessful() and background_threads_ok
             v1_overlay=run_release_subprocess(
-                [sys.executable, str(ROOT/'validation/run_messages_integrated_v1_history_addendum.py')],
+                [sys.executable, str(ROOT/'validation/run_messages_integrated_v1_history_addendum.py'), '--history-only'],
                 cwd=old_cwd, check=False)
             v2_overlay=run_release_subprocess(
                 [sys.executable, str(ROOT/'validation/run_classification_parent_integrity.py'),'--messages-v2'],
@@ -582,8 +706,8 @@ def main():
                 [sys.executable,str(ROOT/'validation/run_integrated_writer_ui_v30_history.py')],
                 cwd=old_cwd,check=False)
             integrated_v31_current=run_release_subprocess(
-                [sys.executable,'-B','-m','unittest','-v',
-                 'test_google_writer_integrated_candidate_integrity_v31'],
+                ([sys.executable,'-B',str(ROOT/'validation/v31_1/bridge.py'),'--root',str(ROOT),'--entrypoint','local','--phase','pin'] if v311_bridge else
+                 [sys.executable,'-B','-m','unittest','-v','test_google_writer_integrated_candidate_integrity_v31']),
                 cwd=ROOT,check=False)
             return 0 if candidate_ok and v1_overlay.returncode==0 and v2_overlay.returncode==0 and v3_overlay.returncode==0 and edr_v1_overlay.returncode==0 and google_timezone_v1_overlay.returncode==0 and classification_parent_overlay.returncode==0 and classification_v3_overlay.returncode==0 and manual_classification_v4_overlay.returncode==0 and source_integrity_overlays.returncode==0 and date_only_previous_contract_overlays.returncode==0 and date_only_status_v2_overlay.returncode==0 and preview_digest_v1_overlay.returncode==0 and checkpointed_apply_v1_overlay.returncode==0 and partial_reconciliation_second_v1_overlay.returncode==0 and sandbox_preview_append_only_v1_overlay.returncode==0 and sandbox_preview_workflow_v1_overlay.returncode==0 and first_append_only_v1_overlay.returncode==0 and prepared_retry_v1_overlay.returncode==0 and receipt_recovery_v1_overlay.returncode==0 and all_scope_recovery_v1_overlay.returncode==0 and legacy_append_reconciliation_v1_overlay.returncode==0 and legacy_append_reconciliation_v2_overlay.returncode==0 and immutable_google_writer_source_overlays.returncode==0 and writer_history_snapshots.returncode==0 and integrated_v1_history.returncode==0 and integrated_v2_history.returncode==0 and integrated_v3_history.returncode==0 and integrated_v4_history.returncode==0 and integrated_v5_history.returncode==0 and integrated_v6_history.returncode==0 and integrated_v7_history.returncode==0 and integrated_v8_history.returncode==0 and integrated_v9_history.returncode==0 and integrated_v10_history.returncode==0 and integrated_v11_history.returncode==0 and integrated_v12_history.returncode==0 and integrated_v13_history.returncode==0 and integrated_v14_history.returncode==0 and integrated_v15_history.returncode==0 and integrated_v16_history.returncode==0 and integrated_v17_history.returncode==0 and integrated_v18_history.returncode==0 and integrated_v19_history.returncode==0 and integrated_v20_history.returncode==0 and integrated_v21_history.returncode==0 and integrated_v22_history.returncode==0 and integrated_v23_history.returncode==0 and integrated_v24_history.returncode==0 and integrated_v25_history.returncode==0 and integrated_v26_history.returncode==0 and integrated_v27_history.returncode==0 and integrated_v28_history.returncode==0 and integrated_v27_candidate_history.returncode==0 and integrated_v28_candidate_history.returncode==0 and update_append_v2_v26_history.returncode==0 and integrated_v29_candidate_history.returncode==0 and integrated_v30_history.returncode==0 and integrated_v31_current.returncode==0 and background_exceptions.report() else 1
         finally:

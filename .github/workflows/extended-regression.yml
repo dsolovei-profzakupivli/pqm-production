@@ -1,0 +1,118 @@
+name: PQM Extended Regression
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'server.py'
+      - 'runtime_memory.py'
+      - 'application_documents_ui.js'
+      - 'document_check_ui.js'
+      - 'edr_sync_v2.py'
+      - 'validation/local_release_20260911/test_memory_stage1.py'
+      - 'validation/local_release_20260911/test_memory_stage1_followup.py'
+      - 'validation/local_release_20260911/test_contract_experience_search.py'
+      - 'validation/local_release_20260911/test_history_document_groups.py'
+      - 'validation/local_release_20260911/test_supplier_edr_filter.py'
+      - 'sandbox_runtime.py'
+      - 'validation/*browser.cjs'
+      - 'validation/*browser.test.cjs'
+      - 'scripts/pqm-google-writer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqm-extended-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extended:
+    name: Extended browser and UI regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Set up Python runtime for current HTML projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/pqm-extended-python"
+          "$RUNNER_TEMP/pqm-extended-python/bin/python" -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Feature-specific saved results and document regressions
+        shell: bash
+        env:
+          PQM_RELEASE_SOURCE_ROOT: ${{ github.workspace }}
+          PQM_RELEASE_INFRA_ROOT: ${{ github.workspace }}
+          PQM_ENV: local
+          PQM_ENABLE_GOOGLE: '0'
+          PQM_ENABLE_SCHEDULER: '0'
+          PQM_ENABLE_PROZORRO_SCHEDULER: '0'
+          PQM_ENABLE_NAZK_SCHEDULER: '0'
+          PQM_ENABLE_VIOLATION_SCHEDULER: '0'
+          PQM_TEST_NETWORK_ISOLATION: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/pqm-extended-python/bin/python" -B validation/run_local_release.py --extended
+      - name: Install Playwright and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pqm-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/pqm-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Extended current-candidate browser matrix
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
+          PQM_BROWSER_EVIDENCE_DIR: ${{ runner.temp }}/pqm-chat-messages-evidence
+          PQM_UO_EVIDENCE_DIR: ${{ runner.temp }}/pqm-uo-work-layout-evidence
+          PQM_APPLICATION_FILTER_EVIDENCE_DIR: ${{ runner.temp }}/pqm-registry-filter-evidence
+          PQM_UNIFIED_EVIDENCE_DIR: ${{ runner.temp }}/pqm-unified-filter-evidence
+          PQM_CONTEXT_EVIDENCE_DIR: ${{ runner.temp }}/pqm-context-filter-evidence
+          PQM_LIVE_FIX_EVIDENCE: ${{ runner.temp }}/pqm-full-page-filter-evidence
+          PQM_CALENDAR_EVIDENCE: ${{ runner.temp }}/pqm-calendar-evidence
+          PQM_CURRENT_FUNCTIONALITY_BROWSER_EVIDENCE: ${{ runner.temp }}/pqm-current-functionality-browser-evidence
+        run: |
+          set -euo pipefail
+          mkdir -p "$PQM_BROWSER_EVIDENCE_DIR" "$PQM_UO_EVIDENCE_DIR" "$PQM_LIVE_FIX_EVIDENCE"
+          PQM_SANDBOX=1 "$RUNNER_TEMP/pqm-extended-python/bin/python" -B - <<'PY'
+          import os
+          os.environ['PQM_SANDBOX']='1'
+          from pathlib import Path
+          import sandbox_runtime
+          Path(os.environ['PQM_LIVE_FIX_EVIDENCE'],'sandbox-index.html').write_bytes(sandbox_runtime.decorate_html(Path('index.html').read_bytes()))
+          PY
+          node validation/appeals_justification_browser.cjs
+          node validation/appeals_declension_card_browser.cjs
+          node validation/protocol_names_card_browser.cjs
+          node validation/sandbox_functionality_partial_browser.cjs
+          node validation/chat_messages_browser.cjs
+          node validation/application_filter_drawer_browser.cjs
+          node validation/filter_panels_unified_browser.cjs
+          node validation/filter_panels_context_browser.cjs
+          node validation/v27_live_regressions_browser.cjs
+          PQM_SERVED_HTML="$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" node validation/halloween_resource_gate_browser.cjs
+      - name: Upload extended evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pqm-extended-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pqm-chat-messages-evidence/
+            ${{ runner.temp }}/pqm-uo-work-layout-evidence/
+            ${{ runner.temp }}/pqm-registry-filter-evidence/
+            ${{ runner.temp }}/pqm-unified-filter-evidence/
+            ${{ runner.temp }}/pqm-context-filter-evidence/
+            ${{ runner.temp }}/pqm-full-page-filter-evidence/
+            ${{ runner.temp }}/pqm-current-functionality-browser-evidence/
+            ${{ runner.temp }}/pqm-calendar-evidence/

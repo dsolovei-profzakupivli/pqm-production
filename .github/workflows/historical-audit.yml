@@ -1,0 +1,460 @@
+name: PQM Historical Audit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqm-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: Historical audit scope
+    runs-on: ubuntu-24.04
+    outputs:
+      run_audit: ${{ steps.scope.outputs.run_audit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != pull_request ]]; then
+            echo 'run_audit=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if grep -Eq '^(\.github/workflows/.*\.yml|Dockerfile|\.dockerignore|migrations/.*|scheduler_runtime\.py|validation/(v31_1/(bridge|routing|pins|test_.*)\.py|v31_1/.*manifest\.json|.*history.*\.py|run_.*_history.*\.py|run_local_release\.py|integrated_git_snapshot\.py|release_test_package.*|docker_release_gate.*\.py|.*migration.*\.py|fixtures/.*\.(zip|json))|test_release_gate_infrastructure\.py)$' <<<"$changed"; then
+            echo 'run_audit=true' >> "$GITHUB_OUTPUT"
+          elif git diff --unified=8 "$BASE_SHA...$HEAD_SHA" -- server.py | grep -Eq '^[ +-].*(def init_db|def migrate|CREATE TABLE|ALTER TABLE|DROP TABLE|user_version|schema_version|migration)'; then
+            echo 'run_audit=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run_audit=false' >> "$GITHUB_OUTPUT"
+          fi
+  container-gate:
+    name: Historical replay
+    needs: scope
+    if: needs.scope.outputs.run_audit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Record tested revision
+        run: |
+          mkdir -p ci-evidence
+          mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"
+          printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > "$RUNNER_TEMP/pqm-ci-evidence/scope.txt"
+      - name: Setup Node.js for browser regressions
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Set up isolated Python environment for historical checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/pqm-release-python"
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Run Apps Script legacy reconciliation evidence regressions
+        shell: bash
+        env:
+          PQM_V311_TRUSTED_SOURCE_ROOT: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          node --test \
+            scripts/pqm-google-writer/mirror-alignment/sandbox/partial-reconciliation.test.cjs \
+            scripts/pqm-google-writer/mirror-alignment/sandbox/legacy-reconciliation-evidence-v2.test.cjs \
+            validation/google_writer_apply_result_ui.test.cjs \
+            validation/google_writer_continuation_preview_ui.test.cjs \
+            validation/queue_statistics_ui.test.cjs \
+            validation/sandbox_functionality_partial_ui.cjs \
+            validation/sandbox_eds_transport.test.mjs \
+            validation/edr_monitoring_drawer.test.cjs
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/csv_ui_gate_history.py --node-history
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py --accepted-node
+          node validation/document_partial_selection.test.cjs
+          snapshot="$RUNNER_TEMP/pqm-append-continuation-history-7417591"
+          mkdir -p "$snapshot/validation/local_release_20261113"
+          git archive 7417591bbd8cb945a85e759d28036b72f97f8e9e | tar -x -C "$snapshot"
+          for suffix in v2 v3; do
+            cp "validation/local_release_20261113/google_writer_append_continuation_${suffix}.json" "$snapshot/validation/local_release_20261113/"
+            cp "test_google_writer_append_continuation_integrity_${suffix}.py" "$snapshot/"
+          done
+          (cd "$snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_append_continuation_integrity_v2 \
+            test_google_writer_append_continuation_integrity_v3)
+          v4_snapshot="$RUNNER_TEMP/pqm-append-continuation-v4-ce722e3"
+          mkdir -p "$v4_snapshot"
+          git archive ce722e3ed654a0e30be3b048a292e1e7e6ba0828 | tar -x -C "$v4_snapshot"
+          (cd "$v4_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_append_continuation_integrity_v4)
+          v5_snapshot="$RUNNER_TEMP/pqm-apply-result-v5-2a4e4bf"
+          mkdir -p "$v5_snapshot"
+          git archive 2a4e4bff0bbbe84670d3bb10a5ba4b90347a7d78 | tar -x -C "$v5_snapshot"
+          (cd "$v5_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_apply_result_integrity_v5)
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_c246_historical_integrity_snapshots_v1.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_google_writer_historical_integrity_snapshots_v1.py
+          v6_snapshot="$RUNNER_TEMP/pqm-apply-result-v6-86b6ad8"
+          mkdir -p "$v6_snapshot"
+          git archive 86b6ad82105fdcd7fa530a872943525af812ec47 | tar -x -C "$v6_snapshot"
+          (cd "$v6_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_apply_result_integrity_v6)
+          v7_snapshot="$RUNNER_TEMP/pqm-apply-result-v7-8bf5fb"
+          mkdir -p "$v7_snapshot"
+          git archive 8bf5fb0188bebf6f2b35583ec018848c914b714c | tar -x -C "$v7_snapshot"
+          (cd "$v7_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_apply_result_integrity_v7)
+          v8_snapshot="$RUNNER_TEMP/pqm-apply-result-v8-926ae60"
+          mkdir -p "$v8_snapshot"
+          git archive 926ae60ff3412a9c236c903b70623881459d871c | tar -x -C "$v8_snapshot"
+          (cd "$v8_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_apply_result_integrity_v8)
+          v9_snapshot="$RUNNER_TEMP/pqm-apply-result-v9-b988f14"
+          mkdir -p "$v9_snapshot"
+          git archive b988f140af37c45bd5461735cf40d18cd00d741a | tar -x -C "$v9_snapshot"
+          (cd "$v9_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_apply_result_integrity_v9)
+          writer_v5_v10_snapshot="$RUNNER_TEMP/pqm-writer-v5-v10-9b38a25"
+          mkdir -p "$writer_v5_v10_snapshot"
+          git archive 9b38a258c0d279f33541dac6e95d12d3057a9b70 | tar -x -C "$writer_v5_v10_snapshot"
+          (cd "$writer_v5_v10_snapshot" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest -v \
+            test_google_writer_append_continuation_integrity_v5 \
+            test_google_writer_apply_result_integrity_v10)
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v1_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v2_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v3_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v4_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v5_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v6_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v7_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v8_history.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v9_history.py
+          PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v10-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v10_history.py
+          echo "PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v10-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V11_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v11-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v11_history.py
+          echo "PQM_INTEGRATED_V11_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v11-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V12_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v12-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v12_history.py
+          echo "PQM_INTEGRATED_V12_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v12-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V13_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v13-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v13_history.py
+          echo "PQM_INTEGRATED_V13_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v13-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V14_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v14-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v14_history.py
+          echo "PQM_INTEGRATED_V14_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v14-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V15_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v15-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v15_history.py
+          echo "PQM_INTEGRATED_V15_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v15-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V16_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v16-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v16_history.py
+          echo "PQM_INTEGRATED_V16_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v16-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V17_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v17-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v17_history.py
+          echo "PQM_INTEGRATED_V17_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v17-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V18_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v18-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v18_history.py
+          echo "PQM_INTEGRATED_V18_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v18-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v19-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v19_history.py
+          echo "PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v19-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v20-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v20_history.py
+          echo "PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v20-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v21-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v21_history.py
+          echo "PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v21-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V22_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v22-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v22_history.py
+          echo "PQM_INTEGRATED_V22_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v22-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V23_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v23-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v23_history.py
+          echo "PQM_INTEGRATED_V23_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v23-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v24-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v24_history.py
+          echo "PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v24-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v25-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v25_history.py
+          echo "PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v25-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v26-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v26_history.py
+          echo "PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v26-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v27-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v27_history.py
+          echo "PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v27-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v28-sandbox-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v28_history.py
+          echo "PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v28-sandbox-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v27-candidate-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v27_candidate_history.py
+          echo "PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v27-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v28-candidate-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v28_candidate_history.py
+          echo "PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v28-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          V29_SNAPSHOT_ARCHIVE="$RUNNER_TEMP/pqm-integrated-v29-candidate-snapshot.zip"
+          PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_OUT="$V29_SNAPSHOT_ARCHIVE" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v29_history.py
+          test -s "$V29_SNAPSHOT_ARCHIVE"
+          export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE="$V29_SNAPSHOT_ARCHIVE"
+          export PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256="$(sha256sum "$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE" | cut -d' ' -f1)"
+          echo "PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256=$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256" >> "$GITHUB_ENV"
+          PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_OUT="$RUNNER_TEMP/pqm-integrated-v30-candidate-snapshot.zip" \
+            "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/run_integrated_writer_ui_v30_history.py
+          echo "PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-integrated-v30-candidate-snapshot.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          git archive --format=zip e436c952b17fc79ccb8fc1f8c366cbbf18ca31fc > "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip"
+          echo "PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          # V31 exact pin test_google_writer_integrated_candidate_integrity_v31 uses its pinned snapshot.
+          # Current EDR suites: test_edr_sync_v2, test_supplier_edr_apply_v31,
+          # test_permanent_edr_sync_safety, test_sandbox_edr_review remain on V31.1.
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase python --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py -v \
+            test_google_writer_integrated_candidate_integrity_v29 \
+            validation.local_release_20260911.test_release_test_package \
+            validation.local_release_20260911.test_integrated_snapshot_staging \
+            validation.local_release_20260911.test_uo_work_queue_http \
+            test_google_writer_update_append_v2_integrity \
+            test_google_writer_update_append_v3_integrity \
+            test_google_writer_saved_continuation_audit \
+            test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_container_release_gate_stages_missing_v2_archive_with_initialized_cwd \
+            validation.local_release_20260911.test_sandbox_integrity_audit \
+            validation.local_release_20260911.test_sandbox_functionality_integrity
+      - name: Install Playwright and Chromium for browser regressions
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pqm-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/pqm-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: V31.1 EDR browser regressions on the checked-out candidate
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
+        run: |
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase browser --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+      - name: Run Appeals browser regressions on the checked-out revision
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
+          PQM_CURRENT_FUNCTIONALITY_BROWSER_EVIDENCE: ${{ runner.temp }}/pqm-current-functionality-evidence
+          PQM_FUNCTIONALITY_BROWSER_EVIDENCE: ${{ runner.temp }}/pqm-historical-functionality-evidence
+          PQM_BROWSER_EVIDENCE_DIR: ${{ runner.temp }}/pqm-chat-messages-evidence
+          PQM_UO_EVIDENCE_DIR: ${{ runner.temp }}/pqm-uo-work-layout-evidence
+          PQM_APPLICATION_FILTER_EVIDENCE_DIR: ${{ runner.temp }}/pqm-registry-filter-evidence
+          PQM_UNIFIED_EVIDENCE_DIR: ${{ runner.temp }}/pqm-unified-filter-evidence
+          PQM_CONTEXT_EVIDENCE_DIR: ${{ runner.temp }}/pqm-context-filter-evidence
+          PQM_LIVE_FIX_EVIDENCE: ${{ runner.temp }}/pqm-full-page-filter-evidence
+          PQM_CALENDAR_EVIDENCE: ${{ runner.temp }}/pqm-calendar-evidence
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt")"
+          mkdir -p "$PQM_BROWSER_EVIDENCE_DIR"
+          mkdir -p "$PQM_UO_EVIDENCE_DIR"
+          node validation/appeals_justification_browser.cjs
+          node validation/appeals_declension_card_browser.cjs
+          node validation/protocol_names_card_browser.cjs
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/csv_ui_gate_history.py --browser-history
+          node validation/sandbox_functionality_partial_browser.cjs
+          node validation/chat_messages_browser.cjs
+          node validation/google_writer_preview_modal_browser.cjs
+          node validation/google_writer_apply_modal_layout_browser.cjs
+          node validation/supplier_edr_apply_modal_browser.cjs
+          node validation/uo_work_page_layout_browser.cjs
+          node validation/application_filter_drawer_browser.cjs
+          node validation/filter_panels_unified_browser.cjs
+          node validation/filter_panels_context_browser.cjs
+          mkdir -p "$PQM_LIVE_FIX_EVIDENCE"
+          PQM_SANDBOX=1 "$RUNNER_TEMP/pqm-release-python/bin/python" -B - <<'PY'
+          import os
+          from pathlib import Path
+          import sandbox_runtime
+          Path(os.environ['PQM_LIVE_FIX_EVIDENCE'], 'sandbox-index.html').write_bytes(sandbox_runtime.decorate_html(Path('index.html').read_bytes()))
+          PY
+          node validation/v27_live_regressions_browser.cjs
+          mkdir -p "$PQM_CALENDAR_EVIDENCE"
+          cp "$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" "$PQM_CALENDAR_EVIDENCE/sandbox-index.html"
+          node validation/halloween_resource_gate_browser.cjs
+          export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
+          export PQM_UI001_EVIDENCE="$RUNNER_TEMP/pqm-ui001-evidence"
+          export PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-ui002-evidence"
+          mkdir -p "$PQM_UI001_EVIDENCE" "$PQM_UI002_EVIDENCE"
+          cp "$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" "$PQM_UI001_EVIDENCE/sandbox-index.html"
+          cp "$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" "$PQM_UI002_EVIDENCE/sandbox-index.html"
+          node --test validation/application_documents_ui.test.cjs validation/document_check_ui.test.cjs
+          node validation/document_partial_selection_browser.cjs
+          node validation/document_check_partial_browser.cjs
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py --accepted-browser
+          mkdir -p "$RUNNER_TEMP/pqm-mvs-status-evidence"
+          cp "$PQM_UI002_EVIDENCE/sandbox-index.html" "$RUNNER_TEMP/pqm-mvs-status-evidence/sandbox-index.html"
+          PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest validation.test_mvs_parameter_analysis
+          PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" node validation/mvs_parameter_statuses_browser.cjs
+
+      - name: Build release image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --tag pqm-ci:tested . 2>&1 | tee ci-evidence/build.log
+          docker image inspect pqm-ci:tested --format '{{.Id}}' > ci-evidence/image-id.txt
+      - name: Run isolated container gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint python pqm-ci:tested \
+            -B validation/docker_release_gate_csv_ui_v3.py 2>&1 | tee ci-evidence/container-gate.log
+      - name: Run AMCU polling regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint node pqm-ci:tested \
+            validation/amcu_poll_smoke.cjs 2>&1 | tee ci-evidence/amcu-ui.log
+      - name: Run sandbox contrast regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint node pqm-ci:tested \
+            validation/sandbox_contrast_smoke.cjs 2>&1 | tee ci-evidence/sandbox-contrast.log
+      - name: Run OAuth callback regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint python \
+            -e PYTHONPATH=/app/validation/test_runtime:/app \
+            -e PQM_TEST_NETWORK_ISOLATION=1 \
+            -e PQM_ENV=local -e HOST=127.0.0.1 -e PORT=8080 \
+            -e PQM_AUTH_ENABLED=0 -e PQM_ENABLE_SCHEDULER=0 pqm-ci:tested \
+            -B -m unittest test_google_oauth_hotfix -v 2>&1 | tee ci-evidence/oauth.log
+      - name: Run permanent daily-sync regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint node \
+            -e PQM_PYTHON=python3 pqm-ci:tested \
+            --test scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs \
+            scripts/pqm-google-writer/sandbox-controlled-apply.test.cjs \
+            scripts/pqm-google-writer/sandbox-guard-profiler.test.cjs \
+            scripts/pqm-google-writer/sandbox-preview-audit.test.cjs \
+            scripts/pqm-google-writer/sandbox-full-apply.test.cjs \
+            scripts/pqm-google-writer/sandbox-expanded-change-audit.test.cjs \
+            2>&1 | tee ci-evidence/daily-sync.log
+      - name: Run V31.1 addendum and routing regressions in container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none \
+            -e PQM_V311_TEST_SCOPE=gitless \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v10-snapshot.zip,dst=/tmp/pqm-integrated-v10-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v11-snapshot.zip,dst=/tmp/pqm-integrated-v11-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v12-snapshot.zip,dst=/tmp/pqm-integrated-v12-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v13-snapshot.zip,dst=/tmp/pqm-integrated-v13-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v14-snapshot.zip,dst=/tmp/pqm-integrated-v14-snapshot.zip,readonly" \
+            -e PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v10-snapshot.zip \
+            -e PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V11_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v11-snapshot.zip \
+            -e PQM_INTEGRATED_V11_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V11_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V12_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v12-snapshot.zip \
+            -e PQM_INTEGRATED_V12_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V12_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V13_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v13-snapshot.zip \
+            -e PQM_INTEGRATED_V13_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V13_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V14_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v14-snapshot.zip \
+            -e PQM_INTEGRATED_V14_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V14_SNAPSHOT_ARCHIVE_SHA256" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v15-snapshot.zip,dst=/tmp/pqm-integrated-v15-snapshot.zip,readonly" \
+            -e PQM_INTEGRATED_V15_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v15-snapshot.zip \
+            -e PQM_INTEGRATED_V15_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V15_SNAPSHOT_ARCHIVE_SHA256" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v16-snapshot.zip,dst=/tmp/pqm-integrated-v16-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v17-snapshot.zip,dst=/tmp/pqm-integrated-v17-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v18-snapshot.zip,dst=/tmp/pqm-integrated-v18-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v19-snapshot.zip,dst=/tmp/pqm-integrated-v19-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v20-snapshot.zip,dst=/tmp/pqm-integrated-v20-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v21-snapshot.zip,dst=/tmp/pqm-integrated-v21-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v22-snapshot.zip,dst=/tmp/pqm-integrated-v22-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v23-snapshot.zip,dst=/tmp/pqm-integrated-v23-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v24-snapshot.zip,dst=/tmp/pqm-integrated-v24-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v25-snapshot.zip,dst=/tmp/pqm-integrated-v25-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v26-snapshot.zip,dst=/tmp/pqm-integrated-v26-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v27-snapshot.zip,dst=/tmp/pqm-integrated-v27-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v28-sandbox-snapshot.zip,dst=/tmp/pqm-integrated-v28-sandbox-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v27-candidate-snapshot.zip,dst=/tmp/pqm-integrated-v27-candidate-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v28-candidate-snapshot.zip,dst=/tmp/pqm-integrated-v28-candidate-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v29-candidate-snapshot.zip,dst=/tmp/pqm-integrated-v29-candidate-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-integrated-v30-candidate-snapshot.zip,dst=/tmp/pqm-integrated-v30-candidate-snapshot.zip,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip,dst=/tmp/pqm-update-append-v2-v26-full.zip,readonly" \
+            -e PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v21-snapshot.zip \
+            -e PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V22_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v22-snapshot.zip \
+            -e PQM_INTEGRATED_V22_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V22_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V23_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v23-snapshot.zip \
+            -e PQM_INTEGRATED_V23_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V23_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v24-snapshot.zip \
+            -e PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v25-snapshot.zip \
+            -e PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v26-snapshot.zip \
+            -e PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v27-snapshot.zip \
+            -e PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v28-sandbox-snapshot.zip \
+            -e PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v27-candidate-snapshot.zip \
+            -e PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v28-candidate-snapshot.zip \
+            -e PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v29-candidate-snapshot.zip \
+            -e PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v30-candidate-snapshot.zip \
+            -e PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE=/tmp/pqm-update-append-v2-v26-full.zip \
+            -e PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256="$PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V16_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v16-snapshot.zip \
+            -e PQM_INTEGRATED_V16_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V16_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V17_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v17-snapshot.zip \
+            -e PQM_INTEGRATED_V17_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V17_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V18_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v18-snapshot.zip \
+            -e PQM_INTEGRATED_V18_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V18_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v19-snapshot.zip \
+            -e PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_SHA256" \
+            -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v20-snapshot.zip \
+            -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256" \
+            --entrypoint python pqm-ci:tested \
+            -B -X utf8 validation/v31_1/test_addendum.py -v 2>&1 | tee ci-evidence/v311-addendum-container.log
+          docker run --rm --network none --entrypoint python \
+            -e PQM_V311_SOURCE_ROOT=/app \
+            -e PQM_V311_TEST_SCOPE=mandatory pqm-ci:tested \
+            -B -X utf8 validation/v31_1/test_bridge.py 2>&1 | tee ci-evidence/v311-routing-container.log
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pqm-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-evidence/
+            ${{ runner.temp }}/pqm-ci-evidence/
+            ${{ runner.temp }}/pqm-v311-evidence/
+            ${{ runner.temp }}/pqm-uo-work-layout-evidence/
+            ${{ runner.temp }}/pqm-registry-filter-evidence/
+            ${{ runner.temp }}/pqm-unified-filter-evidence/
+            ${{ runner.temp }}/pqm-context-filter-evidence/
+            ${{ runner.temp }}/pqm-full-page-filter-evidence/
+            ${{ runner.temp }}/pqm-calendar-evidence/
+            ${{ runner.temp }}/pqm-ui001-evidence/
+            ${{ runner.temp }}/pqm-ui002-evidence/
+            ${{ runner.temp }}/pqm-mvs-status-evidence/
+            ${{ runner.temp }}/pqm-current-functionality-evidence/
+            ${{ runner.temp }}/pqm-historical-functionality-evidence/
+          retention-days: 14
+          if-no-files-found: error

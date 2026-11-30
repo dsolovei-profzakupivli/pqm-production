@@ -1,10 +1,12 @@
 """Regression tests for local Release Gate staging and isolation adapters."""
+import ast
 import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -17,6 +19,7 @@ import unittest
 import zipfile
 
 import validation.run_local_release as release
+import validation.release_test_package as release_package
 import validation.docker_release_gate as docker_gate
 import validation.run_c246_historical_integrity_snapshots_v1 as c246_snapshots
 import validation.document_release_history_v2 as document_history
@@ -32,9 +35,530 @@ def repository_root(test_file=__file__):
 
 
 REPOSITORY_ROOT = repository_root()
+V31_GITHUB_ROUTE = "validation/run_local_release.py --mandatory"
+V31_GITHUB_RUN_COMMANDS_SHA256 = "46411b40c5e89ddd9306f0305df93dba3a1e072a4ce686416cad3bd9a095489e"
+
+
+def _workflow_steps(workflow):
+    """Read step structure without binding the contract to YAML indentation width."""
+    lines = workflow.splitlines()
+    start_matches = [(index, len(match.group(1)), match.group(2))
+                     for index, line in enumerate(lines)
+                     if (match := re.match(r"^( *)-\s+name:\s*(.*?)\s*$", line))]
+    if not start_matches:
+        return []
+    step_indent = min(indent for _, indent, _ in start_matches)
+    starts = [(index, name) for index, indent, name in start_matches if indent == step_indent]
+    steps = []
+    for position, (start, name) in enumerate(starts):
+        end = starts[position + 1][0] if position + 1 < len(starts) else len(lines)
+        block = lines[start:end]
+        step = {"name": name, "run": None,
+                "shell": None, "if": None, "continue-on-error": False}
+        field_lines = []
+        for line in block[1:]:
+            match = re.match(r"^( *)((?:run|shell|if|continue-on-error)):\s*(.*?)\s*$", line)
+            if match and len(match.group(1)) > step_indent:
+                field_lines.append((len(match.group(1)), match.group(2), match.group(3)))
+        if not field_lines:
+            steps.append(step)
+            continue
+        field_indent = min(indent for indent, _, _ in field_lines)
+        index = 1
+        while index < len(block):
+            match = re.match(r"^( *)((?:run|shell|if|continue-on-error)):\s*(.*?)\s*$", block[index])
+            if not match or len(match.group(1)) != field_indent:
+                index += 1
+                continue
+            key, value = match.group(2), match.group(3).strip()
+            if key == "run" and value in {"|", "|-", "|+"}:
+                content = []
+                index += 1
+                while index < len(block):
+                    child = block[index]
+                    child_indent = len(child) - len(child.lstrip(" "))
+                    if child.strip() and child_indent <= field_indent:
+                        break
+                    content.append(child)
+                    index += 1
+                content_indent = min(
+                    len(line) - len(line.lstrip(" ")) for line in content if line.strip()
+                ) if any(line.strip() for line in content) else field_indent + 1
+                step["run"] = "\n".join(
+                    line[content_indent:] if line.strip() else "" for line in content
+                )
+                continue
+            if key == "shell":
+                step["shell"] = _yaml_scalar_without_comment(value).strip("'\"")
+            elif key == "if":
+                step["if"] = _yaml_scalar_without_comment(value).strip("'\"") or None
+            elif key == "continue-on-error":
+                step["continue-on-error"] = (
+                    _yaml_scalar_without_comment(value).lower().strip("'\"") == "true"
+                )
+            index += 1
+        steps.append(step)
+    return steps
+
+
+def _shell_commands(script):
+    """Tokenize simple shell statements, honoring comments, quotes, and continuations."""
+    result = []
+    pending = ""
+    for physical in script.splitlines():
+        line = physical.strip()
+        if not line:
+            continue
+        continued = line.endswith("\\")
+        pending += (line[:-1] if continued else line) + " "
+        if continued:
+            continue
+        lexer = shlex.shlex(pending, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        lexer.commenters = "#"
+        tokens = list(lexer)
+        if tokens:
+            result.append(tokens)
+        pending = ""
+    if pending:
+        lexer = shlex.shlex(pending, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        lexer.commenters = "#"
+        tokens = list(lexer)
+        if tokens:
+            result.append(tokens)
+    return result
+
+
+def _yaml_scalar_without_comment(value):
+    """Remove a YAML trailing comment while preserving quoted # characters."""
+    quote = None
+    escaped = False
+    index = 0
+    while index < len(value):
+        char = value[index]
+        if quote == "'":
+            if char == "'":
+                if index + 1 < len(value) and value[index + 1] == "'":
+                    index += 1
+                else:
+                    quote = None
+        elif quote == '"':
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quote = None
+        elif escaped:
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char in {"'", '"'}:
+            quote = char
+        elif char == "#" and (index == 0 or value[index - 1].isspace()):
+            return value[:index].rstrip()
+        index += 1
+    return value.strip()
+
+
+def _shell_comment_start(command):
+    """Return the first active shell-comment offset, respecting escapes and quotes."""
+    quote = None
+    escaped = False
+    for index, char in enumerate(command):
+        if quote == "'":
+            if char == "'":
+                quote = None
+        elif quote == '"':
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quote = None
+        elif escaped:
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char in {"'", '"'}:
+            quote = char
+        elif char == "#" and (index == 0 or command[index - 1].isspace()):
+            return index
+    return None
+
+
+def _insert_before_shell_comment(command, addition):
+    """Add active shell syntax before a trailing comment, never inside it."""
+    comment_start = _shell_comment_start(command)
+    if comment_start is None:
+        return command.rstrip() + " " + addition
+    active = command[:comment_start].rstrip()
+    comment = command[comment_start:]
+    return active + " " + addition + " " + comment
+
+
+def _validated_v31_workflow_step(workflow):
+    candidates = [step for step in _workflow_steps(workflow)
+                  if isinstance(step["run"], str) and "validation/run_local_release.py --mandatory" in step["run"]]
+    if len(candidates) != 1:
+        raise AssertionError(f"Expected one Mandatory current-candidate runner step; found {len(candidates)}")
+    step = candidates[0]
+    if step["if"] is not None:
+        raise AssertionError("V31.1 workflow step must be unconditional")
+    if step["continue-on-error"]:
+        raise AssertionError("V31.1 workflow step is allowed to fail")
+    if step["shell"] != "bash":
+        raise AssertionError(f"V31.1 workflow step must use bash, got {step['shell']!r}")
+    commands = _shell_commands(step["run"])
+    command_fingerprint = hashlib.sha256(
+        json.dumps(commands, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    if command_fingerprint != V31_GITHUB_RUN_COMMANDS_SHA256:
+        raise AssertionError("V31.1 workflow command sequence changed from its approved fail-closed contract")
+    if not commands or commands[0] != ["set", "-euo", "pipefail"]:
+        raise AssertionError("V31.1 workflow must begin with the approved fail-fast shell mode")
+    route_commands = [tokens for tokens in commands
+                      if any("validation/run_local_release.py" in token for token in tokens)]
+    if len(route_commands) != 1:
+        raise AssertionError(f"Expected one executable Mandatory current-candidate runner; found {len(route_commands)}")
+    expected = ["$RUNNER_TEMP/pqm-release-python/bin/python", "-B", "validation/run_local_release.py", "--mandatory"]
+    if route_commands[0] != expected:
+        raise AssertionError(f"Mandatory current-candidate runner is not a direct required invocation: {route_commands[0]!r}")
+    return step
 
 
 class ReleaseGateInfrastructureTests(unittest.TestCase):
+    def test_extended_runner_selects_only_declared_current_feature_modules(self):
+        class ExtendedCase(unittest.TestCase):
+            def test_current_feature(self):
+                pass
+
+        class HistoricalMvsCase(unittest.TestCase):
+            def test_valid_mvs_and_verified_signature_are_green(self):
+                pass
+
+        class HistoricalMemoryCase(unittest.TestCase):
+            def test_old_saved_result_contract(self):
+                pass
+
+        class CurrentSupplierFilterCase(unittest.TestCase):
+            def test_last_admission_date_filter(self):
+                pass
+
+        class HistoricalCsvCase(unittest.TestCase):
+            def test_clarity_csv_matches_real_input_shape(self):
+                pass
+
+        class MandatoryCase(unittest.TestCase):
+            def test_core_feature(self):
+                pass
+
+        class HistoricCase(unittest.TestCase):
+            def test_historical_contract(self):
+                pass
+
+        ExtendedCase.__module__ = "test_contract_experience_search"
+        HistoricalMvsCase.__module__ = "test_contract_experience_search"
+        HistoricalMemoryCase.__module__ = "test_memory_stage1"
+        CurrentSupplierFilterCase.__module__ = "test_supplier_edr_filter"
+        HistoricalCsvCase.__module__ = "test_supplier_edr_filter"
+        HistoricalMvsCase.__name__ = "OnDemandDocumentCheckTests"
+        HistoricalMvsCase.__qualname__ = "OnDemandDocumentCheckTests"
+        HistoricalMemoryCase.__name__ = "RuntimeMemoryTests"
+        HistoricalMemoryCase.__qualname__ = "RuntimeMemoryTests"
+        CurrentSupplierFilterCase.__name__ = "SupplierEdrFilterTests"
+        CurrentSupplierFilterCase.__qualname__ = "SupplierEdrFilterTests"
+        HistoricalCsvCase.__name__ = "SupplierEdrFilterTests"
+        HistoricalCsvCase.__qualname__ = "SupplierEdrFilterTests"
+        MandatoryCase.__module__ = "test_google_alignment_backend"
+        HistoricCase.__module__ = "test_sandbox_messages_integrity"
+        selected = release.selected_suite(unittest.TestSuite([
+            ExtendedCase("test_current_feature"),
+            HistoricalMvsCase("test_valid_mvs_and_verified_signature_are_green"),
+            HistoricalMemoryCase("test_old_saved_result_contract"),
+            CurrentSupplierFilterCase("test_last_admission_date_filter"),
+            HistoricalCsvCase("test_clarity_csv_matches_real_input_shape"),
+            MandatoryCase("test_core_feature"),
+            HistoricCase("test_historical_contract"),
+        ]), "extended")
+        selected_cases = list(selected)
+        self.assertEqual(len(selected_cases), 2)
+        selected_ids = {case.id() for case in selected_cases}
+        self.assertTrue(any(case_id.endswith(".ExtendedCase.test_current_feature")
+                            for case_id in selected_ids))
+        self.assertIn("test_supplier_edr_filter.SupplierEdrFilterTests.test_last_admission_date_filter", selected_ids)
+        self.assertNotIn("test_memory_stage1.RuntimeMemoryTests.test_old_saved_result_contract", selected_ids)
+        self.assertNotIn("test_supplier_edr_filter.SupplierEdrFilterTests.test_clarity_csv_matches_real_input_shape", selected_ids)
+        self.assertFalse(any(case.id().endswith("test_valid_mvs_and_verified_signature_are_green")
+                             for case in selected_cases))
+
+        manifest = release_package.load_package_manifest(REPOSITORY_ROOT)
+        paths = release_package._manifest_paths(manifest, "extended", REPOSITORY_ROOT)
+        dynamic = release_package._dynamic_copy_pairs(
+            REPOSITORY_ROOT, REPOSITORY_ROOT, manifest, "extended")
+        delivered = {target.as_posix() for _, target in dynamic}
+        self.assertIn("test_memory_stage1.py", delivered)
+        self.assertIn("test_supplier_edr_filter.py", delivered)
+        self.assertFalse(any(path.lower().endswith(".zip") for path in paths))
+        self.assertFalse(any(release_package._is_historical_replay_entrypoint(path) for path in paths))
+        self.assertFalse(any(source.name.lower().endswith(".zip") for source, _ in dynamic))
+        self.assertFalse(any(release_package._is_historical_replay_entrypoint(target.as_posix())
+                             for _, target in dynamic))
+
+        workflow = (REPOSITORY_ROOT / ".github/workflows/extended-regression.yml").read_text(encoding="utf-8")
+        self.assertIn("validation/run_local_release.py --extended", workflow)
+        self.assertNotIn("python -m unittest \\", workflow)
+
+    def test_extended_nested_node_test_uses_staged_project_root(self):
+        import types
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            nested = root / "validation/local_release_20260911/test_history_document_groups.py"
+            nested.parent.mkdir(parents=True)
+            nested.write_text("# staged path anchor\n", encoding="utf-8")
+            module = types.ModuleType("test_history_document_groups")
+            module.__file__ = str(root / "test_history_document_groups.py")
+            previous = sys.modules.get(module.__name__)
+            sys.modules[module.__name__] = module
+            observed = []
+            try:
+                class PathProbe(unittest.TestCase):
+                    def test_registry_modal_splits_supplier_and_decision_documents(self):
+                        observed.append(Path(module.__file__).resolve().parents[2])
+
+                PathProbe.__module__ = module.__name__
+                suite = unittest.TestSuite([PathProbe(
+                    "test_registry_modal_splits_supplier_and_decision_documents")])
+                release.adapt_extended_candidate_paths(suite, root)
+                result = unittest.TestResult()
+                suite.run(result)
+                self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+                self.assertEqual(observed, [root.resolve()])
+            finally:
+                if previous is None:
+                    sys.modules.pop(module.__name__, None)
+                else:
+                    sys.modules[module.__name__] = previous
+
+    def test_mandatory_candidate_runner_routes_current_v311_without_history_replay(self):
+        runner = (REPOSITORY_ROOT / "validation/run_local_release.py").read_text(encoding="utf-8")
+        tree = ast.parse(runner)
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        self.assertTrue(any(isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "mandatory_run" for target in node.targets
+        ) for node in main.body))
+        self.assertIn("phase_name='mandatory' if mandatory_run else 'python'", runner)
+        self.assertIn("if not full_candidate_run:\n                return", runner)
+        bridge = (REPOSITORY_ROOT / "validation/v31_1/bridge.py").read_text(encoding="utf-8")
+        mandatory = bridge.split("if name=='mandatory':", 1)[1].split("if name=='superseded':", 1)[0]
+        self.assertNotIn("--history-only", mandatory)
+        self.assertNotIn("run_messages_integrated_v1_history_addendum.py", mandatory)
+        self.assertIn("PQM_V311_TEST_SCOPE':'mandatory'", mandatory)
+        self.assertNotIn("phase(root,'superseded'", mandatory)
+        addendum = (REPOSITORY_ROOT / "validation/v31_1/test_addendum.py").read_text(encoding="utf-8")
+        candidate_route = addendum.split(
+            "def test_current_functional_route_is_mandatory_and_not_a_historical_skip", 1
+        )[1].split("def test_edr_fixture_adapter_is_case_scoped", 1)[0]
+        self.assertIn("loadTestsFromName", candidate_route)
+        self.assertIn("candidate_lf_sha256", candidate_route)
+        self.assertIn("test_stock_messages_delegate_rejects_tampered_staged_current_test", addendum)
+        route_integrity_guard = next((node for node in ast.walk(main) if isinstance(node, ast.If)
+            and isinstance(node.test, ast.UnaryOp) and isinstance(node.test.op, ast.Not)
+            and isinstance(node.test.operand, ast.Name) and node.test.operand.id == "candidate_only_run"
+            and any(isinstance(child, ast.Call) and isinstance(child.func, ast.Name)
+                    and child.func.id == "route_integrity_suite"
+                    for child in ast.walk(node))), None)
+        self.assertIsNotNone(route_integrity_guard,
+            "Mandatory must not enter document_release_history_v2 historical delegation")
+
+    def test_ci_evidence_stays_outside_v311_checkout_scope_and_is_uploaded(self):
+        workflow_path = REPOSITORY_ROOT / ".github/workflows/release-checks.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        steps = _workflow_steps(workflow)
+        record = next(step for step in steps if step["name"] == "Record tested candidate SHA")
+        self.assertIn('mkdir -p "$RUNNER_TEMP/pqm-ci-evidence"', record["run"])
+        self.assertIn('> "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"', record["run"])
+        self.assertIn("tested-tree.txt", record["run"])
+        self.assertNotRegex(record["run"], r"(?m)(?:mkdir -p|>\s*)ci-evidence/")
+
+        browser = next(step for step in steps
+                       if step["name"] == "Core current-candidate browser regressions")
+        self.assertIn('cat "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt"', browser["run"])
+        self.assertIn('test "$(git rev-parse HEAD)" = ', browser["run"])
+
+        artifact = workflow[workflow.index("      - name: Verify tested SHA and upload evidence"):]
+        self.assertIn("ci-evidence/", artifact)
+        self.assertIn("${{ runner.temp }}/pqm-ci-evidence/", artifact)
+
+    def test_v311_route_is_active_and_negative_mutations_fail_closed(self):
+        workflow_path = REPOSITORY_ROOT / ".github/workflows/release-checks.yml"
+        workflow = workflow_path.read_text(encoding="utf-8")
+        step = _validated_v31_workflow_step(workflow)
+        self.assertIn(V31_GITHUB_ROUTE, step["run"])
+
+        runner = (REPOSITORY_ROOT / "validation/run_local_release.py").read_text(encoding="utf-8")
+        runner_ast = ast.parse(runner)
+        main = next(node for node in runner_ast.body
+                    if isinstance(node, ast.FunctionDef) and node.name == "main")
+        route_calls = [node for node in ast.walk(main)
+                       if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                       and isinstance(node.func.value, ast.Name) and node.func.value.id == "v311"
+                       and node.func.attr == "route_suite"]
+        self.assertEqual(len(route_calls), 1, "The stock local entrypoint must route its suite through V31.1")
+        route_call = route_calls[0]
+        self.assertEqual([keyword.arg for keyword in route_call.keywords], ["required", "phase_name"])
+        self.assertIn("mandatory_run", ast.unparse(route_call.keywords[0].value))
+        self.assertIn("mandatory", ast.unparse(route_call.keywords[1].value))
+
+        def change_route_line(transform, text=workflow):
+            lines = text.splitlines(keepends=True)
+            hits = [index for index, line in enumerate(lines) if V31_GITHUB_ROUTE in line]
+            self.assertEqual(len(hits), 1)
+            index = hits[0]
+            body = lines[index].rstrip("\r\n")
+            newline = lines[index][len(body):]
+            indent = body[:len(body) - len(body.lstrip())]
+            lines[index] = transform(indent, body[len(indent):]) + newline
+            return "".join(lines)
+
+        def mutate_route_step_field(text, field, replacement):
+            header = "      - name: " + step["name"] + "\n"
+            start = text.index(header)
+            next_step = re.search(r"(?m)^      - name: ", text[start + len(header):])
+            end = start + len(header) + next_step.start() if next_step else len(text)
+            block = text[start:end]
+            pattern = rf"(?m)^([ ]*{re.escape(field)}:\s*[^\r\n]*?)\s*$"
+            changed, count = re.subn(pattern, replacement, block, count=1)
+            self.assertEqual(count, 1, f"Expected one {field} field in required workflow step")
+            return text[:start] + changed + text[end:]
+
+        route_step_header = "      - name: " + step["name"] + "\n"
+        command_contract_error = (
+            "V31.1 workflow command sequence changed from its approved fail-closed contract"
+        )
+        mutations = {
+            "commented command": (
+                change_route_line(lambda indent, body: indent + "# " + body),
+                command_contract_error,
+            ),
+            "deleted command": (
+                change_route_line(lambda indent, body: indent + "true"),
+                "Expected one Mandatory current-candidate runner step; found 0",
+            ),
+            "wrong version route": (
+                change_route_line(
+                    lambda indent, body: indent + body.replace("--mandatory", "--python", 1)),
+                "Expected one Mandatory current-candidate runner step; found 0",
+            ),
+            "disabled required step": (
+                workflow.replace(route_step_header, route_step_header + "        if: false\n", 1),
+                "V31.1 workflow step must be unconditional",
+            ),
+            "echo instead of execution": (
+                change_route_line(lambda indent, body: indent + "echo " + body),
+                command_contract_error,
+            ),
+            "swallowed failure": (
+                change_route_line(
+                    lambda indent, body: indent + _insert_before_shell_comment(body, "|| true")
+                ),
+                command_contract_error,
+            ),
+            "continue on error": (
+                workflow.replace(
+                    route_step_header, route_step_header + "        continue-on-error: true\n", 1),
+                "V31.1 workflow step is allowed to fail",
+            ),
+        }
+        def insert_before_route(text, inserted):
+            lines = text.splitlines(keepends=True)
+            hits = [index for index, line in enumerate(lines) if V31_GITHUB_ROUTE in line]
+            self.assertEqual(len(hits), 1)
+            index = hits[0]
+            indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+            lines.insert(index, indent + inserted + "\n")
+            return "".join(lines)
+
+        def append_after_route(text, inserted):
+            lines = text.splitlines(keepends=True)
+            hits = [index for index, line in enumerate(lines) if V31_GITHUB_ROUTE in line]
+            self.assertEqual(len(hits), 1)
+            index = hits[0]
+            indent = lines[index][:len(lines[index]) - len(lines[index].lstrip())]
+            lines.insert(index + 1, indent + inserted + "\n")
+            return "".join(lines)
+
+        harmless_shell_comment = change_route_line(
+            lambda indent, body: indent + body + " # harmless trailing comment"
+        )
+        harmless_yaml_comment = mutate_route_step_field(
+            workflow, "shell", r"\1 # harmless YAML comment"
+        )
+        positive_variants = {
+            "unchanged workflow": workflow,
+            "extra blank line": append_after_route(workflow, ""),
+            "standalone shell comment": insert_before_route(workflow, "# harmless comment"),
+            "YAML comment after shell value": harmless_yaml_comment,
+            "shell comment after bridge": harmless_shell_comment,
+            "both harmless comments": mutate_route_step_field(
+                harmless_shell_comment, "shell", r"\1 # harmless YAML comment"
+            ),
+        }
+        for label, candidate in positive_variants.items():
+            with self.subTest(positive_variant=label):
+                self.assertEqual(_validated_v31_workflow_step(candidate)["shell"], "bash")
+
+        for quoted_hash, expected_value in (
+            ('runner --value "quoted # value" # trailing comment', "quoted # value"),
+            ("runner --value 'quoted # value' # trailing comment", "quoted # value"),
+            (r"runner --value escaped\#value # trailing comment", "escaped#value"),
+        ):
+            with self.subTest(quoted_hash=quoted_hash):
+                commented_mutation = _insert_before_shell_comment(quoted_hash, "|| true")
+                self.assertEqual(
+                    _shell_commands(commented_mutation),
+                    [["runner", "--value", expected_value, "||", "true"]],
+                )
+
+        mutations["disable errexit before bridge"] = (
+            insert_before_route(workflow, "set +e"), command_contract_error
+        )
+        mutations["disable errexit then continue successfully"] = (
+            append_after_route(insert_before_route(workflow, "set +e"), "true"),
+            command_contract_error,
+        )
+        mutations["swallowed failure before trailing shell comment"] = (
+            change_route_line(
+                lambda indent, body: indent + _insert_before_shell_comment(body, "|| true"),
+                text=harmless_shell_comment,
+            ),
+            command_contract_error,
+        )
+        for label, (mutated, expected_error) in mutations.items():
+            with self.subTest(mutation=label), self.assertRaisesRegex(
+                AssertionError, re.escape(expected_error)
+            ):
+                _validated_v31_workflow_step(mutated)
+
+        child_script = textwrap.dedent("""
+            import sys, unittest
+            import validation.v31_1.bridge as bridge
+            class CandidateEdRTest(unittest.TestCase):
+                def runTest(self): pass
+            CandidateEdRTest.__module__ = 'test_edr_sync_v2'
+            routed = bridge.route_suite(unittest.TestSuite([CandidateEdRTest()]), '.', 'local', required=True)
+            def fail_required_delegate(*args, **kwargs): raise RuntimeError('synthetic required delegate failure')
+            bridge.phase = fail_required_delegate
+            result = unittest.TextTestRunner(verbosity=2).run(routed)
+            raise SystemExit(0 if result.wasSuccessful() else 23)
+        """)
+        delegate = subprocess.run([sys.executable, "-B", "-c", child_script],
+                                  cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=False)
+        self.assertEqual(delegate.returncode, 23, delegate.stdout + delegate.stderr)
+        self.assertIn("ERROR", delegate.stderr)
+        self.assertIn("synthetic required delegate failure", delegate.stderr)
+
     def test_document_baseline_hydrates_v31_changed_styles_from_pinned_addendum(self):
         accepted = document_history.baseline_root(REPOSITORY_ROOT)
         raw = (accepted / "styles.css").read_bytes()
@@ -97,7 +621,7 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         self.assertFalse(any(key.startswith("GIT_CONFIG_") for key in child))
         self.assertEqual(original["GIT_CONFIG_VALUE_0"], "*")
 
-    def test_docker_gate_forwards_only_integrated_snapshot_archive_inputs(self):
+    def test_mandatory_container_gate_does_not_receive_historical_archive_inputs(self):
         source = {
             "PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE": "/tmp/v10.zip",
             "PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_SHA256": "a" * 64,
@@ -129,31 +653,10 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             "PATH": "untrusted-path",
         }
         env = docker_gate.isolated_test_environment(source)
-
-        self.assertEqual(env["PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE"], "/tmp/v10.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V10_SNAPSHOT_ARCHIVE_SHA256"], "a" * 64)
-        self.assertEqual(env["PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE"], "/tmp/v24.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_SHA256"], "b" * 64)
-        self.assertNotIn("PQM_INTEGRATED_V24_SNAPSHOT_ARCHIVE_OUT", env)
-        self.assertEqual(env["PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE"], "/tmp/v25.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_SHA256"], "c" * 64)
-        self.assertNotIn("PQM_INTEGRATED_V25_SNAPSHOT_ARCHIVE_OUT", env)
-        self.assertEqual(env["PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE"], "/tmp/v26.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_SHA256"], "d" * 64)
-        self.assertNotIn("PQM_INTEGRATED_V26_SNAPSHOT_ARCHIVE_OUT", env)
-        self.assertEqual(env["PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE"], "/tmp/v27.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_SHA256"], "e" * 64)
-        self.assertNotIn("PQM_INTEGRATED_V27_SNAPSHOT_ARCHIVE_OUT", env)
-        self.assertEqual(env["PQM_INTEGRATED_V28_SNAPSHOT_ARCHIVE"], "/tmp/v28-sandbox.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V127_SNAPSHOT_ARCHIVE"], "/tmp/v27-candidate.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V128_SNAPSHOT_ARCHIVE"], "/tmp/v28-candidate.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V29_SNAPSHOT_ARCHIVE"], "/tmp/v29-candidate.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE"], "/tmp/v30-candidate.zip")
-        self.assertEqual(env["PQM_INTEGRATED_V30_SNAPSHOT_ARCHIVE_SHA256"], "6" * 64)
-        self.assertEqual(env["PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE"], "/tmp/update-append-v26.zip")
-        self.assertEqual(env["PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256"], "5" * 64)
+        self.assertFalse(any("ARCHIVE" in key for key in env))
         self.assertNotIn("GOOGLE_WRITER_TOKEN", env)
         self.assertEqual(env["PATH"], "/usr/local/bin:/usr/bin:/bin")
+        self.assertEqual(env["PQM_TEST_NETWORK_ISOLATION"], "1")
 
     def test_gitattributes_is_copied_into_candidate_staging_tree(self):
         with tempfile.TemporaryDirectory(prefix="pqm-gitattributes-stage-") as temporary:
@@ -204,9 +707,10 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         )
         dockerignore = (REPOSITORY_ROOT / ".dockerignore").read_text(encoding="utf-8")
         docker_gate = (ROOT / "validation/docker_release_gate.py").read_text(encoding="utf-8")
+        historical_workflow = (REPOSITORY_ROOT / ".github/workflows/historical-audit.yml").read_text(encoding="utf-8")
         dockerfile = (REPOSITORY_ROOT / "Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("validation/run_local_release.py", docker_gate)
-        self.assertIn("test_release_gate_infrastructure.py", docker_gate)
+        self.assertNotIn("SNAPSHOT_ARCHIVE", docker_gate)
+        self.assertIn("pqm-integrated-v30-candidate-snapshot.zip", historical_workflow)
         self.assertIn("COPY . .", dockerfile)
         self.assertNotIn("*.zip", dockerignore)
         for relative in required:
@@ -349,6 +853,60 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             ["test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_current"],
         )
 
+    def test_mandatory_suite_routes_history_and_feature_regressions_separately(self):
+        class NamedTest:
+            def __init__(self, test_id):
+                self.test_id = test_id
+
+            def id(self):
+                return self.test_id
+
+            def __call__(self, *args, **kwargs):
+                return None
+
+        tests = unittest.TestSuite([
+            NamedTest("test_csv_ui_gate_integrity.GateRepairIntegrity.test_current_files_and_original_contracts"),
+            NamedTest("test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_exact_candidate"),
+            NamedTest("test_memory_stage1.PersistedDocumentMemoryTests.test_saved_result"),
+            NamedTest("test_contract_experience_search.OnDemandDocumentCheckTests.test_mvs"),
+            NamedTest("test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_current"),
+            NamedTest("test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_integrated_history_runners_are_present_in_the_delivered_test_package"),
+        ])
+        mandatory = release.selected_suite(tests, "mandatory")
+        default_candidate = release.selected_suite(tests, "candidate")
+        self.assertEqual([test.id() for test in mandatory],
+                         ["test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_current"])
+        self.assertEqual([test.id() for test in default_candidate],
+                         [test.id() for test in tests])
+        self.assertNotIn(tests._tests[-1].id(), [test.id() for test in mandatory])
+
+    def test_mandatory_package_has_no_historical_zip_or_replay_dependencies(self):
+        manifest = release_package.load_package_manifest(ROOT)
+        paths = release_package._manifest_paths(manifest, "mandatory", ROOT)
+        self.assertFalse([path for path in paths if path.lower().endswith(".zip")])
+        self.assertFalse([path for path in paths if "run_integrated_writer_ui_v" in path])
+        self.assertFalse([
+            path for path in paths
+            if "test_google_writer_integrated_candidate_integrity_v" in path
+            and not path.endswith("_v31.py")
+        ])
+        self.assertIn("validation/local_release_20260911/test_edr_sync_v2.py", paths)
+        self.assertIn("validation/run_messages_integrated_v1_history_addendum.py", paths)
+        self.assertFalse([
+            path for path in paths
+            if release_package._is_historical_replay_entrypoint(path)
+        ])
+        dynamic = release_package._dynamic_copy_pairs(ROOT, ROOT, manifest, "mandatory")
+        self.assertFalse([source for source, _ in dynamic if source.suffix.lower() == ".zip"])
+        self.assertFalse([
+            source for source, _ in dynamic
+            if source.stem in release_package.MANDATORY_UNDISCOVERED_TEST_MODULES
+        ])
+        self.assertFalse([
+            target for _, target in dynamic
+            if release_package._is_historical_replay_entrypoint(target.as_posix())
+        ])
+
     def test_container_release_gate_stages_missing_v2_archive_with_initialized_cwd(self):
         with tempfile.TemporaryDirectory(prefix="pqm-missing-v2-source-") as temporary:
             fake_source = Path(temporary)
@@ -384,7 +942,7 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             )
 
     def test_workflow_routes_historical_and_current_integrity_checks(self):
-        workflow = (ROOT / ".github/workflows/release-checks.yml").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/historical-audit.yml").read_text(encoding="utf-8")
         c246_runner = "validation/run_c246_historical_integrity_snapshots_v1.py"
         historical_runner = "validation/run_google_writer_historical_integrity_snapshots_v1.py"
         historical_v4 = "test_google_writer_append_continuation_integrity_v4"
@@ -399,7 +957,7 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         previous_integrated_overlay = "test_google_writer_integrated_candidate_integrity_v5"
         previous_current_overlay = "test_google_writer_integrated_candidate_integrity_v8"
         previous_integrated_overlay_v9 = "test_google_writer_integrated_candidate_integrity_v9"
-        current_overlay = "test_google_writer_integrated_candidate_integrity_v31"
+        current_overlay = "validation/v31_1/bridge.py"
         integrated_v1_runner = "validation/run_integrated_writer_ui_v1_history.py"
         integrated_v1_snapshot = "3eda8169d8dae0d76bf14b276c16e6773dd746d6"
         integrated_v2_runner = "validation/run_integrated_writer_ui_v2_history.py"
@@ -606,24 +1164,14 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         self.assertIn("PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256", workflow)
         self.assertIn("PQM_INTEGRATED_V21_SNAPSHOT_ARCHIVE_SHA256", workflow)
         self.assertNotIn("COPY .git", workflow)
-        current_integrity_start = workflow.index(current_overlay + " " + chr(92))
-        current_integrity_end = workflow.index("\n      - name: Install Playwright", current_integrity_start)
-        current_integrity_command = workflow[current_integrity_start:current_integrity_end]
-        self.assertIn(current_overlay, current_integrity_command)
-        self.assertNotIn("test_google_writer_integrated_candidate_integrity_v24", current_integrity_command)
-        self.assertNotIn("test_google_writer_integrated_candidate_integrity_v25", current_integrity_command)
-        self.assertNotIn("test_google_writer_integrated_candidate_integrity_v26", current_integrity_command)
-        self.assertNotIn("test_google_writer_integrated_candidate_integrity_v27", current_integrity_command)
-        self.assertIn("validation.local_release_20260911.test_integrated_snapshot_staging", current_integrity_command)
-        self.assertIn("validation.local_release_20260911.test_release_test_package", current_integrity_command)
-        self.assertNotRegex(
-            current_integrity_command,
-            r"test_google_writer_integrated_candidate_integrity_v[1-9](?![0-9])",
-        )
-        self.assertNotIn(previous_integrated_overlay_v9, current_integrity_command)
-        self.assertLess(workflow.index(current_overlay), workflow.index("Install Playwright and Chromium"))
-        self.assertLess(workflow.index(current_overlay), workflow.index("Install Playwright and Chromium"))
-
+        mandatory_workflow = (ROOT / ".github/workflows/release-checks.yml").read_text(encoding="utf-8")
+        self.assertIn("validation/run_local_release.py --mandatory", mandatory_workflow)
+        self.assertNotIn("run_integrated_writer_ui_v", mandatory_workflow)
+        self.assertNotIn("document_release_history_v2.py", mandatory_workflow)
+        self.assertNotIn("SNAPSHOT_ARCHIVE", mandatory_workflow)
+        self.assertIn("validation/v31_1/bridge.py --entrypoint github --phase browser", mandatory_workflow)
+        self.assertLess(mandatory_workflow.index("validation/run_local_release.py --mandatory"),
+                        mandatory_workflow.index("Install Playwright and Chromium"))
         snapshot_route = workflow.split('writer_v5_v10_snapshot=', 1)[1].split(integrated_v1_runner, 1)[0]
         self.assertIn('git archive 9b38a258c0d279f33541dac6e95d12d3057a9b70', snapshot_route)
         self.assertIn('(cd "$writer_v5_v10_snapshot"', snapshot_route)
@@ -889,14 +1437,15 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             root = Path(tmp)
             repo = root / "repo"
             repo.mkdir()
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Snapshot Test"], check=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.email", "snapshot-test@example.invalid"], check=True)
+            git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Snapshot Test"], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "snapshot-test@example.invalid"], check=True, env=git_env)
             (repo / "test_example_integrity.py").write_bytes(b"# exact historical test\n")
-            subprocess.run(["git", "-C", str(repo), "add", "test_example_integrity.py"], check=True)
-            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "snapshot fixture"], check=True)
-            commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
-            tree = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True).strip()
+            subprocess.run(["git", "-C", str(repo), "add", "test_example_integrity.py"], check=True, env=git_env)
+            subprocess.run(["git", "-C", str(repo), "commit", "-qm", "snapshot fixture"], check=True, env=git_env)
+            commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True, env=git_env).strip()
+            tree = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True, env=git_env).strip()
             test_hash = hashlib.sha256((repo / "test_example_integrity.py").read_bytes()).hexdigest()
             route = {"commit": commit, "tree": tree, "tests": [{
                 "module": "test_example_integrity", "path": "test_example_integrity.py", "sha256": test_hash,
@@ -997,6 +1546,48 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         self.assertIn("Path(__file__).resolve().parents[1]).resolve()", harness)
         self.assertIn("sandbox_runtime_messages_integrated_v1_86ea864.py",
                       package_manifest["root_level_release_files"])
+
+
+MANDATORY_HISTORICAL_ONLY = {
+    "test_document_baseline_hydrates_v31_changed_styles_from_pinned_addendum",
+    "test_docker_context_check_runs_from_a_staged_temporary_tree",
+    "test_integrated_snapshot_archives_are_available_to_the_docker_gate",
+    "test_v5_historical_runner_uses_pinned_fixture_without_git",
+    "test_v7_historical_runner_uses_exact_pinned_fixture_without_git",
+    "test_v8_historical_runner_uses_exact_pinned_fixture_without_git",
+    "test_container_release_gate_stages_missing_v2_archive_with_initialized_cwd",
+    "test_integrated_v9_history_archive_mutation_is_rejected",
+    "test_c246_snapshot_materialization_fails_closed_on_missing_commit_and_bad_pins",
+    "test_c246_offline_historical_copy_is_pinned_to_the_exact_git_tree",
+    "test_historical_fixture_staging_uses_authentic_fixture_only_fallback",
+    "test_historical_snapshot_ledger_is_complete_and_archive_hashes_match",
+    "test_historical_runner_fails_closed_instead_of_falling_back_to_current_files",
+}
+
+
+def load_tests(loader, standard_tests, pattern):
+    """Keep exact-history replay and ZIP inspection in Historical Audit only.
+
+    New infrastructure tests remain in Mandatory by default. The explicit
+    list must continue to match real tests so a rename cannot silently change
+    the release partition.
+    """
+    if os.environ.get("PQM_RELEASE_MODE") != "mandatory":
+        return standard_tests
+    def leaves(group):
+        for item in group:
+            if isinstance(item, unittest.TestSuite):
+                yield from leaves(item)
+            else:
+                yield item
+
+    cases = list(leaves(standard_tests))
+    found = {case._testMethodName for case in cases}
+    missing = MANDATORY_HISTORICAL_ONLY - found
+    if missing:
+        raise RuntimeError("Mandatory/Historical Audit infrastructure partition is incomplete: "
+                           + repr(sorted(missing)))
+    return unittest.TestSuite(case for case in cases if case._testMethodName not in MANDATORY_HISTORICAL_ONLY)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,45 @@ from typing import Iterable
 PACKAGE_MANIFEST = Path("validation/release_test_package_v1.json")
 PACKAGE_HELPER = Path("validation/release_test_package.py")
 
+# These historical integrity modules inspect immutable fixture archives at
+# import time. Mandatory runs the current V31.1 candidate contract and leaves
+# these exact historical assertions to the Historical Audit workflow.
+MANDATORY_UNDISCOVERED_TEST_MODULES = {
+    "test_memory_stage1_integrity",
+    "test_messages_historical_line_endings",
+    "test_sandbox_admin_officer_link_integrity",
+    "test_sandbox_appeals_scenario_api_integrity",
+    "test_sandbox_appeals_scenario_readonly_integrity",
+    "test_sandbox_nazk_appeals_stabilization_integrity",
+    "test_sandbox_nazk_appeals_stabilization_v3_integrity",
+    "test_sandbox_nazk_appeals_stabilization_v4_integrity",
+    "test_sandbox_nazk_appeals_stabilization_v5_integrity",
+    "test_sandbox_nazk_columns_integrity",
+    "test_sandbox_nazk_preview_integrity",
+    "test_sandbox_nazk_recovery_qualification_integrity",
+    "test_sandbox_nazk_scroll_integrity",
+    "test_sandbox_ui_integrated_d457_integrity",
+}
+
+
+def _is_historical_replay_entrypoint(relative: str) -> bool:
+    path = Path(relative).as_posix().lower()
+    name = Path(relative).name.lower()
+    if path == "validation/run_messages_integrated_v1_history_addendum.py":
+        # The candidate-only mode is an active V31.1 regression route; its
+        # historical replay mode remains in Historical Audit.
+        return False
+    if path.startswith("validation/v31_1/"):
+        return False
+    return (
+        name.startswith("run_")
+        and any(marker in name for marker in ("history", "integrity", "snapshot", "historical"))
+    ) or name.startswith(("document_release_history_", "csv_ui_history", "csv_ui_gate_history")) \
+        or name in {
+            "run_c246_historical_integrity_snapshots_v1.py",
+            "run_google_writer_historical_integrity_snapshots_v1.py",
+        }
+
 
 def load_package_manifest(source_root: Path) -> dict:
     path = Path(source_root) / PACKAGE_MANIFEST
@@ -45,6 +84,11 @@ def load_package_manifest(source_root: Path) -> dict:
     integrated = Path(source_root) / 'validation/release_test_package_integrated_v11.json'
     if integrated.is_file():
         path = integrated
+    v311 = Path(source_root) / 'validation/release_test_package_v31_1_v12.json'
+    if (Path(source_root) / 'validation/v31_1/bridge.py').is_file() or v311.is_file():
+        if not (Path(source_root) / 'validation/v31_1/bridge.py').is_file():raise RuntimeError('Missing V31.1 bridge (no legacy fallback)')
+        if not v311.is_file():raise RuntimeError('Missing V31.1 release package (no legacy fallback)')
+        path = v311
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or type(payload.get("schema_version")) is not int or payload["schema_version"] != 1:
         raise RuntimeError(f"Unsupported release test package manifest: {path}")
@@ -127,6 +171,12 @@ def _manifest_paths(manifest: dict, mode: str = "", source_root: Path | None = N
     versions = manifest["integrated_history_versions"]
     test_versions = manifest["integrity_test_versions"]
     release_dir = manifest["integrity_manifest_dir"]
+    candidate_only = mode in {"mandatory", "extended"}
+    if candidate_only:
+        # Candidate-only tests are run directly; exact-version replay and
+        # archive fixtures belong to Historical Audit.
+        versions = []
+        test_versions = []
     if mode == "historical_integrity":
         source_root = Path(source_root)
         test_versions = [version for version in test_versions
@@ -147,6 +197,9 @@ def _manifest_paths(manifest: dict, mode: str = "", source_root: Path | None = N
     paths.extend(
         f"validation/local_release_20260911/{name}"
         for name in manifest["required_local_release_tests"]
+        if not (candidate_only and name in {
+            "test_integrated_snapshot_staging.py", "test_release_test_package.py",
+        })
         if mode != "historical_integrity"
         or (Path(source_root) / "validation/local_release_20260911" / name).is_file()
     )
@@ -155,11 +208,13 @@ def _manifest_paths(manifest: dict, mode: str = "", source_root: Path | None = N
         for name in manifest["snapshot_support_files"]
         + manifest["supplemental_validation_files"]
     )
-    paths.extend(manifest["pinned_release_files"])
+    paths.extend(name for name in manifest["pinned_release_files"]
+                 if not (candidate_only and name.lower().endswith(".zip")))
     paths.extend(manifest["infrastructure_auxiliary_files"])
     if mode != "historical_integrity":
         paths.extend(f"validation/fixtures/{name}"
-                     for name in manifest["release_fixture_basenames"])
+                     for name in manifest["release_fixture_basenames"]
+                     if not (candidate_only and name.lower().endswith(".zip")))
     paths.extend(manifest["root_level_release_files"])
     paths.extend((
         PACKAGE_MANIFEST.as_posix(),
@@ -168,7 +223,18 @@ def _manifest_paths(manifest: dict, mode: str = "", source_root: Path | None = N
         manifest["candidate_docker_gate"],
         manifest["candidate_workflow"],
     ))
-    return list(dict.fromkeys(paths))
+    unique_paths = list(dict.fromkeys(paths))
+    if candidate_only:
+        # Historical ZIP snapshots are inputs to Historical Audit, not files
+        # delivered into the current-candidate Mandatory package. Exact
+        # integrated-version replay entrypoints are likewise not dependencies
+        # of candidate tests and remain available to Historical Audit.
+        unique_paths = [
+            path for path in unique_paths
+            if not path.lower().endswith(".zip")
+            and not _is_historical_replay_entrypoint(path)
+        ]
+    return unique_paths
 
 
 def _source_candidates(relative: str, source_root: Path, infrastructure_root: Path,
@@ -213,11 +279,25 @@ def _source_candidates(relative: str, source_root: Path, infrastructure_root: Pa
 
 
 def _dynamic_copy_pairs(source_root: Path, infrastructure_root: Path,
-                        manifest: dict) -> list[tuple[Path, Path]]:
+                        manifest: dict, mode: str = "") -> list[tuple[Path, Path]]:
     """Return files covered by the existing whole-tree and glob copy rules."""
     source_root = Path(source_root)
     infrastructure_root = Path(infrastructure_root)
     pairs: list[tuple[Path, Path]] = []
+    if manifest.get('v31_1_bridge'):
+        from validation.v31_1.bridge import safe_source
+        items=manifest['v31_1_dynamic_files']
+        if mode in {'mandatory', 'extended'}:
+            # Filter before resolving source files: candidate-only suites
+            # intentionally omit archive-only imports and old replay modules.
+            items=[item for item in items
+                   if not item['source'].lower().endswith('.zip')
+                   and not (Path(item['source']).name.startswith('test_')
+                            and Path(item['source']).stem in MANDATORY_UNDISCOVERED_TEST_MODULES)
+                   and not _is_historical_replay_entrypoint(item['target'])]
+        pairs=[(safe_source(source_root,item['source']),Path(item['target'])) for item in items]
+        return pairs
+
     excluded = {"data", "validation", "__pycache__", "backups", "output", "logs", "evidence"}
     for source in source_root.iterdir():
         if source.name.startswith(".") or source.name in excluded:
@@ -263,14 +343,19 @@ def _dynamic_copy_pairs(source_root: Path, infrastructure_root: Path,
 
 def stage_dynamic_package_files(source_root: Path, staging_root: Path,
                                 infrastructure_root: Path,
-                                manifest: dict | None = None) -> None:
+                                manifest: dict | None = None, *, mode: str = "") -> None:
     """Stage the same tree/glob payload that preflight later verifies."""
     manifest = manifest or load_package_manifest(source_root)
     staging_root = Path(staging_root)
+    if manifest.get('v31_1_bridge'):
+        from validation.v31_1.bridge import validate_paths
+        validate_paths(source_root,staging_root)
     for source, relative_target in _dynamic_copy_pairs(
-        Path(source_root), Path(infrastructure_root), manifest
+        Path(source_root), Path(infrastructure_root), manifest, mode
     ):
         target = staging_root / relative_target
+        if manifest.get('v31_1_bridge') and staging_root.resolve() not in target.resolve().parents:
+            raise RuntimeError('Unsafe explicit package destination')
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
 
@@ -358,7 +443,7 @@ def preflight_package(source_root: Path, staging_root: Path,
     staging_missing: set[str] = set(explicit_staging_missing)
     pairs: list[tuple[Path, Path, str]] = []
 
-    for source, relative_target in _dynamic_copy_pairs(source_root, infrastructure_root, manifest):
+    for source, relative_target in _dynamic_copy_pairs(source_root, infrastructure_root, manifest, mode):
         try:
             label = source.relative_to(source_root).as_posix()
         except ValueError:

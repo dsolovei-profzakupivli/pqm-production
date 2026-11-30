@@ -239,9 +239,14 @@ test('append, daytime Google correction, evening real sync, next morning converg
     g: row.values[6], j: row.values[9], k: row.values[10], m: row.values[12]};
   const result = spawnSync(python, [bridge], {cwd: repo, encoding: 'utf8',
     env: {...process.env, PYTHONIOENCODING: 'utf-8'},
-    input: JSON.stringify({pqm_date: '2026-09-20', pqm_officer: 'Officer A', google})});
+    input: JSON.stringify({pqm_date: '2026-09-20', pqm_officer: 'Officer A', google,
+      active_qualification: true})});
   assert.equal(result.status, 0, result.stderr);
   const evening = JSON.parse(result.stdout);
+  assert.equal(evening.first.conflicts, 0, 'active synthetic qualification permits the first evening Apply');
+  assert.equal(evening.second.conflicts, 0, 'next Preview converges without an unjustified conflict');
+  assert.equal(evening.second_apply.updated_profiles + evening.second_apply.inserted, 0,
+    'repeat evening Apply is a no-op after convergence');
   assert.deepEqual([evening.date, evening.officer], ['2026-09-25T17:03:19.000+03:00', 'Officer B']);
   assert.deepEqual(evening.gjkm, ['New G', '2026-09-25', 'New K', 'New M']);
   f.supplier.verification_date = evening.date;
@@ -249,4 +254,26 @@ test('append, daytime Google correction, evening real sync, next morning converg
   const plan = f.context.pqmGooglePlan_(f.body, f.context.pqmGoogleSnapshot_('SANDBOX_FIXTURE'));
   assert.equal(plan.counts.appended, 0);
   assert.ok(plan.changes.every(change => !('8' in change.cells) && !('11' in change.cells)));
+});
+
+test('supplier without an active qualification keeps the agreed NotRelevant projection', () => {
+  const repo = process.env.PQM_PERMANENT_REPO || path.resolve(__dirname, '../..');
+  const python = process.env.PQM_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  const bridge = path.join(repo, 'validation/local_release_20260911/daily_cycle_evening_fixture.py');
+  const google = {i: '2026-09-25T17:03:19.000+03:00', l: 'Officer A', e: 'Неактуально',
+    g: '', j: '', k: '', m: ''};
+  const result = spawnSync(python, [bridge], {cwd: repo, encoding: 'utf8',
+    env: {...process.env, PYTHONIOENCODING: 'utf-8'},
+    input: JSON.stringify({pqm_date: '2026-09-25T17:03:19.000+03:00', pqm_officer: 'Officer A',
+      pqm_status: 'Неактуально', google, expect_noop: true})});
+  assert.equal(result.status, 0, result.stderr);
+  const outcome = JSON.parse(result.stdout);
+  assert.equal(outcome.first.conflicts, 0);
+  assert.equal(outcome.second.conflicts, 0);
+  assert.equal(outcome.projected_status, 'Неактуально');
+  assert.equal(outcome.apply_skipped, false);
+  assert.equal(outcome.second_apply.inserted, 0);
+  assert.equal(outcome.second_apply.updated_profiles, 0);
+  assert.equal(outcome.second_apply.business_updated_profiles, 0);
+  assert.equal(outcome.second_apply.unchanged, 1);
 });
