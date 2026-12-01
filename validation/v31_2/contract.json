@@ -63,15 +63,15 @@
     "validation/local_release_20260911/test_final_local_stabilization.py": "ae6e8b0b3e8f1a7e25b758942acf5040a20e9c1e0c5723842a12fbedddf8df88",
     "validation/run_local_release.py": "a827404ddefc871293b027b99ffac92da2d9313f9d945f99a184480280d0bd3f",
     "validation/v31_1/history_run.py": "9ba1af54f33bbfb7dc875f10110cf0c7cbe85a5d10c234b1c622d0d74c40974c",
-    "validation/v31_2/test_release_gate.py": "df4b8efe3ed4410f4e7cd4e872f3ba2c2b430e35f3e80cdeed29c67518608d44",
-    "validation/v31_2/test_v312.py": "345f82d331446fc065f824510efa8c0cc2fcbbd1d5b71b4e60239302d6ea0360"
+    "validation/v31_2/test_release_gate.py": "081a8b55f2475b7594b7799db91e6c7b513b034ff0d9bf0edecd7c7a20e8224f",
+    "validation/v31_2/test_v312.py": "997b8346075bfc7bf25121c8916e6087323f0250b2f160b647399195cd49c053"
   },
   "route_lf_sha256": {
-    "validation/v31_2/release_gate.py": "7f1bdbd75e7c49fefe8f18722ac853713a75b0a8f4a138c5375cdf4800cd68ca",
-    "validation/v31_2/test_release_gate.py": "df4b8efe3ed4410f4e7cd4e872f3ba2c2b430e35f3e80cdeed29c67518608d44",
-    "validation/v31_2/test_v312.py": "345f82d331446fc065f824510efa8c0cc2fcbbd1d5b71b4e60239302d6ea0360"
+    "validation/v31_2/release_gate.py": "5b59681e50d5e1b0fbdce30e9daa2b31b56ce860987eb651d04a23efd6d8b825",
+    "validation/v31_2/test_release_gate.py": "081a8b55f2475b7594b7799db91e6c7b513b034ff0d9bf0edecd7c7a20e8224f",
+    "validation/v31_2/test_v312.py": "997b8346075bfc7bf25121c8916e6087323f0250b2f160b647399195cd49c053"
   },
-  "routing_test_count": 24,
+  "routing_test_count": 25,
   "pinned_historical_test_count": 13,
   "v311_candidate_excluded_test_ids": [
     "test_edr_sync_v2.EdrSyncV2Tests.test_active_registry_evidence_and_newer_profile_form_canonical_projection",

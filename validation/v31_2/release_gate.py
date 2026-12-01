@@ -1010,15 +1010,53 @@ def _require_suite_ok(result):
     _require_successful_result(result)
 
 
+def current_oauth_suite(suite):
+    # These two inherited XLSX assertions use the V31.1 fingerprint-only API.
+    # The workflow executes the complete unchanged module on the verified parent
+    # in the same container image, while current OAuth assertions stay here.
+    historical = {name for name in V311_PINNED_DIRECT_TEST_IDS if name.startswith('test_google_oauth_hotfix.')}
+    leaves = list(_flatten(suite))
+    if len(historical) != 2 or len(leaves) != 15 or len({test.id() for test in leaves}) != 15 or any(
+            sum(test.id() == name for test in leaves) != 1 for name in historical):
+        raise RuntimeError('OAuth versioned inventory mismatch')
+    if any(not test.id().startswith('test_google_oauth_hotfix.GoogleOAuthHotfixTests.') for test in leaves):
+        raise RuntimeError('Foreign OAuth test selection')
+    return unittest.TestSuite(test for test in leaves if test.id() not in historical)
+
+
+def run_current_oauth_smoke(root):
+    predeploy_preflight(root)
+    suite = unittest.defaultTestLoader.loadTestsFromName('test_google_oauth_hotfix')
+    _verify_current_module_origin('test_google_oauth_hotfix', sys.modules.get('test_google_oauth_hotfix'), root)
+    selected = current_oauth_suite(suite)
+    result = unittest.TextTestRunner(verbosity=2).run(selected)
+    _require_successful_result(result)
+    if result.testsRun != 13:
+        raise RuntimeError('Current OAuth execution count mismatch')
+    os.environ['PQM_V311_TEMP'] = tempfile.gettempdir()
+    native = unittest.defaultTestLoader.loadTestsFromName(
+        'validation.v31_2.test_v312.V312GoogleParsingTests.test_xlsx_http_uses_submitted_preview_cards_without_rebuilding_preview')
+    _verify_current_module_origin('validation.v31_2.test_v312', sys.modules.get('validation.v31_2.test_v312'), root)
+    result = unittest.TextTestRunner(verbosity=2).run(native)
+    _require_successful_result(result)
+    if result.testsRun != 1:
+        raise RuntimeError('Current XLSX execution count mismatch')
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="V31.2 fail-closed Release Gate routes")
-    parser.add_argument("--phase", choices=("history", "stage-history", "predeploy"), required=True)
+    parser.add_argument("--phase", choices=("history", "stage-history", "predeploy", "oauth-smoke"), required=True)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--target", type=Path)
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
+    if args.phase == "oauth-smoke":
+        if args.target is not None:
+            raise RuntimeError("Unexpected OAuth target argument")
+        run_current_oauth_smoke(root)
+        return 0
     if args.phase == "predeploy":
         if args.target is not None:
             raise RuntimeError("Unexpected predeploy target argument")

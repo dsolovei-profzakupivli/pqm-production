@@ -1099,6 +1099,13 @@ class V312GoogleParsingTests(unittest.TestCase):
                     response = error
                 with response as opened:
                     status, body = opened.status, opened.read()
+                legacy = urllib.request.Request(request.full_url,
+                    data=json.dumps({"source_fingerprint":"a" * 64,"state_digest":"b" * 64}).encode(),
+                    headers={"Content-Type":"application/json","X-PQM-Local-Role":"admin"},method="POST")
+                with self.assertRaises(urllib.error.HTTPError) as rejected:
+                    urllib.request.urlopen(legacy,timeout=15)
+                self.assertEqual(rejected.exception.code,409)
+                rejected.exception.close()
             self.assertEqual(status, 200)
             workbook = load_workbook(BytesIO(body))
             suppliers = workbook["Постачальники"]

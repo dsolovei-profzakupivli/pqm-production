@@ -340,6 +340,20 @@ class V312MandatoryRoutingTests(unittest.TestCase):
             self.assertEqual(len(result.errors), 1)
             self.assertFalse(result.wasSuccessful())
 
+    def test_container_oauth_route_rejects_missing_duplicate_or_foreign_tests(self):
+        class Leaf(unittest.TestCase):
+            def __init__(self, identity):super().__init__('runTest');self.identity=identity
+            def runTest(self):pass
+            def id(self):return self.identity
+        old=[name for name in gate.V311_PINNED_DIRECT_TEST_IDS if name.startswith('test_google_oauth_hotfix.')]
+        current=['test_google_oauth_hotfix.GoogleOAuthHotfixTests.test_fixture_'+str(i) for i in range(13)]
+        valid=[*old,*current]
+        selected=gate.current_oauth_suite(unittest.TestSuite(Leaf(name) for name in valid))
+        self.assertEqual([case.id() for case in selected],current)
+        for ids in ([], valid[1:], [*old,*current[:-1],current[0]], [old[0],old[0],*current], [*old,*current[:-1],'foreign.test']):
+            with self.subTest(ids=ids), self.assertRaisesRegex(RuntimeError,'OAuth'):
+                gate.current_oauth_suite(unittest.TestSuite(Leaf(name) for name in ids))
+
     def test_actual_docker_entrypoint_propagates_nonzero_child_exit(self):
         from types import SimpleNamespace
         from subprocess import CalledProcessError
