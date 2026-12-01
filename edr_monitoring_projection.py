@@ -4,12 +4,26 @@ No cache, writes, network, application startup, or business-policy duplication.
 """
 import re
 import edr_sync_v2
+import qualification_resolution
 import supplier_classification
 import supplier_manual_classification
 
 def display_name(value):
     name = str(value or '').strip()
     return '' if name.casefold() in {'—', 'null'} else name
+
+def latest_qualification_applications(con):
+    """One latest application per supplier, considering only live qualification outcomes."""
+    if not qualification_resolution.table_exists(con, "qualifications"):
+        return {}
+    return {row["supplier_code"]: dict(row) for row in con.execute(f"""SELECT * FROM (
+      SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,
+        COALESCE(s.date_published,'') latest_application_date,
+        ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY
+          COALESCE(s.date_published,'') DESC,s.id DESC) rank
+      FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id
+      {qualification_resolution.qualification_join(con=con)}
+      WHERE s.supplier_code<>'' AND q.status IN ('active','unsuccessful')) WHERE rank=1""")}
 
 def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None):
     if sync_only and supplier_codes is not None and not supplier_codes:
@@ -19,14 +33,7 @@ def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None):
         "SELECT * FROM supplier_edr_profiles WHERE supplier_code<>''")}
     registry = {row["supplier_code"]: dict(row) for row in con.execute(
         "SELECT supplier_code,supplier_name FROM supplier_registry_summary WHERE supplier_code<>''")}
-    latest_app = {row["supplier_code"]: dict(row) for row in con.execute("""SELECT * FROM (
-      SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,
-        COALESCE(s.date_published,'') latest_application_date,
-        ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY
-          COALESCE(s.date_published,'') DESC,s.id DESC) rank
-      FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id
-      JOIN qualifications q ON q.id=s.qualification_id
-      WHERE s.supplier_code<>'' AND q.status IN ('active','unsuccessful')) WHERE rank=1""")}
+    latest_app = latest_qualification_applications(con)
     active_qualification_dates = edr_sync_v2.active_qualification_dates(con)
     managers = {row["supplier_code"]: row["manager_name"] for row in con.execute("""SELECT supplier_code,manager_name FROM (
       SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY
@@ -41,7 +48,8 @@ def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None):
             ledger.setdefault(code, []).append(item)
     monitoring = (set(eligible_codes) if eligible_codes is not None else edr_sync_v2.monitoring_population_codes(con))
     population = monitoring if supplier_codes is None else set(supplier_codes)
-    supplier_types = {} if sync_only else supplier_classification.build_index(con)
+    supplier_types = {} if sync_only else supplier_classification.build_index(
+        con, qualification_statuses=("active", "unsuccessful"))
     manual_types = {} if sync_only else supplier_manual_classification.build_index(con)
     card_identities = set() if sync_only else set(profiles) | set(registry) | set(latest_app)
     card_variants = {}

@@ -38,7 +38,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
-          if grep -Eq '^(\.github/workflows/.*\.yml|Dockerfile|\.dockerignore|migrations/.*|scheduler_runtime\.py|validation/(v31_1/(bridge|routing|pins|test_.*)\.py|v31_1/.*manifest\.json|.*history.*\.py|run_.*_history.*\.py|run_local_release\.py|integrated_git_snapshot\.py|release_test_package.*|docker_release_gate.*\.py|.*migration.*\.py|fixtures/.*\.(zip|json))|test_release_gate_infrastructure\.py)$' <<<"$changed"; then
+          if grep -Eq '^(\.github/workflows/.*\.yml|Dockerfile|\.dockerignore|migrations/.*|scheduler_runtime\.py|validation/(v31_1/(bridge|routing|pins|test_.*)\.py|v31_1/.*manifest\.json|v31_2/(release_gate|test_release_gate)\.py|v31_2/contract\.json|.*history.*\.py|run_.*_history.*\.py|run_local_release\.py|integrated_git_snapshot\.py|release_test_package.*|docker_release_gate.*\.py|.*migration.*\.py|fixtures/.*\.(zip|json))|test_release_gate_infrastructure\.py)$' <<<"$changed"; then
             echo 'run_audit=true' >> "$GITHUB_OUTPUT"
           elif git diff --unified=8 "$BASE_SHA...$HEAD_SHA" -- server.py | grep -Eq '^[ +-].*(def init_db|def migrate|CREATE TABLE|ALTER TABLE|DROP TABLE|user_version|schema_version|migration)'; then
             echo 'run_audit=true' >> "$GITHUB_OUTPUT"
@@ -223,9 +223,9 @@ jobs:
           git archive --format=zip e436c952b17fc79ccb8fc1f8c366cbbf18ca31fc > "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip"
           echo "PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           # V31 exact pin test_google_writer_integrated_candidate_integrity_v31 uses its pinned snapshot.
-          # Current EDR suites: test_edr_sync_v2, test_supplier_edr_apply_v31,
-          # test_permanent_edr_sync_safety, test_sandbox_edr_review remain on V31.1.
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase python --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+          # V31.1's protected reader assertion runs on its exact pinned tree.
+          # Current candidate EDR/addendum/bridge tests are mandatory on V31.2.
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/release_gate.py --phase history
           "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py -v \
             test_google_writer_integrated_candidate_integrity_v29 \
             validation.local_release_20260911.test_release_test_package \
@@ -247,7 +247,16 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
         run: |
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase browser --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+          set -euo pipefail
+          export PQM_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          export PQM_V311_EVIDENCE="$RUNNER_TEMP/pqm-v311-evidence"
+          export PQM_V311_TEMP="$RUNNER_TEMP/pqm-v311-browser-temp"
+          export PQM_V311_OUTPUT="$PQM_V311_EVIDENCE"
+          export PQM_V312_TEMP="$RUNNER_TEMP/pqm-v312-browser-temp"
+          export PQM_V312_OUTPUT="$RUNNER_TEMP/pqm-v312-browser-evidence"
+          mkdir -p "$PQM_V311_EVIDENCE" "$PQM_V311_TEMP" "$PQM_V312_TEMP" "$PQM_V312_OUTPUT"
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/browser.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/browser.py
       - name: Run Appeals browser regressions on the checked-out revision
         shell: bash
         env:

@@ -1,10 +1,12 @@
 import io
+import csv
 import json
 import tempfile
 import unittest
 import urllib.error
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 import server
 
@@ -139,6 +141,30 @@ class FinalLocalStabilizationTests(unittest.TestCase):
         self.assertEqual(rows[0]["Стара Назва"], "ФІЗИЧНА ОСОБА-ПІДПРИЄМЕЦЬ ТЕСТ")
         self.assertEqual(rows[0]["Фактична дата перевірки ЄДР"], "2026-08-01 00:00:00")
         self.assertTrue(server.supplier_edr_export_csv("ФОП").startswith(b"\xef\xbb\xbf"))
+
+    def test_clarity_csv_uses_projected_day_and_instant_precision(self):
+        rows = [
+            {"supplier_code":"00000001", "supplier_name":"Day", "edr_status":"Зареєстровано",
+             "manager_name":"", "verification_date":"2026-11-30T00:00:00.000+02:00",
+             "verification_datetime_precision":"day", "prozorro_status":"Активний",
+             "latest_application_date":"2026-11-27", "verification_officer":"УО"},
+            {"supplier_code":"00000002", "supplier_name":"Midnight", "edr_status":"Зареєстровано",
+             "manager_name":"", "verification_date":"2026-11-30T00:00:00.000+02:00",
+             "verification_datetime_precision":"instant", "prozorro_status":"Активний",
+             "latest_application_date":"2026-11-27", "verification_officer":"УО"},
+            {"supplier_code":"00000003", "supplier_name":"Exact", "edr_status":"Зареєстровано",
+             "manager_name":"", "verification_date":"2026-11-30T15:27:22.923740+02:00",
+             "verification_datetime_precision":"instant", "prozorro_status":"Активний",
+             "latest_application_date":"2026-11-27", "verification_officer":"УО"},
+        ]
+        with patch.object(server, "_edr_monitoring_rows", return_value=rows):
+            exported = server.edr_monitoring_export_csv({row["supplier_code"] for row in rows})
+        parsed = list(csv.DictReader(io.StringIO(exported.decode("utf-8-sig"))))
+        self.assertEqual([row["Фактична дата перевірки ЄДР"] for row in parsed], [
+            "2026-11-30 00:00:00",
+            "2026-11-30 00:00:00.000+02:00",
+            "2026-11-30 15:27:22.923740+02:00",
+        ])
 
     def test_edr_export_population_requires_historical_admission_not_current_active(self):
         with server.db() as con:

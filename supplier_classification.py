@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import threading
 import unicodedata
+import qualification_resolution
 
 VERSION = 'subject-nature-20261031-v3'
 ENTITY_TYPES = frozenset({'legal_entity','individual_entrepreneur','foreign_legal_entity','unknown'})
@@ -47,7 +48,7 @@ _OTHER_NAME=re.compile(
     r'спільн\w*\s+діяльн\w*\b|фермерськ\w*\s+господарств\w*\b|'
     r'об\s*єднан\w*\s+учасник\w*\b)',re.I)
 _LOCK=threading.Lock()
-_CACHE={'revision':None,'index':None}
+_CACHE={'indexes':{}}
 
 def _normalized_name(value):
     """Normalize punctuation only for evidence matching; retain source text elsewhere."""
@@ -177,26 +178,40 @@ def _revision(con):
     p=Path(main)
     return (str(p.resolve()),stamp(p),stamp(Path(str(p)+'-wal')),VERSION)
 
-def build_index(con):
+def build_index(con, *, qualification_statuses=None):
     """One scalar latest primary record per exact identifier, no DB writes.
 
     Country source is Prozorro supplier address.countryName/countryCode. No
     independent registration-country field is present in the standard payload.
     Unsupported explicit form fields block rather than silently guessing.
     """
+    # Keep all-submission behavior for other consumers (including Writer),
+    # while caching the decided-only EDR projection under a separate scope key.
     before=_revision(con)
+    scope = tuple(sorted(set(qualification_statuses))) if qualification_statuses is not None else None
+    cache_revision = (before, scope)
     with _LOCK:
-        if before is not None and _CACHE['revision']==before:return {k:dict(v) for k,v in _CACHE['index'].items()}
+        cached = _CACHE['indexes'].get(cache_revision) if before is not None else None
+        if cached is not None:return {k:dict(v) for k,v in cached.items()}
     tables={r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     index={}
     if 'submissions' in tables:
         columns={r[1] for r in con.execute('PRAGMA table_info(submissions)')}
-        date_expr="COALESCE(date_published,'') DESC," if 'date_published' in columns else ''
+        date_expr="COALESCE(s.date_published,'') DESC," if 'date_published' in columns else ''
         if {'supplier_code','id','raw_json'}<=columns:
-            sql=f'''WITH ranked AS (SELECT supplier_code,id,
-              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{{}}' END payload,
-              ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY {date_expr} id DESC) rn
-              FROM submissions WHERE COALESCE(supplier_code,'')<>'')
+            if scope is not None:
+                qualification_join = (qualification_resolution.qualification_join(con=con)
+                    if "qualifications" in tables else "")
+            else:
+                qualification_join = ""
+            qualification_filter = (" AND q.status IN (" + ",".join("?" for _ in scope) + ")"
+                                    if scope is not None and "qualifications" in tables
+                                    else " AND 0" if scope is not None else "")
+            sql=f'''WITH ranked AS (SELECT s.supplier_code,s.id,
+              CASE WHEN json_valid(s.raw_json) THEN s.raw_json ELSE '{{}}' END payload,
+              ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY {date_expr}s.id DESC) rn
+              FROM submissions s{qualification_join}
+              WHERE COALESCE(s.supplier_code,'')<>''{qualification_filter})
               SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),
               json_extract(payload,'$.tenderers[0].address.countryName'),
               json_extract(payload,'$.tenderers[0].address.countryName_en'),
@@ -209,7 +224,7 @@ def build_index(con):
               json_extract(payload,'$.tenderers[0].typeOfEntity'),
               json_extract(payload,'$.tenderers[0].identifier.legalName'),
               json_extract(payload,'$.tenderers[0].name') FROM ranked WHERE rn=1'''
-            for row in con.execute(sql):
+            for row in con.execute(sql, scope or ()):
                 code,sid,raw_id,*fields=tuple(row)
                 address=dict(zip(['countryName','countryName_en','countryName_uk','countryName_ru','countryCode'],fields[:5]))
                 # Multilingual countryName may be encoded as JSON by SQLite.
@@ -228,7 +243,10 @@ def build_index(con):
             for code in variants:index[code].update(entity_type='unknown',classification_status='conflict',
                 classification_reason='identifier_text_conflict',target_sheet=None,append_allowed=False)
     if before is not None and _revision(con)==before:
-        with _LOCK:_CACHE.update(revision=before,index=index)
+        with _LOCK:
+            _CACHE['indexes'][cache_revision]=index
+            while len(_CACHE['indexes'])>4:
+                _CACHE['indexes'].pop(next(iter(_CACHE['indexes'])))
     return {k:dict(v) for k,v in index.items()}
 
 def resolve(index,identifier):

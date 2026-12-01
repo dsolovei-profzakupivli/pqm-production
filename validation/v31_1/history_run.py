@@ -166,17 +166,51 @@ try:
         suite=unittest.TestSuite(t for t in cases if t.id() in baseline_only)
         expected_count=3
     elif not baseline:
-        suite=unittest.TestSuite(t for t in cases if t.id() not in baseline_only)
-        expected_count=120
+        candidate_cases=[t for t in cases if t.id() not in baseline_only]
+        candidate_ids={t.id() for t in candidate_cases}
+        try:
+            selected=json.loads(os.environ.get('PQM_V311_TEST_IDS','[]'))
+            excluded=json.loads(os.environ.get('PQM_V311_EXCLUDED_TEST_IDS','[]'))
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise RuntimeError('Invalid V31.1 version-route test selection') from exc
+        if (not isinstance(selected,list) or not isinstance(excluded,list)
+                or any(not isinstance(value,str) or not value for value in selected+excluded)
+                or len(set(selected))!=len(selected) or len(set(excluded))!=len(excluded)
+                or selected and excluded):
+            raise RuntimeError('Invalid or ambiguous V31.1 version-route test selection')
+        requested=set(selected or excluded)
+        if not requested.issubset(candidate_ids):
+            raise RuntimeError('V31.1 version-route test selection is missing from the exact suite')
+        if selected:
+            suite=unittest.TestSuite(t for t in candidate_cases if t.id() in requested)
+            expected_count=len(selected)
+        else:
+            # Exact V31.1 assertions with a superseded V31.2 contract are
+            # explicitly routed by validation.v31_2.release_gate. The protected
+            # formattedValue reader assertion is always pinned-only; V31.2's
+            # effectiveValue assertions run from its current candidate.
+            pinned_only_suffix=(
+                'SandboxEdrReviewTests.test_google_grid_requires_kyiv_timezone_and_preserves_cell_presence'
+            )
+            pinned_id=next((value for value in candidate_ids if value.endswith(pinned_only_suffix)),None)
+            excluded_with_pinned=set(excluded)
+            if pinned_id:
+                excluded_with_pinned.add(pinned_id)
+            suite=unittest.TestSuite(t for t in candidate_cases if t.id() not in excluded_with_pinned)
+            expected_count=len(candidate_cases)-len(excluded_with_pinned)
         print('Version-owned baseline tests:',sorted(baseline_only),flush=True)
     else:expected_count=123
     if suite.countTestCases()!=expected_count:raise RuntimeError('Historical suite membership changed')
+    selected_ids=sorted(t.id() for t in leaves(suite))
     with patch.object(projection,'build',adapted):
         result=unittest.TextTestRunner(verbosity=2).run(suite)
     report={'variant':'baseline' if baseline else 'candidate','tests':result.testsRun,
         'failures':len(result.failures),'errors':len(result.errors),
+        'skipped':len(result.skipped),'selected_ids':selected_ids,
         'failed_ids':[t.id() for t,_ in result.failures],'error_ids':[t.id() for t,_ in result.errors]}
-    (Path(os.environ.get('PQM_V311_EVIDENCE') or Path(os.environ['PQM_V311_SOURCE_ROOT'])/'evidence')/('V311_history_superseded.json' if baseline and os.environ.get('PQM_V311_SUPERSEDED_ONLY')=='1' else 'V311_history_baseline.json' if baseline else 'V311_history_candidate.json')).write_text(json.dumps(report,indent=2))
+    report_path=(Path(os.environ.get('PQM_V311_EVIDENCE') or Path(os.environ['PQM_V311_SOURCE_ROOT'])/'evidence')/('V311_history_superseded.json' if baseline and os.environ.get('PQM_V311_SUPERSEDED_ONLY')=='1' else 'V311_history_baseline.json' if baseline else 'V311_history_candidate.json'))
+    report_path.parent.mkdir(parents=True,exist_ok=True)
+    report_path.write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report),flush=True)
 finally:gc.collect();DATA.cleanup()
-raise SystemExit(not result.wasSuccessful())
+raise SystemExit(not result.wasSuccessful() or bool(result.skipped))

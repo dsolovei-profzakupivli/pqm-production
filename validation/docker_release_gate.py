@@ -12,6 +12,31 @@ import sys
 import tempfile
 
 
+def run_predeploy_preflight(root, env):
+    """Use the authenticated V31.2 runner as the image's external trust check."""
+    command = [sys.executable, str(root / "validation/run_local_release.py"),
+               "--v312-predeploy-check"]
+    result = subprocess.run(command, cwd=root, env=env, capture_output=True,
+                            text=True, encoding="utf-8", errors="replace",
+                            check=False, timeout=180)
+    if result.returncode:
+        raise RuntimeError("V31.2 predeploy check failed: " + (result.stdout + result.stderr)[-4000:])
+    try:
+        receipt = __import__("json").loads(result.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError) as exc:
+        raise RuntimeError("V31.2 predeploy check returned no authenticated receipt") from exc
+    require_preflight_receipt(receipt)
+    return receipt
+
+
+def require_preflight_receipt(receipt):
+    raw = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    expected = hashlib.sha256(raw).hexdigest()
+    if receipt != {"gate": "v31.2-predeploy", "entrypoint_lf_sha256": expected}:
+        raise RuntimeError("V31.2 predeploy receipt does not authenticate this entrypoint")
+    return True
+
+
 def isolated_test_environment(source=None):
     """Keep the synthetic predeploy gate isolated from live configuration."""
     source = os.environ if source is None else source
@@ -23,6 +48,7 @@ def isolated_test_environment(source=None):
         "PQM_TEST_NETWORK_ISOLATION": "1",
         "PQM_RELEASE_SCHEMA_ONLY": "1",
         "PQM_ENABLE_NAZK_WORKFLOW": "0",
+        "PQM_V311_TEMP": tempfile.gettempdir(),
     }
     return env
 
@@ -30,14 +56,18 @@ def isolated_test_environment(source=None):
 def main():
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0,str(root))
-    from validation.v31_1 import bridge as v311
-    if sys.argv[1:]==['--v31-1-preflight']:
-        return v311.main(['--root',str(root),'--entrypoint','predeploy','--phase','check'])
-    if sys.argv[1:]:raise RuntimeError('Unknown predeploy Gate arguments')
-    v311.preflight(root,'predeploy')
+    from validation.v31_2 import release_gate as v312
+    v312.authenticate_predeploy_entrypoint(root, Path(__file__))
     env = isolated_test_environment()
+    if sys.argv[1:]==['--v312-preflight']:
+        preflight_receipt = run_predeploy_preflight(root, env)
+        require_preflight_receipt(preflight_receipt)
+        return 0
+    if sys.argv[1:]:raise RuntimeError('Unknown predeploy Gate arguments')
+    preflight_receipt = run_predeploy_preflight(root, env)
+    require_preflight_receipt(preflight_receipt)
     commands = [
-        [sys.executable, str(root/'validation/v31_1/bridge.py'), '--entrypoint', 'predeploy', '--phase', 'mandatory'],
+        [sys.executable, "-B", "-m", "unittest", "-v", "validation.v31_2.test_v312"],
         [sys.executable, str(root / "validation/test_sandbox_theme.py")],
         [sys.executable, str(root / "validation/sandbox_smoke.py")],
         [sys.executable, str(root / "validation/sandbox_editable_smoke.py")],
@@ -65,17 +95,14 @@ def main():
         ["node", "validation/appeals_refresh_ui.cjs"],
         ["node", "validation/appeals_declension_ui.cjs"],
         ["node", "validation/supplier_ux.cjs"],
-        [sys.executable, "validation/run_local_release.py", "test_nazk_workflow.py"],
-        [sys.executable, "validation/run_local_release.py", "test_release_gate_infrastructure.py"],
-        [sys.executable, "validation/run_local_release.py", "test_nazk_task_relevance.py"],
-        [sys.executable, "validation/run_local_release.py", "test_historical_applications_read_only.py"],
+        *[[sys.executable, str(root / "validation/run_local_release.py"),
+           "--v312-predeploy-child", test_name]
+          for test_name in v312.PREDEPLOY_CHILD_TESTS],
     ]
     for command in commands:
         print("DOCKER GATE: synthetic check", command[-1], flush=True)
-        if len(command)>1 and command[1]==str(root/'validation/v31_1/bridge.py'):
-            subprocess.run(command, cwd=root, env=env, check=True, timeout=600)
-        else:
-            subprocess.run(command, cwd=root, env=env, check=True, timeout=180)
+        timeout = 600 if command[:4] == [sys.executable, "-B", "-m", "unittest"] else 180
+        subprocess.run(command, cwd=root, env=env, check=True, timeout=timeout)
 
     # Converter smoke cannot generate or replace any operational document.
     from docx import Document

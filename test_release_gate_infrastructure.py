@@ -349,7 +349,10 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             isinstance(target, ast.Name) and target.id == "mandatory_run" for target in node.targets
         ) for node in main.body))
         self.assertIn("phase_name='mandatory' if mandatory_run else 'python'", runner)
-        self.assertIn("if not full_candidate_run:\n                return", runner)
+        self.assertIn("if mandatory_requested and (ROOT/'validation/v31_2/release_gate.py').is_file()", runner)
+        self.assertIn("v312.preflight_source(ROOT,INFRA_ROOT)", runner)
+        self.assertIn("suite=v312.route_suite(suite,root,INFRA_ROOT)", runner)
+        self.assertIn("mandatory_skips_ok = not v312_gate or not result.skipped", runner)
         bridge = (REPOSITORY_ROOT / "validation/v31_1/bridge.py").read_text(encoding="utf-8")
         mandatory = bridge.split("if name=='mandatory':", 1)[1].split("if name=='superseded':", 1)[0]
         self.assertNotIn("--history-only", mandatory)
@@ -942,6 +945,10 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
             )
 
     def test_workflow_routes_historical_and_current_integrity_checks(self):
+        # The checkout's Gitless test package omits Historical Audit inputs by
+        # design. This infrastructure assertion reads the exact preflighted
+        # source candidate whose content was copied into that package.
+        ROOT = REPOSITORY_ROOT
         workflow = (ROOT / ".github/workflows/historical-audit.yml").read_text(encoding="utf-8")
         c246_runner = "validation/run_c246_historical_integrity_snapshots_v1.py"
         historical_runner = "validation/run_google_writer_historical_integrity_snapshots_v1.py"
@@ -957,7 +964,7 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         previous_integrated_overlay = "test_google_writer_integrated_candidate_integrity_v5"
         previous_current_overlay = "test_google_writer_integrated_candidate_integrity_v8"
         previous_integrated_overlay_v9 = "test_google_writer_integrated_candidate_integrity_v9"
-        current_overlay = "validation/v31_1/bridge.py"
+        current_overlay = "validation/v31_2/release_gate.py --phase history"
         integrated_v1_runner = "validation/run_integrated_writer_ui_v1_history.py"
         integrated_v1_snapshot = "3eda8169d8dae0d76bf14b276c16e6773dd746d6"
         integrated_v2_runner = "validation/run_integrated_writer_ui_v2_history.py"
@@ -1169,7 +1176,9 @@ class ReleaseGateInfrastructureTests(unittest.TestCase):
         self.assertNotIn("run_integrated_writer_ui_v", mandatory_workflow)
         self.assertNotIn("document_release_history_v2.py", mandatory_workflow)
         self.assertNotIn("SNAPSHOT_ARCHIVE", mandatory_workflow)
-        self.assertIn("validation/v31_1/bridge.py --entrypoint github --phase browser", mandatory_workflow)
+        self.assertIn("validation/v31_1/browser.py", mandatory_workflow)
+        self.assertIn("validation/v31_2/browser.py", mandatory_workflow)
+        self.assertNotIn("validation/v31_1/bridge.py --entrypoint github --phase browser", mandatory_workflow)
         self.assertLess(mandatory_workflow.index("validation/run_local_release.py --mandatory"),
                         mandatory_workflow.index("Install Playwright and Chromium"))
         snapshot_route = workflow.split('writer_v5_v10_snapshot=', 1)[1].split(integrated_v1_runner, 1)[0]

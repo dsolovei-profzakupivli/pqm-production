@@ -83,8 +83,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/pqm-ci-evidence/tested-sha.txt")"
-          mkdir -p "$PQM_V311_EVIDENCE"
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase browser --evidence "$PQM_V311_EVIDENCE"
+          export PQM_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          export PQM_V311_TEMP="$RUNNER_TEMP/pqm-v311-browser-temp"
+          export PQM_V311_OUTPUT="$PQM_V311_EVIDENCE"
+          export PQM_V312_TEMP="$RUNNER_TEMP/pqm-v312-browser-temp"
+          export PQM_V312_OUTPUT="$RUNNER_TEMP/pqm-v312-browser-evidence"
+          mkdir -p "$PQM_V311_EVIDENCE" "$PQM_V311_TEMP" "$PQM_V312_TEMP" "$PQM_V312_OUTPUT"
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/browser.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/browser.py
 
       - name: Core current-candidate browser regressions
         shell: bash

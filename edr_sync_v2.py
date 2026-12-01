@@ -16,6 +16,7 @@ from datetime import date, datetime, timezone
 
 import supplier_activity
 import edr_sync_identity
+import qualification_resolution
 import supplier_evidence_shadow_hooks_v3 as evidence_shadow
 from google_verification_contract import (incoming_verification_gate, verification_timestamp,
     google_verification_timestamp, verification_instant, verified_admission_signature,
@@ -53,6 +54,7 @@ INDEPENDENT_MIRROR_DATE_CONFLICTS = frozenset({
     "verification_timestamp_required",
     "manager_change_requires_strictly_newer_verification_timestamp", "malformed_verification_date",
     "same_timestamp_verification_conflict", "malformed_current_verification_datetime",
+    "same_day_verification_precision_conflict",
 })
 INDEPENDENT_MIRROR_MISSING_SOURCE_CONFLICTS = frozenset({
     "missing_source_column:Реквізити рішення про припинення",
@@ -73,6 +75,14 @@ CONFLICT_REASON_DETAILS = {
         ("Зміна ПІБ керівника потребує новішої перевірки ЄДР", "ПІБ керівника"),
     "same_timestamp_verification_conflict":
         ("Фактичні дані ЄДР відрізняються за однакового часу перевірки", "Статус ЄДР"),
+    "same_day_verification_precision_conflict":
+        ("Для перевірок за одну дату точність часу відрізняється; потрібне уточнення результату ЄДР", "Дата перевірки ЄДР"),
+    "same_timestamp_name_conflict":
+        ("Повна або скорочена назва з ЄДР відрізняється за однакового часу перевірки", "Назва з ЄДР"),
+    "same_day_name_precision_conflict":
+        ("Для назв з ЄДР за одну календарну дату точність часу різна; автоматичний пріоритет не визначається", "Назва з ЄДР"),
+    "name_verification_priority_unavailable":
+        ("Для різних назв з ЄДР немає достатньої дати перевірки, щоб визначити пріоритет", "Назва з ЄДР"),
     "verification_date_required": ("Для зміни даних потрібна дата перевірки ЄДР", "Дата перевірки ЄДР"),
     "current_verification_date_missing": ("У PQM відсутня дата попередньої перевірки", "Дата перевірки ЄДР"),
     "ambiguous_missing_current_manager_evidence":
@@ -422,9 +432,30 @@ def _columns(con, table: str) -> set[str]:
     return {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
 
 
+def decided_applications_sql(con) -> str:
+    """Build the decided-application scan for this connection's actual schema.
+
+    A missing qualification table means there is no qualification evidence to
+    scan. Return a valid empty result rather than treating missing evidence as
+    a status or issuing SQL against a table that is not present.
+    """
+    if not _table_exists(con, "submissions"):
+        return "SELECT NULL AS id,NULL AS supplier_code,NULL AS date_published,NULL AS status WHERE 0"
+    if not _table_exists(con, "qualifications"):
+        return "SELECT s.id,s.supplier_code,s.date_published,'' AS status FROM submissions s WHERE 0"
+    qualification_id = qualification_resolution.qualification_id_expression(con=con)
+    return """SELECT s.id,s.supplier_code,s.date_published,q.status
+      FROM submissions s JOIN qualifications q ON q.id=""" + qualification_id + """
+      WHERE TRIM(COALESCE(s.supplier_code,''))<>''
+        AND q.status IN ('active','unsuccessful')"""
+
+
+# Kept as a modern-schema compatibility constant for old callers. Current
+# runtime paths use decided_applications_sql(con) so optional columns are
+# resolved against the actual connection before execution.
 DECIDED_APPLICATIONS_SQL = """
 SELECT s.id,s.supplier_code,s.date_published,q.status
-FROM submissions s JOIN qualifications q ON q.id=s.qualification_id
+FROM submissions s JOIN qualifications q ON q.id=""" + qualification_resolution.qualification_id_expression() + """
 WHERE TRIM(COALESCE(s.supplier_code,''))<>''
   AND q.status IN ('active','unsuccessful')
 """
@@ -445,7 +476,20 @@ MONITORING_POPULATION_SQL = "SELECT supplier_code FROM (" + MONITORING_ELIGIBILI
 def monitoring_eligibility(con) -> dict[str, str]:
     """One literal supplier code and Google status per decided application group."""
     return {row[0]: ("Активний" if row[1] else "Ще не в реєстрі")
-            for row in con.execute(MONITORING_ELIGIBILITY_SQL)}
+            for row in con.execute(monitoring_eligibility_sql(con))}
+
+
+def monitoring_eligibility_sql(con) -> str:
+    applications_sql = decided_applications_sql(con)
+    return """SELECT supplier_code,
+      MAX(CASE WHEN status='active' THEN 1 ELSE 0 END) has_admitted,
+      MAX(CASE WHEN status='unsuccessful' THEN 1 ELSE 0 END) has_rejected
+      FROM (""" + applications_sql + """) GROUP BY supplier_code
+      HAVING has_admitted=1 OR has_rejected=1"""
+
+
+def monitoring_population_sql(con) -> str:
+    return "SELECT supplier_code FROM (" + monitoring_eligibility_sql(con) + ")"
 
 
 def monitoring_population_codes(con) -> set[str]:
@@ -469,10 +513,9 @@ def _eligible_codes(con, supplier_codes=None, *, identity=None) -> set[str]:
     if requested:
         suffix = " AND s.supplier_code IN (" + ",".join("?" for _ in requested) + ")"
         args = tuple(requested)
-    link = "q.id=s.qualification_id" if "qualification_id" in _columns(con, "submissions") else "q.submission_id=s.id"
     return {identity(row[0]) for row in con.execute(f"""
       SELECT DISTINCT s.supplier_code FROM submissions s
-      JOIN qualifications q ON {link}
+      {qualification_resolution.qualification_join(con=con)}
       WHERE q.status IN ('active','unsuccessful')
         AND TRIM(COALESCE(s.supplier_code,''))<>''""" + suffix, args) if identity(row[0])}
 
@@ -482,9 +525,8 @@ def _latest_application_names(con, *, identity=None) -> dict[str, str]:
     names = {}
     if not _table_exists(con, "submissions") or not _table_exists(con, "qualifications"):
         return names
-    link = "q.id=s.qualification_id" if "qualification_id" in _columns(con, "submissions") else "q.submission_id=s.id"
     for row in con.execute(f"""SELECT s.supplier_code,s.supplier_name,s.date_published,s.id FROM submissions s
-      JOIN qualifications q ON {link}
+      {qualification_resolution.qualification_join(con=con)}
       WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''
       ORDER BY COALESCE(NULLIF(s.date_published,''),'') DESC,s.id DESC"""):
         code = identity(row[0])
@@ -694,6 +736,29 @@ def _same(field: str, old, new) -> bool:
     return str(old or "").strip() == str(new or "").strip()
 
 
+def _name_field_decision(field: str, current, google, datetime_gate: dict) -> dict | None:
+    """Compare one Google-owned EDR name without coupling blank fills to check time."""
+    current_text, google_text = str(current or "").strip(), str(google or "").strip()
+    if not google_text or _same(field, current_text, google_text):
+        return None
+    if not current_text:
+        return {"field": field, "current": current_text, "google": google_text,
+                "planned": google_text, "verdict": "available", "reason": "missing_name_filled"}
+    reason = datetime_gate.get("reason")
+    if datetime_gate.get("accepted") and reason in {"initial", "newer"}:
+        return {"field": field, "current": current_text, "google": google_text,
+                "planned": google_text, "verdict": "available", "reason": "newer_verification"}
+    if reason == "older":
+        return {"field": field, "current": current_text, "google": google_text,
+                "planned": current_text, "verdict": "skipped", "reason": "older_verification_preserved"}
+    conflict_reason = {
+        "equal": "same_timestamp_name_conflict",
+        "same_day_precision_mismatch": "same_day_name_precision_conflict",
+    }.get(reason, "name_verification_priority_unavailable")
+    return {"field": field, "current": current_text, "google": google_text,
+            "planned": current_text, "verdict": "blocked", "reason": conflict_reason}
+
+
 def _protected_factual_at_or_after(ledger: list[dict], day: str) -> str:
     """A controlled factual observation cannot be displaced by an older/same-day one."""
     if not day:
@@ -810,10 +875,11 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
         raw_current_verification_date = (selected_current_event.get("occurred_at")
             or raw_profile.get("edr_checked_at") or current_day)
         current_gate_value = selected_current_event.get('occurred_at') or current_day or raw_current_verification_date
-        source_checked_at = raw.get("Дата перевірки")
-        gate_checked_at = source_checked_at if str(source_checked_at or "").strip() else None
-        datetime_gate = incoming_verification_gate(gate_checked_at, current_gate_value,
-                                                   require_time=True)
+        gate_checked_at = incoming["edr_checked_at"] or None
+        datetime_gate = incoming_verification_gate(
+            gate_checked_at, current_gate_value, require_time=True,
+            incoming_precision=decision_datetime_precision(gate_checked_at),
+            current_precision=current.get("verification_datetime_precision"))
         source_present_columns = incoming["source_present_columns"]
         source_missing_fields = [HEADERS[index] for index in (6, 8, 9, 10, 12)
                                  if source_present_columns <= index]
@@ -832,12 +898,16 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
             ("edr_officer", incoming["edr_officer"], current_officer),
         )
         changed_facts = [name for name, value, previous in fact_values
-                         if name not in INDEPENDENT_GOOGLE_MIRROR_FIELDS and
+                         if name not in INDEPENDENT_GOOGLE_MIRROR_FIELDS and name not in {"full_name", "short_name"} and
                          str(value or "").strip() and not _same(name, previous, value)]
         incoming_manager_changed = bool(incoming["manager_name"] and current_manager and
             normalize_person(incoming["manager_name"]) != normalize_person(current_manager))
-        incoming_status_changed = bool(incoming["edr_status"] and old.get("edr_status") and
-            not _same("edr_status", incoming["edr_status"], old.get("edr_status")))
+        factual_status = str(raw_profile.get("edr_status") or "")
+        operational_status = str(old.get("edr_status") or "")
+        incoming_status_changed = bool(incoming["edr_status"] and (
+            operational_status and not _same("edr_status", incoming["edr_status"], operational_status)
+            or incoming["edr_status"] != "Неактуально" and factual_status and
+               not _same("edr_status", incoming["edr_status"], factual_status)))
         has_existing_facts = bool(current_manager or any(
             str(old.get(field) or "").strip() for field in (
                 "manager_name", "edr_status", "full_name", "short_name",
@@ -869,6 +939,8 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
             row_conflicts.append("manager_change_requires_strictly_newer_verification_timestamp")
         if datetime_gate["reason"] == "equal" and incoming_status_changed:
             row_conflicts.append("same_timestamp_verification_conflict")
+        if datetime_gate["reason"] == "same_day_precision_mismatch" and changed_facts:
+            row_conflicts.append("same_day_verification_precision_conflict")
         if not incoming_day and changed_facts:
             row_conflicts.append("verification_date_required")
         elif not current_day and has_existing_facts and changed_facts and str(raw_current_verification_date or "").strip():
@@ -901,14 +973,26 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
                 else:
                     summary["manager_identity_changes"] += 1
                     summary["manager_changes"] += 1
-        if incoming["edr_status"] and not older and not status_protected and not _same("edr_status", old.get("edr_status"), incoming["edr_status"]):
+        # Compare the displayed operational projection for conflict semantics, but
+        # also repair a stale factual profile status when the accepted observation
+        # is newer. A projection equal to Google must not hide stale stored facts.
+        factual_status_changed = bool(incoming["edr_status"] and incoming["edr_status"] != "Неактуально" and factual_status and
+            not _same("edr_status", factual_status, incoming["edr_status"]))
+        if incoming["edr_status"] and not older and not status_protected and (
+                not _same("edr_status", old.get("edr_status"), incoming["edr_status"])
+                or factual_status_changed):
             changes.append("edr_status"); summary["edr_status_changes"] += 1
-        if incoming["full_name"] and not older and not _same("full_name", old.get("full_name"), incoming["full_name"]):
-            changes.append("full_name"); summary["full_name_changes"] += 1
-        if incoming["short_name"] and not older and not _same("short_name", old.get("short_name"), incoming["short_name"]):
-            changes.append("short_name"); summary["short_name_changes"] += 1
+        name_field_decisions = {}
+        for field in ("full_name", "short_name"):
+            decision = _name_field_decision(field, old.get(field, ""), incoming.get(field, ""), datetime_gate)
+            if decision:
+                name_field_decisions[field] = decision
+                if decision["verdict"] == "available":
+                    changes.append(field)
+                    summary[f"{field}_changes"] += 1
         old_current_name = table_names.get(code, '')
-        new_current_name = current_supplier_name(incoming['full_name'], old_current_name) if not older else old_current_name
+        new_current_name = (current_supplier_name(incoming['full_name'], old_current_name)
+            if name_field_decisions.get("full_name", {}).get("verdict") == "available" else old_current_name)
         if old_current_name != new_current_name:
             summary["current_supplier_name_changes"] += 1
         termination_fields = ("termination_decision_details", "termination_record_date", "termination_record_number")
@@ -989,24 +1073,12 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
         if str(raw.get("Дата запису") or "").strip() and not incoming["termination_record_date"]:
             row_conflicts.append("malformed_termination_record_date")
 
-        # PQM exports ФОП to the ФОП sheet and Apps Script derives the EDR
-        # names from the person name. On the round trip, the verification
-        # instant is therefore equal. Only fill missing names, after checking
-        # that the row has no other conflict; never replace existing names.
-        fop_name_enrichment_fields = []
-        if datetime_gate["reason"] == "equal" and incoming["source_sheet"] == "ФОП" and not row_conflicts:
-            fop_name_enrichment_fields = [
-                field for field in ("full_name", "short_name")
-                if str(incoming.get(field) or "").strip()
-                and not str(old.get(field) or "").strip()
-            ]
-            for field in fop_name_enrichment_fields:
-                changes.append(field)
-                summary[f"{field}_changes"] += 1
-            if "full_name" in fop_name_enrichment_fields:
-                new_current_name = current_supplier_name(
-                    incoming["full_name"], old_current_name)
-                summary["current_supplier_name_changes"] += int(old_current_name != new_current_name)
+        name_fill_fields = [field for field, decision in name_field_decisions.items()
+                            if decision["verdict"] == "available" and not decision["current"]]
+        name_conflicts = {field: decision["reason"] for field, decision in name_field_decisions.items()
+                          if decision["verdict"] == "blocked"}
+        if "full_name" in name_fill_fields and old_current_name != new_current_name:
+            summary["current_supplier_name_changes"] += 1
 
         skip_reasons = []
         if sandbox_mode and datetime_gate["reason"] in SKIPPABLE_TIMESTAMP_GATE_REASONS:
@@ -1019,12 +1091,13 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
             skip_reasons.append("supplier_not_apply_eligible")
         independent_mirror_only = bool(mirror_updates_present and row_conflicts and
             set(row_conflicts).issubset(INDEPENDENT_MIRROR_SAFE_CONFLICTS))
-        if row_conflicts:
+        if row_conflicts or name_conflicts:
             # Keep the date conflict visible; Apply may separately authorize only
-            # the Google-owned mirror fields when this flag is true.
+            # independent approved fields; conflicting name fields remain blocked.
             row_state = "conflict"
             summary["conflict"] += 1
-        elif skip_reasons and not (mirror_updates_present and (code in profiles or code in eligible)):
+        elif skip_reasons and not ((mirror_updates_present or name_fill_fields) and
+                                   (code in profiles or code in eligible)):
             row_state = "skipped"
             summary["skipped"] += 1
             summary["skipped_unverified_timestamp"] += int(
@@ -1033,15 +1106,20 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
         else:
             row_state = "eligible"
             summary["eligible"] += 1
-        if row_conflicts:
+        if row_conflicts or name_conflicts:
             conflicts.append({"supplier_code": code, "source_sheet": incoming["source_sheet"],
-                              "source_row": incoming["source_row"], "reasons": sorted(set(row_conflicts))})
+                              "source_row": incoming["source_row"],
+                              "reasons": sorted(set(row_conflicts) | set(name_conflicts.values())),
+                              "fields": sorted(name_conflicts)})
         items.append({"supplier_code": code, "source_sheet": incoming["source_sheet"],
                       "source_row": incoming["source_row"], "matched": matched,
                       "population": "eligible" if code in eligible else "legacy/needs_classification",
                       "existing_profile": code in profiles,
                       "apply_allowed": bool(code and (code in profiles or code in eligible)),
-                      "row_state": row_state, "skip_reasons": sorted(set(skip_reasons)),
+                       "row_state": row_state, "skip_reasons": sorted(set(skip_reasons)),
+                       "blocking_conflicts": sorted(set(row_conflicts)),
+                       "field_conflicts": name_conflicts,
+                       "name_field_decisions": name_field_decisions,
                       "changed_fields": sorted(set(changes)), "verification_event_change": event_changed,
                       "datetime_gate": datetime_gate,
                       "manager_change_kind": manager_classification["kind"],
@@ -1054,7 +1132,7 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
                       "independent_mirror_only": independent_mirror_only,
                       "mirror_clear_fields": mirror_clear_fields, "snapshot_hash": snapshot_hash,
                       "verification_decision": verification_decision,
-                      "fop_name_enrichment_fields": fop_name_enrichment_fields,
+                       "name_fill_fields": name_fill_fields,
                       "sandbox_historical_officer_normalization": historical_normalization,
                       "current_verification_date": current_day,
                       "current_verification_precision": current.get('verification_datetime_precision','missing'),
@@ -1065,7 +1143,8 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
                       "current_supplier_name": old_current_name,
                       "planned_supplier_name": new_current_name,
                       "factual_status_protected": status_protected,
-                      "conflicts": sorted(set(row_conflicts)), "incoming": incoming})
+                      "factual_status_changed": factual_status_changed,
+                       "conflicts": sorted(set(row_conflicts) | set(name_conflicts.values())), "incoming": incoming})
     summary["conflicts"] = len(conflicts)
     summary["conflict"] = len(conflicts)
     from edr_sync_comparison import finalize
@@ -1082,16 +1161,48 @@ def _is_verification_event(item):
 
 def _admission_projection_sql(con):
     """Reuse persisted PQM protocol/Prozorro decision sources, not submission or sync time."""
-    linked = 'qualification_id' in _columns(con, 'submissions') and _table_exists(con, 'qualifications')
+    linked = _table_exists(con, 'submissions') and _table_exists(con, 'qualifications')
     if not linked:
-        return '', "af.protocol_decision='admit'", "NULLIF(af.protocol_date,'')"
-    joined = 'LEFT JOIN qualifications q ON q.id=s.qualification_id'
-    # A contradictory pending/rejected provider status cannot become admission
-    # merely because an internal UO control says admit. Historic unlinked records survive.
-    condition = "(af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL))"
-    date_field = ("COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,''))"
+        return "", "(0)", "NULL"
+    joined = qualification_resolution.qualification_join(left=True, con=con)
+    # An internal UO decision is not confirmation; only the provider's active
+    # qualification status may create an admission verification event.
+    condition = "(af.protocol_decision='admit' AND q.status='active')"
+    date_field = ("CASE WHEN NULLIF(q.decision_date,'') IS NOT NULL "
+                  "AND (INSTR(q.decision_date,'T')>0 OR INSTR(q.decision_date,' ')>0) "
+                  "AND julianday(q.decision_date) IS NOT NULL THEN q.decision_date "
+                  "ELSE NULLIF(af.protocol_date,'') END"
                   if 'decision_date' in _columns(con, 'qualifications') else "NULLIF(af.protocol_date,'')")
     return joined, condition, date_field
+
+
+def _verified_event_timestamp(value):
+    """Serialize exact instants with stable 3-to-6 digit fractional precision."""
+    parsed = verification_instant(value)
+    if parsed["kind"] != "datetime" or decision_datetime_precision(value) != "instant":
+        return ""
+    local = parsed["value"].astimezone(KYIV)
+    fraction = f"{local.microsecond:06d}".rstrip("0")
+    fraction = (fraction or "").ljust(3, "0")
+    offset = local.strftime("%z")
+    offset = f"{offset[:3]}:{offset[3:]}" if offset else ""
+    return f"{local:%Y-%m-%dT%H:%M:%S}.{fraction}{offset}"
+
+
+def _verification_projection_timestamp(value, precision):
+    """Display day-only evidence at local midnight without upgrading its precision."""
+    if precision == "instant":
+        return _verified_event_timestamp(value)
+    if precision == "day":
+        day = normalized_date(value)
+        if not day:
+            return ""
+        try:
+            midnight = datetime.fromisoformat(day).replace(tzinfo=KYIV)
+        except ValueError:
+            return ""
+        return _verified_event_timestamp(midnight.isoformat())
+    return ""
 
 
 def current_verification_event(con, supplier_code: str, *, identity=None) -> dict | None:
@@ -1107,8 +1218,12 @@ def current_verification_event(con, supplier_code: str, *, identity=None) -> dic
         profile = con.execute("""SELECT supplier_code,edr_checked_at,edr_officer,source_sheet,source_row,synced_at
           FROM supplier_edr_profiles WHERE supplier_code=?""", (code,)).fetchone()
         if profile and normalized_date(profile["edr_checked_at"]):
+            precision = verification_display_precision({"event_type":"google_clarity_profile",
+                                                        "occurred_at":profile["edr_checked_at"]})
+            occurred = (_verified_event_timestamp(profile["edr_checked_at"]) if precision == "instant"
+                        else normalized_date(profile["edr_checked_at"]) if precision == "day" else "")
             candidates.append({"supplier_code": code, "event_type": "google_clarity_profile",
-              "occurred_at": verification_timestamp(profile["edr_checked_at"]),
+              "occurred_at": occurred, "source_datetime_precision": precision,
               "officer": profile["edr_officer"] or "", "source": "Google/Clarity profile snapshot",
               "source_submission_id": "", "source_sheet": profile["source_sheet"] or "",
               "source_row": int(profile["source_row"] or 0), "created_at": profile["synced_at"] or ""})
@@ -1118,7 +1233,8 @@ def current_verification_event(con, supplier_code: str, *, identity=None) -> dic
     officer_expr = "COALESCE(NULLIF(af.protocol_officer,''),'')"
     qualification_link = "qualification_id" in _columns(con, "submissions") and _table_exists(con, "qualifications")
     qualification_date = "NULLIF(q.decision_date,'')" if qualification_link and "decision_date" in _columns(con, "qualifications") else "NULL"
-    qualification_join = "LEFT JOIN qualifications q ON q.id=s.qualification_id" if qualification_link else ""
+    qualification_join = (qualification_resolution.qualification_join(left=True, con=con) if qualification_link
+                          else "")
     qualification_join, admission_condition, admission_date = _admission_projection_sql(con)
     for row in con.execute(f"""SELECT s.id source_submission_id,
       {admission_date} occurred_at,
@@ -1126,11 +1242,14 @@ def current_verification_event(con, supplier_code: str, *, identity=None) -> dic
       JOIN application_fields af ON af.submission_id=s.id
       {qualification_join}
       WHERE DIGITS(s.supplier_code)=? AND {admission_condition}""", (code,)):
-        occurred = row[1] if verification_timestamp(row[1]) else ''
+        precision = decision_datetime_precision(row[1])
+        occurred = (_verified_event_timestamp(row[1]) if precision == 'instant'
+                    else normalized_date(row[1]) if precision == 'day' else '')
         if occurred:
             candidates.append({"supplier_code": code, "event_type": "admission",
               "occurred_at": occurred, "officer": row[2] or "", "source": "PQM application",
-              "source_submission_id": row[0], "source_sheet": "", "source_row": 0})
+              "source_submission_id": row[0], "source_sheet": "", "source_row": 0,
+              "source_datetime_precision": precision})
     if not candidates:
         return None
     candidates.sort(key=_verification_event_sort_key, reverse=True)
@@ -1196,7 +1315,7 @@ def verification_display_precision(event: dict) -> str:
     if parsed['kind']!='datetime':return 'missing'
     try:
         evidence=json.loads(event['snapshot_json']) if event.get('snapshot_json') else {}
-        for key in ('edr_checked_at_source','verification_date'):
+        for key in ('edr_checked_at_source','verification_date','protocol_date'):
             observed=evidence.get(key) if isinstance(evidence,dict) else None
             known=verification_instant(observed)
             if known['kind']=='datetime' and known['value']==parsed['value']:
@@ -1231,7 +1350,8 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
                     'created_at':row.get('synced_at') or ''})
     qualification_link = ("qualification_id" in _columns(con, "submissions")
                           and _table_exists(con, "qualifications"))
-    qualification_join = "LEFT JOIN qualifications q ON q.id=s.qualification_id" if qualification_link else ""
+    qualification_join = (qualification_resolution.qualification_join(left=True, con=con) if qualification_link
+                          else "")
     qualification_date = ("NULLIF(q.decision_date,'')" if qualification_link
                           and "decision_date" in _columns(con, "qualifications") else "NULL")
     for batch in (list(sorted(codes))[i:i + 500] for i in range(0, len(codes), 500)):
@@ -1245,8 +1365,13 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
           FROM supplier_edr_profiles WHERE supplier_code IN ({placeholders})""", batch)):
             checked = str(row["edr_checked_at"] or "").strip()
             if verification_timestamp(checked):
+                source_precision = verification_display_precision(
+                    {"event_type":"google_clarity_profile", "occurred_at":checked})
                 candidates[row["supplier_code"]].append({
-                    "event_type": "google_clarity_profile", "occurred_at": checked,
+                    "event_type": "google_clarity_profile",
+                    "occurred_at": (_verified_event_timestamp(checked) if source_precision == "instant"
+                                    else normalized_date(checked) if source_precision == "day" else ""),
+                    "source_datetime_precision": source_precision,
                     "officer": row["edr_officer"] or "", "source": "Google/Clarity profile snapshot",
                     "created_at": row["synced_at"] or ""})
         qualification_join, admission_condition, admission_date = _admission_projection_sql(con)
@@ -1256,18 +1381,21 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
           FROM submissions s JOIN application_fields af ON af.submission_id=s.id
           {qualification_join}
           WHERE {admission_condition} AND s.supplier_code IN ({placeholders})""", batch):
-            code, checked = row["supplier_code"], row["raw_date"] if verification_timestamp(row["raw_date"]) else ''
+            code, raw_date = row["supplier_code"], row["raw_date"]
+            precision = decision_datetime_precision(raw_date)
+            checked = (_verified_event_timestamp(raw_date) if precision == 'instant'
+                       else normalized_date(raw_date) if precision == 'day' else '')
             previous = admissions.get(code)
             if checked and (not previous or (verification_instant(checked)['value'], row["submission_id"]) >
                             (verification_instant(previous["occurred_at"])['value'], previous["submission_id"])):
                 admissions[code] = {"occurred_at": checked, "submission_id": row["submission_id"],
-                                    "officer": row["officer"] or ""}
+                                    "officer": row["officer"] or "", "precision": precision}
             previous_edr = edr_admissions.get(code)
             if (checked and _has_edr_checking_officer(row["officer"] or "") and
                 (not previous_edr or (verification_instant(checked)['value'], row["submission_id"]) >
                  (verification_instant(previous_edr["occurred_at"])['value'], previous_edr["submission_id"]))):
                 edr_admissions[code] = {"occurred_at": checked, "submission_id": row["submission_id"],
-                                        "officer": row["officer"] or ""}
+                                        "officer": row["officer"] or "", "precision": precision}
     result = {}
     for code in codes:
         admission = admissions.get(code)
@@ -1275,6 +1403,7 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
         if admission:
             candidates[code].append({"event_type": "admission", "occurred_at": admission["occurred_at"],
               "officer": admission["officer"], "source": "PQM application",
+              "source_datetime_precision": admission["precision"],
               "created_at": admission["submission_id"]})
         selected = max(candidates[code], key=_verification_event_sort_key) if candidates[code] else {}
         raw_officer = str(selected.get("officer") or "").strip()
@@ -1284,7 +1413,9 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
         officer_key = (raw_officer, selected.get('event_type',''))
         if officer_key not in officer_cache:
             officer_cache[officer_key] = projected_verification_officer(con, *officer_key)
-        result[code] = {"verification_date": verification_timestamp(selected.get("occurred_at")),
+        selected_date = selected.get("occurred_at", "")
+        projected_date = _verification_projection_timestamp(selected_date, precision)
+        result[code] = {"verification_date": projected_date,
           "verification_datetime_precision":precision,
           "signature_timestamp_available":bool(verified_signed_at),
           "signature_timestamp_source":'verified_protocol_signature' if verified_signed_at else 'NOT_AVAILABLE',
@@ -1292,9 +1423,9 @@ def current_verification_projections(con, supplier_codes, *, profiles=None, ledg
           "verification_officer_raw": raw_officer,
           "verification_event_type": selected.get("event_type", ""),
           "verification_source": selected.get("source", ""),
-          "last_admission_date": admission["occurred_at"] if admission else "",
+          "last_admission_date": normalized_date(admission["occurred_at"]) if admission else "",
           "last_admission_officer": admission["officer"] if admission else "",
-          "edr_admission_date": edr_admission["occurred_at"] if edr_admission else "",
+          "edr_admission_date": normalized_date(edr_admission["occurred_at"]) if edr_admission else "",
           "edr_admission_officer": edr_admission["officer"] if edr_admission else "",
           "selected_event": selected}
     return result
@@ -1412,8 +1543,11 @@ def operational_edr_status(prozorro_status: str, qualification_date: str,
 
 def active_qualification_dates(con) -> dict[str, str]:
     """Latest dated effective qualification, using the shared activity predicate."""
+    if not _table_exists(con, "qualifications"):
+        return {}
     dates = {}
-    for row in con.execute(f"""SELECT rc.supplier_code,q.decision_date
+    decision_date = ("q.decision_date" if "decision_date" in _columns(con, "qualifications") else "NULL")
+    for row in con.execute(f"""SELECT rc.supplier_code,{decision_date}
       FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id
       LEFT JOIN qualifications q ON q.id=rc.qualification_id
       WHERE {supplier_activity.effective_active_sql('rc', 'f')}"""):
@@ -1498,12 +1632,16 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
         status_expr = "edr_status" if "edr_status" in profile_columns else "'' edr_status"
         for row in con.execute("""SELECT supplier_code,edr_checked_at,edr_officer,source_sheet,
           source_row,synced_at,""" + status_expr + " FROM supplier_edr_profiles" + profile_filter, profile_args):
-            code = identity(row[0]); occurred = verification_timestamp(row[1])
+            code = identity(row[0])
+            source_precision = verification_display_precision(
+                {"event_type":"google_clarity_profile", "occurred_at":row[1]})
+            occurred = (_verified_event_timestamp(row[1]) if source_precision == "instant"
+                        else normalized_date(row[1]) if source_precision == "day" else "")
             profile_states[code] = {"edr_checked_at": row[1] or "", "edr_status": row[6] or ""}
             if code in codes and occurred:
                 events.setdefault(code, []).append({"supplier_code": code,
                   "event_type": "google_clarity_profile", "occurred_at": occurred,
-                  "source_datetime_precision": verification_display_precision({'event_type':'google_clarity_profile','occurred_at':row[1]}),
+                  "source_datetime_precision": source_precision,
                   "officer": row[2] or "", "source": "Google/Clarity profile snapshot",
                   "source_submission_id": "", "source_sheet": row[3] or "",
                   "source_row": int(row[4] or 0), "created_at": row[5] or ""})
@@ -1512,7 +1650,8 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
         officer_expr = "COALESCE(NULLIF(af.protocol_officer,''),'')"
         qualification_link = "qualification_id" in _columns(con, "submissions") and _table_exists(con, "qualifications")
         qualification_date = "NULLIF(q.decision_date,'')" if qualification_link and "decision_date" in _columns(con, "qualifications") else "NULL"
-        qualification_join = "LEFT JOIN qualifications q ON q.id=s.qualification_id" if qualification_link else ""
+        qualification_join = (qualification_resolution.qualification_join(left=True, con=con) if qualification_link
+                              else "")
         admission_filter, admission_args = "", ()
         if requested:
             admission_filter = " AND s.supplier_code IN (" + ",".join("?" for _ in requested) + ")"
@@ -1532,12 +1671,14 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
           FROM normalized_admissions WHERE COALESCE(occurred_at,'')<>''
         ) SELECT supplier_code,source_submission_id,raw_date,officer
           FROM ranked_admissions""", admission_args):
-            code = identity(row[0]); occurred = (verification_timestamp(row[2])
-                if decision_datetime_precision(row[2]) == 'instant' else normalized_date(row[2]))
+            code = identity(row[0]); precision = decision_datetime_precision(row[2])
+            occurred = (_verified_event_timestamp(row[2]) if precision == 'instant'
+                        else normalized_date(row[2]) if precision == 'day' else '')
             if code in codes and occurred:
                 events.setdefault(code, []).append({"supplier_code": code, "event_type": "admission",
                   "occurred_at": occurred, "officer": row[3] or "", "source": "PQM application",
-                  "source_submission_id": row[1], "source_sheet": "", "source_row": 0})
+                  "source_submission_id": row[1], "source_sheet": "", "source_row": 0,
+                  "source_datetime_precision": precision})
     result = {}
     for code in codes:
         candidates = events.get(code, [])
@@ -1559,7 +1700,9 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
             latest_admission.get("officer", ""))
         result[code] = {"prozorro_status": status, "edr_status_current": edr_status_current,
           "verification_event": verification,
-          "verification_date": (verification or {}).get("occurred_at", ""),
+          "verification_date": _verification_projection_timestamp(
+              (verification or {}).get("occurred_at", ""),
+              verification_display_precision(verification or {})),
           "verification_officer": (verification or {}).get("officer", ""),
           "last_admission_date": max(admission_dates, default=""), **freshness}
     return result
@@ -1741,7 +1884,7 @@ def record_admission_event(con, submission_id: str, created_at: str) -> bool:
       {joined} WHERE s.id=? AND {condition}""", (submission_id,)).fetchone()
     if not row:
         return False
-    occurred = (verification_timestamp(row[1]) if decision_datetime_precision(row[1]) == 'instant'
+    occurred = (_verified_event_timestamp(row[1]) if decision_datetime_precision(row[1]) == 'instant'
                 else normalized_date(row[1]))
     if not occurred:
         return False
@@ -1856,6 +1999,9 @@ def _effective_profile_fields_legacy(plan: dict, old: dict) -> dict:
                              if change.get("field") == field), None)
             if decision and decision.get("action") in {"update", "clear"}:
                 preserved[field] = decision.get("planned", "")
+        for field in plan.get("name_fill_fields", []):
+            if field in {"full_name", "short_name"}:
+                preserved[field] = item.get(field, "")
         return preserved
     effective = {}
     for field in ("full_name", "short_name", "manager_name", "edr_status", "edr_checked_at",
@@ -1923,13 +2069,47 @@ def _conflicts_are_mirror_only(preview: dict) -> bool:
     return len(seen) == len(conflicts)
 
 
+_NAME_FIELD_CONFLICTS = frozenset({
+    "same_timestamp_name_conflict", "same_day_name_precision_conflict",
+    "name_verification_priority_unavailable",
+})
+
+
+def _conflicts_are_name_scoped(preview: dict) -> bool:
+    """Allow safe unrelated writes while each same-row name conflict stays blocked."""
+    conflicts = preview.get("conflicts") or []
+    if not conflicts:
+        return False
+    plans = {literal_supplier_code(item.get("supplier_code")): item
+             for item in preview.get("items") or [] if literal_supplier_code(item.get("supplier_code"))}
+    seen = set()
+    for conflict in conflicts:
+        code = literal_supplier_code(conflict.get("supplier_code"))
+        item = plans.get(code)
+        reasons = set(conflict.get("reasons") or ())
+        fields = set(conflict.get("fields") or ())
+        if (not item or not fields or not reasons or not reasons.issubset(_NAME_FIELD_CONFLICTS)
+                or not set(item.get("field_conflicts", {})).issuperset(fields)
+                or item.get("blocking_conflicts") or not item.get("apply_allowed")):
+            return False
+        # Apply must have a separately approved write; it can never be authorized
+        # solely to acknowledge or clear conflicting N/O values.
+        safe_writes = set(item.get("write_fields") or ()) - fields
+        if not safe_writes:
+            return False
+        seen.add(code)
+    return len(seen) == len(conflicts)
+
+
 def preview_state_digest(preview: dict) -> str:
     """Bind reviewed decisions to current PQM state without returning that state in a token."""
     business = [{key: plan.get(key) for key in (
         "supplier_code", "current_profile", "current_manager_name", "current_verification_date",
         "current_verification_officer", "verification_decision", "factual_status_protected",
         "changed_fields", "verification_event_change", "conflicts", "incoming", "datetime_gate",
-        "row_state", "skip_reasons", "current_table_values", "field_decisions", "write_fields", 'manager_restoration_allowed')}
+        "row_state", "skip_reasons", "current_table_values", "field_decisions", "write_fields",
+        "blocking_conflicts", "field_conflicts", "name_field_decisions", "name_fill_fields",
+        "ready_to_apply", 'manager_restoration_allowed')}
         for plan in preview["items"]]
     encoded = json.dumps(business, ensure_ascii=False, sort_keys=True, default=str,
                          separators=(",", ":")).encode("utf-8")
@@ -1953,7 +2133,8 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
     preview = build_preview(con, snapshot, sandbox_mode=sandbox_mode)
     if expected_state_digest is not None and preview_state_digest(preview) != expected_state_digest:
         raise RuntimeError("PQM state changed after reviewed preview")
-    if preview["conflicts"] and not sandbox_mode and not _conflicts_are_mirror_only(preview):
+    if preview["conflicts"] and not sandbox_mode and not (
+            _conflicts_are_mirror_only(preview) or _conflicts_are_name_scoped(preview)):
         raise ValueError("Apply заблоковано: preview містить конфлікти")
     counts = {"inserted": 0, "updated_profiles": 0, "unchanged": 0,
               "received_suppliers": 0,
@@ -1970,6 +2151,7 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
               "skipped_ineligible_new": 0, "changed_fields": {}, "errors": 0}
     progress_total = len(preview["items"])
     business_codes = set()
+    manager_persisted_codes = set()
     def report_progress(processed: int) -> None:
         if progress_callback:
             try:
@@ -1981,7 +2163,7 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
     report_progress(0)
     for processed_index, plan in enumerate(preview["items"], 1):
         item = plan["incoming"]
-        if sandbox_mode and plan.get("row_state") == "conflict":
+        if sandbox_mode and plan.get("blocking_conflicts", plan.get("conflicts")):
             counts["skipped_conflicts"] += 1
             report_progress(processed_index)
             continue
@@ -2052,12 +2234,12 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
                               change.get("action") in {"update", "clear"}}
             changed = {field: value for field, value in mirror_updates.items()
                        if str(old.get(field, "") or "") != str(value or "")}
-            fop_name_updates = {
-                field: item[field] for field in plan.get("fop_name_enrichment_fields", [])
+            name_fill_updates = {
+                field: item[field] for field in plan.get("name_fill_fields", [])
                 if field in plan.get('write_fields', [])
                 and str(item.get(field) or "").strip()
             }
-            changed.update(fop_name_updates)
+            changed.update(name_fill_updates)
             if changed:
                 business_codes.add(item['supplier_code'])
             if existing and changed:
@@ -2167,17 +2349,20 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
                                     item["edr_checked_at"])
             if result.get("enriched"):
                 counts["manager_representation_enrichments"] += 1
+                manager_persisted_codes.add(item["supplier_code"])
         elif plan["manager_change_kind"] == "manager_reestablished" and (reestablish_manager or establish_manager):
             callback = reestablish_manager or establish_manager
             result = callback(con, item["supplier_code"], callback_manager,
                               f"Google Sheets: {item['source_sheet']}", normalized_date(item["edr_checked_at"]))
             if result.get("reestablished") or result.get("established"):
                 counts["manager_reestablishments"] += 1
+                manager_persisted_codes.add(item["supplier_code"])
         elif plan["manager_change_kind"] == "missing_current_manager" and establish_manager:
             result = establish_manager(con, item["supplier_code"], callback_manager,
                                        f"Google Sheets: {item['source_sheet']}", normalized_date(item["edr_checked_at"]))
             if result.get("established"):
                 counts["newly_established_managers"] += 1
+                manager_persisted_codes.add(item["supplier_code"])
         elif plan["manager_change_kind"] == "real_identity_change" and sync_manager:
             result = sync_manager(con, item["supplier_code"], callback_manager,
                                   f"Google Sheets: {item['source_sheet']}", normalized_date(item["edr_checked_at"]),
@@ -2185,6 +2370,7 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
             if result.get("changed"):
                 counts["manager_changes"] += 1
                 counts["manager_identity_changes"] += 1
+                manager_persisted_codes.add(item["supplier_code"])
                 if refresh_manager_controls:
                     refresh_manager_controls(con, item["supplier_code"])
                 if reconcile_manager_nazk:
@@ -2196,5 +2382,115 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
     counts.update(business_updated_profiles=sum(p['supplier_code'] in business_codes and p['existing_profile'] for p in ready),
                   ready_unchanged=sum(p['supplier_code'] not in business_codes for p in ready),
                   technical_receipts=counts['received_suppliers'])
+    # Build compact actual outcomes from rows written in this transaction. This
+    # stays in the worker's short-lived result state; callers persist only totals.
+    codes = list(dict.fromkeys(str(p.get('supplier_code') or '') for p in preview['items']
+                               if p.get('supplier_code') and p.get('apply_allowed') and
+                               (not p.get('conflicts') or not sandbox_mode) and p.get('write_fields')))
+    actual_profiles = {}
+    profile_columns = ('supplier_code','edr_status','edr_checked_at','edr_officer','full_name',
+        'short_name','termination_decision_details','termination_record_date',
+        'termination_record_number','edr_notes','synced_at')
+    for start in range(0, len(codes), 800):
+        batch = codes[start:start + 800]
+        marks = ','.join('?' for _ in batch)
+        for row in con.execute(f"SELECT {','.join(profile_columns)} FROM supplier_edr_profiles WHERE supplier_code IN ({marks})", batch):
+            actual_profiles[str(row['supplier_code'])] = dict(row)
+    manager_codes = list(dict.fromkeys(str(code) for code in manager_persisted_codes if code))
+    actual_managers = {}
+    for start in range(0, len(manager_codes), 800):
+        batch = manager_codes[start:start + 800]
+        marks = ','.join('?' for _ in batch)
+        for row in con.execute(f"SELECT supplier_code,manager_name FROM supplier_managers "
+                                f"WHERE is_current=1 AND supplier_code IN ({marks}) ORDER BY id DESC", batch):
+            actual_managers.setdefault(str(row['supplier_code']), str(row['manager_name'] or ''))
+    actual_results = {}
+    profile_fields = tuple(field for field in profile_columns if field not in {'supplier_code','synced_at'})
+    for plan in preview['items']:
+        code = str(plan.get('supplier_code') or '')
+        if not code:
+            continue
+        old = plan.get('current_profile') or {}
+        # The validated Preview digest guarantees unchanged/skipped records still
+        # match their Preview snapshot. Read back only profiles written in this
+        # transaction; use the snapshot for no-ops and skipped conflicts.
+        actual = actual_profiles.get(code, old)
+        written_fields = set(plan.get('write_fields') or ())
+        conflicts = list(plan.get('conflicts') or [])
+        if code not in actual_results:
+            actual_results[code] = {
+                'supplier_code': code,
+                'supplier_name': str(plan.get('current_supplier_name') or old.get('full_name') or
+                                     plan['incoming'].get('full_name') or plan['incoming'].get('manager_name') or ''),
+                'source_sheet': plan.get('source_sheet',''), 'source_row': plan.get('source_row',0),
+                'preview_bucket': plan.get('preview_bucket',''),
+                'conflicts': conflicts,
+                'actual_result': ('conflict_skipped' if sandbox_mode and conflicts else
+                                  'skipped' if plan.get('row_state') == 'skipped' or not plan.get('apply_allowed') else
+                                  'applied'),
+                'changes': [],
+            }
+            actual_results[code]['bucket'] = actual_results[code]['actual_result']
+        card = actual_results[code]
+        card['conflicts'] = sorted(set(card['conflicts'] + conflicts))
+        if conflicts and sandbox_mode:
+            card['actual_result'] = 'conflict_skipped'
+            for decision in plan.get('field_decisions', []):
+                if decision.get('verdict') != 'blocked':
+                    continue
+                field = decision.get('field','')
+                if field == 'verification_pair':
+                    before = decision.get('current', {})
+                    google_value = decision.get('google', {})
+                    planned_value = decision.get('planned', before)
+                else:
+                    before = decision.get('current', '')
+                    google_value = decision.get('google', '')
+                    planned_value = decision.get('planned', before)
+                card['changes'].append({'field':field,'current_pqm_value':before,
+                    'google_value':google_value,'planned_pqm_value':planned_value,
+                    'actual_value':before,'action':'blocked','reason':conflicts})
+        for field in profile_fields:
+            if field not in written_fields:
+                continue
+            before = old.get(field, '') or ''
+            after = actual.get(field, '') or ''
+            if str(before) == str(after):
+                continue
+            incoming_value = plan['incoming'].get('edr_status_source', plan['incoming'].get(field, '')) if field == 'edr_status' else plan['incoming'].get(field, '')
+            card['changes'].append({'field': field, 'current_pqm_value': before,
+                'google_value': incoming_value, 'planned_pqm_value': after,
+                'actual_value': after, 'action': 'applied', 'reason': 'actual_database_value'})
+        if code in manager_codes:
+            manager_before = str(plan.get('current_manager_name') or '')
+            manager_after = actual_managers.get(code, '')
+            if manager_before != manager_after:
+                card['changes'].append({'field':'manager_name',
+                    'current_pqm_value':manager_before,
+                    'google_value':str(plan.get('incoming', {}).get('manager_name') or ''),
+                    'planned_pqm_value':manager_after,
+                    'actual_value':manager_after,
+                    'action':'applied', 'reason':'actual_database_value'})
+        if card['actual_result'] == 'applied' and card['changes']:
+            card['bucket'] = 'updated' if old else 'inserted'
+            card['actual_result'] = card['bucket']
+        elif card['actual_result'] == 'applied' and card['bucket'] != 'updated':
+            card['bucket'] = 'unchanged'
+            card['actual_result'] = 'unchanged'
+    for card in actual_results.values():
+        if card['actual_result'] in {'conflict_skipped','skipped'}:
+            card['actual_bucket'] = card['actual_result']
+        elif card['actual_result'] == 'inserted':
+            card['actual_bucket'] = 'first_google'
+        elif card['actual_result'] == 'updated':
+            business_fields = [change for change in card['changes'] if change['field'] not in
+                               {'edr_checked_at','edr_officer','verification_pair','synced_at'}]
+            card['actual_bucket'] = 'business_changes' if business_fields else 'verification_only'
+        else:
+            card['actual_bucket'] = 'no_business_changes'
+        card['business_changed'] = card['actual_bucket'] == 'business_changes'
+        card['verification_changed'] = any(change['field'] in {'edr_checked_at','edr_officer','verification_pair'}
+                                           for change in card['changes'])
+    counts['supplier_results'] = list(actual_results.values())
     return {**counts, "source_fingerprint": expected_fingerprint,
             "processed": preview["summary"]["total_rows"], "preview_summary": preview["summary"]}

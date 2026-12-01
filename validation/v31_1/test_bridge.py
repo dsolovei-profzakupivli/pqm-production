@@ -373,7 +373,10 @@ class BridgeTests(unittest.TestCase):
             mandatory_browser.index('node validation/mvs_parameter_statuses_browser.cjs'),
         )
         predeploy=(self.current/'validation/docker_release_gate.py').read_text(encoding='utf-8')
-        self.assertIn("'--entrypoint', 'predeploy', '--phase', 'mandatory'",predeploy)
+        self.assertIn("run_predeploy_preflight(root, env)",predeploy)
+        self.assertIn("'--v312-preflight'",predeploy)
+        self.assertNotIn("v311.preflight(root,'predeploy')",predeploy)
+        self.assertIn("--v312-predeploy-child",predeploy)
         container=(self.current/'validation/docker_release_gate_csv_ui_v3.py').read_text(encoding='utf-8')
         self.assertIn("v311.preflight(root,'container')",container)
         self.assertNotIn('SNAPSHOT_ARCHIVE',container)

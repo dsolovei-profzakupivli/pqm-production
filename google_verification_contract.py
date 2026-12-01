@@ -18,7 +18,7 @@ def verification_instant(value):
         if isinstance(value, (float, int)):
             if not math.isfinite(value) or not 2 <= value <= 2958465:
                 raise ValueError("invalid serial")
-            dt = datetime(1899, 12, 30) + timedelta(milliseconds=round(value * 86400000))
+            dt = datetime(1899, 12, 30) + timedelta(microseconds=round(value * 86400 * 1_000_000))
         elif isinstance(value, datetime):
             dt = value
         elif isinstance(value, str):
@@ -26,7 +26,7 @@ def verification_instant(value):
             uk = re.fullmatch(r"(\d{2})\.(\d{2})\.(\d{4})(?:[ T](\d{2}:\d{2})(?::(\d{2}))?)?", text)
             if uk:
                 text = f"{uk[3]}-{uk[2]}-{uk[1]}T{uk[4] or '00:00'}:{uk[5] or '00'}"
-            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?", text):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?", text):
                 raise ValueError("unsupported datetime")
             suffix = re.search(r"([+-])(\d{2}):(\d{2})$", text)
             if suffix and (int(suffix[2]) > 14 or int(suffix[3]) > 59 or
@@ -60,8 +60,8 @@ def _has_observation_time(value):
     if isinstance(value, (float, int)):
         if not math.isfinite(value):
             return False
-        millis = round((value % 1) * 86400000)
-        return millis % 86400000 != 0
+        micros = round((value % 1) * 86400 * 1_000_000)
+        return micros % (86400 * 1_000_000) != 0
     if not isinstance(value, str):
         return False
     text = value.strip()
@@ -85,8 +85,9 @@ def google_verification_instant(value):
     return verification_instant(value)
 
 
-def incoming_verification_gate(incoming, current, *, require_time=False):
-    """Shared directional gate: date-only values compare as midnight in Kyiv."""
+def incoming_verification_gate(incoming, current, *, require_time=False,
+                               incoming_precision=None, current_precision=None):
+    """Compare checks by Kyiv date first, and by time only when both sources carry it."""
     new = google_verification_instant(incoming) if require_time else verification_instant(incoming)
     old = verification_instant(current)
     if new["kind"] != "datetime":
@@ -95,9 +96,47 @@ def incoming_verification_gate(incoming, current, *, require_time=False):
         return {"accepted": False, "reason": "current_invalid"}
     if old["kind"] == "blank":
         return {"accepted": True, "reason": "initial"}
+    if old["kind"] != "datetime":
+        return {"accepted": False, "reason": "current_invalid"}
+    explicit_precision = incoming_precision is not None or current_precision is not None
+    if not explicit_precision:
+        if new["value"] > old["value"]:
+            return {"accepted": True, "reason": "newer"}
+        return {"accepted": False, "reason": "equal" if new["value"] == old["value"] else "older"}
+    new_day = new["value"].astimezone(KYIV).date()
+    old_day = old["value"].astimezone(KYIV).date()
+    if new_day > old_day:
+        return {"accepted": True, "reason": "newer"}
+    if new_day < old_day:
+        return {"accepted": False, "reason": "older"}
+    new_precision = incoming_precision or _datetime_precision(incoming, google=require_time)
+    old_precision = current_precision or _datetime_precision(current)
+    if new_precision not in {"day", "instant"} or old_precision not in {"day", "instant"}:
+        return {"accepted": False, "reason": "same_day_precision_mismatch"}
+    if new_precision != old_precision:
+        return {"accepted": False, "reason": "same_day_precision_mismatch"}
+    if new_precision == "day":
+        return {"accepted": False, "reason": "equal"}
     if new["value"] > old["value"]:
         return {"accepted": True, "reason": "newer"}
     return {"accepted": False, "reason": "equal" if new["value"] == old["value"] else "older"}
+
+
+def _datetime_precision(value, *, google=False):
+    """Return whether the supplied representation carries a check time."""
+    if isinstance(value, str):
+        text = value.strip()
+        if re.fullmatch(r"\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2}", text):
+            return "day"
+        if re.search(r"[ T]\d{2}:\d{2}", text):
+            parsed = google_verification_instant(value) if google else verification_instant(value)
+            return "instant" if parsed["kind"] == "datetime" else "missing"
+        return "missing"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if not math.isfinite(value):
+            return "missing"
+        return "instant" if round((value % 1) * 86400 * 1_000_000) else "day"
+    return "instant" if isinstance(value, datetime) else "missing"
 
 
 def google_verification_timestamp(value):
@@ -108,7 +147,7 @@ def google_verification_timestamp(value):
     local = parsed["value"].astimezone(KYIV)
     if not _has_observation_time(value):
         return local.date().isoformat()
-    return local.isoformat(timespec="seconds")
+    return local.isoformat(timespec="microseconds" if local.microsecond else "seconds")
 
 
 def verification_timestamp(value):
