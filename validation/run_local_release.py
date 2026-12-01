@@ -7,6 +7,7 @@ import os
 import gc
 import hashlib
 import logging
+import re
 from contextlib import closing
 from pathlib import Path
 import shutil
@@ -399,6 +400,27 @@ def install_windows_sqlite_uri_compatibility():
 
 def main():
     old_cwd=Path.cwd()
+    if sys.argv[1:]==['--v312-predeploy-check']:
+        sys.path.insert(0,str(ROOT))
+        from validation.v31_2 import release_gate as v312
+        contract=v312.predeploy_preflight(ROOT)
+        entrypoint_sha=contract.get('candidate_lf_sha256',{}).get(
+            'validation/docker_release_gate.py')
+        if not isinstance(entrypoint_sha,str) or not re.fullmatch(r'[0-9a-f]{64}',entrypoint_sha):
+            raise RuntimeError('V31.2 predeploy contract does not pin the image entrypoint')
+        print(__import__('json').dumps({
+            'gate':'v31.2-predeploy','entrypoint_lf_sha256':entrypoint_sha},
+            separators=(',',':')),flush=True)
+        return 0
+    v312_predeploy_child=False
+    if sys.argv[1:2]==['--v312-predeploy-child']:
+        sys.path.insert(0,str(ROOT))
+        from validation.v31_2.release_gate import PREDEPLOY_CHILD_TESTS
+        if len(sys.argv)!=3 or sys.argv[2] not in PREDEPLOY_CHILD_TESTS:
+            raise RuntimeError('Unknown V31.2 predeploy child test')
+        sys.argv=[sys.argv[0],sys.argv[2]]
+        os.environ['PQM_RELEASE_MODE']='mandatory'
+        v312_predeploy_child=True
     mandatory_requested=sys.argv[1:]==['--mandatory']
     extended_requested=sys.argv[1:]==['--extended']
     if mandatory_requested:
@@ -411,12 +433,26 @@ def main():
     explicit_current_source=bool(configured_source and ROOT==Path(configured_source).resolve()
         and os.environ.get('PQM_RELEASE_MODE')!='historical_integrity')
     v311_bridge = ((ROOT/'validation/v31_1/bridge.py').is_file() or ROOT==INFRA_ROOT or explicit_current_source)
+    v312_gate=False
+    v312_extended=False
     if v311_bridge:
         sys.path.insert(0,str(ROOT))
         from validation.v31_1 import bridge as v311
         if sys.argv[1:]==['--v31-1-preflight']:
             return v311.main(['--root',str(ROOT),'--entrypoint','local','--phase','check'])
-        v311.preflight(ROOT,'local')
+        if v312_predeploy_child:
+            from validation.v31_2 import release_gate as v312
+            v312_child_contract = v312.predeploy_preflight(ROOT)
+        elif mandatory_requested and (ROOT/'validation/v31_2/release_gate.py').is_file():
+            from validation.v31_2 import release_gate as v312
+            v312.preflight_source(ROOT,INFRA_ROOT)
+            v312_gate=True
+        elif extended_requested and (ROOT/'validation/v31_2/release_gate.py').is_file():
+            from validation.v31_2 import release_gate as v312
+            v312.preflight_source(ROOT,INFRA_ROOT)
+            v312_extended=True
+        else:
+            v311.preflight(ROOT,'local')
         if os.environ.get('PQM_RELEASE_MODE','') not in {'','baseline_full','baseline_candidate','historical_integrity','mandatory','extended'}:
             raise RuntimeError('Unknown Release Gate mode')
         if len(sys.argv)>2 or sys.argv[1:] and not sys.argv[1].endswith('.py'):
@@ -475,6 +511,8 @@ def main():
         # generated immutable fixtures are available at the source root.
         stage_declared_files(ROOT,root,INFRA_ROOT,mode,package_manifest)
         stage_dynamic_package_files(ROOT,root,INFRA_ROOT,package_manifest,mode=mode)
+        if v312_gate or v312_extended:
+            v312.stage_current_files(ROOT,root)
         # Delivered tests assume runtime DOCX copies have already been installed.
         shutil.copytree(root/'templates', root/'data/templates', dirs_exist_ok=True)
         preflight_package(ROOT,root,INFRA_ROOT,mode,package_manifest)
@@ -502,6 +540,10 @@ def main():
             with closing(server.db()) as con:
                 with con:scheduler_runtime.migrate(con)
             suite=unittest.defaultTestLoader.discover(str(root),pattern=sys.argv[1] if len(sys.argv)>1 else 'test_*.py')
+            child_discovered = None
+            if v312_predeploy_child:
+                child_discovered = v312.predeploy_child_test_ids(
+                    suite, sys.argv[1], v312_child_contract, 'discovered')
             if v311_bridge and suite.countTestCases()==0:raise RuntimeError('Empty Release Gate test selection')
             if mode=='historical_integrity' or full_candidate_run or mode=='baseline_candidate' or candidate_only_run:
                 suite=selected_suite(suite,'historical_integrity' if mode=='historical_integrity'
@@ -511,14 +553,42 @@ def main():
             if not candidate_only_run:
                 from validation.document_release_history_v2 import route_integrity_suite
                 route_integrity_suite(suite, root if v311_bridge else ROOT, module_root=root)
-            if v311_bridge:suite=v311.route_suite(suite,ROOT,'local',required=full_candidate_run or mandatory_run,
+            if v312_gate:
+                suite=v312.route_suite(suite,root,INFRA_ROOT)
+            elif v312_extended:
+                suite=v312.route_extended_suite(suite,root,INFRA_ROOT)
+            elif v311_bridge and not v312_predeploy_child:suite=v311.route_suite(suite,ROOT,'local',required=full_candidate_run or mandatory_run,
                 phase_name='mandatory' if mandatory_run else 'python')
-            if full_candidate_run or mandatory_run:
+            if (full_candidate_run or mandatory_run) and not v312_predeploy_child:
                 suite.addTests(unittest.defaultTestLoader.loadTestsFromNames(['validation.test_document_check_policy', 'validation.test_application_documents_source_indexes', 'validation.test_document_partial_selection', 'validation.test_document_partial_http', 'validation.test_mvs_parameter_statuses', 'validation.test_mvs_parameter_analysis']))
+            child_selected = None
+            child_executed = []
+            result_class = unittest.TextTestResult
+            if v312_predeploy_child:
+                suite = v312.predeploy_child_suite(suite, sys.argv[1], v312_child_contract)
+                child_selected = v312.predeploy_child_test_ids(
+                    suite, sys.argv[1], v312_child_contract, 'selected')
+                class ChildResult(unittest.TextTestResult):
+                    def startTest(self, test):
+                        child_executed.append(test.id())
+                        super().startTest(test)
+                result_class = ChildResult
             background_exceptions=UnhandledThreadExceptionMonitor()
             background_exceptions.install()
-            result=unittest.TextTestRunner(verbosity=2).run(suite)
+            result=unittest.TextTestRunner(verbosity=2, resultclass=result_class).run(suite)
+            if v312_predeploy_child:
+                if child_executed != child_selected or result.testsRun != len(child_selected):
+                    raise RuntimeError('V31.2 child execution differs from addressed discovery')
+                if result.skipped:
+                    raise RuntimeError('Required V31.2 child test was skipped')
+                print('V312_CHILD_RESULT ' + __import__('json').dumps({
+                    'pattern': sys.argv[1], 'discovered': child_discovered,
+                    'selected': child_selected, 'executed': child_executed,
+                    'failures': len(result.failures), 'errors': len(result.errors),
+                    'skipped': len(result.skipped)}, sort_keys=True), flush=True)
             background_threads_ok=background_exceptions.report()
+            if v312_extended and result.skipped:
+                raise RuntimeError('Required V31.2 extended test was skipped')
             if mode=='historical_integrity':
                 integrated_v1_history=run_release_subprocess(
                     [sys.executable,str(ROOT/'validation/run_integrated_writer_ui_v1_history.py')],
@@ -528,7 +598,8 @@ def main():
                     cwd=old_cwd,check=False)
                 return 0 if result.wasSuccessful() and background_threads_ok and integrated_v1_history.returncode==0 and integrated_v2_history.returncode==0 else 1
             if not full_candidate_run:
-                return 0 if result.wasSuccessful() and background_threads_ok else 1
+                mandatory_skips_ok = not v312_gate or not result.skipped
+                return 0 if result.wasSuccessful() and background_threads_ok and mandatory_skips_ok else 1
             candidate_ok=result.wasSuccessful() and background_threads_ok
             v1_overlay=run_release_subprocess(
                 [sys.executable, str(ROOT/'validation/run_messages_integrated_v1_history_addendum.py'), '--history-only'],

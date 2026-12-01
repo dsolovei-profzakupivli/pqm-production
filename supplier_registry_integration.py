@@ -6,6 +6,7 @@ import re
 import threading
 
 import edr_sync_v2
+import qualification_resolution
 import supplier_classification
 import supplier_manual_classification
 
@@ -123,23 +124,27 @@ def _build_full_registry(con):
                      if prior else ("", ""))
         if row_key > prior_key:
             latest[code] = row
-    for raw in con.execute("""SELECT s.id,s.supplier_code,s.date_published,
-      NULLIF(TRIM(af.protocol_officer),'') protocol_officer
-      FROM qualifications q JOIN submissions s ON q.id=s.qualification_id
-      LEFT JOIN application_fields af ON af.submission_id=s.id
-      WHERE q.status='active'
-      ORDER BY s.date_published DESC,s.id DESC"""):
-        row = dict(raw); code = str(row["supplier_code"] or "")
-        approved.setdefault(code, row)
-    for raw in con.execute(edr_sync_v2.DECIDED_APPLICATIONS_SQL
-                           + " ORDER BY s.date_published DESC,s.id DESC"):
-        row = dict(raw); code = str(row["supplier_code"] or "")
-        decided.setdefault(code, row)
-    for row in con.execute("""SELECT s.supplier_code,s.supplier_name FROM submissions s
-      JOIN qualifications q ON q.id=s.qualification_id
-      WHERE q.status IN ('active','unsuccessful')
-      ORDER BY s.date_published DESC,s.id DESC"""):
-        decided_names.setdefault(str(row["supplier_code"] or ""), str(row["supplier_name"] or "").strip())
+    has_qualifications = qualification_resolution.table_exists(con, "qualifications")
+    qualification_join = (qualification_resolution.qualification_join(con=con)
+                          if has_qualifications else "")
+    if has_qualifications:
+        for raw in con.execute(f"""SELECT s.id,s.supplier_code,s.date_published,
+          NULLIF(TRIM(af.protocol_officer),'') protocol_officer
+          FROM submissions s {qualification_join}
+          LEFT JOIN application_fields af ON af.submission_id=s.id
+          WHERE q.status='active'
+          ORDER BY s.date_published DESC,s.id DESC"""):
+            row = dict(raw); code = str(row["supplier_code"] or "")
+            approved.setdefault(code, row)
+        for raw in con.execute(edr_sync_v2.decided_applications_sql(con)
+                               + " ORDER BY s.date_published DESC,s.id DESC"):
+            row = dict(raw); code = str(row["supplier_code"] or "")
+            decided.setdefault(code, row)
+        for row in con.execute(f"""SELECT s.supplier_code,s.supplier_name FROM submissions s
+          {qualification_join}
+          WHERE q.status IN ('active','unsuccessful')
+          ORDER BY s.date_published DESC,s.id DESC"""):
+            decided_names.setdefault(str(row["supplier_code"] or ""), str(row["supplier_name"] or "").strip())
     # Decision provenance is separate from the latest submission and current
     # qualification aggregate. The Google writer needs it to distinguish a
     # first rejection from a rejection after an admission.
@@ -153,14 +158,15 @@ def _build_full_registry(con):
     protocol_date_expr = "NULLIF(af.protocol_date,'')" if "protocol_date" in application_columns else "NULL"
     protocol_decision_expr = "LOWER(TRIM(COALESCE(af.protocol_decision,'')))" if "protocol_decision" in application_columns else "''"
     protocol_officer_expr = "NULLIF(TRIM(af.protocol_officer),'')" if "protocol_officer" in application_columns else "NULL"
-    decided_link = "q.id=s.qualification_id" if "qualification_id" in submission_columns else "q.submission_id=s.id"
-    for raw in con.execute(f"""SELECT s.supplier_code,s.id,s.date_published,q.status,
+    decision_query = (f"""SELECT s.supplier_code,s.id,s.date_published,q.status,
       {protocol_decision_expr} protocol_decision,{decision_date_expr} qualification_decision_date,
       {protocol_date_expr} protocol_date,{protocol_officer_expr} protocol_officer
-      FROM submissions s JOIN qualifications q ON {decided_link}
+      FROM submissions s {qualification_join}
       LEFT JOIN application_fields af ON af.submission_id=s.id
       WHERE TRIM(COALESCE(s.supplier_code,''))<>''
-      ORDER BY COALESCE(NULLIF(s.date_published,''),'') DESC,s.id DESC"""):
+      ORDER BY COALESCE(NULLIF(s.date_published,''),'') DESC,s.id DESC"""
+      if has_qualifications else None)
+    for raw in (con.execute(decision_query) if decision_query else ()):
         event = dict(raw)
         code = str(event.get("supplier_code") or "")
         if not code:

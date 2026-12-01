@@ -5141,11 +5141,14 @@ EDR_EXPORT_HEADERS = [
 ]
 
 
-def _clarity_export_timestamp(value) -> str:
-    """Retain supplied time, fraction and offset; preserve the legacy day-only format."""
+def _clarity_export_timestamp(value, precision=None) -> str:
+    """Serialize the projected precision without inventing time for day-only evidence."""
     text = str(value or "").strip()
     if not text:
         return ""
+    if precision == "day":
+        parsed_day = _export_date(text)
+        return parsed_day.strftime("%Y-%m-%d 00:00:00") if parsed_day else ""
     if re.fullmatch(r"\d{2}\.\d{2}\.\d{4}[ T].+", text):
         text = f"{text[6:10]}-{text[3:5]}-{text[:2]}{text[10:]}"
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?", text):
@@ -5183,111 +5186,51 @@ def _export_date(value):
 
 
 def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | None = None) -> list[dict]:
-    """Keep the existing export population and append ClarityChecker context."""
+    """Export current EDR table values; retain only the established row scope/format."""
     sheet_type = str(sheet_type or "").strip().upper()
     if sheet_type not in {"ФОП", "ЮО", "ALL"}:
         raise ValueError("Оберіть тип експорту: ФОП, ЮО або ALL")
-    today = today or datetime.now().astimezone().date()
-    profiles, latest, managers, admitted_dates, active, supplier_codes = {}, {}, {}, {}, {}, set()
-    canonical_states = {}
     registry_member_codes = set()
     with db() as con:
-        supplier_types = supplier_classification.build_index(con)
-        manual_types = supplier_manual_classification.build_index(con)
-        for raw in con.execute("SELECT * FROM supplier_edr_profiles"):
-            item = dict(raw); code = str(item.get("supplier_code") or ""); supplier_codes.add(code); profiles[code] = item
-        for raw in con.execute("""SELECT s.supplier_code,s.supplier_name,s.date_published,s.synced_at,s.id,
-          COALESCE(af.manager_name,'') manager_name FROM submissions s
-          LEFT JOIN application_fields af ON af.submission_id=s.id
-          ORDER BY COALESCE(NULLIF(s.date_published,''),s.synced_at) DESC,s.id DESC"""):
-            item = dict(raw); code = str(item.get("supplier_code") or "")
-            if code:
-                supplier_codes.add(code); latest.setdefault(code, item)
-        managers = {code: item.get("manager_name", "")
-                    for code, item in edr_sync_v2.known_manager_map(con).items()}
-        for raw in con.execute("""SELECT s.supplier_code,q.status,
-          COALESCE(NULLIF(q.decision_date,''),s.date_published) event_date
-          FROM submissions s LEFT JOIN qualifications q ON q.id=s.qualification_id"""):
-            code = str(raw["supplier_code"] or "")
-            if not code:
-                continue
-            active[code] = active.get(code, 0) + (1 if raw["status"] == "active" else 0)
-            if raw["status"] == "active" and str(raw["event_date"] or "") > admitted_dates.get(code, ""):
-                admitted_dates[code] = str(raw["event_date"] or "")
-        for raw in con.execute("""SELECT rc.supplier_code,q.status,
-          COALESCE(NULLIF(q.decision_date,''),NULLIF(json_extract(rc.raw_json,'$.dateModified'),''),
-                   NULLIF(json_extract(rc.raw_json,'$.date'),''),rc.synced_at) event_date
-          FROM registry_contracts rc LEFT JOIN qualifications q ON q.id=rc.qualification_id
-          WHERE COALESCE(rc.supplier_code,'')<>''"""):
-            code = str(raw["supplier_code"] or "")
-            if not code:
-                continue
-            registry_member_codes.add(code)
-            if raw["status"] == "active" and str(raw["event_date"] or "") > admitted_dates.get(code, ""):
-                admitted_dates[code] = str(raw["event_date"] or "")
+        for raw in con.execute("SELECT DISTINCT supplier_code FROM registry_contracts WHERE COALESCE(supplier_code,'')<>''"):
+            registry_member_codes.add(str(raw[0]))
         has_code_filter = "supplier_codes" in (filters or {})
         requested_codes = {str(code) for code in (filters or {}).get("supplier_codes", set()) if str(code or "").strip()}
-        export_codes = requested_codes if has_code_filter else registry_member_codes
-        statuses = edr_sync_v2.canonical_prozorro_statuses(con, export_codes)
-        verifications = edr_sync_v2.current_verification_projections(con, export_codes)
-        canonical_states = {code: {
-          "prozorro_status": statuses[code],
-          "verification_event": verifications[code]["selected_event"],
-          "verification_officer": verifications[code]["verification_officer"],
-          "bucket": edr_sync_v2.freshness_state(statuses[code], verifications[code]["verification_date"], today=today)["bucket"]
-        } for code in export_codes}
-    rows = []
-    # The export contract is authoritative historical register membership, not
-    # the current active count and not the potentially stale
-    # submissions.qualification_id pointer.  This is the same population source
-    # as the supplier KPI: registry_contracts -> qualifications.
-    for code in sorted(requested_codes if has_code_filter else registry_member_codes):
-        profile, last = profiles.get(code, {}), latest.get(code, {})
-        rows.append({"code": code, "full_name": profile.get("full_name", ""),
-          "short_name": profile.get("short_name", ""), "edr_manager": profile.get("manager_name", ""),
-          "edr_status": edr_sync_v2.compatible_edr_status(profile.get("edr_status", "")),
-          "edr_checked_at": profile.get("edr_checked_at", ""),
-          "source_sheet": profile.get("source_sheet", ""),
-          "termination_decision_details": profile.get("termination_decision_details", ""),
-          "edr_officer": profile.get("edr_officer", ""), "edr_notes": profile.get("edr_notes", ""),
-          "latest_name": last.get("supplier_name", ""), "latest_manager": last.get("manager_name", ""),
-          "latest_application_date": edr_sync_v2.normalized_date(last.get("date_published")),
-          "current_manager": managers.get(code, ""), "last_admit": admitted_dates.get(code, ""),
-          "active_count": active.get(code, 0)})
+    # The EDR page projection owns all current-value resolution. CSV is only a
+    # serialization layer and must not re-resolve fields from source tables.
+    projected = {row["supplier_code"]: row for row in _edr_monitoring_rows()}
+    candidate_codes = requested_codes if has_code_filter else registry_member_codes
     result = []
-    for row in rows:
-        name = str(row["full_name"] or row["latest_name"] or "")
-        classification = supplier_manual_classification.apply_effective(
-            supplier_classification.resolve(supplier_types, row["code"]), manual_types.get(row["code"]))
-        actual_type = classification["target_sheet"]
-        if not classification["append_allowed"]:
+    for code in sorted(candidate_codes):
+        row = projected.get(code)
+        if row is None:
+            continue
+        actual_type = row.get("target_sheet")
+        if not row.get("append_allowed", False):
             continue
         if sheet_type != "ALL" and actual_type != sheet_type:
             continue
-        state = canonical_states.get(row["code"], {})
-        verification = state.get("verification_event") or {}
-        checked = _export_date(verification.get("occurred_at") or row["edr_checked_at"])
-        effective_checked = checked
-        prozorro_status = state.get("prozorro_status", "Неактивний")
+        prozorro_status = row.get("prozorro_status", "Неактивний")
         requested = filters or {}
         allowed_statuses = requested.get("prozorro_statuses") or (
             {"Активний", "Призупинений", "Неактивний", "Ще не в реєстрі"}
             if requested.get("selected_mode") else {"Активний", "Призупинений"})
         if prozorro_status not in allowed_statuses:
             continue
-        if requested.get("freshness_bucket") and state.get("bucket") != requested["freshness_bucket"]:
+        if requested.get("freshness_bucket") and row.get("freshness") != requested["freshness_bucket"]:
             continue
-        checked_iso = effective_checked.isoformat() if effective_checked else ""
+        checked = _export_date(row.get("verification_date"))
+        checked_iso = checked.isoformat() if checked else ""
         if requested.get("verification_from") and (not checked_iso or checked_iso < requested["verification_from"]):
             continue
         if requested.get("verification_to") and (not checked_iso or checked_iso > requested["verification_to"]):
             continue
         result.append(dict(zip(EDR_EXPORT_HEADERS, [
-            row["code"], name, str(row["edr_status"] or ""),
-            row["current_manager"] or row["edr_manager"] or row["latest_manager"],
-            _clarity_export_timestamp(verification.get("occurred_at") or row["edr_checked_at"]) if effective_checked else "",
+            code, row["supplier_name"], row["edr_status"], row["manager_name"],
+            _clarity_export_timestamp(row.get("verification_date"),
+                row.get("verification_datetime_precision", row.get("edr_verification_datetime_precision"))) if checked else "",
             _clarity_prozorro_status(prozorro_status), row["latest_application_date"],
-            state.get("verification_officer", ""),
+            row["verification_officer"],
         ])))
     return result
 
@@ -5312,7 +5255,8 @@ def edr_monitoring_export_csv(supplier_codes) -> bytes:
         if not row: continue
         writer.writerow(dict(zip(EDR_EXPORT_HEADERS, [
             code, row["supplier_name"], row["edr_status"], row["manager_name"],
-            _clarity_export_timestamp(row["verification_date"]),
+            _clarity_export_timestamp(row["verification_date"],
+                row.get("verification_datetime_precision", row.get("edr_verification_datetime_precision"))),
             _clarity_prozorro_status(row.get("prozorro_status")),
             row.get("latest_application_date", ""), row.get("verification_officer", ""),
         ])))
@@ -5388,9 +5332,14 @@ def _google_edr_sheet_values(sheet_name: str) -> list[list]:
                 if "errorValue" in effective:
                     raise ValueError("Google EDR source contains a cell error")
                 if column == 8 and number > 0:
-                    # The displayed value proves whether this is the new full
-                    # dd.MM.yyyy HH:mm:ss observation or a legacy date-only cell.
-                    values.append(cell.get("formattedValue", ""))
+                    # Date serials are the source value. Formatting is presentation
+                    # only: never let a number format manufacture time precision.
+                    if "numberValue" in effective:
+                        values.append(effective["numberValue"])
+                    elif "stringValue" in effective:
+                        values.append(effective["stringValue"])
+                    else:
+                        values.append("")
                 else:
                     values.append(cell.get("formattedValue", effective.get("stringValue", "")))
             rows[number] = values
@@ -5447,6 +5396,82 @@ def supplier_edr_localize_review_details(details):
     return result
 
 
+def supplier_edr_review_cards(preview: dict, details: list[dict]) -> list[dict]:
+    """Compact in-memory supplier view shared by Preview filters and exports."""
+    grouped = {}
+    for row in details:
+        grouped.setdefault(str(row.get("supplier_code") or ""), []).append(row)
+    merged = {}
+    for plan in preview.get("items", []):
+        code = str(plan.get("supplier_code") or "")
+        if not code:
+            continue
+        incoming = plan.get("incoming") or {}
+        profile = plan.get("current_profile") or {}
+        operational = plan.get("current_table_values") or {}
+        conflict_reasons = list(plan.get("conflicts") or [])
+        current_name = str(plan.get("current_supplier_name") or profile.get("full_name") or "")
+        incoming_name = str(incoming.get("full_name") or incoming.get("manager_name") or "")
+        card = {
+            "supplier_code": code,
+            "matched": bool(plan.get("matched")),
+            "existing_profile": bool(plan.get("existing_profile")),
+            "invalid": bool(any(reason in {"google_edr_status_required", "duplicate_supplier_code"}
+                                for reason in conflict_reasons)),
+            "supplier_name": current_name or incoming_name,
+            "current_name": current_name,
+            "incoming_name": incoming_name,
+            "current_short_name": str(profile.get("short_name") or ""),
+            "incoming_short_name": str(incoming.get("short_name") or ""),
+            "current_manager": str(plan.get("current_manager_name") or operational.get("manager_name") or ""),
+            "incoming_manager": str(incoming.get("manager_name") or ""),
+            "pqm_status": str(operational.get("edr_status") or ""),
+            "pqm_factual_status": str(profile.get("edr_status") or ""),
+            "google_status": str(incoming.get("edr_status_source") or incoming.get("edr_status") or ""),
+            "pqm_checked_at": str(plan.get("current_verification_date") or ""),
+            "pqm_checked_precision": str(plan.get("current_verification_precision") or "missing"),
+            "google_checked_at": str(incoming.get("edr_checked_at") or ""),
+            "pqm_officer": str(plan.get("current_verification_officer") or ""),
+            "google_officer": str(incoming.get("edr_officer") or ""),
+            "source_sheet": str(plan.get("source_sheet") or ""),
+            "source_row": int(plan.get("source_row") or 0),
+            "row_state": str(plan.get("row_state") or ""),
+            "bucket": str(plan.get("preview_bucket") or ""),
+            "manager_change_kind": str(plan.get("manager_change_kind") or ""),
+            "conflicts": conflict_reasons,
+            "field_conflicts": dict(plan.get("field_conflicts") or {}),
+            "blocking_conflicts": list(plan.get("blocking_conflicts") or conflict_reasons),
+            "changes": [],
+            "planned_fields": list(plan.get("write_fields") or []),
+            "ready_to_apply": bool(plan.get("ready_to_apply")),
+            "business_changed": bool(set(plan.get("changed_fields") or ()) - {"edr_checked_at", "edr_officer"}),
+            "verification_changed": bool(plan.get("verification_event_change")),
+        }
+        prior = merged.get(code)
+        if prior is None:
+            # The grouped details already contain every source row for this code.
+            # Copy once per supplier; never re-append that shared group while
+            # merging duplicate source rows.
+            card["changes"] = list(grouped.get(code, ()))
+            card["source_rows"] = [{"sheet": card["source_sheet"], "row": card["source_row"]}]
+            merged[code] = card
+            continue
+        prior["source_rows"].append({"sheet": card["source_sheet"], "row": card["source_row"]})
+        prior["conflicts"] = sorted(set(prior["conflicts"] + card["conflicts"]))
+        prior["field_conflicts"].update(card["field_conflicts"])
+        prior["blocking_conflicts"] = sorted(set(prior["blocking_conflicts"] + card["blocking_conflicts"]))
+        prior["ready_to_apply"] = prior["ready_to_apply"] or card["ready_to_apply"]
+        prior["invalid"] = prior["invalid"] or card["invalid"]
+        prior["matched"] = prior["matched"] or card["matched"]
+        prior["business_changed"] = prior["business_changed"] or card["business_changed"]
+        prior["verification_changed"] = prior["verification_changed"] or card["verification_changed"]
+        prior["planned_fields"] = sorted(set(prior["planned_fields"] + card["planned_fields"]))
+        if card["bucket"] == "conflict":
+            prior["bucket"] = "conflict"
+            prior["row_state"] = "conflict"
+    return list(merged.values())
+
+
 def supplier_edr_sync_preview() -> dict:
     """Return every planned change for explicit, mutation-free operator review."""
 
@@ -5456,24 +5481,27 @@ def supplier_edr_sync_preview() -> dict:
         changes = con.total_changes
     if SANDBOX_MODE:
         details = supplier_edr_localize_review_details(sandbox_edr_review.details(preview))
+        summary = {**sandbox_edr_review.summary_additions(preview, details), **preview["summary"]}
         return {"source_fingerprint": preview["source_fingerprint"],
                 "state_digest": edr_sync_v2.preview_state_digest(preview),
                 "previewed_at": preview["previewed_at"],
-                "summary": {**preview["summary"], **sandbox_edr_review.summary_additions(preview, details)},
+                "summary": summary,
                 "conflicts": preview["conflicts"], "conflicts_total": len(preview["conflicts"]),
                 "sandbox_partial_apply": True,
                 "details": details, "details_total": len(details),
+                "suppliers": supplier_edr_review_cards(preview, details),
                 "details_complete": True, "db_writes": 0, "google_writes": 0}
     details = supplier_edr_localize_review_details(edr_sync_review.details(preview))
     return {
         "source_fingerprint": preview["source_fingerprint"],
         "state_digest": edr_sync_v2.preview_state_digest(preview),
         "previewed_at": preview["previewed_at"],
-        "summary": {**preview["summary"], **edr_sync_review.summary_additions(preview, details)},
+        "summary": {**edr_sync_review.summary_additions(preview, details), **preview["summary"]},
         "conflicts": preview["conflicts"],
         "conflicts_total": len(preview["conflicts"]),
         "sandbox_partial_apply": False,
         "details": details,
+        "suppliers": supplier_edr_review_cards(preview, details),
         "details_total": len(details),
         "details_complete": True,
         "db_writes": changes,
@@ -5526,11 +5554,20 @@ def supplier_edr_conflict_xlsx(preview: dict) -> bytes:
         incoming = plan.get("incoming") or {}
         profile = plan.get("current_table_values", plan.get("current_profile")) or {}
         reasons = conflict.get("reasons") or ["unknown_conflict"]
+        field_conflicts = plan.get("field_conflicts") or {}
+        scoped_entries = [(field, reason) for field, reason in field_conflicts.items()]
+        scoped_reasons = set(field_conflicts.values())
+        entries = [(field, reason) for field, reason in scoped_entries]
+        entries.extend(("", reason) for reason in reasons if reason not in scoped_reasons)
+        if not entries:
+            entries = [("", reason) for reason in reasons]
         supplier_name = (str(plan.get("current_supplier_name") or "").strip()
                          or str(incoming.get("full_name") or "").strip()
                          or str(incoming.get("manager_name") or "").strip())
-        for reason in reasons:
+        for conflict_field, reason in entries:
             reason_label, field_label = edr_sync_v2.conflict_reason_details(reason)
+            if conflict_field in {"full_name", "short_name"}:
+                field_label = "Повна назва з ЄДР" if conflict_field == "full_name" else "Скорочена назва з ЄДР"
             current_field, incoming_field = field_map.get(field_label, ("", ""))
             pqm_value = (plan.get("current_verification_date") if field_label == "Дата перевірки ЄДР"
                          else plan.get("current_verification_officer") if field_label == "УО перевірки"
@@ -5623,6 +5660,179 @@ def supplier_edr_sync_conflicts_export(payload: dict) -> bytes:
     return supplier_edr_conflict_xlsx(preview)
 
 
+def supplier_edr_preview_xlsx(payload: dict) -> bytes:
+    """Export the already reviewed in-memory dataset; never fetch Google or rebuild Preview."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+
+    mode = str(payload.get("mode") or "filtered")
+    if mode not in {"conflicts", "planned", "filtered", "actual"}:
+        raise ValueError("Невідомий режим XLSX")
+    cards = payload.get("suppliers")
+    if not isinstance(cards, list) or len(cards) > 20000:
+        raise ValueError("Некоректний список постачальників для XLSX")
+    if mode == "conflicts":
+        cards = [card for card in cards if isinstance(card, dict) and card.get("conflicts")]
+    elif mode == "planned":
+        cards = [card for card in cards if isinstance(card, dict) and card.get("bucket") in
+                 {"first_google", "business_changes", "verification_only"}]
+    else:
+        cards = [card for card in cards if isinstance(card, dict)]
+    unique_cards = {}
+    def detail_signature(item, card):
+        fallback = (card.get("source_sheet", ""), card.get("source_row", 0))
+        return tuple(json.dumps(item.get(key, fallback[index] if index < 2 else None),
+            ensure_ascii=False, sort_keys=True, default=str)
+            for index, key in enumerate(("source_sheet", "source_row", "field", "category",
+                "current_pqm_value", "google_value", "planned_pqm_value", "actual_value",
+                "action", "reason")))
+    for card in cards:
+        code = str(card.get("supplier_code") or "")
+        if not code:
+            continue
+        prior = unique_cards.get(code)
+        if prior is None:
+            prior = dict(card)
+            prior["changes"] = list(card.get("changes", []))
+            prior["source_rows"] = list(card.get("source_rows") or [
+                {"sheet": card.get("source_sheet", ""), "row": card.get("source_row", 0)}])
+            unique_cards[code] = prior
+            continue
+        known = {detail_signature(item, prior) for item in prior.get("changes", [])}
+        for item in card.get("changes", []):
+            signature = detail_signature(item, card)
+            if signature not in known:
+                prior.setdefault("changes", []).append(item);known.add(signature)
+        prior["conflicts"] = sorted(set(prior.get("conflicts", []) + card.get("conflicts", [])))
+        row_map = {(item.get("sheet"),item.get("row")):item for item in prior.get("source_rows", [])}
+        for item in card.get("source_rows") or [{"sheet":card.get("source_sheet", ""),
+                                                   "row":card.get("source_row", 0)}]:
+            row_map.setdefault((item.get("sheet"),item.get("row")), item)
+        prior["source_rows"] = list(row_map.values())
+        prior["business_changed"] = prior.get("business_changed", False) or card.get("business_changed", False)
+        prior["verification_changed"] = prior.get("verification_changed", False) or card.get("verification_changed", False)
+    cards = list(unique_cards.values())
+    if not cards:
+        raise ValueError("Немає постачальників для цього XLSX")
+
+    field_labels = {"manager_name":"Керівник", "edr_status":"Статус ЄДР", "full_name":"Повна назва з ЄДР",
+        "short_name":"Скорочена назва з ЄДР", "current_supplier_name":"Поточна назва постачальника",
+        "edr_checked_at":"Дата перевірки ЄДР", "edr_officer":"Уповноважена особа",
+        "verification_pair":"Дата й УО перевірки", "termination_decision_details":"Підстава припинення",
+        "termination_record_date":"Дата запису про припинення", "termination_record_number":"Номер запису про припинення",
+        "edr_notes":"Примітка"}
+    category_labels = {"first_google":"Вперше отримано дані GOOGLE → PQM", "business_changes":"Бізнес-зміни",
+        "verification_only":"Лише оновлення дати / УО перевірки", "no_business_changes":"Без змін",
+        "conflict":"Конфлікт", "conflict_skipped":"Пропущено: конфлікт", "skipped":"Не підлягає синхронізації",
+        "inserted":"Додано", "updated":"Оновлено", "unchanged":"Без змін"}
+    action_labels = {"update":"Зміна", "clear":"Очищення", "restore_current_manager":"Відновлення підтверджених даних керівника",
+        "blocked":"Заблоковано", "skipped":"Пропущено", "applied":"Фактично збережено"}
+    reason_labels = {"same_timestamp_verification_conflict":"Однаковий час перевірки, фактичні дані відрізняються",
+        "same_timestamp_name_conflict":"Назви з ЄДР відрізняються за однакового часу перевірки",
+        "same_day_name_precision_conflict":"Для назв за одну дату точність часу різна; автоматичний пріоритет не визначається",
+        "name_verification_priority_unavailable":"Для різних назв з ЄДР недостатньо даних про дату перевірки",
+        "missing_name_filled":"Відсутню назву буде заповнено з Google",
+        "older_verification":"У PQM є новіша перевірка", "google_edr_status_required":"У Google не вказано статус ЄДР",
+        "duplicate_supplier_code":"Код постачальника повторюється у джерелі",
+        "malformed_verification_date":"Не вдалося розпізнати дату перевірки",
+        "current_verification_date_missing":"У PQM відсутня дата перевірки",
+        "supplier_not_apply_eligible":"Постачальник не відповідає умовам синхронізації"}
+    def change_type(card, detail):
+        if detail.get("action") == "blocked" or card.get("conflicts"):
+            return "Конфлікт"
+        if detail.get("action") == "clear":
+            return "Очищення поля"
+        if detail.get("field") == "verification_pair":
+            return "Оновлення дати / УО перевірки"
+        if card.get("bucket") == "first_google" or card.get("actual_bucket") == "first_google":
+            return "Первинне заповнення"
+        manager_types = {"real_identity_change":"Реальна зміна керівника",
+            "representation_enrichment":"Уточнення ПІБ керівника", "missing_current_manager":"Перше встановлення керівника"}
+        return manager_types.get(card.get("manager_change_kind"), "Бізнес-зміна")
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Постачальники"
+    sheet.append(["Код постачальника", "Найменування", "Категорія результату", "Кількість змінених полів",
+        "Види змін", "Дата перевірки Google", "Результат операції", "Поточний статус PQM",
+        "Фактичний статус профілю", "Статус Google", "Дата перевірки PQM", "УО PQM", "УО Google",
+        "Конфлікти", "Аркуш Google", "Рядок Google", "Вихідні рядки Google"])
+    detail_sheet = workbook.create_sheet("Деталізація змін")
+    detail_sheet.append(["Код постачальника", "Найменування", "Змінене поле", "Вид зміни",
+        "Поточне значення PQM", "Значення Google", "Заплановане / фактично збережене значення PQM",
+        "Результат", "Причина блокування", "Аркуш Google", "Рядок Google"])
+    for card in cards:
+        code = str(card.get("supplier_code") or "")
+        if not code or len(code) > 64:
+            continue
+        bucket = str(card.get("actual_bucket") or card.get("bucket") or card.get("result") or "")
+        details = card.get("changes", [])
+        types = sorted({change_type(card, detail) for detail in details})
+        conflict_text = "; ".join(str(value) for value in card.get("conflicts", []))
+        pqm_date = _supplier_edr_excel_datetime(card.get("pqm_checked_at"), card.get("pqm_checked_precision"))
+        google_date = _supplier_edr_excel_datetime(card.get("google_checked_at"))
+        operation = str(card.get("actual_result") or "")
+        result_label = category_labels.get(operation, "Буде пропущено: конфлікт" if card.get("conflicts") else
+            "Не підлягає синхронізації" if bucket == "skipped" else "Заплановано")
+        source_rows = card.get("source_rows") or [{"sheet":card.get("source_sheet", ""),
+                                                      "row":card.get("source_row", 0)}]
+        source_rows_text = "; ".join(f"{row.get('sheet') or ''}!{row.get('row') or ''}" for row in source_rows)
+        sheet.append([code, card.get("current_name") or card.get("supplier_name") or card.get("incoming_name", ""),
+            category_labels.get(bucket, bucket), len(details), "; ".join(types), google_date or "", result_label,
+            card.get("pqm_status", ""), card.get("pqm_factual_status", ""), card.get("google_status", ""),
+            pqm_date or "", card.get("pqm_officer", ""), card.get("google_officer", ""), conflict_text,
+            card.get("source_sheet", ""), card.get("source_row", ""), source_rows_text])
+        for cell in sheet[sheet.max_row]:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
+        sheet.cell(sheet.max_row, 1).number_format = "@"
+        for index in (6, 11):
+            sheet.cell(sheet.max_row, index).number_format = "dd.mm.yyyy hh:mm:ss"
+        export_details = details
+        if not export_details and card.get("conflicts"):
+            export_details = [{"field":"conflict", "action":"blocked", "reason":card.get("conflicts") }]
+        for detail in export_details:
+            def detail_value(value):
+                field = str(detail.get("field") or "")
+                if isinstance(value, dict) and "date" in value:
+                    rendered = _supplier_edr_excel_datetime(value.get("date"), value.get("precision"))
+                    return f"{rendered or ''} · {value.get('officer') or ''}"
+                if field in {"edr_checked_at", "verification_date", "termination_record_date"}:
+                    return _supplier_edr_excel_datetime(value, "day" if field == "termination_record_date" else None) or ""
+                return json.dumps(value, ensure_ascii=False, default=str) if not isinstance(value, str) else value
+            reasons = detail.get("reason", "")
+            if isinstance(reasons, list):
+                reasons = [reason_labels.get(str(value), str(value)) for value in reasons]
+            elif reasons:
+                reasons = reason_labels.get(str(reasons), str(reasons))
+            detail_sheet.append([code, card.get("current_name") or card.get("supplier_name") or card.get("incoming_name", ""),
+                field_labels.get(str(detail.get("field") or ""), "Зміна даних"), change_type(card, detail),
+                detail_value(detail.get("current_pqm_value", "")), detail_value(detail.get("google_value", "")),
+                detail_value(detail.get("actual_value", detail.get("planned_pqm_value", ""))),
+                action_labels.get(str(detail.get("action") or ""), str(detail.get("action") or "Заплановано")),
+                json.dumps(reasons, ensure_ascii=False, default=str),
+                detail.get("source_sheet", card.get("source_sheet", "")),
+                detail.get("source_row", card.get("source_row", ""))])
+            for cell in detail_sheet[detail_sheet.max_row]:
+                cell.value = str(cell.value or "")
+                cell.data_type = "s"
+            detail_sheet.cell(detail_sheet.max_row, 1).number_format = "@"
+    for current in (sheet, detail_sheet):
+        current.freeze_panes = "A2"
+        current.auto_filter.ref = current.dimensions
+        for cell in current[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="245B74")
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+        for column in current.columns:
+            letter = get_column_letter(column[0].column)
+            current.column_dimensions[letter].width = min(48, max(14, max(len(str(c.value or "")) for c in column[:100]) + 2))
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
+
 def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                              expected_state_digest: str | None = None,
                              expected_total: int | None = None) -> None:
@@ -5669,6 +5879,38 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                 sandbox_mode=SANDBOX_MODE,
                 progress_callback=progress,
             )
+            supplier_results = result.pop("supplier_results", [])
+            planned_summary = result.get("preview_summary", {})
+            actual_category_counts = {
+                "first_google_suppliers": sum(item.get("actual_bucket") == "first_google" for item in supplier_results),
+                "existing_business_change_suppliers": sum(item.get("actual_bucket") == "business_changes" for item in supplier_results),
+                "verification_only_suppliers": sum(item.get("actual_bucket") == "verification_only" for item in supplier_results),
+                "no_business_change_suppliers": sum(item.get("actual_bucket") == "no_business_changes" for item in supplier_results),
+                "conflicts_unique_suppliers": sum(item.get("actual_bucket") == "conflict_skipped" for item in supplier_results),
+                "non_syncable_suppliers": sum(item.get("actual_bucket") == "skipped" for item in supplier_results),
+            }
+            actual_category_counts["business_change_suppliers"] = (
+                actual_category_counts["first_google_suppliers"] +
+                actual_category_counts["existing_business_change_suppliers"])
+            actual_category_counts["ready_to_apply"] = sum(actual_category_counts[key] for key in (
+                "first_google_suppliers", "existing_business_change_suppliers",
+                "verification_only_suppliers", "no_business_change_suppliers"))
+            actual_category_counts["planned_business_field_changes"] = sum(
+                len([change for change in item.get("changes", []) if change.get("action") == "applied" and
+                     change.get("field") not in {"edr_checked_at", "edr_officer", "verification_pair", "synced_at"}])
+                for item in supplier_results)
+            category_comparison = [{
+                "key": key, "label": label,
+                "planned": int(planned_summary.get(key, 0) or 0),
+                "actual": int(actual_category_counts.get(key, 0) or 0)}
+                for key, label in ((
+                    ("first_google_suppliers", "Вперше отримано дані GOOGLE → PQM"),
+                    ("existing_business_change_suppliers", "Постачальники з бізнес-змінами"),
+                    ("verification_only_suppliers", "Лише оновлення дати / УО перевірки"),
+                    ("no_business_change_suppliers", "Без змін"),
+                    ("conflicts_unique_suppliers", "Конфліктні постачальники"),
+                    ("non_syncable_suppliers", "Не підлягають синхронізації"),
+                    ("planned_business_field_changes", "Заплановані зміни бізнес-полів"))) ]
             con.execute("""UPDATE supplier_edr_sync_log SET finished_at=?,status='completed',processed=?,
               inserted=?,updated=?,source_fingerprint=?,unchanged=?,details_json=? WHERE id=?""",
               (synced_at, result["processed"], result["inserted"], result["business_updated_profiles"],
@@ -5686,7 +5928,13 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                                  "inserted": result["inserted"], "updated": result["business_updated_profiles"],
                                  "technical_receipts": result['technical_receipts'],
                                  "skipped_conflicts": result["skipped_conflicts"],
-                                 "unchanged": result["ready_unchanged"], "errors": result.get("errors", 0)},
+                                 "unchanged": result["ready_unchanged"], "errors": result.get("errors", 0),
+                                 "available_changes": result.get('preview_summary', {}).get('available_changes', 0),
+                                 "planned_suppliers": result.get('preview_summary', {}).get('ready_to_apply', 0),
+                                 "business_change_suppliers": result.get('preview_summary', {}).get('business_change_suppliers', 0),
+                                 "planned": planned_summary, "actual": actual_category_counts,
+                                 "comparison": category_comparison},
+            last_supplier_results=supplier_results,
             last_message=f"Застосовано: {result['inserted']} нових, {result['business_updated_profiles']} змінених профілів")
     except Exception as exc:
         SERVER_LOG.exception("Supplier EDR synchronization failed")
@@ -5700,6 +5948,7 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                                        stage="failed", duration_seconds=round(
                                            max(0.0, time.monotonic() - started_monotonic), 1),
                                        last_result="failed", last_message=f"Помилка синхронізації ЄДР: {exc}",
+                                       last_supplier_results=[],
                                        last_result_summary={"successful": 0, "inserted": 0, "updated": 0,
                                                             "skipped_conflicts": 0, "unchanged": 0,
                                                             "errors": 1})
@@ -5842,11 +6091,11 @@ def supplier_risk_counts() -> dict:
             "nazk_total": len(population & projection["nazk_codes"])}
 
 
-def _edr_monitoring_source_sql() -> str:
+def _edr_monitoring_source_sql(con) -> str:
     """One-row-per-supplier operational projection; deliberately excludes dossier analytics."""
     return """
       WITH population AS MATERIALIZED (
-      """ + edr_sync_v2.MONITORING_POPULATION_SQL + """
+      """ + edr_sync_v2.monitoring_population_sql(con) + """
       ), registry AS MATERIALIZED (
         SELECT supplier_code,
           MAX(COALESCE(active_count,0)) active_count,
@@ -14088,16 +14337,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "Не вдалося запустити синхронізацію ЄДР"}, 503)
             return self.send_json({"started": True}, 202)
         if parsed.path == "/api/supplier-edr-sync/conflicts.xlsx":
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 1 or length > 20 * 1024 * 1024:
+                return self.send_json({"error": "XLSX-запит завеликий або порожній"}, 413)
             payload = self.read_json()
             if not google_edr_effective_enabled():
                 return self.send_json({"error": "Google integration вимкнено адміністратором"}, 403)
             if SUPPLIER_EDR_SYNC_STATE["running"]:
                 return self.send_json(SUPPLIER_EDR_SYNC_STATE, 409)
             try:
-                raw = supplier_edr_sync_conflicts_export(payload)
-            except (GooglePhaseError, ValueError, RuntimeError, OSError) as exc:
+                raw = supplier_edr_preview_xlsx(payload)
+            except (ValueError, OSError) as exc:
                 return self.send_json({"error": str(exc)}, 409)
-            filename = "PQM_EDR_conflicts.xlsx"
+            filename = "PQM_EDR_" + str(payload.get("mode") or "filtered") + ".xlsx"
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(filename))

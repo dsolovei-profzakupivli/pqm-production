@@ -38,7 +38,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
-          if grep -Eq '^(\.github/workflows/.*\.yml|Dockerfile|\.dockerignore|migrations/.*|scheduler_runtime\.py|validation/(v31_1/(bridge|routing|pins|test_.*)\.py|v31_1/.*manifest\.json|.*history.*\.py|run_.*_history.*\.py|run_local_release\.py|integrated_git_snapshot\.py|release_test_package.*|docker_release_gate.*\.py|.*migration.*\.py|fixtures/.*\.(zip|json))|test_release_gate_infrastructure\.py)$' <<<"$changed"; then
+          if grep -Eq '^(\.github/workflows/.*\.yml|Dockerfile|\.dockerignore|migrations/.*|scheduler_runtime\.py|validation/(v31_1/(bridge|routing|pins|test_.*)\.py|v31_1/.*manifest\.json|v31_2/(release_gate|test_release_gate)\.py|v31_2/contract\.json|.*history.*\.py|run_.*_history.*\.py|run_local_release\.py|integrated_git_snapshot\.py|release_test_package.*|docker_release_gate.*\.py|.*migration.*\.py|fixtures/.*\.(zip|json))|test_release_gate_infrastructure\.py)$' <<<"$changed"; then
             echo 'run_audit=true' >> "$GITHUB_OUTPUT"
           elif git diff --unified=8 "$BASE_SHA...$HEAD_SHA" -- server.py | grep -Eq '^[ +-].*(def init_db|def migrate|CREATE TABLE|ALTER TABLE|DROP TABLE|user_version|schema_version|migration)'; then
             echo 'run_audit=true' >> "$GITHUB_OUTPUT"
@@ -72,10 +72,25 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/pqm-release-python"
           "$RUNNER_TEMP/pqm-release-python/bin/python" -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Install required faithful DOCX/PDF converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer
+          command -v libreoffice
+          libreoffice --version
+      - name: Authenticate V31.2 and stage exact historical audit parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/release_gate.py --phase stage-history --target "$RUNNER_TEMP/pqm-v312-history-parent" | tee "$RUNNER_TEMP/pqm-ci-evidence/history-parent.json"
+          echo "PQM_V312_HISTORY_ROOT=$RUNNER_TEMP/pqm-v312-history-parent" >> "$GITHUB_ENV"
       - name: Run Apps Script legacy reconciliation evidence regressions
+        working-directory: ${{ env.PQM_V312_HISTORY_ROOT }}
         shell: bash
         env:
-          PQM_V311_TRUSTED_SOURCE_ROOT: ${{ github.workspace }}
+          PQM_V311_TRUSTED_SOURCE_ROOT: ${{ env.PQM_V312_HISTORY_ROOT }}
         run: |
           set -euo pipefail
           node --test \
@@ -223,9 +238,9 @@ jobs:
           git archive --format=zip e436c952b17fc79ccb8fc1f8c366cbbf18ca31fc > "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip"
           echo "PQM_UPDATE_APPEND_V2_V26_FULL_ARCHIVE_SHA256=$(sha256sum "$RUNNER_TEMP/pqm-update-append-v2-v26-full.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           # V31 exact pin test_google_writer_integrated_candidate_integrity_v31 uses its pinned snapshot.
-          # Current EDR suites: test_edr_sync_v2, test_supplier_edr_apply_v31,
-          # test_permanent_edr_sync_safety, test_sandbox_edr_review remain on V31.1.
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase python --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+          # V31.1's protected reader assertion runs on its exact pinned tree.
+          # Current candidate EDR/addendum/bridge tests are mandatory on V31.2.
+          (cd "$GITHUB_WORKSPACE" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/release_gate.py --phase history)
           "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py -v \
             test_google_writer_integrated_candidate_integrity_v29 \
             validation.local_release_20260911.test_release_test_package \
@@ -243,11 +258,21 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pqm-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
           "$RUNNER_TEMP/pqm-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: V31.1 EDR browser regressions on the checked-out candidate
+        working-directory: ${{ env.PQM_V312_HISTORY_ROOT }}
         shell: bash
         env:
           NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
         run: |
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/bridge.py --entrypoint github --phase browser --evidence "$RUNNER_TEMP/pqm-v311-evidence"
+          set -euo pipefail
+          export PQM_CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          export PQM_V311_EVIDENCE="$RUNNER_TEMP/pqm-v311-evidence"
+          export PQM_V311_TEMP="$RUNNER_TEMP/pqm-v311-browser-temp"
+          export PQM_V311_OUTPUT="$PQM_V311_EVIDENCE"
+          export PQM_V312_TEMP="$RUNNER_TEMP/pqm-v312-browser-temp"
+          export PQM_V312_OUTPUT="$RUNNER_TEMP/pqm-v312-browser-evidence"
+          mkdir -p "$PQM_V311_EVIDENCE" "$PQM_V311_TEMP" "$PQM_V312_TEMP" "$PQM_V312_OUTPUT"
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/browser.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B "$GITHUB_WORKSPACE/validation/v31_2/browser.py"
       - name: Run Appeals browser regressions on the checked-out revision
         shell: bash
         env:
@@ -269,12 +294,12 @@ jobs:
           node validation/appeals_justification_browser.cjs
           node validation/appeals_declension_card_browser.cjs
           node validation/protocol_names_card_browser.cjs
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/csv_ui_gate_history.py --browser-history
+          (cd "$PQM_V312_HISTORY_ROOT" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/csv_ui_gate_history.py --browser-history)
           node validation/sandbox_functionality_partial_browser.cjs
           node validation/chat_messages_browser.cjs
           node validation/google_writer_preview_modal_browser.cjs
           node validation/google_writer_apply_modal_layout_browser.cjs
-          node validation/supplier_edr_apply_modal_browser.cjs
+          (cd "$PQM_V312_HISTORY_ROOT" && node validation/supplier_edr_apply_modal_browser.cjs)
           node validation/uo_work_page_layout_browser.cjs
           node validation/application_filter_drawer_browser.cjs
           node validation/filter_panels_unified_browser.cjs
@@ -299,35 +324,36 @@ jobs:
           node --test validation/application_documents_ui.test.cjs validation/document_check_ui.test.cjs
           node validation/document_partial_selection_browser.cjs
           node validation/document_check_partial_browser.cjs
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py --accepted-browser
+          (cd "$PQM_V312_HISTORY_ROOT" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py --accepted-browser)
           mkdir -p "$RUNNER_TEMP/pqm-mvs-status-evidence"
           cp "$PQM_UI002_EVIDENCE/sandbox-index.html" "$RUNNER_TEMP/pqm-mvs-status-evidence/sandbox-index.html"
           PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest validation.test_mvs_parameter_analysis
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" node validation/mvs_parameter_statuses_browser.cjs
 
       - name: Build release image
+        working-directory: ${{ env.PQM_V312_HISTORY_ROOT }}
         shell: bash
         run: |
           set -euo pipefail
-          docker build --tag pqm-ci:tested . 2>&1 | tee ci-evidence/build.log
-          docker image inspect pqm-ci:tested --format '{{.Id}}' > ci-evidence/image-id.txt
+          docker build --tag pqm-ci:historical . 2>&1 | tee "$GITHUB_WORKSPACE/ci-evidence/build.log"
+          docker image inspect pqm-ci:historical --format '{{.Id}}' > "$GITHUB_WORKSPACE/ci-evidence/image-id.txt"
       - name: Run isolated container gate
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint python pqm-ci:tested \
+          docker run --rm --network none --entrypoint python pqm-ci:historical \
             -B validation/docker_release_gate_csv_ui_v3.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Run AMCU polling regression
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint node pqm-ci:tested \
+          docker run --rm --network none --entrypoint node pqm-ci:historical \
             validation/amcu_poll_smoke.cjs 2>&1 | tee ci-evidence/amcu-ui.log
       - name: Run sandbox contrast regression
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint node pqm-ci:tested \
+          docker run --rm --network none --entrypoint node pqm-ci:historical \
             validation/sandbox_contrast_smoke.cjs 2>&1 | tee ci-evidence/sandbox-contrast.log
       - name: Run OAuth callback regression
         shell: bash
@@ -337,14 +363,14 @@ jobs:
             -e PYTHONPATH=/app/validation/test_runtime:/app \
             -e PQM_TEST_NETWORK_ISOLATION=1 \
             -e PQM_ENV=local -e HOST=127.0.0.1 -e PORT=8080 \
-            -e PQM_AUTH_ENABLED=0 -e PQM_ENABLE_SCHEDULER=0 pqm-ci:tested \
+            -e PQM_AUTH_ENABLED=0 -e PQM_ENABLE_SCHEDULER=0 pqm-ci:historical \
             -B -m unittest test_google_oauth_hotfix -v 2>&1 | tee ci-evidence/oauth.log
       - name: Run permanent daily-sync regressions
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint node \
-            -e PQM_PYTHON=python3 pqm-ci:tested \
+            -e PQM_PYTHON=python3 pqm-ci:historical \
             --test scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs \
             scripts/pqm-google-writer/sandbox-controlled-apply.test.cjs \
             scripts/pqm-google-writer/sandbox-guard-profiler.test.cjs \
@@ -430,11 +456,11 @@ jobs:
             -e PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V19_SNAPSHOT_ARCHIVE_SHA256" \
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v20-snapshot.zip \
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256" \
-            --entrypoint python pqm-ci:tested \
+            --entrypoint python pqm-ci:historical \
             -B -X utf8 validation/v31_1/test_addendum.py -v 2>&1 | tee ci-evidence/v311-addendum-container.log
           docker run --rm --network none --entrypoint python \
             -e PQM_V311_SOURCE_ROOT=/app \
-            -e PQM_V311_TEST_SCOPE=mandatory pqm-ci:tested \
+            -e PQM_V311_TEST_SCOPE=mandatory pqm-ci:historical \
             -B -X utf8 validation/v31_1/test_bridge.py 2>&1 | tee ci-evidence/v311-routing-container.log
       - name: Save evidence
         if: always()
