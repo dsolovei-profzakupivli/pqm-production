@@ -2290,7 +2290,8 @@ class WarningCivilCodeScenarioTests(unittest.TestCase):
                 self.assertEqual(server.violation_civil_code_required(
                     report, context, {"internal_decision": "decline"}), expected)
                 self.assertEqual(server.violation_civil_code_required(
-                    report, context, {"internal_decision": "warning"}), expected)
+                    report, context, {"internal_decision": "warning"}),
+                    False if reason == "signingRefusal" else expected)
         report = {"reason": "contractBreach", "defendant_statements": [{"description": "Пояснення"}]}
         context = {"rejection_present": True, "rejected_before_deadline": False, "day_5_shifted": True}
         self.assertTrue(server.violation_civil_code_required(report, context, {"internal_decision": "warning"}))

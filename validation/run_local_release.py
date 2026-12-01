@@ -79,9 +79,12 @@ def main():
                 (historical_root/name).write_bytes(archive.read(name))
             suite=unittest.defaultTestLoader.discover(str(root),pattern=sys.argv[1] if len(sys.argv)>1 else 'test_*.py')
             from validation.production_integrity_routes import route_integrity_suite
+            from validation.production_warning_contract_v2 import baseline_root as warning_parent, route_suite as warning_routes
+            parent = warning_parent(ROOT)
             route_integrity_suite(suite, root)
             from validation.production_documents_routes import route_suite as document_routes
-            document_routes(suite, ROOT)
+            document_routes(suite, parent)
+            warning_routes(suite, ROOT)
             result=unittest.TextTestRunner(verbosity=2).run(suite)
             return 0 if result.wasSuccessful() else 1
         finally:

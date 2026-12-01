@@ -7087,6 +7087,8 @@ def violation_decision_template_key(report: dict, context: dict, review: dict | 
 
 def violation_civil_code_required(report: dict, context: dict, review: dict) -> bool:
     """Approved late-rejection warnings do not require an extra Civil Code block."""
+    if report.get("reason") == "signingRefusal" and review.get("internal_decision") == "warning":
+        return False
     scenario = violation_decision_template_key(report, context, review)
     if scenario in {"p49_1_warning", "p49_1_warning_guarantee_no_documents_no_explanation"}:
         return False
