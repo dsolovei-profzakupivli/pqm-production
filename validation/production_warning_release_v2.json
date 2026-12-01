@@ -9,7 +9,7 @@
   ],
   "files": {
     "server.py": "153539578521df75b923b4f4e4ab434ac213c3632dd741c091dd79ea05718075",
-    "validation/run_local_release.py": "56d03db0767fcad35f6c7dcbdeac06cc2373dee00672d0b53d43a59f5f374f60",
+    "validation/run_local_release.py": "066e818e34aed5a1659597ef71ac39662bcd994a2f438ce62ec7f4c3070628d9",
     "validation/run_production_documents.py": "be88bbcc711e3ee4cbd5e145bdcebc11d8a3a6401b0f2564b4aa5aeef2440a95",
     "validation/local_release_20260911/test_violation_reports.py": "b26643f4518824f8a1a676300087d303a0d0739341b325f18c74d7d21a9060e0",
     "validation/production_warning_contract_v2.py": "bc8615d87c2a5803e28a56b9171824508afb93867c8368709d8f9bf24a7dfb68",

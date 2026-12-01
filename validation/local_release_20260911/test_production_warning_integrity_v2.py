@@ -13,7 +13,7 @@ import zipfile
 from validation import production_warning_contract_v2 as history
 
 ROOT = Path(os.environ.get('PQM_PRODUCTION_DOCUMENTS_SOURCE_ROOT') or Path(__file__).resolve().parents[2])
-MANIFEST_PIN = '646c8fa057441ee501ab9951716d5737e7d94f594403ef9be639d3d7098a5d6c'
+MANIFEST_PIN = 'f1b18d286e31131d362ce866e002b1f0fb5630dd06ed0c88e9dbd5b17166e216'
 ADDITION = ('    if report.get("reason") == "signingRefusal" and review.get("internal_decision") == "warning":\n'
             '        return False\n')
 

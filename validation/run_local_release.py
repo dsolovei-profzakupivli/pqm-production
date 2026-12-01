@@ -81,7 +81,7 @@ def main():
             from validation.production_integrity_routes import route_integrity_suite
             from validation.production_warning_contract_v2 import baseline_root as warning_parent, route_suite as warning_routes
             parent = warning_parent(ROOT)
-            route_integrity_suite(suite, parent)
+            route_integrity_suite(suite, root)
             from validation.production_documents_routes import route_suite as document_routes
             document_routes(suite, parent)
             warning_routes(suite, ROOT)
