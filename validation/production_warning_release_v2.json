@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "parent": "da5cb5c0ac65bbb1959f373981bcb074e0a78832",
+  "changed_parent_files": [
+    "server.py",
+    "validation/run_local_release.py",
+    "validation/run_production_documents.py",
+    "validation/local_release_20260911/test_violation_reports.py"
+  ],
+  "files": {
+    "server.py": "153539578521df75b923b4f4e4ab434ac213c3632dd741c091dd79ea05718075",
+    "validation/run_local_release.py": "a581f46e8a7fae3790e899704fc4bff8c0f8902dc9dadf1b9551313d1234ca94",
+    "validation/run_production_documents.py": "49f97d8a6686fd3b48dc44dffae551c07426441cf02dbd1752422c1c27fe4658",
+    "validation/local_release_20260911/test_violation_reports.py": "b26643f4518824f8a1a676300087d303a0d0739341b325f18c74d7d21a9060e0",
+    "validation/production_warning_contract_v2.py": "bc8615d87c2a5803e28a56b9171824508afb93867c8368709d8f9bf24a7dfb68",
+    "validation/local_release_20260911/test_p49_2_warning_manual_docx.py": "271649026f07cc0b5c838ab9c84de6015e97910781b64633c8e7713fe9291406"
+  }
+}

@@ -82,6 +82,8 @@ def main():
             route_integrity_suite(suite, root)
             from validation.production_documents_routes import route_suite as document_routes
             document_routes(suite, ROOT)
+            from validation.production_warning_contract_v2 import route_suite as warning_routes
+            warning_routes(suite, ROOT)
             result=unittest.TextTestRunner(verbosity=2).run(suite)
             return 0 if result.wasSuccessful() else 1
         finally:
