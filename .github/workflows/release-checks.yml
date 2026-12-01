@@ -165,7 +165,7 @@ jobs:
             -e PYTHONPATH=/pqm-history/validation/test_runtime:/pqm-history \
             -e PQM_RELEASE_SOURCE_ROOT=/pqm-history -e PQM_TEST_NETWORK_ISOLATION=1 \
             -e PQM_ENV=local -e PQM_AUTH_ENABLED=0 -e PQM_ENABLE_SCHEDULER=0 \
-            -e PQM_DISABLE_BACKGROUND_JOBS=1 -e PQM_DATA_DIR=/tmp/pqm-oauth-history \
+            -e PQM_DISABLE_BACKGROUND_JOBS=1 -e PQM_LOG_DIR=/tmp/pqm-oauth-history/logs -e PQM_DATA_DIR=/tmp/pqm-oauth-history \
             -e PQM_DB_PATH=/tmp/pqm-oauth-history/synthetic.sqlite3 pqm-ci:tested \
             -B -m unittest test_google_oauth_hotfix -v 2>&1 | tee ci-evidence/oauth-history.log
 
