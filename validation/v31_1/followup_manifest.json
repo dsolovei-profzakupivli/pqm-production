@@ -88,7 +88,7 @@
   "current_lf_sha256": {
     ".github/workflows/extended-regression.yml": "15fce45a0c47a2c180dcc05b54e9cd763cd31127f0bccc6e30b8bca1942fdc7d",
     ".github/workflows/historical-audit.yml": "067cb273d13f2b5d81e613035b28317cb983339f5b1260d9ad1bd3b6b3dfc03a",
-    ".github/workflows/release-checks.yml": "b7ae916edeb0ceb999afa7b26e0feffee31b2bad454e0f9574574e3756b33f80",
+    ".github/workflows/release-checks.yml": "0f84c8185e503d8bdf405bc67e36e785cea92b3da9b579c8667fb294391a35da",
     "qualification_resolution.py": "d5e8b780dfbf99676694885c19273ab6ba02bc5b0966f3d250defc45b862ee87",
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs": "7d2cc1104f1aced0747b2909b4d2008f07146d367fa61bd9bf25554c82a90241",
     "scripts/pqm-google-writer/sandbox-full-apply.test.cjs": "e9d00d092f36d14d154b1188812c238073286ef2c3562cf3306ca2345f54f84f",
