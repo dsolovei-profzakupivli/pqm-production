@@ -10,7 +10,8 @@ def main():
   env=os.environ.copy();env.update(PQM_SANDBOX='0',PQM_ENV='local',PQM_DATA_DIR=folder,PQM_DB_PATH=folder+'/synthetic.sqlite3',PQM_RELEASE_SCHEMA_ONLY='1',PQM_AUTH_ENABLED='0',PQM_USERS_JSON='',PQM_ENABLE_SCHEDULER='0',PQM_ENABLE_PROZORRO_SCHEDULER='0',PQM_ENABLE_VIOLATION_SCHEDULER='0',PQM_ENABLE_NAZK_SCHEDULER='0',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_NAZK_WORKFLOW='0',PQM_TEST_NETWORK_ISOLATION='1',PYTHONDONTWRITEBYTECODE='1',PYTHONUTF8='1',PYTHONPATH=str(ROOT/'validation/test_runtime'))
   if mode=='--history':
    from validation.production_documents_history import baseline_root
-   root=baseline_root(ROOT);env['PYTHONPATH']=str(root/'validation/test_runtime')
+   from validation.production_warning_contract_v2 import baseline_root as warning_parent
+   root=baseline_root(warning_parent(ROOT));env['PYTHONPATH']=str(root/'validation/test_runtime')
    names=['validation.local_release_20260911.test_production_memory_integrity','validation.local_release_20260911.test_production_experience_integrity','validation.local_release_20260911.test_production_memory_saved']
    subprocess.run([sys.executable,'-B',str(root/'validation/production_integrity_routes.py'),*names],cwd=root,env=env,check=True,timeout=240)
    for name in ['sandbox_supplier_ux.cjs','supplier_ux.cjs']:subprocess.run(['node','validation/'+name],cwd=root,env=env,check=True,timeout=60)

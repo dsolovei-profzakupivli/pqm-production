@@ -13,7 +13,7 @@ import zipfile
 from validation import production_warning_contract_v2 as history
 
 ROOT = Path(os.environ.get('PQM_PRODUCTION_DOCUMENTS_SOURCE_ROOT') or Path(__file__).resolve().parents[2])
-MANIFEST_PIN = '038005657f053e95b51abfa59a63b7782c646dcacc3d2e32258941b92f07c98f'
+MANIFEST_PIN = '646c8fa057441ee501ab9951716d5737e7d94f594403ef9be639d3d7098a5d6c'
 ADDITION = ('    if report.get("reason") == "signingRefusal" and review.get("internal_decision") == "warning":\n'
             '        return False\n')
 
@@ -109,3 +109,14 @@ class WarningIntegrityV2(unittest.TestCase):
             target.write_bytes((ROOT / history.ARCHIVE).read_bytes() + b'X')
             with self.assertRaisesRegex(AssertionError, 'archive changed'):
                 history.baseline_root(source)
+
+    def test_older_history_is_reconstructed_through_unchanged_parent(self):
+        from validation import production_documents_history as previous
+        parent = history.baseline_root(ROOT)
+        older = previous.baseline_root(parent)
+        self.assertFalse((older / '.git').exists())
+        with zipfile.ZipFile(parent / previous.ARCHIVE) as archive:
+            index = json.loads(archive.read('INDEX.json'))
+        self.assertEqual(index['sha'], previous.BASE)
+        name = 'validation/local_release_20260911/test_violation_reports.py'
+        self.assertEqual(previous.blob((older / name).read_bytes()), index['files'][name]['oid'])
