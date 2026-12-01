@@ -59,19 +59,19 @@
     "supplier_classification.py": "a96ae538091b1e519732c8a516147f5f4494ed9864d377e347518683927aee2c",
     "supplier_registry_integration.py": "c82ddecd598d070a91c0b3a92d567d5946d3afe7b9f04a4b18ba9fe12b8ed427",
     "test_google_read_model_acceptance.py": "9418d9b60cd4d1d21cff78f98278ba0720b6c6b3fd7d46a445e58ff338f2ecdc",
-    "validation/docker_release_gate.py": "aaebf5d50bb2e2036f6d898de7f776f64039fd0a44bbe3d1983f03b384729d2d",
+    "validation/docker_release_gate.py": "e068cdcd9c54ccad2a564b5a6634027fe6a0d6e6db31b34d6a81017fd546a6fe",
     "validation/local_release_20260911/test_final_local_stabilization.py": "ae6e8b0b3e8f1a7e25b758942acf5040a20e9c1e0c5723842a12fbedddf8df88",
-    "validation/run_local_release.py": "ad47ba4a53b29e19448d3ce84355b43957684d39d367432c61d2af2554d641ba",
+    "validation/run_local_release.py": "123a3ecfa855d8dcf21bf3f89e1c097af9c1df1b9483350bd846f377c7e77145",
     "validation/v31_1/history_run.py": "9ba1af54f33bbfb7dc875f10110cf0c7cbe85a5d10c234b1c622d0d74c40974c",
-    "validation/v31_2/test_release_gate.py": "d80543c0a72f11410147133a145337fa0e58d40b82f8f9b8c58fb09d97d7cd9b",
+    "validation/v31_2/test_release_gate.py": "ecb1ec23d9932ff5d8577408660ef0d502d01de1dc6991c0ede9b15b97ca0985",
     "validation/v31_2/test_v312.py": "a89dffb9698e89f791e14aac58a7a60049e742397638910680a928064f595d3b"
   },
   "route_lf_sha256": {
-    "validation/v31_2/release_gate.py": "9bbda26877f3609a609d608e5660f9ef0b9b9e11d3e578e337f9d126a86c3e66",
-    "validation/v31_2/test_release_gate.py": "d80543c0a72f11410147133a145337fa0e58d40b82f8f9b8c58fb09d97d7cd9b",
+    "validation/v31_2/release_gate.py": "b66b91addd804323f666087b25f33732d53662a92068f0e9bed0575ecaa4e955",
+    "validation/v31_2/test_release_gate.py": "ecb1ec23d9932ff5d8577408660ef0d502d01de1dc6991c0ede9b15b97ca0985",
     "validation/v31_2/test_v312.py": "a89dffb9698e89f791e14aac58a7a60049e742397638910680a928064f595d3b"
   },
-  "routing_test_count": 21,
+  "routing_test_count": 23,
   "pinned_historical_test_count": 13,
   "v311_candidate_excluded_test_ids": [
     "test_edr_sync_v2.EdrSyncV2Tests.test_active_registry_evidence_and_newer_profile_form_canonical_projection",

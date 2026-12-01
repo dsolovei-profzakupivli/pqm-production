@@ -44,6 +44,14 @@ jobs:
           python -m venv "$RUNNER_TEMP/pqm-release-python"
           "$RUNNER_TEMP/pqm-release-python/bin/python" -m pip install --disable-pip-version-check -r requirements.txt
 
+      - name: Install required faithful DOCX/PDF converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer
+          command -v libreoffice
+          libreoffice --version
       - name: Current Node regressions
         shell: bash
         run: |
@@ -137,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint python pqm-ci:tested \
-            -B validation/docker_release_gate_csv_ui_v3.py 2>&1 | tee ci-evidence/container-smoke.log
+            -B validation/v31_2/release_gate.py --phase predeploy 2>&1 | tee ci-evidence/container-smoke.log
 
       - name: Container AMCU, contrast, and OAuth smoke
         shell: bash

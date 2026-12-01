@@ -434,6 +434,7 @@ def main():
         and os.environ.get('PQM_RELEASE_MODE')!='historical_integrity')
     v311_bridge = ((ROOT/'validation/v31_1/bridge.py').is_file() or ROOT==INFRA_ROOT or explicit_current_source)
     v312_gate=False
+    v312_extended=False
     if v311_bridge:
         sys.path.insert(0,str(ROOT))
         from validation.v31_1 import bridge as v311
@@ -446,6 +447,10 @@ def main():
             from validation.v31_2 import release_gate as v312
             v312.preflight_source(ROOT,INFRA_ROOT)
             v312_gate=True
+        elif extended_requested and (ROOT/'validation/v31_2/release_gate.py').is_file():
+            from validation.v31_2 import release_gate as v312
+            v312.preflight_source(ROOT,INFRA_ROOT)
+            v312_extended=True
         else:
             v311.preflight(ROOT,'local')
         if os.environ.get('PQM_RELEASE_MODE','') not in {'','baseline_full','baseline_candidate','historical_integrity','mandatory','extended'}:
@@ -506,7 +511,7 @@ def main():
         # generated immutable fixtures are available at the source root.
         stage_declared_files(ROOT,root,INFRA_ROOT,mode,package_manifest)
         stage_dynamic_package_files(ROOT,root,INFRA_ROOT,package_manifest,mode=mode)
-        if v312_gate:
+        if v312_gate or v312_extended:
             v312.stage_current_files(ROOT,root)
         # Delivered tests assume runtime DOCX copies have already been installed.
         shutil.copytree(root/'templates', root/'data/templates', dirs_exist_ok=True)
@@ -550,6 +555,8 @@ def main():
                 route_integrity_suite(suite, root if v311_bridge else ROOT, module_root=root)
             if v312_gate:
                 suite=v312.route_suite(suite,root,INFRA_ROOT)
+            elif v312_extended:
+                v312.verify_current_extended_suite(suite,root)
             elif v311_bridge and not v312_predeploy_child:suite=v311.route_suite(suite,ROOT,'local',required=full_candidate_run or mandatory_run,
                 phase_name='mandatory' if mandatory_run else 'python')
             if (full_candidate_run or mandatory_run) and not v312_predeploy_child:
@@ -580,6 +587,8 @@ def main():
                     'failures': len(result.failures), 'errors': len(result.errors),
                     'skipped': len(result.skipped)}, sort_keys=True), flush=True)
             background_threads_ok=background_exceptions.report()
+            if v312_extended and result.skipped:
+                raise RuntimeError('Required V31.2 extended test was skipped')
             if mode=='historical_integrity':
                 integrated_v1_history=run_release_subprocess(
                     [sys.executable,str(ROOT/'validation/run_integrated_writer_ui_v1_history.py')],

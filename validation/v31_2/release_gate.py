@@ -336,6 +336,18 @@ def predeploy_child_suite(suite, pattern: str, contract: dict):
     return unittest.TestSuite(test for test in leaves if test.id() != expected)
 
 
+def verify_current_extended_suite(suite, staging_root: Path) -> None:
+    """Extended tests remain on the authenticated V31.2 tree, never V31.1 pins."""
+    contract = _read_contract(staging_root)
+    _verify_contract_files(staging_root, contract)
+    cases = list(_flatten(suite))
+    if not cases:
+        raise RuntimeError("Empty V31.2 extended suite")
+    for case in cases:
+        name = case.__class__.__module__
+        _verify_current_module_origin(name, sys.modules.get(name), staging_root)
+
+
 def _require_lf_sha(path: Path, digest: str, message: str = "File SHA mismatch") -> None:
     if path.is_symlink() or not path.is_file() or not re.fullmatch(r"[0-9a-f]{64}", str(digest)) \
             or _lf_sha(path) != digest:
@@ -933,13 +945,37 @@ def _require_suite_ok(result):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="V31.2 fail-closed Release Gate routes")
-    parser.add_argument("--phase", choices=("history",), required=True)
+    parser.add_argument("--phase", choices=("history", "stage-history", "predeploy"), required=True)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--target", type=Path)
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
+    if args.phase == "predeploy":
+        if args.target is not None:
+            raise RuntimeError("Unexpected predeploy target argument")
+        # The CI/image launcher authenticates and executes the validator before
+        # entering the separately pinned caller; no caller receipt is evidence.
+        predeploy_preflight(root)
+        _run_command([sys.executable, "-B", str(root / "validation/docker_release_gate.py")],
+                     cwd=root, env=dict(os.environ), label="Authenticated V31.2 predeploy entrypoint")
+        return 0
     contract = preflight_source(root)
+    if args.phase == "stage-history":
+        if args.target is None:
+            raise RuntimeError("Historical staging requires an isolated target")
+        env = dict(os.environ)
+        _prepare_pinned_checkout(root, args.target, contract["baseline_commit"], env=env,
+                                 label="V31.2 historical audit parent")
+        _verify_pinned_identity(args.target, contract["baseline_commit"], contract["baseline_tree"])
+        if _git(args.target, "status", "--porcelain", "--untracked-files=all"):
+            raise RuntimeError("Historical audit parent is not a complete clean checkout")
+        print(json.dumps({"history_commit": contract["baseline_commit"],
+                          "history_tree": contract["baseline_tree"]}), flush=True)
+        return 0
+    if args.target is not None:
+        raise RuntimeError("Unexpected historical target argument")
     if args.phase == "history":
         _run_pinned_v311_suite(root, root, contract)
         _run_pinned_v31_test(root, contract)

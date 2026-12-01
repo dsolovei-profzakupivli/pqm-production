@@ -162,6 +162,14 @@ class V312MandatoryRoutingTests(unittest.TestCase):
                                     forged_with_files.stdout + forged_with_files.stderr)
                 self.assertIn("entrypoint integrity mismatch",
                               forged_with_files.stdout + forged_with_files.stderr)
+                launcher = [sys.executable, "-B", str(staging / "validation/v31_2/release_gate.py"),
+                            "--phase", "predeploy"]
+                external_reject = subprocess.run(launcher, cwd=staging, env=env, capture_output=True,
+                    text=True, encoding="utf-8", errors="replace", timeout=180)
+                self.assertNotEqual(external_reject.returncode, 0,
+                                    external_reject.stdout + external_reject.stderr)
+                self.assertIn("candidate file SHA mismatch",
+                              external_reject.stdout + external_reject.stderr)
                 contract_path.unlink()
                 runtime.unlink()
                 try:
@@ -169,6 +177,10 @@ class V312MandatoryRoutingTests(unittest.TestCase):
                     self.assertNotEqual(forged_without_files.returncode, 0,
                                         forged_without_files.stdout + forged_without_files.stderr)
                     self.assertIn("contract is missing", forged_without_files.stdout + forged_without_files.stderr)
+                    external_missing = subprocess.run(launcher, cwd=staging, env=env, capture_output=True,
+                        text=True, encoding="utf-8", errors="replace", timeout=180)
+                    self.assertNotEqual(external_missing.returncode, 0,
+                                        external_missing.stdout + external_missing.stderr)
                 finally:
                     contract_path.write_bytes(contract_original)
                     runtime.write_bytes(runtime_original)
@@ -274,6 +286,40 @@ class V312MandatoryRoutingTests(unittest.TestCase):
                 self.assertIn("Unknown V31.2 predeploy child test", result.stdout + result.stderr)
                 self.assertNotIn("V312_CHILD_RESULT", result.stdout)
                 self.assertNotIn("Ran ", result.stderr)
+
+    def test_actual_history_staging_uses_exact_clean_parent(self):
+        source = Path(os.environ.get("PQM_V311_TRUSTED_SOURCE_ROOT")
+                      or Path(__file__).resolve().parents[2]).resolve()
+        contract = gate._read_contract(source)
+        with tempfile.TemporaryDirectory(prefix="pqm-v312-ci-parent-") as folder:
+            target = Path(folder) / "history"
+            result = subprocess.run([sys.executable, "-B", str(source / "validation/v31_2/release_gate.py"),
+                "--phase", "stage-history", "--root", str(source), "--target", str(target)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(json.loads(result.stdout.splitlines()[-1]), {
+                "history_commit": contract["baseline_commit"], "history_tree": contract["baseline_tree"]})
+            gate._verify_pinned_identity(target, contract["baseline_commit"], contract["baseline_tree"])
+            self.assertEqual(gate._git(target, "status", "--porcelain", "--untracked-files=all"), "")
+
+    def test_extended_route_rejects_noncurrent_modules_and_empty_suite(self):
+        from types import ModuleType
+        with tempfile.TemporaryDirectory(prefix="pqm-v312-extended-origin-") as folder:
+            root = Path(folder)
+            path = root / "test_current.py"
+            path.write_text("# current test module\n", encoding="utf-8")
+            name = "v312_extended_origin_fixture"
+            module = ModuleType(name)
+            module.__file__ = str(path)
+            case = type("CurrentCase", (unittest.TestCase,), {
+                "__module__": name, "test_current": lambda self: None})
+            with patch.dict(sys.modules, {name: module}), patch.object(gate, "_read_contract", return_value={}), \
+                    patch.object(gate, "_verify_contract_files"):
+                gate.verify_current_extended_suite(unittest.TestSuite([case("test_current")]), root)
+                with self.assertRaisesRegex(RuntimeError, "Empty V31.2 extended suite"):
+                    gate.verify_current_extended_suite(unittest.TestSuite(), root)
+                with self.assertRaisesRegex(RuntimeError, "current Gitless staging"):
+                    gate.verify_current_extended_suite(unittest.TestSuite([case("test_current")]), root / "other")
 
     def test_actual_docker_entrypoint_propagates_nonzero_child_exit(self):
         from types import SimpleNamespace

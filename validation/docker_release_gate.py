@@ -83,7 +83,7 @@ def main():
         ["node", "validation/appeals_p3_justification_ui.cjs"],
         ["node", "validation/appeals_admin_deadline_ui.cjs"],
         ["node", "validation/navigation_back_slot_ui.cjs"],
-        ["node", "validation/sandbox_supplier_ux.cjs"],
+        ["node", "validation/sandbox_supplier_ux_current.cjs"],
         [sys.executable, str(root / "validation/release_0916_smoke.py")],
         [sys.executable, str(root / "validation/nazk_scheduler_failure_smoke.py")],
         [sys.executable, str(root / "validation/nazk_recovery_unit_smoke.py")],
@@ -94,7 +94,7 @@ def main():
         ["node", "validation/nazk_application_presentation.cjs"],
         ["node", "validation/appeals_refresh_ui.cjs"],
         ["node", "validation/appeals_declension_ui.cjs"],
-        ["node", "validation/supplier_ux.cjs"],
+        ["node", "validation/supplier_ux_current.cjs"],
         *[[sys.executable, str(root / "validation/run_local_release.py"),
            "--v312-predeploy-child", test_name]
           for test_name in v312.PREDEPLOY_CHILD_TESTS],
