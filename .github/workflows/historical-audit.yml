@@ -299,7 +299,7 @@ jobs:
           node validation/chat_messages_browser.cjs
           node validation/google_writer_preview_modal_browser.cjs
           node validation/google_writer_apply_modal_layout_browser.cjs
-          node validation/supplier_edr_apply_modal_browser.cjs
+          (cd "$PQM_V312_HISTORY_ROOT" && node validation/supplier_edr_apply_modal_browser.cjs)
           node validation/uo_work_page_layout_browser.cjs
           node validation/application_filter_drawer_browser.cjs
           node validation/filter_panels_unified_browser.cjs

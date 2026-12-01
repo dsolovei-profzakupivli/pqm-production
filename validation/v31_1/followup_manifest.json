@@ -87,8 +87,8 @@
   },
   "current_lf_sha256": {
     ".github/workflows/extended-regression.yml": "15fce45a0c47a2c180dcc05b54e9cd763cd31127f0bccc6e30b8bca1942fdc7d",
-    ".github/workflows/historical-audit.yml": "5b8d4f8c59d45ac6560f0e84fe1a156b46184bb89a77ea3599eb80fba0ac17af",
-    ".github/workflows/release-checks.yml": "52b0e5257c56115b16658b79a91cdf85700850daa84f4bda15149511afd473c3",
+    ".github/workflows/historical-audit.yml": "067cb273d13f2b5d81e613035b28317cb983339f5b1260d9ad1bd3b6b3dfc03a",
+    ".github/workflows/release-checks.yml": "b1e5097083f4a06298b52f7e28be847c3c0bac95a19f5df40354b733fb3f8672",
     "qualification_resolution.py": "d5e8b780dfbf99676694885c19273ab6ba02bc5b0966f3d250defc45b862ee87",
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs": "7d2cc1104f1aced0747b2909b4d2008f07146d367fa61bd9bf25554c82a90241",
     "scripts/pqm-google-writer/sandbox-full-apply.test.cjs": "e9d00d092f36d14d154b1188812c238073286ef2c3562cf3306ca2345f54f84f",
@@ -107,7 +107,7 @@
     "validation/local_release_20260911/test_registry_ux_cleanup.py": "015fe8757708cd7cb043a18306f95e4d8f8585e924dcd1e4de0691b2038d1fa1",
     "validation/local_release_20260911/test_sandbox_experience_integrity.py": "ec10f7ab6ea93306223b696267d00492ccdf060bd81f61b326c4beaa08b39eec",
     "validation/release_test_package.py": "16e1a21a1bb0c1dcbcfb45b4236335af52a333d8775777975378c610ef01348d",
-    "validation/run_local_release.py": "123a3ecfa855d8dcf21bf3f89e1c097af9c1df1b9483350bd846f377c7e77145",
+    "validation/run_local_release.py": "a827404ddefc871293b027b99ffac92da2d9313f9d945f99a184480280d0bd3f",
     "validation/run_messages_integrated_v1_history_addendum.py": "2aeb790f3abcf06bf6a19b403bc0c76c9cc4b19804e082bd86002e921b9297cd",
     "validation/sandbox_experience_history.py": "8cb39d8f4966c5e1a2b633873474e98d9623014ebf7bccd1daa52902baf0e026",
     "validation/sandbox_functionality_history.py": "04809d5405123fd57ffa4f762b0618b9b451e289241a9bcbe8ccfe3cc3154c07",
@@ -115,12 +115,12 @@
     "validation/v31_1/history_run.py": "9ba1af54f33bbfb7dc875f10110cf0c7cbe85a5d10c234b1c622d0d74c40974c",
     "validation/v31_1/test_addendum.py": "3a4097c81e3c8e1fda3232d3745c444d1f3cc1ec7100fc349bafecc35350b86d",
     "validation/v31_1/test_bridge.py": "32ac63f26c2a9ddf0534c2127695d89ad0d4a0f931197aaa7532aecfef9fd1c1",
-    "validation/v31_2/browser.cjs": "2460d175449118eea4037b1381a8f4b05e86decfd79e7d951c8381e1a5f03904",
+    "validation/v31_2/browser.cjs": "4353574b3ed0dbc4a1c8cd49854aae3d8f59e52cc24aafe6d333302f81e755f2",
     "validation/v31_2/browser.py": "c5b8f886540cad4ee475540575855d137c887e23e693840651703ad1726a9409",
-    "validation/v31_2/contract.json": "1a16316389363fc83448aa7202236fd5e5fc63f3c4ac73356f08fd17eded019b",
-    "validation/v31_2/release_gate.py": "b66b91addd804323f666087b25f33732d53662a92068f0e9bed0575ecaa4e955",
-    "validation/v31_2/test_release_gate.py": "ecb1ec23d9932ff5d8577408660ef0d502d01de1dc6991c0ede9b15b97ca0985",
-    "validation/v31_2/test_v312.py": "a89dffb9698e89f791e14aac58a7a60049e742397638910680a928064f595d3b"
+    "validation/v31_2/contract.json": "3a6febc987c97795f84822f8a4048eb82d935a60558e8755d4917ca6629a4cf4",
+    "validation/v31_2/release_gate.py": "7f1bdbd75e7c49fefe8f18722ac853713a75b0a8f4a138c5375cdf4800cd68ca",
+    "validation/v31_2/test_release_gate.py": "df4b8efe3ed4410f4e7cd4e872f3ba2c2b430e35f3e80cdeed29c67518608d44",
+    "validation/v31_2/test_v312.py": "345f82d331446fc065f824510efa8c0cc2fcbbd1d5b71b4e60239302d6ea0360"
   },
   "staging_files": [
     "scripts/pqm-google-writer/sandbox-append-daily-cycle.test.cjs",

@@ -67,6 +67,12 @@ PREDEPLOY_CHILD_TESTS = (
     "test_nazk_task_relevance.py",
     "test_historical_applications_read_only.py",
 )
+EXTENDED_PINNED_TEST_IDS = (
+    "test_supplier_edr_filter.SupplierEdrFilterTests.test_last_admission_date_filter",
+    "test_supplier_edr_filter.SupplierEdrFilterTests.test_export_uses_application_manager_fallback",
+)
+EXTENDED_CURRENT_TEST_ID = ("validation.v31_2.test_v312.V312SyncTests."
+    "test_current_admission_filter_and_manager_fallback_use_linked_qualification")
 CURRENT_REQUIRED_FILES = (
     "app.js", "qualification_resolution.py", "edr_monitoring_projection.py", "edr_sync_comparison.py",
     "edr_sync_v2.py", "google_verification_contract.py", "index.html", "server.py", "styles.css",
@@ -138,6 +144,7 @@ def _read_contract(root: Path) -> dict:
         "v311_pre_followup_commit", "v311_pre_followup_tree", "v311_pre_followup_test_path",
         "v311_pre_followup_test_blob", "v311_pre_followup_test_raw_sha256",
         "predeploy_child_inventory",
+        "extended_pinned_test_ids", "extended_current_test_id",
     }
     if set(contract) != required or contract.get("schema_version") != 2 \
             or contract.get("name") != "sandbox-v31.2-mandatory-test-routing":
@@ -151,6 +158,8 @@ def _read_contract(root: Path) -> dict:
             "validation.v31_1.test_addendum", "validation.v31_1.test_bridge"]:
         raise RuntimeError("Required V31.1 integrity/routing module inventory mismatch")
     _verify_versioned_route_inventory(contract)
+    if contract["extended_pinned_test_ids"] != list(EXTENDED_PINNED_TEST_IDS) or contract["extended_current_test_id"] != EXTENDED_CURRENT_TEST_ID:
+        raise RuntimeError("Extended versioned test inventory mismatch")
     if (contract["v31_history_commit"] != "12d57d6e3f5899584e6c2ab0b888431ba88c7047"
             or contract["v31_history_tree"] != "f07d2b0e86d709b70d750ae763034a6aefe3613c"
             or contract["v31_history_test_ids"] != list(V31_PINNED_TEST_IDS)
@@ -348,6 +357,64 @@ def verify_current_extended_suite(suite, staging_root: Path) -> None:
         _verify_current_module_origin(name, sys.modules.get(name), staging_root)
 
 
+def route_extended_suite(suite, staging_root: Path, source_checkout: Path):
+    verify_current_extended_suite(suite, staging_root)
+    contract = _read_contract(staging_root)
+    leaves = list(_flatten(suite))
+    for name in EXTENDED_PINNED_TEST_IDS:
+        if sum(test.id() == name for test in leaves) != 1:
+            raise RuntimeError("Missing or duplicated pinned Extended assertion: " + name)
+    result = [test for test in leaves if test.id() not in EXTENDED_PINNED_TEST_IDS]
+    result.append(unittest.FunctionTestCase(
+        lambda: _run_extended_versioned_checks(staging_root, source_checkout, contract),
+        description="Exact baseline admission assertions and native V31.2 admission/filter/export regression"))
+    return unittest.TestSuite(result)
+
+
+def _run_extended_versioned_checks(staging_root: Path, source_checkout: Path, contract: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="pqm-v312-extended-versions-") as folder:
+        temp = Path(folder)
+        parent = temp / "baseline"
+        env = {key: os.environ[key] for key in ("PATH", "SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP") if key in os.environ}
+        _prepare_pinned_checkout(source_checkout, parent, contract["baseline_commit"], env=env,
+                                 label="Pinned Extended assertion baseline")
+        _verify_pinned_identity(parent, contract["baseline_commit"], contract["baseline_tree"])
+        if _git(parent, "status", "--porcelain", "--untracked-files=all"):
+            raise RuntimeError("Incomplete pinned Extended assertion baseline")
+        env.update(PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", PQM_ENV="local", PQM_SANDBOX="0",
+                   PQM_DATA_DIR=str(temp / "data"), PQM_DB_PATH=str(temp / "data/synthetic.sqlite3"),
+                   PQM_AUTH_ENABLED="0", PQM_USERS_JSON="", PQM_ENABLE_GOOGLE="0",
+                   PQM_ENABLE_SCHEDULER="0", PQM_DISABLE_BACKGROUND_JOBS="1", PQM_TEST_NETWORK_ISOLATION="1",
+                   PYTHONPATH=str(parent / "validation/test_runtime"), PQM_RELEASE_SOURCE_ROOT=str(parent),
+                   PQM_EXTENDED_PINNED_IDS=json.dumps(contract["extended_pinned_test_ids"]))
+        bootstrap = r'''import os,sys,json,unittest
+from pathlib import Path
+root=Path.cwd();sys.path.insert(0,str(root));sys.path.insert(0,str(root/'validation/local_release_20260911'))
+import server
+from validation.run_local_release import install_windows_sqlite_uri_compatibility
+install_windows_sqlite_uri_compatibility()
+server.DB_PATH.parent.mkdir(parents=True,exist_ok=True);server.init_db();server.init_reference_tables(server.DB_PATH)
+names=json.loads(os.environ['PQM_EXTENDED_PINNED_IDS']);suite=unittest.defaultTestLoader.loadTestsFromNames(names)
+if suite.countTestCases()!=2:raise RuntimeError('Pinned Extended membership mismatch')
+result=unittest.TextTestRunner(verbosity=2).run(suite)
+raise SystemExit(0 if result.wasSuccessful() and result.testsRun==2 and not result.skipped else 1)
+'''
+        _run_command([sys.executable, "-B", "-c", bootstrap], cwd=parent, env=env,
+                     label="Unchanged Extended assertions on exact baseline")
+        env.update(PQM_RELEASE_SOURCE_ROOT=str(staging_root), PQM_V311_TEMP=str(temp),
+                   PYTHONPATH=str(staging_root / "validation/test_runtime"))
+        current = r'''import sys,unittest
+from pathlib import Path
+root=Path.cwd();sys.path.insert(0,str(root))
+suite=unittest.defaultTestLoader.loadTestsFromName("validation.v31_2.test_v312.V312SyncTests.test_current_admission_filter_and_manager_fallback_use_linked_qualification")
+if suite.countTestCases()!=1:raise RuntimeError('Current Extended membership mismatch')
+result=unittest.TextTestRunner(verbosity=2).run(suite)
+raise SystemExit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped else 1)
+'''
+        _run_command([sys.executable, "-B", "-c", current], cwd=staging_root, env=env,
+                     label="Native current V31.2 admission/filter/export regression")
+
+
 def _require_lf_sha(path: Path, digest: str, message: str = "File SHA mismatch") -> None:
     if path.is_symlink() or not path.is_file() or not re.fullmatch(r"[0-9a-f]{64}", str(digest)) \
             or _lf_sha(path) != digest:
@@ -490,7 +557,7 @@ def _prepare_pinned_checkout(source_checkout: Path, checkout: Path, commit: str,
     alternates = checkout / ".git" / "objects" / "info" / "alternates"
     alternates.parent.mkdir(parents=True, exist_ok=True)
     alternates.write_bytes(("\n".join(store.as_posix() for store in unique) + "\n").encode("utf-8"))
-    _run_command(["git", "-C", str(checkout), "checkout", "--quiet", "--detach", commit],
+    _run_command(["git", "-c", "core.longpaths=true", "-C", str(checkout), "checkout", "--quiet", "--detach", commit],
                  cwd=source_checkout, env=env, label=label + " pinned checkout")
 
 

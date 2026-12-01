@@ -556,7 +556,7 @@ def main():
             if v312_gate:
                 suite=v312.route_suite(suite,root,INFRA_ROOT)
             elif v312_extended:
-                v312.verify_current_extended_suite(suite,root)
+                suite=v312.route_extended_suite(suite,root,INFRA_ROOT)
             elif v311_bridge and not v312_predeploy_child:suite=v311.route_suite(suite,ROOT,'local',required=full_candidate_run or mandatory_run,
                 phase_name='mandatory' if mandatory_run else 'python')
             if (full_candidate_run or mandatory_run) and not v312_predeploy_child:

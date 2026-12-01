@@ -97,7 +97,8 @@ jobs:
           export PQM_V312_TEMP="$RUNNER_TEMP/pqm-v312-browser-temp"
           export PQM_V312_OUTPUT="$RUNNER_TEMP/pqm-v312-browser-evidence"
           mkdir -p "$PQM_V311_EVIDENCE" "$PQM_V311_TEMP" "$PQM_V312_TEMP" "$PQM_V312_OUTPUT"
-          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/browser.py
+          "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/release_gate.py --phase stage-history --target "$RUNNER_TEMP/pqm-v312-history-parent"
+          (cd "$RUNNER_TEMP/pqm-v312-history-parent" && "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_1/browser.py)
           "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/v31_2/browser.py
 
       - name: Core current-candidate browser regressions
@@ -115,7 +116,7 @@ jobs:
           mkdir -p "$PQM_BROWSER_EVIDENCE_DIR" "$PQM_UO_EVIDENCE_DIR" "$PQM_EDR_APPLY_EVIDENCE" "$PQM_DOCUMENT_EVIDENCE" "$RUNNER_TEMP/pqm-mvs-status-evidence"
           node validation/google_writer_preview_modal_browser.cjs
           node validation/google_writer_apply_modal_layout_browser.cjs
-          node validation/supplier_edr_apply_modal_browser.cjs
+          (cd "$RUNNER_TEMP/pqm-v312-history-parent" && node validation/supplier_edr_apply_modal_browser.cjs)
           node validation/uo_work_page_layout_browser.cjs
           PQM_LIVE_FIX_EVIDENCE="$RUNNER_TEMP/pqm-document-evidence" "$RUNNER_TEMP/pqm-release-python/bin/python" -B - <<'PY'
           import os

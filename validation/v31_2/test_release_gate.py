@@ -321,6 +321,25 @@ class V312MandatoryRoutingTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "current Gitless staging"):
                     gate.verify_current_extended_suite(unittest.TestSuite([case("test_current")]), root / "other")
 
+    def test_extended_route_requires_each_historical_assertion_exactly_once(self):
+        class Leaf(unittest.TestCase):
+            def __init__(self, identity):
+                super().__init__('runTest');self.identity=identity
+            def runTest(self):pass
+            def id(self):return self.identity
+        names=gate.EXTENDED_PINNED_TEST_IDS
+        with patch.object(gate, 'verify_current_extended_suite'), patch.object(gate, '_read_contract', return_value={}):
+            for ids in ([], [names[0]], [*names, names[0]]):
+                with self.subTest(ids=ids), self.assertRaisesRegex(RuntimeError, 'Missing or duplicated'):
+                    gate.route_extended_suite(unittest.TestSuite(Leaf(name) for name in ids), Path('.'), Path('.'))
+            routed=gate.route_extended_suite(unittest.TestSuite([*(Leaf(name) for name in names), Leaf('current.unchanged')]), Path('.'), Path('.'))
+            self.assertEqual(routed.countTestCases(), 2)
+            with patch.object(gate, '_run_extended_versioned_checks', side_effect=RuntimeError('synthetic baseline/current route failure')) as run:
+                result=unittest.TestResult();routed.run(result)
+            run.assert_called_once()
+            self.assertEqual(len(result.errors), 1)
+            self.assertFalse(result.wasSuccessful())
+
     def test_actual_docker_entrypoint_propagates_nonzero_child_exit(self):
         from types import SimpleNamespace
         from subprocess import CalledProcessError

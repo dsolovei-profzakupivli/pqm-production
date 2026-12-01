@@ -36,6 +36,28 @@ class V312SyncTests(unittest.TestCase):
     def plan(self, source):
         return sync.build_preview(self.con, source, sandbox_mode=True)
 
+    def test_current_admission_filter_and_manager_fallback_use_linked_qualification(self):
+        code = "30067771"
+        supplier(self.con, code, active=True, checked="2026-09-03T10:00:00+03:00", manager="")
+        self.con.execute("UPDATE submissions SET date_published='2026-09-05' WHERE id=?", ("s-" + code,))
+        self.con.execute("UPDATE qualifications SET decision_date='2026-09-06T10:00:00+03:00' WHERE id=?", ("q-" + code,))
+        self.con.execute("UPDATE application_fields SET protocol_decision='admit',protocol_date='2026-09-06',manager_name=? WHERE submission_id=?",
+                         ("КЕРІВНИК ІЗ ЗАЯВКИ", "s-" + code))
+        self.con.execute("INSERT INTO supplier_registry_summary(supplier_code,supplier_name,active_count,qualifications_count,refreshed_at) VALUES(?,?,1,1,'fixture')", (code, "ПРИКЛАД"))
+        self.con.commit()
+        with patch.object(server, "db", return_value=nullcontext(self.con)):
+            self.assertEqual(server.list_qualified_suppliers({
+                "admission_from": ["2026-09-01"], "admission_to": ["2026-09-10"]})["total"], 1)
+            self.assertEqual(server.list_qualified_suppliers({"admission_from": ["2026-09-07"]})["total"], 0)
+            rows = server.build_supplier_edr_export_rows("ЮО", today=__import__("datetime").date(2026, 9, 15),
+                filters={"supplier_codes": {code}, "selected_mode": True})
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["Старий ПІБ Керівника"], "КЕРІВНИК ІЗ ЗАЯВКИ")
+            self.con.execute("DELETE FROM qualifications WHERE id=?", ("q-" + code,))
+            self.con.commit()
+            self.assertEqual(server.list_qualified_suppliers({
+                "admission_from": ["2026-09-01"], "admission_to": ["2026-09-10"]})["total"], 0)
+
     def apply(self, source):
         self.con.commit()
         return sync.apply(self.con, source, source["source_fingerprint"], confirmed=True,
