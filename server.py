@@ -28,6 +28,7 @@ import google_verification_contract
 import supplier_evidence_shadow_hooks_v3 as evidence_shadow
 import google_writer_execution
 import sandbox_edr_review
+import edr_review_exports
 import prod_google_baseline
 import edr_sync_review
 import base64
@@ -5440,7 +5441,7 @@ def supplier_edr_review_cards(preview: dict, details: list[dict]) -> list[dict]:
             "manager_change_kind": str(plan.get("manager_change_kind") or ""),
             "conflicts": conflict_reasons,
             "field_conflicts": dict(plan.get("field_conflicts") or {}),
-            "blocking_conflicts": list(plan.get("blocking_conflicts") or conflict_reasons),
+            "blocking_conflicts": list(plan.get("blocking_conflicts", conflict_reasons)),
             "changes": [],
             "planned_fields": list(plan.get("write_fields") or []),
             "ready_to_apply": bool(plan.get("ready_to_apply")),
@@ -5482,14 +5483,17 @@ def supplier_edr_sync_preview() -> dict:
     if SANDBOX_MODE:
         details = supplier_edr_localize_review_details(sandbox_edr_review.details(preview))
         summary = {**sandbox_edr_review.summary_additions(preview, details), **preview["summary"]}
-        return {"source_fingerprint": preview["source_fingerprint"],
+        cards = edr_review_exports.decorate(supplier_edr_review_cards(preview, details))
+        summary = edr_review_exports.metrics(cards, summary)
+        return {"review_reason_labels": {**{k:v[0] for k,v in edr_sync_v2.CONFLICT_REASON_DETAILS.items()}, **edr_review_exports.REASONS},
+                "source_fingerprint": preview["source_fingerprint"],
                 "state_digest": edr_sync_v2.preview_state_digest(preview),
                 "previewed_at": preview["previewed_at"],
                 "summary": summary,
                 "conflicts": preview["conflicts"], "conflicts_total": len(preview["conflicts"]),
                 "sandbox_partial_apply": True,
                 "details": details, "details_total": len(details),
-                "suppliers": supplier_edr_review_cards(preview, details),
+                "suppliers": cards,
                 "details_complete": True, "db_writes": 0, "google_writes": 0}
     details = supplier_edr_localize_review_details(edr_sync_review.details(preview))
     return {
@@ -5676,8 +5680,9 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
     if mode == "conflicts":
         cards = [card for card in cards if isinstance(card, dict) and card.get("conflicts")]
     elif mode == "planned":
-        cards = [card for card in cards if isinstance(card, dict) and card.get("bucket") in
-                 {"first_google", "business_changes", "verification_only"}]
+        cards = [card for card in cards if isinstance(card, dict) and (
+            card.get("review_counts", {}).get("available", 0) > 0 if "review_counts" in card else
+            card.get("bucket") in {"first_google", "business_changes", "verification_only"})]
     else:
         cards = [card for card in cards if isinstance(card, dict)]
     unique_cards = {}
@@ -5688,6 +5693,7 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
             for index, key in enumerate(("source_sheet", "source_row", "field", "category",
                 "current_pqm_value", "google_value", "planned_pqm_value", "actual_value",
                 "action", "reason")))
+    row_number = detail_row_number = 1
     for card in cards:
         code = str(card.get("supplier_code") or "")
         if not code:
@@ -5739,8 +5745,10 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
         "malformed_verification_date":"Не вдалося розпізнати дату перевірки",
         "current_verification_date_missing":"У PQM відсутня дата перевірки",
         "supplier_not_apply_eligible":"Постачальник не відповідає умовам синхронізації"}
+    reason_labels.update({key: value[0] for key, value in edr_sync_v2.CONFLICT_REASON_DETAILS.items()})
+    reason_labels.update(edr_review_exports.REASONS)
     def change_type(card, detail):
-        if detail.get("action") == "blocked" or card.get("conflicts"):
+        if detail.get("action") == "blocked" or ("review_counts" not in card and card.get("conflicts")):
             return "Конфлікт"
         if detail.get("action") == "clear":
             return "Очищення поля"
@@ -5750,7 +5758,8 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
             return "Первинне заповнення"
         manager_types = {"real_identity_change":"Реальна зміна керівника",
             "representation_enrichment":"Уточнення ПІБ керівника", "missing_current_manager":"Перше встановлення керівника"}
-        return manager_types.get(card.get("manager_change_kind"), "Бізнес-зміна")
+        return (manager_types.get(card.get("manager_change_kind"), "Бізнес-зміна")
+                if detail.get("field") == "manager_name" else "Бізнес-зміна")
 
     workbook = Workbook()
     sheet = workbook.active
@@ -5770,26 +5779,29 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
         bucket = str(card.get("actual_bucket") or card.get("bucket") or card.get("result") or "")
         details = card.get("changes", [])
         types = sorted({change_type(card, detail) for detail in details})
-        conflict_text = "; ".join(str(value) for value in card.get("conflicts", []))
+        conflict_text = "; ".join(reason_labels.get(str(value), str(value)) for value in card.get("conflicts", []))
         pqm_date = _supplier_edr_excel_datetime(card.get("pqm_checked_at"), card.get("pqm_checked_precision"))
         google_date = _supplier_edr_excel_datetime(card.get("google_checked_at"))
         operation = str(card.get("actual_result") or "")
-        result_label = category_labels.get(operation, "Буде пропущено: конфлікт" if card.get("conflicts") else
+        result_label = card.get("result_label") or category_labels.get(operation, "Буде пропущено: конфлікт" if card.get("conflicts") else
             "Не підлягає синхронізації" if bucket == "skipped" else "Заплановано")
         source_rows = card.get("source_rows") or [{"sheet":card.get("source_sheet", ""),
                                                       "row":card.get("source_row", 0)}]
         source_rows_text = "; ".join(f"{row.get('sheet') or ''}!{row.get('row') or ''}" for row in source_rows)
+        row_number += 1
         sheet.append([code, card.get("current_name") or card.get("supplier_name") or card.get("incoming_name", ""),
-            category_labels.get(bucket, bucket), len(details), "; ".join(types), google_date or "", result_label,
+            category_labels.get(bucket, bucket), card.get("review_counts", {}).get("available", len(details)), "; ".join(types), google_date or "", result_label,
             card.get("pqm_status", ""), card.get("pqm_factual_status", ""), card.get("google_status", ""),
             pqm_date or "", card.get("pqm_officer", ""), card.get("google_officer", ""), conflict_text,
             card.get("source_sheet", ""), card.get("source_row", ""), source_rows_text])
-        for cell in sheet[sheet.max_row]:
+        # Avoid Worksheet.max_row / row slicing inside the loop (quadratic at registry scale).
+        for column in range(1, 18):
+            cell = sheet.cell(row_number, column)
             if isinstance(cell.value, str):
                 cell.data_type = "s"
-        sheet.cell(sheet.max_row, 1).number_format = "@"
+        sheet.cell(row_number, 1).number_format = "@"
         for index in (6, 11):
-            sheet.cell(sheet.max_row, index).number_format = "dd.mm.yyyy hh:mm:ss"
+            sheet.cell(row_number, index).number_format = "dd.mm.yyyy hh:mm:ss"
         export_details = details
         if not export_details and card.get("conflicts"):
             export_details = [{"field":"conflict", "action":"blocked", "reason":card.get("conflicts") }]
@@ -5807,6 +5819,7 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
                 reasons = [reason_labels.get(str(value), str(value)) for value in reasons]
             elif reasons:
                 reasons = reason_labels.get(str(reasons), str(reasons))
+            detail_row_number += 1
             detail_sheet.append([code, card.get("current_name") or card.get("supplier_name") or card.get("incoming_name", ""),
                 field_labels.get(str(detail.get("field") or ""), "Зміна даних"), change_type(card, detail),
                 detail_value(detail.get("current_pqm_value", "")), detail_value(detail.get("google_value", "")),
@@ -5815,10 +5828,11 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
                 json.dumps(reasons, ensure_ascii=False, default=str),
                 detail.get("source_sheet", card.get("source_sheet", "")),
                 detail.get("source_row", card.get("source_row", ""))])
-            for cell in detail_sheet[detail_sheet.max_row]:
+            for column in range(1, 12):
+                cell = detail_sheet.cell(detail_row_number, column)
                 cell.value = str(cell.value or "")
                 cell.data_type = "s"
-            detail_sheet.cell(detail_sheet.max_row, 1).number_format = "@"
+            detail_sheet.cell(detail_row_number, 1).number_format = "@"
     for current in (sheet, detail_sheet):
         current.freeze_panes = "A2"
         current.auto_filter.ref = current.dimensions
@@ -5835,14 +5849,15 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
 
 def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                              expected_state_digest: str | None = None,
-                             expected_total: int | None = None) -> None:
+                             expected_total: int | None = None, export_owner=None) -> None:
     if expected_total is None:
         expected_total = SUPPLIER_EDR_SYNC_STATE.get("progress_total")
     started_at = now_iso()
     started_monotonic = SUPPLIER_EDR_SYNC_STATE.get("_started_monotonic", time.monotonic())
     log_id = None
     try:
-        SUPPLIER_EDR_SYNC_STATE.update(running=True, message="Завантаження вкладок ФОП та ЮО…",
+        SUPPLIER_EDR_SYNC_STATE.update(_export_snapshot_id=None, _export_owner=None,
+                                       running=True, message="Завантаження вкладок ФОП та ЮО…",
                                        started_at=started_at, updated_at=None, processed=0,
                                        progress_processed=0, progress_total=expected_total,
                                        stage="loading_source", inserted=0, updated=0, error=None)
@@ -5880,13 +5895,15 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                 progress_callback=progress,
             )
             supplier_results = result.pop("supplier_results", [])
+            if SANDBOX_MODE:
+                supplier_results = edr_review_exports.decorate(supplier_results, actual=True)
             planned_summary = result.get("preview_summary", {})
             actual_category_counts = {
                 "first_google_suppliers": sum(item.get("actual_bucket") == "first_google" for item in supplier_results),
                 "existing_business_change_suppliers": sum(item.get("actual_bucket") == "business_changes" for item in supplier_results),
                 "verification_only_suppliers": sum(item.get("actual_bucket") == "verification_only" for item in supplier_results),
                 "no_business_change_suppliers": sum(item.get("actual_bucket") == "no_business_changes" for item in supplier_results),
-                "conflicts_unique_suppliers": sum(item.get("actual_bucket") == "conflict_skipped" for item in supplier_results),
+                "conflicts_unique_suppliers": sum(bool(item.get("conflicts")) for item in supplier_results),
                 "non_syncable_suppliers": sum(item.get("actual_bucket") == "skipped" for item in supplier_results),
             }
             actual_category_counts["business_change_suppliers"] = (
@@ -5916,7 +5933,14 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
               (synced_at, result["processed"], result["inserted"], result["business_updated_profiles"],
                result["source_fingerprint"], result["ready_unchanged"],
                json.dumps(result, ensure_ascii=False), log_id))
-        SUPPLIER_EDR_SYNC_STATE.update(running=False,
+        # Export is published only after the successful transaction has committed.
+        export_id = None
+        if SANDBOX_MODE and export_owner:
+            try:
+                export_id = edr_review_exports.SNAPSHOTS.put(supplier_results, export_owner, "actual")
+            except edr_review_exports.SnapshotUnavailable:
+                SERVER_LOG.warning("Actual EDR export snapshot unavailable; Apply remains committed")
+        SUPPLIER_EDR_SYNC_STATE.update(_export_snapshot_id=export_id, _export_owner=export_owner, running=False,
             message=f"Застосовано: {result['inserted']} нових, {result['business_updated_profiles']} змінених профілів",
             stage="completed", updated_at=synced_at, processed=result["processed"],
             progress_processed=result["processed"], progress_total=result["processed"],
@@ -5926,6 +5950,8 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
             last_completed_at=synced_at, last_result="completed",
             last_result_summary={"successful": result['received_suppliers'],
                                  "inserted": result["inserted"], "updated": result["business_updated_profiles"],
+                                 "partial_updated": sum(item.get("actual_result") == "partial_updated" for item in supplier_results),
+                                 "blocked_fields": sum(item.get("review_counts", {}).get("blocked", 0) for item in supplier_results),
                                  "technical_receipts": result['technical_receipts'],
                                  "skipped_conflicts": result["skipped_conflicts"],
                                  "unchanged": result["ready_unchanged"], "errors": result.get("errors", 0),
@@ -12019,6 +12045,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def edr_export_owner(self, required=True):
+        # Exports require a validated browser session, not a reusable Basic credential.
+        cookies = dict(item.strip().split("=", 1) for item in self.headers.get("Cookie", "").split(";") if "=" in item)
+        token = cookies.get(AUTH_COOKIE, "")
+        with AUTH_SESSIONS_LOCK:
+            session = AUTH_SESSIONS.get(token)
+            valid_cookie = bool(session and session["username"] == self.auth_user and session["expires_at"] > time.time())
+        if AUTH_ENABLED and not valid_cookie:
+            if not required:
+                return None
+            raise edr_review_exports.SnapshotUnavailable("Для експорту потрібен чинний сеанс входу PQM")
+        credential = token if valid_cookie else "local-fixture"
+        binding = hmac.new(edr_review_exports.SESSION_SECRET, credential.encode(), hashlib.sha256).hexdigest()
+        return (self.auth_user, binding)
+
     def read_json(self):
         return json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))) or b"{}")
 
@@ -12182,6 +12223,14 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in {"/api/login", "/api/logout"}:
             return method()
+        # Google -> PQM review, results and snapshots remain administrator-only.
+        # This role check is independent of configurable grants and snapshot ownership.
+        if path in {"/api/supplier-edr-sync", "/api/supplier-edr-sync/preview",
+                    "/api/supplier-edr-sync/conflicts.xlsx", "/api/supplier-edr-sync-status"} and self.auth_role != "admin":
+            length = int(self.headers.get("Content-Length", "0"))
+            if 0 < length <= 1024 * 1024:
+                self.rfile.read(length)
+            return self.send_json({"error": "Синхронізація Google → PQM та її експорт доступні лише адміністратору", "status": 403}, 403)
         query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         sandbox_mutation = SANDBOX_MODE and self.command in {"POST", "PATCH", "PUT", "DELETE"}
         sandbox_refresh = SANDBOX_MODE and any(
@@ -13093,7 +13142,10 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 return self.send_json({'error':'Preview details are unavailable, stale or unauthorized'},404)
         if parsed.path == "/api/supplier-edr-sync-status":
-            return self.send_json(supplier_edr_sync_status())
+            status = supplier_edr_sync_status()
+            if SANDBOX_MODE and SUPPLIER_EDR_SYNC_STATE.get("_export_owner") == self.edr_export_owner(required=False):
+                status["state"]["export_snapshot_id"] = SUPPLIER_EDR_SYNC_STATE.get("_export_snapshot_id")
+            return self.send_json(status)
         if parsed.path == "/api/supplier-edr-export":
             query = urllib.parse.parse_qs(parsed.query)
             sheet_type = (query.get("type") or ["ALL"])[0].upper()
@@ -14319,13 +14371,15 @@ class Handler(BaseHTTPRequestHandler):
                                            "state": supplier_edr_sync_status()["state"]}, 409)
                 started_monotonic = time.monotonic()
                 SUPPLIER_EDR_SYNC_STATE.update(
+                    _export_snapshot_id=None, _export_owner=None,
                     running=True, message="Підготовка синхронізації довідника ЄДР…",
                     started_at=now_iso(), updated_at=None, error=None, stage="queued",
                     processed=0, progress_processed=0,
                     progress_total=int(current_plan.get("summary", {}).get("total_rows", 0)),
                     _started_monotonic=started_monotonic)
                 worker = threading.Thread(target=supplier_edr_sync_worker,
-                    args=(fingerprint, self.auth_user, state_digest), daemon=True)
+                    args=(fingerprint, self.auth_user, state_digest),
+                    kwargs={"export_owner": self.edr_export_owner(required=False) if SANDBOX_MODE else None}, daemon=True)
                 try:
                     worker.start()
                 except Exception as exc:
@@ -14338,7 +14392,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"started": True}, 202)
         if parsed.path == "/api/supplier-edr-sync/conflicts.xlsx":
             length = int(self.headers.get("Content-Length", "0"))
-            if length < 1 or length > 20 * 1024 * 1024:
+            if length < 1 or length > (4096 if SANDBOX_MODE else 20 * 1024 * 1024):
+                # Drain only a bounded small invalid body so closing the socket does not reset the 413 response.
+                if SANDBOX_MODE and 4096 < length <= 65536:
+                    self.rfile.read(length)
                 return self.send_json({"error": "XLSX-запит завеликий або порожній"}, 413)
             payload = self.read_json()
             if not google_edr_effective_enabled():
@@ -14346,7 +14403,23 @@ class Handler(BaseHTTPRequestHandler):
             if SUPPLIER_EDR_SYNC_STATE["running"]:
                 return self.send_json(SUPPLIER_EDR_SYNC_STATE, 409)
             try:
+                if SANDBOX_MODE:
+                    if not isinstance(payload, dict) or "suppliers" in payload or not isinstance(payload.get("snapshot_id"), str):
+                        raise edr_review_exports.SnapshotUnavailable("Потрібен ідентифікатор знімка, а не список постачальників")
+                    if (set(payload) - {"snapshot_id", "mode", "category", "search"}
+                            or not all(isinstance(payload.get(key, ""), str) for key in ("category", "search"))):
+                        raise ValueError("Некоректні параметри відбору XLSX")
+                    mode = payload.get("mode")
+                    if not isinstance(mode, str) or mode not in {"conflicts", "planned", "filtered", "actual"}:
+                        raise ValueError("Невідомий режим XLSX")
+                    cards = edr_review_exports.SNAPSHOTS.get(payload["snapshot_id"], self.edr_export_owner(),
+                                                           "actual" if mode == "actual" else "preview")
+                    if mode in {"filtered", "actual"}:
+                        cards = edr_review_exports.select(cards, payload.get("category", "all"), payload.get("search", ""))
+                    payload = {"mode": mode, "suppliers": cards}
                 raw = supplier_edr_preview_xlsx(payload)
+            except edr_review_exports.SnapshotUnavailable as exc:
+                return self.send_json({"error": str(exc)}, 404)
             except (ValueError, OSError) as exc:
                 return self.send_json({"error": str(exc)}, 409)
             filename = "PQM_EDR_" + str(payload.get("mode") or "filtered") + ".xlsx"
@@ -14377,7 +14450,11 @@ class Handler(BaseHTTPRequestHandler):
             if SUPPLIER_EDR_SYNC_STATE["running"]:
                 return self.send_json(SUPPLIER_EDR_SYNC_STATE, 409)
             try:
-                return self.send_json(supplier_edr_sync_preview())
+                result = supplier_edr_sync_preview()
+                if SANDBOX_MODE:
+                    owner = self.edr_export_owner(required=False)
+                    result["export_snapshot_id"] = edr_review_exports.SNAPSHOTS.put(result["suppliers"], owner) if owner else None
+                return self.send_json(result)
             except GooglePhaseError as exc:
                 return self.send_json({"error": str(exc), **exc.diagnostic_payload()}, 409)
             except (ValueError, RuntimeError, OSError) as exc:

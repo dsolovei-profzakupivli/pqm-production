@@ -2377,8 +2377,10 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
                     reconcile_manager_nazk(con, item["supplier_code"])
                     counts["nazk_manager_reconciliations"] += 1
         report_progress(processed_index)
-    ready = [p for p in preview['items'] if p['apply_allowed'] and (p['row_state']=='eligible'
-        or not sandbox_mode and p.get('independent_mirror_only'))]
+    # Reporting only: include field-scoped partial writes in successful totals.
+    ready = [p for p in preview['items'] if p['apply_allowed'] and (
+        p.get('ready_to_apply') if sandbox_mode else
+        p['row_state']=='eligible' or p.get('independent_mirror_only'))]
     counts.update(business_updated_profiles=sum(p['supplier_code'] in business_codes and p['existing_profile'] for p in ready),
                   ready_unchanged=sum(p['supplier_code'] not in business_codes for p in ready),
                   technical_receipts=counts['received_suppliers'])
@@ -2386,7 +2388,7 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
     # stays in the worker's short-lived result state; callers persist only totals.
     codes = list(dict.fromkeys(str(p.get('supplier_code') or '') for p in preview['items']
                                if p.get('supplier_code') and p.get('apply_allowed') and
-                               (not p.get('conflicts') or not sandbox_mode) and p.get('write_fields')))
+                               (not p.get('blocking_conflicts', p.get('conflicts')) or not sandbox_mode) and p.get('write_fields')))
     actual_profiles = {}
     profile_columns = ('supplier_code','edr_status','edr_checked_at','edr_officer','full_name',
         'short_name','termination_decision_details','termination_record_date',
@@ -2471,7 +2473,7 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
                     'planned_pqm_value':manager_after,
                     'actual_value':manager_after,
                     'action':'applied', 'reason':'actual_database_value'})
-        if card['actual_result'] == 'applied' and card['changes']:
+        if any(change.get('action') == 'applied' for change in card['changes']):
             card['bucket'] = 'updated' if old else 'inserted'
             card['actual_result'] = card['bucket']
         elif card['actual_result'] == 'applied' and card['bucket'] != 'updated':
