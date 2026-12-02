@@ -29,6 +29,7 @@ import supplier_evidence_shadow_hooks_v3 as evidence_shadow
 import google_writer_execution
 import sandbox_edr_review
 import edr_review_exports
+import edr_resource_slot
 import prod_google_baseline
 import edr_sync_review
 import base64
@@ -5847,6 +5848,7 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
     workbook.save(output)
     return output.getvalue()
 
+@edr_resource_slot.coordinated_worker
 def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                              expected_state_digest: str | None = None,
                              expected_total: int | None = None, export_owner=None) -> None:
@@ -12020,6 +12022,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, data, status=200):
         raw = json.dumps(data, ensure_ascii=False).encode()
+        lease = getattr(self, "_edr_resource_lease", None)
+        if lease is not None:
+            if urllib.parse.urlparse(self.path).path == "/api/supplier-edr-sync" and status == 202:
+                # An acknowledgement is NOT a repeatable Apply command or a
+                # pointer to whichever run happens to be current later.
+                lease.record["state"] = "apply_started"
+            else:
+                token = data.get("export_snapshot_id") if isinstance(data, dict) else None
+                edr_resource_slot.GATE.save(lease, raw, status, [("Content-Type", "application/json; charset=utf-8")],
+                                            (token, "preview") if token else None)
         self.send_response(status); self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
 
@@ -12226,7 +12238,8 @@ class Handler(BaseHTTPRequestHandler):
         # Google -> PQM review, results and snapshots remain administrator-only.
         # This role check is independent of configurable grants and snapshot ownership.
         if path in {"/api/supplier-edr-sync", "/api/supplier-edr-sync/preview",
-                    "/api/supplier-edr-sync/conflicts.xlsx", "/api/supplier-edr-sync-status"} and self.auth_role != "admin":
+                    "/api/supplier-edr-sync/conflicts.xlsx", "/api/supplier-edr-sync-status",
+                    "/api/supplier-edr-sync/resource-status"} and self.auth_role != "admin":
             length = int(self.headers.get("Content-Length", "0"))
             if 0 < length <= 1024 * 1024:
                 self.rfile.read(length)
@@ -12303,6 +12316,26 @@ class Handler(BaseHTTPRequestHandler):
             if application_marketplace_locked(marketplace[0] if marketplace else '',self.auth_role):
                 return self.send_json({'error':'Рядок заблоковано виконаною дією на майданчику','status':409},409)
         try:
+            # Completed Apply status includes the full actual-result cards.
+            # Coordinate its serialization too; otherwise a poll can overlap a
+            # large XLSX despite the exclusive Preview/export slot.
+            if (SANDBOX_MODE and self.command == "GET" and path == "/api/supplier-edr-sync-status"
+                    and SUPPLIER_EDR_SYNC_STATE.get("last_supplier_results")):
+                try:
+                    lease = edr_resource_slot.GATE.acquire()
+                except edr_resource_slot.Rejected as exc:
+                    return self.send_json({"error": exc.message, "code": exc.code}, exc.status)
+                try:
+                    self.connection.settimeout(60)
+                    return method()
+                except (ConnectionAbortedError, TimeoutError):
+                    return
+                finally:
+                    lease.release()
+            if SANDBOX_MODE and self.command == "POST" and path in {
+                    "/api/supplier-edr-sync/preview", "/api/supplier-edr-sync/conflicts.xlsx",
+                    "/api/supplier-edr-sync"}:
+                return self._edr_resource_operation(method, path)
             method()
         except BidsUnavailableError as exc:
             self.send_json({"error": str(exc), "code": "bids_unavailable", "available": False}, 503)
@@ -12316,6 +12349,60 @@ class Handler(BaseHTTPRequestHandler):
                                  self.command, path, type(exc).__name__)
             traceback.print_exc()
             self.send_json({"error": "Внутрішня помилка сервера", "code": "internal_error", "status": 500}, 500)
+
+    def _edr_resource_operation(self, method, path):
+        # _dispatch has already checked the CURRENT role and all existing guards.
+        from io import BytesIO
+        import zlib
+        length = int(self.headers.get("Content-Length", "0"))
+        if length < 1 or length > 4096:
+            if length <= 65536 and length > 0:
+                self.rfile.read(length)
+            return self.send_json({"error": "Запит операції завеликий або порожній"}, 413)
+        body = self.rfile.read(length)
+        payload = json.loads(body)
+        self.rfile = BytesIO(body)
+        try:
+            owner = self.edr_export_owner()
+        except edr_review_exports.SnapshotUnavailable as exc:
+            return self.send_json({"error": str(exc)}, 404)
+        lease = None
+        try:
+            lease = edr_resource_slot.GATE.acquire(owner, self.headers.get("Idempotency-Key"), path, payload)
+            record = lease.record
+            if record.get("response"):
+                snapshot = record.get("snapshot")
+                if snapshot:
+                    token, kind = snapshot
+                    # Metadata-only check BEFORE decompressing the replay. Do not
+                    # decode a second large snapshot, replace or refresh its TTL.
+                    store = edr_review_exports.SNAPSHOTS
+                    with store._lock:
+                        value = store._items.get(token)
+                        valid = bool(value and value[0] > store.clock() and value[1] == owner and value[2] == kind)
+                    if not valid:
+                        raise edr_resource_slot.Rejected(edr_resource_slot.UNAVAILABLE, "edr_snapshot_unavailable", 404)
+                raw = zlib.decompress(record["response"])
+                self.connection.settimeout(60)
+                self.send_response(record["status"])
+                for name, value in record["headers"]:
+                    self.send_header(name, value)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers(); self.wfile.write(raw)
+                return
+            self._edr_resource_lease = lease
+            self._edr_resource_payload = payload
+            self.connection.settimeout(60)
+            return method()
+        except (ConnectionAbortedError, TimeoutError):
+            return
+        except edr_resource_slot.Rejected as exc:
+            self._edr_resource_lease = None
+            return self.send_json({"error": exc.message, "code": exc.code}, exc.status)
+        finally:
+            self._edr_resource_lease = None
+            if lease is not None and not lease.detached:
+                lease.release()
 
     def do_GET(self):
         return self._dispatch(self._do_GET)
@@ -13141,6 +13228,12 @@ class Handler(BaseHTTPRequestHandler):
                     'details_digest':snapshot['details_digest'],'expires_at':snapshot['expires_at']})
             except ValueError:
                 return self.send_json({'error':'Preview details are unavailable, stale or unauthorized'},404)
+        if parsed.path == "/api/supplier-edr-sync/resource-status":
+            if not SANDBOX_MODE:
+                return self.send_json({"error": "SANDBOX only"}, 404)
+            return self.send_json({"resource_epoch": edr_resource_slot.GATE.epoch,
+                                   "busy": edr_resource_slot.GATE.active is not None,
+                                   "server_process_id": os.getpid(), "model": "single-process"})
         if parsed.path == "/api/supplier-edr-sync-status":
             status = supplier_edr_sync_status()
             if SANDBOX_MODE and SUPPLIER_EDR_SYNC_STATE.get("_export_owner") == self.edr_export_owner(required=False):
@@ -14379,9 +14472,12 @@ class Handler(BaseHTTPRequestHandler):
                     _started_monotonic=started_monotonic)
                 worker = threading.Thread(target=supplier_edr_sync_worker,
                     args=(fingerprint, self.auth_user, state_digest),
-                    kwargs={"export_owner": self.edr_export_owner(required=False) if SANDBOX_MODE else None}, daemon=True)
+                    kwargs={"export_owner": self.edr_export_owner(required=False) if SANDBOX_MODE else None,
+                            "resource_lease": getattr(self, "_edr_resource_lease", None)}, daemon=True)
                 try:
                     worker.start()
+                    if getattr(self, "_edr_resource_lease", None) is not None:
+                        self._edr_resource_lease.detached = True
                 except Exception as exc:
                     SUPPLIER_EDR_SYNC_STATE.update(running=False, stage="failed", error=str(exc),
                         message="Не вдалося запустити синхронізацію ЄДР", last_result="failed",
@@ -14423,6 +14519,13 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as exc:
                 return self.send_json({"error": str(exc)}, 409)
             filename = "PQM_EDR_" + str(payload.get("mode") or "filtered") + ".xlsx"
+            lease = getattr(self, "_edr_resource_lease", None)
+            if lease is not None:
+                original = self._edr_resource_payload
+                edr_resource_slot.GATE.save(lease, raw, 200, [
+                    ("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                    ("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(filename))],
+                    (original["snapshot_id"], "actual" if original["mode"] == "actual" else "preview"))
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(filename))
@@ -14454,11 +14557,11 @@ class Handler(BaseHTTPRequestHandler):
                 if SANDBOX_MODE:
                     owner = self.edr_export_owner(required=False)
                     result["export_snapshot_id"] = edr_review_exports.SNAPSHOTS.put(result["suppliers"], owner) if owner else None
-                return self.send_json(result)
             except GooglePhaseError as exc:
                 return self.send_json({"error": str(exc), **exc.diagnostic_payload()}, 409)
             except (ValueError, RuntimeError, OSError) as exc:
                 return self.send_json({"error": str(exc)}, 409)
+            return self.send_json(result)
         if parsed.path == "/api/supplier-nazk-review-sync":
             self.read_json()
             if not google_effective_enabled():

@@ -1,0 +1,109 @@
+name: Sandbox V31.3.1 resource acceptance (isolated CI branch)
+
+on:
+  push:
+    branches: [codex/sandbox-v31-3-1-resource-20261202]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact full SHA of separately approved Sandbox CI candidate
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqm-v3131-resource-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resource:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind evidence to approved SHA and isolated Sandbox branch
+        env:
+          EXPECTED_SHA: ${{ inputs.candidate_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/sandbox-v31-3-1-resource-20261202
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          mkdir -p "$RUNNER_TEMP/v3131-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/v3131-evidence/tested-sha.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/v3131-evidence/tested-tree.txt"
+          git status --porcelain > "$RUNNER_TEMP/v3131-evidence/worktree-status.txt"
+          test ! -s "$RUNNER_TEMP/v3131-evidence/worktree-status.txt"
+          chmod 777 "$RUNNER_TEMP/v3131-evidence"
+      - name: Build test fixture image (never a deployment image)
+        run: |
+          set -euo pipefail
+          docker build -f validation/v3131-resource.Dockerfile -t pqm-v3131-resource .
+          docker image inspect pqm-v3131-resource > "$RUNNER_TEMP/v3131-evidence/image.json"
+      - name: Infrastructure HTTP regressions in a disposable offline container
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --memory=2000000000 --memory-swap=2000000000 \
+            pqm-v3131-resource sh -c 'mkdir -p /tmp/v3131-unit; PQM_V311_TEMP=/tmp/v3131-unit python -B -m unittest -v validation.test_v3131_resources' \
+            > "$RUNNER_TEMP/v3131-evidence/unit-container.log" 2>&1
+      - name: Run isolated single-process server with exact 2 GB and no swap
+        run: |
+          set -euo pipefail
+          docker info --format '{{.CgroupVersion}}' > "$RUNNER_TEMP/v3131-evidence/cgroup-version.txt"
+          test "$(cat "$RUNNER_TEMP/v3131-evidence/cgroup-version.txt")" = 2
+          docker network create --internal pqm-v3131-isolated
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > "$RUNNER_TEMP/v3131-evidence/container-started-at.txt"
+          docker run -d --name pqm-v3131-server \
+            --network pqm-v3131-isolated -p 127.0.0.1:18081:18081 \
+            --memory=2000000000 --memory-swap=2000000000 --cpus=1 --pids-limit=128 \
+            --mount type=bind,src="$RUNNER_TEMP/v3131-evidence",dst=/evidence \
+            pqm-v3131-resource
+          docker inspect pqm-v3131-server > "$RUNNER_TEMP/v3131-evidence/container-before.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/v3131-evidence/container-before.json"))[0]; assert d["HostConfig"]["Memory"]==2000000000 and d["HostConfig"]["MemorySwap"]==2000000000'
+          for i in $(seq 1 180); do
+            if test -f "$RUNNER_TEMP/v3131-evidence/server-ready.json" && curl -fsS http://127.0.0.1:18081/__fixture/state > /dev/null; then exit 0; fi
+            test "$(docker inspect -f '{{.State.Running}}' pqm-v3131-server)" = true
+            sleep 1
+          done
+          exit 1
+      - name: All native HTTP resource scenarios; client outside server memory cgroup
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          python -u -B validation/v3131_resource_client.py \
+            --output "$RUNNER_TEMP/v3131-evidence" \
+            > "$RUNNER_TEMP/v3131-evidence/client.log" 2>&1
+      - name: Always collect cgroup and OOM evidence, including failed container
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/v3131-evidence"
+          docker logs pqm-v3131-server > "$RUNNER_TEMP/v3131-evidence/server.log" 2>&1 || true
+          docker inspect pqm-v3131-server > "$RUNNER_TEMP/v3131-evidence/container-after.json" 2>&1 || true
+          docker exec pqm-v3131-server sh -c 'cat /sys/fs/cgroup/memory.events; cat /sys/fs/cgroup/memory.current; cat /sys/fs/cgroup/memory.peak; cat /sys/fs/cgroup/memory.swap.max; cat /sys/fs/cgroup/memory.swap.current; cat /sys/fs/cgroup/memory.stat' > "$RUNNER_TEMP/v3131-evidence/cgroup-final.txt" 2>&1 || true
+          docker stats --no-stream pqm-v3131-server > "$RUNNER_TEMP/v3131-evidence/docker-stats.txt" 2>&1 || true
+          docker top pqm-v3131-server -eo pid,ppid,rss,args > "$RUNNER_TEMP/v3131-evidence/processes.txt" 2>&1 || true
+          docker stop --time 10 pqm-v3131-server || true
+          if test -f "$RUNNER_TEMP/v3131-evidence/container-started-at.txt"; then
+            docker events --filter container=pqm-v3131-server --format '{{json .}}' \
+              --since "$(cat "$RUNNER_TEMP/v3131-evidence/container-started-at.txt")" \
+              --until "$(date -u -d '+2 seconds' +'%Y-%m-%dT%H:%M:%SZ')" \
+              > "$RUNNER_TEMP/v3131-evidence/docker-events.jsonl" 2>&1 || true
+          fi
+          (cd "$RUNNER_TEMP/v3131-evidence" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/v3131-evidence/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v3131-resource-${{ github.sha }}
+          path: ${{ runner.temp }}/v3131-evidence
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove only this workflow's disposable test containers
+        if: always()
+        run: |
+          docker rm -f pqm-v3131-server || true
+          docker network rm pqm-v3131-isolated || true

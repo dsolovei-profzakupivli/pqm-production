@@ -1254,12 +1254,47 @@ function supplierEdrReviewValue(value,field){
   return typeof value==='object'?JSON.stringify(value):String(value??'');
 }
 supplierEdrMetricLabels.same_datetime_officer_preserved='Однаковий datetime: УО PQM збережено';
+let supplierEdrResourceBusy=false,supplierEdrResourceError=null;
+const supplierEdrResourceSelectors=['#supplierEdrSync','#edrMonitoringSync','#supplierEdrPreviewApply','#supplierEdrConflictExport','#supplierEdrPlannedExport','#supplierEdrFilteredExport','#supplierEdrApplyExport'];
+async function supplierEdrResourceRun(operation,body,run){
+  if(!supplierEdrRequireAdmin())return;
+  if(supplierEdrResourceBusy){toast('Триває формування результатів синхронізації. Дочекайтеся завершення поточної операції');return}
+  if(document.documentElement.dataset.pqmEnvironment!=='sandbox')return run(null);
+  supplierEdrResourceBusy=true;supplierEdrResourceError=null;
+  const buttons=supplierEdrResourceSelectors.map(selector=>$(selector)).filter(Boolean),states=buttons.map(el=>el.disabled),inert=buttons.map(el=>el.hasAttribute('inert'));
+  buttons.forEach(el=>{if(operation==='xlsx')el.disabled=true;el.setAttribute('inert','');el.setAttribute('aria-busy','true')});
+  const storageKey='pqm-edr-operation:'+operation+':'+JSON.stringify(body);
+  let succeeded=false;
+  try{
+    const status=await request(`${API}/supplier-edr-sync/resource-status`);
+    if(!/^[a-f0-9]{32}$/.test(status.resource_epoch||''))throw new Error('Не вдалося підтвердити поточний запуск сервера. Нову операцію не розпочато.');
+    let key=sessionStorage.getItem(storageKey);
+    if(!key)key=`${status.resource_epoch}:${Math.floor(Date.now()/1000)}:${crypto.randomUUID().replaceAll('-','')}`;
+    sessionStorage.setItem(storageKey,key);
+    const result=await run(key);
+    succeeded=!supplierEdrResourceError;
+    return result;
+  }catch(error){supplierEdrResourceError=error;throw error}
+  finally{
+    try{if(succeeded||(supplierEdrResourceError?.httpStatus&&supplierEdrResourceError?.code!=='edr_resource_busy'))sessionStorage.removeItem(storageKey)}catch{}
+    supplierEdrResourceBusy=false;
+    buttons.forEach((el,i)=>{if(operation==='xlsx')el.disabled=states[i];if(!inert[i])el.removeAttribute('inert');el.removeAttribute('aria-busy')});
+    if(!supplierEdrIsAdmin())updateSupplierEdrAdminAccess();
+  }
+}
 async function previewSupplierEdrSync(){
+  try{return await supplierEdrResourceRun('preview',{},key=>supplierEdrPreviewOperation(key))}catch(error){toast(error.message)}
+}
+async function downloadSupplierEdrXlsx(suppliers,mode,filename){
+  const snapshot=mode==='actual'?supplierEdrActualSnapshotId:supplierEdrPreview?.export_snapshot_id;
+  return supplierEdrResourceRun('xlsx',{snapshot,mode,category:mode==='filtered'?supplierEdrReviewCategory:'all',search:mode==='filtered'?supplierEdrReviewSearch:''},key=>supplierEdrXlsxOperation(suppliers,mode,filename,key));
+}
+async function supplierEdrPreviewOperation(resourceKey){
   if(!supplierEdrRequireAdmin())return;
   const button=$('#supplierEdrSync');button.disabled=true;
   try{
     button.textContent='Формування preview…';
-    const data=await request(`${API}/supplier-edr-sync/preview`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data=await request(`${API}/supplier-edr-sync/preview`,{method:'POST',headers:{'Content-Type':'application/json',...(resourceKey?{'Idempotency-Key':resourceKey}:{})},body:'{}'});
     if(Array.isArray(data.suppliers))data.suppliers.forEach(card=>{card.search_text=card.review_search??[card.supplier_code,card.supplier_name,card.current_name,card.incoming_name,card.current_short_name,card.incoming_short_name,card.current_manager,card.incoming_manager].join(' ').toLocaleLowerCase('uk-UA')});
     if(!supplierEdrIsAdmin()){updateSupplierEdrAdminAccess();return}
     supplierEdrPreview=data;
@@ -1292,21 +1327,22 @@ async function previewSupplierEdrSync(){
     $('#supplierEdrPreviewApply').disabled=(conflicts>0&&!sandboxPartialApply)||!Array.isArray(data.suppliers)||!data.details_complete||!data.state_digest||(sandboxPartialApply&&eligible===0);
     $('#supplierEdrPreviewDialog').showModal();
   }catch(error){
+    supplierEdrResourceError=error;
     if(error.phase==='oauth_token_refresh'&&error.google_error==='invalid_grant'){
       supplierEdrReconnectRequired=true;
       toast('Підключення Google потребує повторної авторизації. Натисніть «Повторно підключити Google».','error');
     }else toast(error.message);
   }finally{await loadSupplierEdrStatus()}
 }
-async function downloadSupplierEdrXlsx(suppliers,mode,filename){
+async function supplierEdrXlsxOperation(suppliers,mode,filename,resourceKey){
   if(!supplierEdrIsAdmin())throw new Error('Синхронізація Google → PQM та її експорт доступні лише адміністратору');
   if(!Array.isArray(suppliers))throw new Error('Немає актуального списку для експорту');
   const snapshotId=mode==='actual'?supplierEdrActualSnapshotId:supplierEdrPreview?.export_snapshot_id;
   const useSnapshot=document.documentElement.dataset.pqmEnvironment==='sandbox';
   if(useSnapshot&&!snapshotId)throw new Error('Знімок експорту недоступний. Відкрийте відповідний результат повторно.');
   const payload=useSnapshot?{snapshot_id:snapshotId,mode,category:mode==='filtered'?supplierEdrReviewCategory:'all',search:mode==='filtered'?supplierEdrReviewSearch:''}:{mode,suppliers};
-  const response=await fetch(`${API}/supplier-edr-sync/conflicts.xlsx`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||`Не вдалося завантажити XLSX (${response.status})`)}
+  const response=await fetch(`${API}/supplier-edr-sync/conflicts.xlsx`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(resourceKey?{'Idempotency-Key':resourceKey}:{})},body:JSON.stringify(payload)});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw Object.assign(new Error(data.error||`Не вдалося завантажити XLSX (${response.status})`),data,{httpStatus:response.status})}
   const blob=await response.blob();
   if(!supplierEdrIsAdmin()){updateSupplierEdrAdminAccess();throw new Error('Адміністративний доступ більше недоступний')}
   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1351,6 +1387,9 @@ function currentSupplierEdrReviewRows(ignoreSearch=false){
   });
 }
 async function startSupplierEdrSync(){
+  try{return await supplierEdrResourceRun('apply',{fingerprint:supplierEdrPreview?.source_fingerprint,digest:supplierEdrPreview?.state_digest},key=>supplierEdrApplyOperation(key))}catch(error){toast(error.message)}
+}
+async function supplierEdrApplyOperation(resourceKey){
   if(!supplierEdrRequireAdmin())return;
   try{
     if(!supplierEdrPreview?.source_fingerprint)throw new Error('Спочатку виконайте preview');
@@ -1359,7 +1398,7 @@ async function startSupplierEdrSync(){
     supplierEdrApplySubmitting=true;
     const applyButton=$('#supplierEdrPreviewApply');if(applyButton){applyButton.disabled=true;applyButton.setAttribute('aria-busy','true')}
     ['#supplierEdrSync','#edrMonitoringSync'].forEach(selector=>{const button=$(selector);if(button){button.disabled=true;button.setAttribute('aria-busy','true')}});
-    await request(`${API}/supplier-edr-sync`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true,source_fingerprint:supplierEdrPreview.source_fingerprint,state_digest:supplierEdrPreview.state_digest})});
+    await request(`${API}/supplier-edr-sync`,{method:'POST',headers:{'Content-Type':'application/json',...(resourceKey?{'Idempotency-Key':resourceKey}:{})},body:JSON.stringify({confirmed:true,source_fingerprint:supplierEdrPreview.source_fingerprint,state_digest:supplierEdrPreview.state_digest})});
     $('#supplierEdrPreviewDialog').close();supplierEdrPreview=null;
     supplierEdrApplyStartedAt=Date.now();
     $('#supplierEdrApplyDialog').dataset.result='running';
@@ -1383,6 +1422,7 @@ async function startSupplierEdrSync(){
       }
     },1000);
   }catch(error){
+    supplierEdrResourceError=error;
     const state=await loadSupplierEdrStatus();
     if(state.running===true){
       supplierEdrApplyStartedAt=Date.now();$('#supplierEdrApplyDialog').dataset.result='running';
