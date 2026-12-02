@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
+from validation.v3131_instrumentation import measured as instrument
 
 
 def cgroup():
@@ -77,19 +78,7 @@ def main():
     original_xlsx=server.supplier_edr_preview_xlsx
     original_worker=server.supplier_edr_sync_worker
     def measured(function):
-        def run(*args,**kwargs):
-            with counter_lock:
-                control['heavy_active']+=1
-                control['heavy_max']=max(control['heavy_max'],control['heavy_active'])
-            try:
-                if control['hold']:
-                    if not finish.wait(300):raise TimeoutError('Synthetic held operation timeout')
-                if control['fail_next']:
-                    control['fail_next']=False;raise ValueError('Синтетична контрольована помилка')
-                return function(*args,**kwargs)
-            finally:
-                with counter_lock:control['heavy_active']-=1
-        return run
+        return instrument(function, control, finish, counter_lock)
     for cookie,user in [('resource-admin','fixture'),('resource-officer','sandbox.officer'),('resource-officer-2','resource.officer.2')]:
         server.AUTH_SESSIONS[cookie]={'username':user,'expires_at':time.time()+7200,
             'last_seen':time.time(),'last_seen_persisted':time.time()}
@@ -143,10 +132,10 @@ def main():
     with patch.object(server,'SANDBOX_MODE',True),patch.object(server,'SAFE_MODE',True), \
          patch.object(server,'AUTH_ENABLED',True),patch.object(server,'google_edr_effective_enabled',return_value=True), \
          patch.object(server,'sandbox_runtime',SimpleNamespace(attest_internal_target=lambda path,**kw:path),create=True), \
-         patch.object(server,'supplier_edr_source_snapshot',side_effect=source_snapshot), \
-         patch.object(server,'supplier_edr_sync_preview',side_effect=measured(original_preview)), \
-         patch.object(server,'supplier_edr_preview_xlsx',side_effect=measured(original_xlsx)), \
-         patch.object(server,'supplier_edr_sync_worker',side_effect=measured(original_worker)):
+         patch.object(server,'supplier_edr_source_snapshot',new=source_snapshot), \
+         patch.object(server,'supplier_edr_sync_preview',new=measured(original_preview)), \
+         patch.object(server,'supplier_edr_preview_xlsx',new=measured(original_xlsx)), \
+         patch.object(server,'supplier_edr_sync_worker',new=measured(original_worker)):
         warm=server.list_edr_monitoring({})
         assert warm['total']==warm_count,warm['total']
         initial=cgroup()
