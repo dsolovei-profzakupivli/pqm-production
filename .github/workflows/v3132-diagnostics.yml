@@ -1,0 +1,75 @@
+name: Sandbox V31.3.2 diagnostic only (20 cycles)
+
+on:
+  push:
+    branches: [codex/sandbox-v31-3-2-http-diagnostics-20261203]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact separately approved diagnostic candidate SHA
+        required: true
+        type: string
+      candidate_tree:
+        description: Exact separately approved diagnostic candidate Tree
+        required: true
+        type: string
+      include_controls:
+        description: Also run A and C_actual (otherwise B and C_conflicts only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqm-v3132-diagnostics-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  register-only:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Workflow registration only. No resource load, approval, merge or deployment.'
+  diagnostic:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(inputs.include_controls && '["A","B","C_conflicts","C_actual"]' || '["B","C_conflicts"]') }}
+        observer: [light, census]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact separately approved identity, isolated branch and runtime ancestry
+        env:
+          APPROVED_SHA: ${{ inputs.candidate_sha }}
+          APPROVED_TREE: ${{ inputs.candidate_tree }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/sandbox-v31-3-2-http-diagnostics-20261203
+          test "$GITHUB_SHA" = "$APPROVED_SHA"
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$APPROVED_TREE"
+          test -z "$(git status --porcelain)"
+          git merge-base --is-ancestor 206dc1c2899972ed26fcdd7d3c51feb52e6b234e HEAD
+          git diff --exit-code 206dc1c2899972ed26fcdd7d3c51feb52e6b234e HEAD -- . ':(exclude)validation/**' ':(exclude).github/**'
+      - name: Diagnostic load only; never resource acceptance
+        env:
+          APPROVED_SHA: ${{ inputs.candidate_sha }}
+          APPROVED_TREE: ${{ inputs.candidate_tree }}
+          PQM_DIAGNOSTIC_CENSUS: ${{ matrix.observer == 'census' && '1' || '0' }}
+        run: |
+          bash validation/v3132_diagnostic_linux.sh '${{ matrix.group }}' "$APPROVED_SHA" "$APPROVED_TREE" "$RUNNER_TEMP/v3132-diagnostic-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v3132-diagnostic-${{ matrix.group }}-${{ matrix.observer }}-${{ github.sha }}
+          path: ${{ runner.temp }}/v3132-diagnostic-evidence
+          if-no-files-found: error
+          retention-days: 14

@@ -29,7 +29,9 @@ def cgroup():
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--smoke',action='store_true');parser.add_argument('--group',choices=['A','B','C_conflicts','C_actual'],required=True)
+    parser.add_argument('--diagnostics',action='store_true');parser.add_argument('--census',action='store_true')
     args=parser.parse_args()
+    if args.census and not args.diagnostics:parser.error('--census requires --diagnostics')
     if args.smoke:os.environ['PQM_RESOURCE_SMOKE']='1'
     elif os.environ.get('PQM_RESOURCE_SMOKE'):
         raise RuntimeError('Smoke environment forbidden without explicit --smoke')
@@ -46,6 +48,7 @@ def main():
     import auth_access
     import edr_resource_slot as slot
     from validation.v3132_phases import phases
+    from validation.v3132_diagnostics import diagnostic_context
     server,review=base.server,base.review
     con=base.reset();auth_access.migrate(con)
     con.execute("INSERT INTO authorized_officers(id,full_name,role,active,created_at,updated_at) VALUES(2,'Друга синтетична УО','УО',1,'fixture','fixture')")
@@ -115,7 +118,24 @@ def main():
             path=self.path.split('?')[0]
             if not path.startswith('/__fixture/'):return False
             # Reachable only inside isolated Docker network / host-bound port.
-            if path=='/__fixture/state':
+            if path=='/__fixture/diagnostic':
+                if diagnostics is None:raise ValueError('diagnostics not enabled')
+                query=parse_qs(self.path.partition('?')[2]);label=query.get('label',[''])[0]
+                if not __import__('re').fullmatch('[a-zA-Z0-9_]{1,80}',label):raise ValueError('invalid diagnostic label')
+                match=__import__('re').fullmatch('((?:cycle|actual)_[1-9][0-9]*)_(parallel|quiet)',label)
+                if not match:raise ValueError('checkpoint requires a cycle/phase label')
+                quiet=match[2]=='quiet';background=query.get('background',[''])[0]
+                if background!=('0' if quiet else '1'):raise ValueError('checkpoint background mode mismatch')
+                owners=query.get('owners',[''])[0].split(',')
+                if not owners or any(not __import__('re').fullmatch('[0-9a-f]{32}',rid) for rid in owners):raise ValueError('checkpoint requires actual operation owners')
+                for rid in owners:
+                    record=lifecycle.receipt(rid)
+                    if not record or record['request_end_ns'] is None or (record['worker_expected'] and record['worker_end_ns'] is None):raise ValueError('checkpoint before administrative completion')
+                self.send_json(diagnostics.checkpoint(label,quiet=quiet,cycle_id=match[1],operation_request_ids=owners,background_enabled=not quiet))
+            elif path=='/__fixture/completion':
+                rid=parse_qs(self.path.partition('?')[2]).get('request_id',[''])[0]
+                self.send_json({'identity_id':context['id'],'completion':lifecycle.receipt(rid),'activity':lifecycle.activity()})
+            elif path=='/__fixture/state':
                 self.send_json({'identity_id':context['id'],'memory':cgroup(),'control':control,'busy':slot.GATE.active is not None,
                     'epoch':slot.GATE.epoch,'state':{k:v for k,v in server.SUPPLIER_EDR_SYNC_STATE.items() if k in {'running','stage','last_result','error','processed'}},
                     'snapshot_bytes':sum(len(v[3]) for v in review.SNAPSHOTS._items.values()),
@@ -156,7 +176,8 @@ def main():
          patch.object(server,'supplier_edr_sync_preview',new=measured(original_preview)), \
          patch.object(server,'supplier_edr_preview_xlsx',new=measured(original_xlsx)), \
          patch.object(server,'supplier_edr_sync_worker',new=measured(original_worker)), \
-         phases(server,base.sync,review,output,cgroup):
+         phases(server,base.sync,review,output,cgroup) as lifecycle, \
+         diagnostic_context(args.diagnostics,output,context['id'],cgroup,server,review,slot.GATE,lifecycle,census=args.census) as diagnostics:
         warm=server.list_edr_monitoring({})
         assert warm['total']==warm_count,warm['total']
         initial=cgroup()
@@ -179,7 +200,7 @@ def main():
             finally:
                 sampling['stopped']=stop.is_set() and sampling['error'] is None
         thread=threading.Thread(target=sample,daemon=True);thread.start()
-        (output/'server-ready.json').write_text(json.dumps({'identity_id':context['id'],'epoch':slot.GATE.epoch,'pid':os.getpid(),'warm_suppliers':warm_count,'preview_suppliers':preview_count,'memory':initial,'auth_cookie':server.AUTH_COOKIE,'smoke_only':args.smoke,'group':args.group,'source_mode':'native_grid','expected_conflicts':conflict_count,'expected_business':business_count}),encoding='utf-8')
+        (output/'server-ready.json').write_text(json.dumps({'identity_id':context['id'],'epoch':slot.GATE.epoch,'pid':os.getpid(),'warm_suppliers':warm_count,'preview_suppliers':preview_count,'memory':initial,'auth_cookie':server.AUTH_COOKIE,'diagnostics_enabled':args.diagnostics,'smoke_only':args.smoke,'group':args.group,'source_mode':'native_grid','expected_conflicts':conflict_count,'expected_business':business_count}),encoding='utf-8')
         try:ThreadingHTTPServer(('127.0.0.1' if args.smoke else '0.0.0.0',18081),FixtureHandler).serve_forever()
         finally:stop.set();thread.join(2)
 

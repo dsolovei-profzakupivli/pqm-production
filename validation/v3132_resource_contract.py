@@ -1,9 +1,9 @@
 """Versioned explicit operation contract, not inferred from completion markers."""
 
-def phases(group):
+def phases(group, cycles=5):
     if group not in {'A','B','C_conflicts','C_actual'}:raise ValueError('unknown scenario')
     names=['before_operations','initial_preview']
-    for i in range(1,6):
+    for i in range(1,cycles+1):
         names.append(f'cycle_{i}_preview')
         if group in {'B','C_conflicts'}:names.append(f'cycle_{i}_conflicts')
         names.append(f'cycle_{i}_idle')
@@ -11,7 +11,7 @@ def phases(group):
     else:
         names.append('apply_completed')
         if group!='A':
-            for i in range(1,6):names += [f'actual_{i}_xlsx',f'actual_{i}_idle']
+            for i in range(1,cycles+1):names += [f'actual_{i}_xlsx',f'actual_{i}_idle']
     names += ['control_preview_after_apply','concurrent_rejections','held_preview','error_released','recovery_preview','final']
     return names
 

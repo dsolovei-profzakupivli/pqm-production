@@ -7,7 +7,7 @@ from validation.v3132_evidence import VERSION,identity_id,require,strict_json
 from validation.v3132_resource_contract import phases,workload
 
 
-def validate(folder,group,sha,tree,run_id,attempt,context):
+def validate(folder,group,sha,tree,run_id,attempt,context,*,diagnostic_cycles=None):
     require(context['contract']==VERSION and context['mode']=='linux','untrusted evidence contract/mode')
     require(context['id']==identity_id(context),'context digest mismatch')
     for key,value in {'sha':sha,'tree':tree,'run_id':str(run_id),'attempt':str(attempt),'scenario':group}.items():
@@ -58,7 +58,9 @@ def validate(folder,group,sha,tree,run_id,attempt,context):
     expected=workload(group)
     require(ready['preview_suppliers']==expected['suppliers'] and ready['warm_suppliers']==expected['registry'],'wrong registry scale')
     events=read('scenarios.json');names=[v['name'] for v in events]
-    require(names==phases(group),'missing/duplicated/out-of-order mandatory phases')
+    require(diagnostic_cycles in {None,20},'unsupported diagnostic cycle count')
+    cycles=5 if diagnostic_cycles is None else diagnostic_cycles
+    require(names==phases(group,cycles),'missing/duplicated/out-of-order mandatory phases')
     client=read('client-result.json');ordinary=read('ordinary-requests.json')
     for value in (client,ordinary):
         bound(value);clock=value['client_clock']
@@ -109,7 +111,7 @@ def validate(folder,group,sha,tree,run_id,attempt,context):
             for rejected,path in zip(busy,('/api/supplier-edr-sync/preview','/api/supplier-edr-sync/conflicts.xlsx')):
                 http(rejected,'POST',path,409)
                 require(h['finished_ns']<=rejected['started_ns']<rejected['finished_ns']<=event['status_http']['started_ns'],'busy rejection outside Apply interval')
-            reviewed=by_name['cycle_5_preview']
+            reviewed=by_name[f'cycle_{cycles}_preview']
             require(h['request_data']=={'confirmed':True,'source_fingerprint':reviewed['source_fingerprint'],'state_digest':reviewed['state_digest']},'Apply not bound to reviewed state')
             require(h['operation_key']==duplicate['operation_key'] and h['request_data']==duplicate['request_data'],'wrong Apply retry')
             require(event['completion']['last_result']=='completed' and event['completion']['stage']=='completed' and event['completion'].get('error') is None and event['completion']['processed']==expected['suppliers'] and not event['completion']['running'],'Apply incomplete')
@@ -156,6 +158,15 @@ def validate(folder,group,sha,tree,run_id,attempt,context):
     require(all(not stack for stack in stacks.values()),'inner phase incomplete at finalization')
     from validation.v3132_operation_contract import validate_operations
     operation_proof=validate_operations(folder,events)
+    if diagnostic_cycles is not None:
+        require(client.get('diagnostic_only') is True and ready.get('diagnostics_enabled') is True,'diagnostic mode mismatch')
+        with (folder/'diagnostics.jsonl').open(encoding='utf-8') as file:
+            for line in file:
+                value=strict_json(line);bound(value)
+                if value['kind']=='checkpoint':
+                    measurement(value['before'],'server');measurement(value['after'],'server')
+        with (folder/'diagnostic-watchdog.jsonl').open(encoding='utf-8') as file:
+            for line in file:measurement(strict_json(line),'external')
     sealed=read('server-sealed.json');receipt=read('seal-receipt.json')
     require(receipt['client_clock']['time_ns']==context['time_ns'] and receipt['client_clock']['boot_id']==context['boot_id'],'seal clock mismatch')
     require(sealed['internal_sampler_stopped'] is True and sealed['internal_sampler_error'] is None and sealed['internal_samples']==internal_count,'internal sampler incomplete')

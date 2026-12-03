@@ -16,6 +16,8 @@ GROWTH=64*1024*1024
 
 
 def evaluate(folder, group, expected_sha, expected_tree, run_id, attempt, expected_context):
+    if strict_json((folder/'client-result.json').read_text(encoding='utf-8')).get('diagnostic_only') is not False:
+        raise ValueError('diagnostic run is not resource acceptance')
     provenance=validate(folder,group,expected_sha,expected_tree,run_id,attempt,expected_context)
     def require(value, reason):
         if not value:raise ValueError(reason)

@@ -14,6 +14,8 @@ XLSX = {'snapshot_select_decode', 'xlsx'}
 
 
 def validate_operations(folder, events):
+    from validation.v3132_completion_contract import validate_completions
+    completions=validate_completions(folder,events)
     requests = {}
     for event in events:
         for key in ('http', 'replay_http', 'duplicate_http', 'status_http'):
@@ -37,8 +39,9 @@ def validate_operations(folder, events):
         ns = p['at_ns']; sid = p['span_id']
         require(type(ns) is int and re.fullmatch('[0-9a-f]{32}', sid) is not None,
                 'invalid internal span identity/clock')
-        upper = event['started_ns'] if kind=='http' else h['finished_ns']
-        require(h['started_ns'] <= ns <= upper, 'internal phase outside its HTTP operation')
+        record=completions[rid]
+        upper=record['worker_end_ns'] if record['worker_expected'] else record['request_end_ns']
+        require(record['request_started_ns'] <= ns <= upper, 'internal phase outside its server lifecycle')
         require(ns <= p['memory']['read_started_ns'], 'phase clock precedes measurement incorrectly')
         stack = stacks.setdefault((rid, p['thread']), [])
         if p['edge'] == 'begin':

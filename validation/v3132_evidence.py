@@ -10,7 +10,7 @@ import secrets
 import subprocess
 import time
 
-VERSION='v3132-resource-evidence-v3'
+VERSION='v3132-resource-evidence-v4'
 CONTEXT=None
 MEASUREMENT_FOLDER=None
 

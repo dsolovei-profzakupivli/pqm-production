@@ -208,6 +208,13 @@ class CLIAcceptance(unittest.TestCase):
                 event['snapshot_id']=initial['snapshot_id']
         write(self.folder,'scenarios.json',events)
         cycle_ids={e['http']['request_id'] for e in events if e['name'].startswith('cycle_') and e['name'].endswith('_preview')}
+        for e in events:
+            if e.get('http',{}).get('request_id') in cycle_ids:e['http']['completion']['record']['operation_key']=initial['http']['operation_key']
+        write(self.folder,'scenarios.json',events)
+        path=self.folder/'request-completions.jsonl';records=[json.loads(v) for v in path.read_text().splitlines()]
+        for v in records:
+            if v['completion']['request_id'] in cycle_ids:v['completion']['operation_key']=initial['http']['operation_key']
+        path.write_text(''.join(json.dumps(v)+'\n' for v in records))
         self.mutate_inner(lambda vs:vs.__setitem__(slice(None),[v for v in vs if v['request']['request_id'] not in cycle_ids]))
         result=self.cli();self.assertIn('fresh operation reuses',result['reason'])
 
@@ -305,5 +312,58 @@ class CLIAcceptance(unittest.TestCase):
 
     def test_missing_apply_busy_probe_is_not_ignored(self):
         self.event_change('apply_completed',lambda e:e['busy_http_results'].pop());self.cli()
+
+    def change_completions(self, fn):
+        path=self.folder/'request-completions.jsonl';vs=[json.loads(v) for v in path.read_text().splitlines()]
+        fn(vs);vs.sort(key=lambda v:v['at_ns'])
+        for i,v in enumerate(vs,1):v['sequence']=i
+        path.write_text(''.join(json.dumps(v)+'\n' for v in vs))
+
+    def test_client_body_before_server_return_is_valid_without_tolerance(self):
+        events=read(self.folder,'scenarios.json');event=next(e for e in events if e['name']=='concurrent_rejections');h=event['http_results'][0];rid=h['request_id'];end=h['finished_ns']+391842
+        h['completion']['record']['request_end_ns']=end;h['completion']['observed_ns']=end+100;write(self.folder,'scenarios.json',events)
+        self.change_completions(lambda vs:[v['completion'].update(request_end_ns=end) or v.update(at_ns=end+1) for v in vs if v['completion']['request_id']==rid])
+        path=self.folder/'phase-markers.jsonl';vs=[json.loads(v) for v in path.read_text().splitlines()];template=copy.deepcopy(vs[0]);span='f'*32
+        for edge,ns in [('begin',h['finished_ns']-10000),('end',end-10)]:
+            v=copy.deepcopy(template);v.update(phase='http_json',edge=edge,span_id=span,thread=99,request={k:h[k] for k in ['request_id','operation_key','path']},at_ns=ns,completed=True)
+            for key,delta in [('read_started_ns',10),('peak_before_ns',12),('peak_after_ns',13),('read_finished_ns',15)]:v['memory'][key]=ns+delta
+            vs.append(v)
+        vs.sort(key=lambda v:v['at_ns'])
+        for i,v in enumerate(vs,1):v['sequence']=i
+        path.write_text(''.join(json.dumps(v)+'\n' for v in vs));self.cli(go=True)
+
+    def test_completion_receipt_without_actual_event_is_rejected(self):
+        self.change_completions(lambda vs:vs.pop(0));self.cli()
+
+    def test_missing_client_completion_acknowledgment(self):
+        self.event_change('cycle_3_preview',lambda e:e['http'].pop('completion'));self.cli()
+
+    def test_completion_ack_from_another_cycle(self):
+        events=read(self.folder,'scenarios.json');x=next(e for e in events if e['name']=='cycle_3_preview');other=next(e for e in events if e['name']=='cycle_2_preview');x['http']['completion']=other['http']['completion'];write(self.folder,'scenarios.json',events);self.cli()
+
+    def test_next_cycle_before_server_completion_is_rejected(self):
+        self.event_change('cycle_3_preview',lambda e:e['http']['completion'].update(observed_ns=e['finished_ns']+1));self.cli()
+
+    def test_worker_completion_is_required_after_202(self):
+        self.change_completions(lambda vs:vs.__setitem__(slice(None),[v for v in vs if v['kind']!='worker_complete']));self.cli()
+
+    def test_worker_ack_is_mandatory(self):
+        self.event_change('apply_completed',lambda e:e.pop('worker_completion'));self.cli()
+
+    def test_lease_release_is_mandatory(self):
+        self.change_completions(lambda vs:vs[0]['completion'].update(lease_released_ns=None));self.cli()
+
+    def test_controlled_refusal_must_not_release_foreign_lease(self):
+        events=read(self.folder,'scenarios.json');h=next(e for e in events if e['name']=='concurrent_rejections')['http_results'][0];rid=h['request_id']
+        def mutate(vs):
+            for v in vs:
+                if v['completion']['request_id']==rid:v['completion']['lease_released_ns']=h['finished_ns']
+        self.change_completions(mutate);self.cli()
+
+    def test_duplicate_completion_event_is_rejected(self):
+        self.change_completions(lambda vs:vs.append(copy.deepcopy(vs[0])));self.cli()
+
+    def test_diagnostics_cannot_be_counted_as_acceptance(self):
+        result=read(self.folder,'client-result.json');result['diagnostic_only']=True;write(self.folder,'client-result.json',result);self.cli()
 
 if __name__=='__main__':unittest.main()

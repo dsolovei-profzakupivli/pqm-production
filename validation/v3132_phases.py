@@ -12,6 +12,10 @@ from unittest.mock import patch
 @contextmanager
 def phases(server, sync, review, output, memory):
     import edr_json_stream
+    import edr_resource_slot
+    from validation.v3132_completion import Completions
+    from validation.v3132_evidence import CONTEXT
+    completion=Completions(output, CONTEXT['id'])
     lock=threading.Lock()
     sequence=[0]
     request_context=contextvars.ContextVar("resource_request", default=None)
@@ -41,14 +45,21 @@ def phases(server, sync, review, output, memory):
         def post(handler):
             token=request_context.set({'request_id':handler.headers.get('X-PQM-Test-Request'),
                 'operation_key':handler.headers.get('Idempotency-Key'),'path':handler.path.split('?')[0]})
-            try:return original_post(handler)
+            try:
+                with completion.request(handler):return original_post(handler)
             finally:request_context.reset(token)
         stack.enter_context(patch.object(server.Handler,'do_POST',post))
+        original_get=server.Handler.do_GET
+        def get(handler):
+            with completion.request(handler):return original_get(handler)
+        stack.enter_context(patch.object(server.Handler,'do_GET',get))
+        stack.enter_context(completion.observe_leases(edr_resource_slot.GATE,edr_resource_slot.Lease))
         # Copy only small correlation metadata into the asynchronous worker.
         original_init=threading.Thread.__init__
         def init(thread,*args,**kwargs):
             target=kwargs.get('target')
             if target is not None and request_context.get() is not None:
+                if target is server.supplier_edr_sync_worker:target=completion.worker(target)
                 copied=contextvars.copy_context()
                 kwargs['target']=lambda *a,**k:copied.run(target,*a,**k)
             original_init(thread,*args,**kwargs)
@@ -69,4 +80,4 @@ def phases(server, sync, review, output, memory):
             (server,'supplier_edr_preview_xlsx','xlsx'),
             (server.Handler,'send_json','http_json')]:
             stack.enter_context(patch.object(obj,attr,instrument(getattr(obj,attr),name)))
-        yield
+        yield completion
