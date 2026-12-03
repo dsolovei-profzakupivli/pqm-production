@@ -178,21 +178,8 @@ def _revision(con):
     p=Path(main)
     return (str(p.resolve()),stamp(p),stamp(Path(str(p)+'-wal')),VERSION)
 
-def build_index(con, *, qualification_statuses=None):
-    """One scalar latest primary record per exact identifier, no DB writes.
-
-    Country source is Prozorro supplier address.countryName/countryCode. No
-    independent registration-country field is present in the standard payload.
-    Unsupported explicit form fields block rather than silently guessing.
-    """
-    # Keep all-submission behavior for other consumers (including Writer),
-    # while caching the decided-only EDR projection under a separate scope key.
-    before=_revision(con)
+def _build_index_uncached(con, *, qualification_statuses=None):
     scope = tuple(sorted(set(qualification_statuses))) if qualification_statuses is not None else None
-    cache_revision = (before, scope)
-    with _LOCK:
-        cached = _CACHE['indexes'].get(cache_revision) if before is not None else None
-        if cached is not None:return {k:dict(v) for k,v in cached.items()}
     tables={r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     index={}
     if 'submissions' in tables:
@@ -242,12 +229,40 @@ def build_index(con, *, qualification_statuses=None):
         if len(variants)>1:
             for code in variants:index[code].update(entity_type='unknown',classification_status='conflict',
                 classification_reason='identifier_text_conflict',target_sheet=None,append_allowed=False)
-    if before is not None and _revision(con)==before:
-        with _LOCK:
-            _CACHE['indexes'][cache_revision]=index
-            while len(_CACHE['indexes'])>4:
-                _CACHE['indexes'].pop(next(iter(_CACHE['indexes'])))
     return {k:dict(v) for k,v in index.items()}
+
+
+def build_index(con, *, qualification_statuses=None, cache_context=None):
+    """Preserve classifier semantics; share only verified committed revisions.
+
+    A writer's private transaction always computes locally. In particular it
+    can neither consume nor publish a globally cached classification result.
+    """
+    import edr_classification_cache
+    if cache_context is not None:
+        state,deadline=cache_context
+        return edr_classification_cache.get(con,state,deadline,qualification_statuses,_build_index_uncached,VERSION,wait=False)
+    if con.in_transaction:
+        return _build_index_uncached(con,qualification_statuses=qualification_statuses)
+    path=next((r[2] for r in con.execute('PRAGMA database_list') if r[1]=='main'),'')
+    installed=con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='edr_cache_revisions_v1'").fetchone()
+    if not installed or not path:
+        return _build_index_uncached(con,qualification_statuses=qualification_statuses)
+    import edr_cache_contract as contract
+    import time
+    con.execute('BEGIN')
+    try:
+        import sqlite3
+        try:
+            state=contract.read_state(con,contract.identity(path))
+            return edr_classification_cache.get(con,state,time.monotonic()+60,qualification_statuses,_build_index_uncached,VERSION)
+        except (contract.Unavailable, sqlite3.Error, ValueError, OSError):
+            # Other consumers retain their original uncached computation when
+            # cache metadata cannot be trusted. No shared lookup/publication.
+            return _build_index_uncached(con,qualification_statuses=qualification_statuses)
+    finally:
+        con.rollback()
+
 
 def resolve(index,identifier):
     return dict(index.get(identifier) or classify(identifier))

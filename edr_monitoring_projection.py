@@ -25,7 +25,7 @@ def latest_qualification_applications(con):
       {qualification_resolution.qualification_join(con=con)}
       WHERE s.supplier_code<>'' AND q.status IN ('active','unsuccessful')) WHERE rank=1""")}
 
-def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None):
+def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None, cache_context=None):
     if sync_only and supplier_codes is not None and not supplier_codes:
         return {'rows':[],'profiles':{},'ledger':{},'verifications':{},'monitoring_codes':set(),
             'manager_current_codes':set(),'event_hashes':set(),'submission_codes':set()}
@@ -49,7 +49,7 @@ def build(con, supplier_codes=None, *, sync_only=False, eligible_codes=None):
     monitoring = (set(eligible_codes) if eligible_codes is not None else edr_sync_v2.monitoring_population_codes(con))
     population = monitoring if supplier_codes is None else set(supplier_codes)
     supplier_types = {} if sync_only else supplier_classification.build_index(
-        con, qualification_statuses=("active", "unsuccessful"))
+        con, qualification_statuses=("active", "unsuccessful"), cache_context=cache_context)
     manual_types = {} if sync_only else supplier_manual_classification.build_index(con)
     card_identities = set() if sync_only else set(profiles) | set(registry) | set(latest_app)
     card_variants = {}

@@ -1,0 +1,189 @@
+{
+  "baseline": "d9ca23f494ad2d911ff0bba429f827a8998f77ff",
+  "sites": [
+    {
+      "file": "server.py",
+      "function": "sync_current_supplier_manager",
+      "line": 4931,
+      "sql_line": 4928,
+      "target_table": "supplier_managers",
+      "sql": "INSERT INTO supplier_managers\n      (supplier_code,manager_name,normalized_name,valid_from,valid_to,is_current,source,created_at,updated_at)\n      VALUES (?,?,?,?,NULL,1,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                \"reason\": \"manager_removed\" if current else \"missing_manager\"}\n    cursor = con.execute(\"\"\"INSERT INTO supplier_managers\n      (supplier_code,manager_name,normalized_name,valid_from,valid_to,is_current,source,created_at,updated_at)\n      VALUES (?,?,?,?,NULL,1,?,?,?)\"\"\", (code, name, normalized, observed, source, observed, observed))\n    return {\"changed\": True, \"manager_id\": cursor.lastrowid,\n            \"previous_manager_id\": current[\"id\"] if current else None, \"reason\": \"manager_changed\" if current else \"manager_created\"}"
+    },
+    {
+      "file": "server.py",
+      "function": "establish_current_supplier_manager",
+      "line": 4988,
+      "sql_line": 4984,
+      "target_table": "supplier_managers",
+      "sql": "INSERT INTO supplier_managers\n          (supplier_code,manager_name,normalized_name,valid_from,valid_to,is_current,source,created_at,updated_at)\n          VALUES (?,?,?,?,NULL,1,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "    else:\n        cursor = con.execute(\"\"\"INSERT INTO supplier_managers\n          (supplier_code,manager_name,normalized_name,valid_from,valid_to,is_current,source,created_at,updated_at)\n          VALUES (?,?,?,?,NULL,1,?,?,?)\"\"\",\n          (code, name, normalized, observed, source, observed, observed))\n        manager_id = cursor.lastrowid\n    return {\"established\": True, \"changed\": False, \"manager_id\": manager_id,"
+    },
+    {
+      "file": "server.py",
+      "function": "supplier_edr_sync_worker",
+      "line": 5880,
+      "sql_line": 5880,
+      "target_table": "supplier_edr_sync_log",
+      "sql": "INSERT INTO supplier_edr_sync_log(started_at,status,actor,trigger) VALUES (?,?,?,?)",
+      "success_dominance": "chained execute(...).lastrowid; exception prevents attribute evaluation",
+      "rowcount_guards": [],
+      "source_context": "            edr_sync_v2.migrate(con)\n            log_id = con.execute(\"INSERT INTO supplier_edr_sync_log(started_at,status,actor,trigger) VALUES (?,?,?,?)\",\n                                 (started_at, \"running\", actor, \"manual\")).lastrowid\n        snapshot = supplier_edr_source_snapshot()"
+    },
+    {
+      "file": "server.py",
+      "function": "supplier_nazk_review_sync_worker",
+      "line": 6037,
+      "sql_line": 6037,
+      "target_table": "supplier_nazk_review_sync_log",
+      "sql": "INSERT INTO supplier_nazk_review_sync_log(started_at,status) VALUES (?,?)",
+      "success_dominance": "chained execute(...).lastrowid; exception prevents attribute evaluation",
+      "rowcount_guards": [],
+      "source_context": "        with db() as con:\n            log_id = con.execute(\"INSERT INTO supplier_nazk_review_sync_log(started_at,status) VALUES (?,?)\",\n                                 (started_at, \"running\")).lastrowid\n        source_rows = _supplier_nazk_review_rows()"
+    },
+    {
+      "file": "server.py",
+      "function": "_do_POST",
+      "line": 14234,
+      "sql_line": 14233,
+      "target_table": "chat_threads",
+      "sql": "INSERT INTO chat_threads(title,is_group,created_by,created_at,updated_at) VALUES (?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                if is_group and not title: return self.send_json({\"error\":\"Вкажіть назву групового чату\"},400)\n                stamp=now_iso(); cur=con.execute(\"INSERT INTO chat_threads(title,is_group,created_by,created_at,updated_at) VALUES (?,?,?,?,?)\",\n                    (title,int(is_group),self.auth_user,stamp,stamp)); chat_id=cur.lastrowid\n                con.executemany(\"INSERT INTO chat_members(chat_id,username,joined_at) VALUES (?,?,?)\","
+    },
+    {
+      "file": "server.py",
+      "function": "_do_POST",
+      "line": 14263,
+      "sql_line": 14262,
+      "target_table": "chat_messages",
+      "sql": "INSERT INTO chat_messages(chat_id,sender_username,body,submission_id,created_at) VALUES (?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                if not self.chat_member(con,chat_id): return self.send_json({\"error\":\"Чат не знайдено\"},404)\n                stamp=now_iso(); cur=con.execute(\"INSERT INTO chat_messages(chat_id,sender_username,body,submission_id,created_at) VALUES (?,?,?,?,?)\",\n                    (chat_id,self.auth_user,body,submission_id,stamp)); message_id=cur.lastrowid\n                if raw: con.execute(\"INSERT INTO chat_attachments(message_id,filename,content_type,content,size,created_at) VALUES (?,?,?,?,?,?)\","
+    },
+    {
+      "file": "server.py",
+      "function": "_do_POST",
+      "line": 14658,
+      "sql_line": 14656,
+      "target_table": "remarks_catalog",
+      "sql": "INSERT INTO remarks_catalog(point,text,tag,category,active,updated_at) VALUES (?,?,?,?,1,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                    return self.send_json({'error':'Такий пункт і текст уже є у довіднику', 'duplicate_id':duplicate['id']},409)\n                cursor = con.execute(\"INSERT INTO remarks_catalog(point,text,tag,category,active,updated_at) VALUES (?,?,?,?,1,?)\",\n                                     (point, text, str(payload.get(\"tag\") or \"\").strip(), str(payload.get(\"category\") or \"\").strip(), now_iso()))\n            return self.send_json({\"saved\": True, \"id\": cursor.lastrowid}, 201)\n        if parsed.path == \"/api/admin/officers\":"
+    },
+    {
+      "file": "server.py",
+      "function": "_do_POST",
+      "line": 14673,
+      "sql_line": 14668,
+      "target_table": "authorized_officers",
+      "sql": "INSERT INTO authorized_officers(full_name,role,active,created_at,updated_at)\n                  VALUES (?,?,1,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                    return self.send_json({\"error\": \"Така УО вже є у довіднику\"}, 409)\n                cursor = con.execute(\"\"\"INSERT INTO authorized_officers(full_name,role,active,created_at,updated_at)\n                  VALUES (?,?,1,?,?)\"\"\", (full_name, role_name, now_iso(), now_iso()))\n                con.execute(\"\"\"INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value)\n                  VALUES (?,?,?,?,?,?)\"\"\", (f\"authorized_officer:{cursor.lastrowid}\", now_iso(), self.auth_user,\n                  \"authorized_officer.created\", \"\", full_name))\n            return self.send_json({\"saved\": True, \"id\": cursor.lastrowid}, 201)\n        if parsed.path == \"/api/admin/declension-overrides\":"
+    },
+    {
+      "file": "server.py",
+      "function": "_do_POST",
+      "line": 14671,
+      "sql_line": 14668,
+      "target_table": "authorized_officers",
+      "sql": "INSERT INTO authorized_officers(full_name,role,active,created_at,updated_at)\n                  VALUES (?,?,1,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                    return self.send_json({\"error\": \"Така УО вже є у довіднику\"}, 409)\n                cursor = con.execute(\"\"\"INSERT INTO authorized_officers(full_name,role,active,created_at,updated_at)\n                  VALUES (?,?,1,?,?)\"\"\", (full_name, role_name, now_iso(), now_iso()))\n                con.execute(\"\"\"INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value)\n                  VALUES (?,?,?,?,?,?)\"\"\", (f\"authorized_officer:{cursor.lastrowid}\", now_iso(), self.auth_user,\n                  \"authorized_officer.created\", \"\", full_name))"
+    },
+    {
+      "file": "edr_sync_v2.py",
+      "function": "_insert_event",
+      "line": 1729,
+      "sql_line": 1720,
+      "target_table": "supplier_edr_verification_events",
+      "sql": "INSERT OR IGNORE INTO supplier_edr_verification_events\n      (supplier_code,event_type,occurred_at,officer,source,source_submission_id,source_sheet,\n       source_row,changed_fields,snapshot_hash,snapshot_json,created_at)\n      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [
+        "cursor.rowcount"
+      ],
+      "source_context": "              else hashlib.sha256(payload.encode(\"utf-8\")).hexdigest())\n    cursor = con.execute(\"\"\"INSERT OR IGNORE INTO supplier_edr_verification_events\n      (supplier_code,event_type,occurred_at,officer,source,source_submission_id,source_sheet,\n       source_row,changed_fields,snapshot_hash,snapshot_json,created_at)\n      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)\"\"\",\n      (item[\"supplier_code\"], event_type, occurred_at, officer, source,\n       item.get(\"source_submission_id\", \"\"),\n       item.get(\"source_sheet\", \"\"), int(item.get(\"source_row\") or 0),\n       json.dumps(changed_fields, ensure_ascii=False), digest, payload, created_at))\n    if cursor.rowcount:\n        evidence_shadow.verification(con, source_id=cursor.lastrowid, item=item,\n            event_type=event_type, occurred_at=occurred_at, officer=officer,"
+    },
+    {
+      "file": "nazk_evidence.py",
+      "function": "add_evidence",
+      "line": 352,
+      "sql_line": 338,
+      "target_table": "supplier_nazk_check_evidence",
+      "sql": "INSERT INTO supplier_nazk_check_evidence\n           (check_id,evidence_type,source,evidence_date,document_number,short_summary,\n            uploaded_document_name,uploaded_document_url,evidence_url,comment,information_result,\n            post_close,recorded_at,recorded_by,source_task_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "    stamp = now_iso()\n    cursor = con.execute(\n        \"\"\"INSERT INTO supplier_nazk_check_evidence\n           (check_id,evidence_type,source,evidence_date,document_number,short_summary,\n            uploaded_document_name,uploaded_document_url,evidence_url,comment,information_result,\n            post_close,recorded_at,recorded_by,source_task_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\"\"\",\n        (check_id, str(payload.get(\"evidence_type\") or \"response\").strip(),\n         str(payload.get(\"source\") or \"other\").strip(), str(payload.get(\"response_date\") or \"\").strip(),\n         str(payload.get(\"incoming_number\") or \"\").strip(), str(payload.get(\"summary\") or \"\").strip(),\n         str(payload.get(\"uploaded_document_name\") or payload.get(\"document_reference\") or \"\").strip(),\n         str(payload.get(\"uploaded_document_url\") or \"\").strip(),\n         str(payload.get(\"reference_url\") or \"\").strip(), str(payload.get(\"comment\") or \"\").strip(),\n         str(payload.get(\"information_result\") or \"neutral\").strip(), int(post_close), stamp, actor,\n         source_task_id),\n    )\n    return int(cursor.lastrowid)\n"
+    },
+    {
+      "file": "nazk_workflow.py",
+      "function": "complete_submission_nazk_check",
+      "line": 751,
+      "sql_line": 742,
+      "target_table": "supplier_nazk_checks",
+      "sql": "INSERT INTO supplier_nazk_checks\n           (supplier_code,manager_id,manager_name,workflow_status,result,started_at,completed_at,\n            evidence_date,covered_nazk_date,comment,is_legacy,created_at,created_by,updated_at,updated_by,\n            person_tax_id,result_at,result_by)\n            VALUES (?,?,?,'completed','refuted',?,?,?,NULL,?,0,?,?,?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "        save_submission_manager_tax_id(con,submission_id,digits,checked_by,manager_id,timestamp)\n    cursor = con.execute(\n        \"\"\"INSERT INTO supplier_nazk_checks\n           (supplier_code,manager_id,manager_name,workflow_status,result,started_at,completed_at,\n            evidence_date,covered_nazk_date,comment,is_legacy,created_at,created_by,updated_at,updated_by,\n            person_tax_id,result_at,result_by)\n            VALUES (?,?,?,'completed','refuted',?,?,?,NULL,?,0,?,?,?,?,?,?,?)\"\"\",\n        (control[\"supplier_code\"], manager_id, control[\"manager_name\"], timestamp, timestamp,\n         evidence_date, comment, timestamp, checked_by, timestamp, checked_by,digits,timestamp,checked_by),\n    )\n    check_id = int(cursor.lastrowid)\n    # Persist the exact registry cycle covered by this factual application"
+    },
+    {
+      "file": "nazk_workflow.py",
+      "function": "apply_supplier_nazk_state",
+      "line": 887,
+      "sql_line": 880,
+      "target_table": "supplier_nazk_checks",
+      "sql": "INSERT INTO supplier_nazk_checks\n           (supplier_code,manager_id,manager_name,workflow_status,result,started_at,comment,is_legacy,\n            created_at,created_by,updated_at,updated_by,person_tax_id)\n           VALUES (?,?,?,'needs_review',NULL,?,'',0,?,'PQM SYSTEM',?,'PQM SYSTEM',?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "                                 (state[\"manager_id\"],)).fetchone()[0]\n    cursor = con.execute(\n        \"\"\"INSERT INTO supplier_nazk_checks\n           (supplier_code,manager_id,manager_name,workflow_status,result,started_at,comment,is_legacy,\n            created_at,created_by,updated_at,updated_by,person_tax_id)\n           VALUES (?,?,?,'needs_review',NULL,?,'',0,?,'PQM SYSTEM',?,'PQM SYSTEM',?)\"\"\",\n        (supplier_code, state[\"manager_id\"], state[\"manager_name\"], timestamp, timestamp, timestamp,manager_tax_id),\n    )\n    check_id = int(cursor.lastrowid)\n    for match in matches:"
+    },
+    {
+      "file": "migrate_nazk_legacy.py",
+      "function": "manager_for_row",
+      "line": 129,
+      "sql_line": 122,
+      "target_table": "supplier_managers",
+      "sql": "INSERT INTO supplier_managers\n           (supplier_code, manager_name, normalized_name, manager_tax_id,\n            valid_from, valid_to, is_current, source, created_at, updated_at)\n           VALUES (?, ?, ?, NULL, NULL, NULL, 0, 'legacy_nazk_review', ?, ?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "        return None, \"historical_would_create\"\n    cursor = con.execute(\n        \"\"\"INSERT INTO supplier_managers\n           (supplier_code, manager_name, normalized_name, manager_tax_id,\n            valid_from, valid_to, is_current, source, created_at, updated_at)\n           VALUES (?, ?, ?, NULL, NULL, NULL, 0, 'legacy_nazk_review', ?, ?)\"\"\",\n        (supplier_code, manager_name, normalized, now, now),\n    )\n    return int(cursor.lastrowid), \"historical_created\"\n"
+    },
+    {
+      "file": "migrate_nazk_legacy.py",
+      "function": "migrate",
+      "line": 206,
+      "sql_line": 193,
+      "target_table": "supplier_nazk_checks",
+      "sql": "INSERT INTO supplier_nazk_checks\n                       (supplier_code,manager_id,manager_name,workflow_status,result,\n                        started_at,completed_at,evidence_date,covered_nazk_date,comment,\n                        is_legacy,legacy_source_row,legacy_key,created_at,created_by,updated_at,updated_by)\n                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "success_dominance": "cursor bound only after execute returns; ID access on successful INSERT path",
+      "rowcount_guards": [],
+      "source_context": "            elif apply:\n                cursor = con.execute(\n                    \"\"\"INSERT INTO supplier_nazk_checks\n                       (supplier_code,manager_id,manager_name,workflow_status,result,\n                        started_at,completed_at,evidence_date,covered_nazk_date,comment,\n                        is_legacy,legacy_source_row,legacy_key,created_at,created_by,updated_at,updated_by)\n                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\"\"\",\n                    (\n                        clean(row[\"supplier_code\"]), manager_id, clean(row[\"manager_name\"]),\n                        workflow_status, result, started_at, completed_at, None, None,\n                        clean(row[\"comment\"]), 1, int(row[\"source_row\"]), key,\n                        now, officer, now, officer,\n                    ),\n                )\n                check_id = int(cursor.lastrowid)\n                report[\"checks_created\"] += 1"
+    },
+    {
+      "file": "migrations/web_nazk_history.py",
+      "function": "apply",
+      "line": 162,
+      "sql_line": 162,
+      "target_table": "supplier_nazk_checks",
+      "sql": "INSERT INTO supplier_nazk_checks\n                  (supplier_code,manager_id,manager_name,workflow_status,result,started_at,completed_at,\n                   evidence_date,covered_nazk_date,comment,is_legacy,legacy_source_row,legacy_key,\n                   created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)",
+      "success_dominance": "chained execute(...).lastrowid; exception prevents attribute evaluation",
+      "rowcount_guards": [],
+      "source_context": "            else:\n                cid = con.execute('''INSERT INTO supplier_nazk_checks\n                  (supplier_code,manager_id,manager_name,workflow_status,result,started_at,completed_at,\n                   evidence_date,covered_nazk_date,comment,is_legacy,legacy_source_row,legacy_key,\n                   created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)''',\n                  (r['supplier_code'],e['manager_id'],r['manager_name'],e['workflow_status'],e['result'],\n                   e['checked_date'] or stamp,e['checked_date'] if e['result'] else None,\n                   None,e['checked_date'] if e['result'] else None,r['comment'],r['source_row'],e['key'],\n                   stamp,ACTOR,stamp,ACTOR)).lastrowid\n            first = first or cid"
+    }
+  ],
+  "scalar_sql_last_insert_rowid_sites": 0,
+  "max_id_queries": {
+    "server.py:3861": "Read-only monitoring watermark; not inserted-ID allocation",
+    "server.py:14276": "Latest chat message read marker scoped by chat_id; reads committed table rows, not connection register"
+  },
+  "manual_control_flow_review": "All 16 sites read ID after successful INSERT; migration failure handlers rollback and re-raise, no stale-ID fallback. HTTP handler success return follows write context; failed execute exits branch. ClosingConnection closes outer context on error."
+}

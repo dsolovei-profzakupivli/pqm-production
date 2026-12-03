@@ -1,0 +1,1977 @@
+{
+  "version": "edr-cache-deps-v314-e12-v3",
+  "contract": {
+    "status": "PROPOSED FINAL E1/E2 DESIGN; NOT APPROVED FOR RUNTIME OR LIVE",
+    "baseline": "d9ca23f494ad2d911ff0bba429f827a8998f77ff",
+    "domains": {
+      "supplier_edr_profiles": {
+        "register_revision": [
+          "supplier_code",
+          "full_name",
+          "short_name",
+          "manager_name",
+          "edr_status",
+          "edr_checked_at",
+          "edr_officer",
+          "edr_notes",
+          "termination_decision_details",
+          "termination_record_date",
+          "termination_record_number"
+        ]
+      },
+      "supplier_edr_verification_events": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "event_type",
+          "occurred_at",
+          "officer",
+          "source",
+          "source_sheet",
+          "source_row",
+          "snapshot_json"
+        ]
+      },
+      "supplier_managers": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "manager_name",
+          "is_current"
+        ]
+      },
+      "submissions": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "supplier_name",
+          "framework_id",
+          "qualification_id",
+          "date_published"
+        ],
+        "class_revision": [
+          "id",
+          "supplier_code",
+          "framework_id",
+          "qualification_id",
+          "date_published"
+        ],
+        "dk_revision": [
+          "supplier_code",
+          "framework_id"
+        ]
+      },
+      "qualifications": {
+        "register_revision": [
+          "id",
+          "submission_id",
+          "framework_id",
+          "status",
+          "decision_date",
+          "synced_at"
+        ],
+        "class_revision": [
+          "id",
+          "submission_id",
+          "framework_id",
+          "status",
+          "decision_date",
+          "synced_at"
+        ]
+      },
+      "application_fields": {
+        "register_revision": [
+          "submission_id",
+          "manager_name",
+          "protocol_decision",
+          "protocol_date",
+          "protocol_officer"
+        ]
+      },
+      "registry_contracts": {
+        "register_revision": [
+          "supplier_code",
+          "status",
+          "framework_id",
+          "qualification_id"
+        ],
+        "dk_revision": [
+          "supplier_code",
+          "framework_id"
+        ]
+      },
+      "frameworks": {
+        "register_revision": [
+          "id",
+          "status"
+        ],
+        "dk_revision": [
+          "id",
+          "dk_code"
+        ]
+      },
+      "supplier_registry_summary": {
+        "register_revision": [
+          "supplier_code",
+          "supplier_name"
+        ]
+      },
+      "supplier_manual_classifications": {
+        "class_revision": [
+          "supplier_code",
+          "subject_type",
+          "residency",
+          "google_group",
+          "revision",
+          "is_active",
+          "changed_by",
+          "changed_officer_id",
+          "changed_officer_name",
+          "changed_at"
+        ]
+      },
+      "authorized_officers": {
+        "officer_revision": [
+          "id",
+          "full_name"
+        ]
+      },
+      "auth_users": {
+        "officer_revision": [
+          "username",
+          "officer_id"
+        ]
+      }
+    },
+    "json_paths": {
+      "submissions.raw_json/class_revision": [
+        "$.tenderers[0].identifier.id",
+        "$.tenderers[0].identifier.legalName",
+        "$.tenderers[0].name",
+        "$.tenderers[0].address.countryName",
+        "$.tenderers[0].address.countryName_en",
+        "$.tenderers[0].address.countryName_uk",
+        "$.tenderers[0].address.countryName_ru",
+        "$.tenderers[0].address.countryCode",
+        "$.tenderers[0].legalForm",
+        "$.tenderers[0].legalFormCode",
+        "$.tenderers[0].organizationType",
+        "$.tenderers[0].typeOfEntity"
+      ],
+      "frameworks.raw_json/register_revision": [
+        "$.qualificationPeriod.endDate"
+      ]
+    },
+    "operations": [
+      "INSERT",
+      "UPDATE null-safe actual relevant value change",
+      "DELETE",
+      "UPSERT",
+      "REPLACE",
+      "cascades",
+      "commit/rollback/savepoints"
+    ],
+    "excluded_examples": [
+      "auth_users.last_seen_at",
+      "user_preferences",
+      "scheduler state/leases",
+      "logs",
+      "supplier_google_receipts",
+      "application_fields.generated_protocol_*"
+    ],
+    "non_db": [
+      "current Python calendar date",
+      "SQLite UTC date(now)",
+      "engine/contract/schema version",
+      "DB epoch/identity",
+      "classification scope/version",
+      "relevant configuration digest"
+    ],
+    "coverage_limit": "Column/path dependency version, not proof of changed final UI output. Relevant-row inserts/deletes conservatively invalidate; DELETE+INSERT identical set may still invalidate.",
+    "tree": "2b3e330de1ae6f2136111ad619a6101217fef889",
+    "freshness_source": "transactional committed revision vector; WAL stat not a validity key",
+    "scope": "UI registry bundle; never substitutes sync_only Preview context",
+    "guard_failure": "controlled unavailable, never stale shared cache",
+    "read_column_dependencies": {
+      "supplier_edr_profiles": {
+        "register_revision": [
+          "supplier_code",
+          "full_name",
+          "short_name",
+          "manager_name",
+          "edr_status",
+          "edr_checked_at",
+          "edr_officer",
+          "edr_notes",
+          "termination_decision_details",
+          "termination_record_date",
+          "termination_record_number"
+        ]
+      },
+      "supplier_edr_verification_events": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "event_type",
+          "occurred_at",
+          "officer",
+          "source",
+          "source_sheet",
+          "source_row",
+          "snapshot_json"
+        ]
+      },
+      "supplier_managers": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "manager_name",
+          "is_current",
+          "updated_at",
+          "created_at"
+        ]
+      },
+      "submissions": {
+        "register_revision": [
+          "id",
+          "supplier_code",
+          "supplier_name",
+          "framework_id",
+          "qualification_id",
+          "date_published"
+        ],
+        "class_revision": [
+          "id",
+          "supplier_code",
+          "framework_id",
+          "qualification_id",
+          "date_published"
+        ],
+        "dk_revision": [
+          "supplier_code",
+          "framework_id"
+        ]
+      },
+      "qualifications": {
+        "register_revision": [
+          "id",
+          "submission_id",
+          "framework_id",
+          "status",
+          "decision_date",
+          "synced_at"
+        ],
+        "class_revision": [
+          "id",
+          "submission_id",
+          "framework_id",
+          "status",
+          "decision_date",
+          "synced_at"
+        ]
+      },
+      "application_fields": {
+        "register_revision": [
+          "submission_id",
+          "manager_name",
+          "protocol_decision",
+          "protocol_date",
+          "protocol_officer"
+        ]
+      },
+      "registry_contracts": {
+        "register_revision": [
+          "supplier_code",
+          "status",
+          "framework_id",
+          "qualification_id"
+        ],
+        "dk_revision": [
+          "supplier_code",
+          "framework_id"
+        ]
+      },
+      "frameworks": {
+        "register_revision": [
+          "id",
+          "status"
+        ],
+        "dk_revision": [
+          "id",
+          "dk_code"
+        ]
+      },
+      "supplier_registry_summary": {
+        "register_revision": [
+          "supplier_code",
+          "supplier_name"
+        ]
+      },
+      "supplier_manual_classifications": {
+        "class_revision": [
+          "supplier_code",
+          "subject_type",
+          "residency",
+          "google_group",
+          "revision",
+          "is_active",
+          "changed_by",
+          "changed_officer_id",
+          "changed_officer_name",
+          "changed_at"
+        ]
+      },
+      "authorized_officers": {
+        "officer_revision": [
+          "id",
+          "full_name"
+        ]
+      },
+      "auth_users": {
+        "officer_revision": [
+          "username",
+          "officer_id"
+        ]
+      }
+    },
+    "implicit_rowid_domains": {
+      "auth_users": [
+        "officer_revision"
+      ]
+    },
+    "semantic_invariants": {
+      "supplier_managers": "ux_supplier_managers_current guarantees at most one is_current=1 row per literal supplier_code, so ranking timestamps cannot select another current row; dropping/changing index fails schema guard",
+      "qualifications.synced_at": "Only the exact COALESCE(NULLIF(decision_date,''),synced_at,'') ranking value invalidates when synced_at changes"
+    },
+    "metadata_contract": {
+      "table": "edr_cache_revisions_v1",
+      "rows": 1,
+      "cache_key_fields": [
+        "contract_version",
+        "epoch",
+        "register_revision",
+        "class_revision",
+        "officer_revision",
+        "dk_revision"
+      ],
+      "excluded_from_cache_key": [
+        "pending_json"
+      ],
+      "pending_max_bytes": 2048,
+      "pending_max_table_slots": 10,
+      "scope": "UI registry only; never substitutes Preview digest/revalidation"
+    },
+    "constraint_guards": {
+      "count": 10,
+      "names": [
+        "edr_cache_v314_supplier_edr_profiles_conflict_guard",
+        "edr_cache_v314_supplier_edr_verification_events_conflict_guard",
+        "edr_cache_v314_submissions_conflict_guard",
+        "edr_cache_v314_qualifications_conflict_guard",
+        "edr_cache_v314_application_fields_conflict_guard",
+        "edr_cache_v314_registry_contracts_conflict_guard",
+        "edr_cache_v314_frameworks_conflict_guard",
+        "edr_cache_v314_supplier_registry_summary_conflict_guard",
+        "edr_cache_v314_supplier_manual_classifications_conflict_guard",
+        "edr_cache_v314_auth_users_conflict_guard"
+      ],
+      "tables": {
+        "supplier_edr_profiles": {
+          "key_columns": [
+            "supplier_code"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"supplier_edr_profiles\""
+        },
+        "supplier_edr_verification_events": {
+          "key_columns": [
+            "event_type",
+            "id",
+            "occurred_at",
+            "snapshot_hash",
+            "source",
+            "supplier_code"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"supplier_edr_verification_events\""
+        },
+        "submissions": {
+          "key_columns": [
+            "id"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"submissions\""
+        },
+        "qualifications": {
+          "key_columns": [
+            "id"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"qualifications\""
+        },
+        "application_fields": {
+          "key_columns": [
+            "submission_id"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"application_fields\""
+        },
+        "registry_contracts": {
+          "key_columns": [
+            "id"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"registry_contracts\""
+        },
+        "frameworks": {
+          "key_columns": [
+            "id",
+            "pretty_id"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"frameworks\""
+        },
+        "supplier_registry_summary": {
+          "key_columns": [
+            "supplier_code"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"supplier_registry_summary\""
+        },
+        "supplier_manual_classifications": {
+          "key_columns": [
+            "supplier_code"
+          ],
+          "rowid": true,
+          "partial_indexes": [],
+          "pending_path": "$.\"supplier_manual_classifications\""
+        },
+        "auth_users": {
+          "key_columns": [
+            "active",
+            "officer_id",
+            "username"
+          ],
+          "rowid": true,
+          "partial_indexes": [
+            "ix_auth_users_officer"
+          ],
+          "pending_path": "$.\"auth_users\""
+        }
+      },
+      "mechanism": "bounded per-table BEFORE collision witness; counters only in successful AFTER; pending is excluded from cache key",
+      "conservative_exception": "none observed for UPDATE OR IGNORE; identical DELETE+INSERT/REPLACE may conservatively invalidate"
+    }
+  },
+  "source_schema": {
+    "application_fields": {
+      "sql": "CREATE TABLE application_fields (\n          submission_id TEXT PRIMARY KEY REFERENCES submissions(id),\n          protocol_number TEXT DEFAULT '', protocol_date TEXT DEFAULT '',\n          publication_date TEXT DEFAULT '', protocol_officer TEXT DEFAULT '',\n          protocol_remarks TEXT DEFAULT '', protocol_decision TEXT DEFAULT '', marketplace_decision TEXT DEFAULT '',\n          compliance_status TEXT DEFAULT '', compliance_comments TEXT DEFAULT '',\n          manager_name TEXT DEFAULT '', manager_name_source TEXT DEFAULT '', manager_name_source_submission_id TEXT DEFAULT '',\n          document_package TEXT DEFAULT '', contract_details TEXT DEFAULT '', authority_review TEXT DEFAULT '', mvs_seal_review TEXT DEFAULT '',\n          document_check_status TEXT DEFAULT '', document_check_summary TEXT DEFAULT '',\n          document_checked_at TEXT DEFAULT '', document_check_result_json TEXT DEFAULT '',\n          generated_protocol_number TEXT DEFAULT '', generated_protocol_date TEXT DEFAULT '',\n          generated_protocol_decision TEXT DEFAULT '', protocol_generated_at TEXT DEFAULT '',\n          notes TEXT DEFAULT '', review_officer TEXT DEFAULT '', updated_at TEXT, updated_by TEXT\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "submission_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "protocol_number",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "protocol_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "publication_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "protocol_officer",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "protocol_remarks",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "protocol_decision",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "marketplace_decision",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "compliance_status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "compliance_comments",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "manager_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 11,
+          "name": "manager_name_source",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 12,
+          "name": "manager_name_source_submission_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 13,
+          "name": "document_package",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 14,
+          "name": "contract_details",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 15,
+          "name": "authority_review",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 16,
+          "name": "mvs_seal_review",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 17,
+          "name": "document_check_status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 18,
+          "name": "document_check_summary",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 19,
+          "name": "document_checked_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 20,
+          "name": "document_check_result_json",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 21,
+          "name": "generated_protocol_number",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 22,
+          "name": "generated_protocol_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 23,
+          "name": "generated_protocol_decision",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 24,
+          "name": "protocol_generated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 25,
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 26,
+          "name": "review_officer",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 27,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 28,
+          "name": "updated_by",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_application_fields_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "submission_id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        [
+          0,
+          0,
+          "submissions",
+          "submission_id",
+          "id",
+          "NO ACTION",
+          "NO ACTION",
+          "NONE"
+        ]
+      ],
+      "source_triggers": []
+    },
+    "auth_users": {
+      "sql": "CREATE TABLE auth_users (\n      username TEXT PRIMARY KEY, password_hash TEXT NOT NULL,\n      role TEXT NOT NULL CHECK(role IN ('admin','officer','viewer')),\n      officer_id INTEGER REFERENCES authorized_officers(id),active INTEGER NOT NULL DEFAULT 1,\n      created_at TEXT NOT NULL,updated_at TEXT NOT NULL,created_by TEXT NOT NULL, last_seen_at TEXT)",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "username",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "password_hash",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "role",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "officer_id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "active",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "created_by",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "last_seen_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "ix_auth_users_officer",
+          "partial": true,
+          "sql": "CREATE UNIQUE INDEX ix_auth_users_officer ON auth_users(officer_id)\n      WHERE officer_id IS NOT NULL AND active=1",
+          "columns": [
+            "officer_id"
+          ]
+        },
+        {
+          "name": "sqlite_autoindex_auth_users_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "username"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        [
+          0,
+          0,
+          "authorized_officers",
+          "officer_id",
+          "id",
+          "NO ACTION",
+          "NO ACTION",
+          "NONE"
+        ]
+      ],
+      "source_triggers": []
+    },
+    "authorized_officers": {
+      "sql": "CREATE TABLE authorized_officers (\n          id INTEGER PRIMARY KEY AUTOINCREMENT,\n          full_name TEXT NOT NULL UNIQUE,\n          role TEXT NOT NULL DEFAULT 'УО',\n          active INTEGER NOT NULL DEFAULT 1,\n          created_at TEXT NOT NULL,\n          updated_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "full_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "role",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'УО'",
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "active",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "1",
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_authorized_officers_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "full_name"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "frameworks": {
+      "sql": "CREATE TABLE frameworks (\n          id TEXT PRIMARY KEY, pretty_id TEXT UNIQUE NOT NULL, title TEXT, dk_code TEXT,\n          status TEXT, organizer_edrpou TEXT, agreement_id TEXT, date_modified TEXT,\n          raw_json TEXT NOT NULL, synced_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "pretty_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "title",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "dk_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "organizer_edrpou",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "agreement_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "date_modified",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "raw_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_frameworks_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "sqlite_autoindex_frameworks_2",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "pretty_id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "qualifications": {
+      "sql": "CREATE TABLE qualifications (\n          id TEXT PRIMARY KEY, framework_id TEXT NOT NULL, submission_id TEXT,\n          status TEXT, decision_date TEXT, documents_json TEXT NOT NULL DEFAULT '[]',\n          raw_json TEXT NOT NULL, synced_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "framework_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "submission_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "decision_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "documents_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[]'",
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "raw_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_qualifications_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "registry_contracts": {
+      "sql": "CREATE TABLE registry_contracts (\n          id TEXT PRIMARY KEY, framework_id TEXT NOT NULL, qualification_id TEXT,\n          supplier_code TEXT, status TEXT, milestones_json TEXT NOT NULL DEFAULT '[]',\n          raw_json TEXT NOT NULL, synced_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "framework_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "qualification_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "milestones_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[]'",
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "raw_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_registry_contracts_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "submissions": {
+      "sql": "CREATE TABLE submissions (\n          id TEXT PRIMARY KEY, framework_id TEXT NOT NULL REFERENCES frameworks(id),\n          supplier_name TEXT, supplier_code TEXT, date_published TEXT, status TEXT,\n          qualification_id TEXT, documents_json TEXT NOT NULL DEFAULT '[]',\n          raw_json TEXT NOT NULL, synced_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "framework_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "supplier_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "date_published",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "qualification_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "documents_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[]'",
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "raw_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_submissions_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        [
+          0,
+          0,
+          "frameworks",
+          "framework_id",
+          "id",
+          "NO ACTION",
+          "NO ACTION",
+          "NONE"
+        ]
+      ],
+      "source_triggers": []
+    },
+    "supplier_edr_profiles": {
+      "sql": "CREATE TABLE supplier_edr_profiles (\n          supplier_code TEXT PRIMARY KEY, full_name TEXT DEFAULT '', short_name TEXT DEFAULT '',\n          manager_name TEXT DEFAULT '', edr_status TEXT DEFAULT '', edr_checked_at TEXT DEFAULT '',\n          source_sheet TEXT DEFAULT '', source_row INTEGER DEFAULT 0, synced_at TEXT NOT NULL\n        , termination_decision_details TEXT DEFAULT '', edr_officer TEXT DEFAULT '', edr_notes TEXT DEFAULT '', termination_record_date TEXT DEFAULT '', termination_record_number TEXT DEFAULT '', last_google_received_at TEXT DEFAULT '')",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "full_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "short_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "manager_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "edr_status",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "edr_checked_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "source_sheet",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "source_row",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "termination_decision_details",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "edr_officer",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 11,
+          "name": "edr_notes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 12,
+          "name": "termination_record_date",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 13,
+          "name": "termination_record_number",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 14,
+          "name": "last_google_received_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_supplier_edr_profiles_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "supplier_code"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "supplier_edr_verification_events": {
+      "sql": "CREATE TABLE supplier_edr_verification_events (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      supplier_code TEXT NOT NULL,\n      event_type TEXT NOT NULL,\n      occurred_at TEXT NOT NULL,\n      officer TEXT NOT NULL DEFAULT '',\n      source TEXT NOT NULL,\n      source_submission_id TEXT NOT NULL DEFAULT '',\n      source_sheet TEXT NOT NULL DEFAULT '',\n      source_row INTEGER NOT NULL DEFAULT 0,\n      changed_fields TEXT NOT NULL DEFAULT '[]',\n      snapshot_hash TEXT NOT NULL,\n      snapshot_json TEXT NOT NULL DEFAULT '{}',\n      created_at TEXT NOT NULL,\n      UNIQUE(supplier_code,event_type,occurred_at,source,snapshot_hash)\n    )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "event_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "occurred_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "officer",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "source",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "source_submission_id",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "source_sheet",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "source_row",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "changed_fields",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'[]'",
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "snapshot_hash",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 11,
+          "name": "snapshot_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'{}'",
+          "pk": 0
+        },
+        {
+          "cid": 12,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_supplier_edr_verification_events_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "supplier_code",
+            "event_type",
+            "occurred_at",
+            "source",
+            "snapshot_hash"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "supplier_managers": {
+      "sql": "CREATE TABLE supplier_managers (\n          id INTEGER PRIMARY KEY AUTOINCREMENT,\n          supplier_code TEXT NOT NULL,\n          manager_name TEXT NOT NULL,\n          normalized_name TEXT NOT NULL,\n          manager_tax_id TEXT,\n          manager_tax_id_source TEXT,\n          manager_tax_id_verified_at TEXT,\n          manager_tax_id_verified_by TEXT,\n          valid_from TEXT,\n          valid_to TEXT,\n          is_current INTEGER NOT NULL DEFAULT 0,\n          source TEXT DEFAULT '',\n          created_at TEXT NOT NULL,\n          updated_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "manager_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "normalized_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "manager_tax_id",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "manager_tax_id_source",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "manager_tax_id_verified_at",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "manager_tax_id_verified_by",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "valid_from",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "valid_to",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "is_current",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 11,
+          "name": "source",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 12,
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 13,
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "ux_supplier_managers_current",
+          "partial": true,
+          "sql": "CREATE UNIQUE INDEX ux_supplier_managers_current\n          ON supplier_managers(supplier_code) WHERE is_current=1",
+          "columns": [
+            "supplier_code"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "supplier_manual_classifications": {
+      "sql": "CREATE TABLE supplier_manual_classifications (\n        supplier_code TEXT PRIMARY KEY,\n        subject_type TEXT NOT NULL,\n        residency TEXT NOT NULL,\n        google_group TEXT NOT NULL,\n        revision INTEGER NOT NULL CHECK(revision > 0),\n        is_active INTEGER NOT NULL CHECK(is_active IN (0,1)),\n        changed_by TEXT NOT NULL,\n        changed_officer_id INTEGER NOT NULL,\n        changed_officer_name TEXT NOT NULL,\n        changed_at TEXT NOT NULL,\n        prior_value_json TEXT NOT NULL DEFAULT '{}'\n      )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "subject_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "residency",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "google_group",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "revision",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "is_active",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "changed_by",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "changed_officer_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "changed_officer_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "changed_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        },
+        {
+          "cid": 10,
+          "name": "prior_value_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": "'{}'",
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_supplier_manual_classifications_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "supplier_code"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    },
+    "supplier_registry_summary": {
+      "sql": "CREATE TABLE supplier_registry_summary (\n          supplier_code TEXT PRIMARY KEY, supplier_name TEXT DEFAULT '',\n          qualifications_count INTEGER DEFAULT 0, active_count INTEGER DEFAULT 0,\n          inactive_count INTEGER DEFAULT 0, suspended_count INTEGER DEFAULT 0,\n          frameworks_count INTEGER DEFAULT 0, dk_codes TEXT DEFAULT '',\n          last_qualification TEXT DEFAULT '', refreshed_at TEXT NOT NULL\n        )",
+      "columns": [
+        {
+          "cid": 0,
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": null,
+          "pk": 1
+        },
+        {
+          "cid": 1,
+          "name": "supplier_name",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 2,
+          "name": "qualifications_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 3,
+          "name": "active_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 4,
+          "name": "inactive_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 5,
+          "name": "suspended_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 6,
+          "name": "frameworks_count",
+          "type": "INTEGER",
+          "notnull": 0,
+          "dflt_value": "0",
+          "pk": 0
+        },
+        {
+          "cid": 7,
+          "name": "dk_codes",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 8,
+          "name": "last_qualification",
+          "type": "TEXT",
+          "notnull": 0,
+          "dflt_value": "''",
+          "pk": 0
+        },
+        {
+          "cid": 9,
+          "name": "refreshed_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "dflt_value": null,
+          "pk": 0
+        }
+      ],
+      "unique_indexes": [
+        {
+          "name": "sqlite_autoindex_supplier_registry_summary_1",
+          "partial": false,
+          "sql": null,
+          "columns": [
+            "supplier_code"
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "source_triggers": []
+    }
+  },
+  "source_schema_sha256": "ab98c31b9830535eae125ea2ad259c5459f34e1d088b05daa3ce1613150aa0da",
+  "objects": {
+    "edr_cache_revisions_v1": "CREATE TABLE edr_cache_revisions_v1 (\n singleton INTEGER PRIMARY KEY CHECK(singleton=1), contract_version TEXT NOT NULL,\n epoch TEXT NOT NULL CHECK(length(epoch)>0),\n register_revision INTEGER NOT NULL CHECK(typeof(register_revision)='integer' AND register_revision>=0),\n class_revision INTEGER NOT NULL CHECK(typeof(class_revision)='integer' AND class_revision>=0),\n officer_revision INTEGER NOT NULL CHECK(typeof(officer_revision)='integer' AND officer_revision>=0),\n dk_revision INTEGER NOT NULL CHECK(typeof(dk_revision)='integer' AND dk_revision>=0),\n pending_json TEXT NOT NULL DEFAULT '{}' CHECK(length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END))",
+    "edr_cache_v314_supplier_edr_profiles_ai": "CREATE TRIGGER edr_cache_v314_supplier_edr_profiles_ai AFTER INSERT ON \"supplier_edr_profiles\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_edr_profiles') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_edr_profiles_ad": "CREATE TRIGGER edr_cache_v314_supplier_edr_profiles_ad AFTER DELETE ON \"supplier_edr_profiles\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_edr_profiles') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_edr_profiles_conflict_guard": "CREATE TRIGGER edr_cache_v314_supplier_edr_profiles_conflict_guard BEFORE UPDATE ON \"supplier_edr_profiles\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"supplier_edr_profiles\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_edr_profiles\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"supplier_edr_profiles\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_edr_profiles\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\")))));\nEND",
+    "edr_cache_v314_supplier_edr_profiles_au": "CREATE TRIGGER edr_cache_v314_supplier_edr_profiles_au AFTER UPDATE ON \"supplier_edr_profiles\" WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"full_name\" IS NOT NEW.\"full_name\" OR OLD.\"short_name\" IS NOT NEW.\"short_name\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"edr_status\" IS NOT NEW.\"edr_status\" OR OLD.\"edr_checked_at\" IS NOT NEW.\"edr_checked_at\" OR OLD.\"edr_officer\" IS NOT NEW.\"edr_officer\" OR OLD.\"edr_notes\" IS NOT NEW.\"edr_notes\" OR OLD.\"termination_decision_details\" IS NOT NEW.\"termination_decision_details\" OR OLD.\"termination_record_date\" IS NOT NEW.\"termination_record_date\" OR OLD.\"termination_record_number\" IS NOT NEW.\"termination_record_number\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_edr_profiles\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_edr_profiles\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"full_name\" IS NOT NEW.\"full_name\" OR OLD.\"short_name\" IS NOT NEW.\"short_name\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"edr_status\" IS NOT NEW.\"edr_status\" OR OLD.\"edr_checked_at\" IS NOT NEW.\"edr_checked_at\" OR OLD.\"edr_officer\" IS NOT NEW.\"edr_officer\" OR OLD.\"edr_notes\" IS NOT NEW.\"edr_notes\" OR OLD.\"termination_decision_details\" IS NOT NEW.\"termination_decision_details\" OR OLD.\"termination_record_date\" IS NOT NEW.\"termination_record_date\" OR OLD.\"termination_record_number\" IS NOT NEW.\"termination_record_number\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_edr_profiles\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_edr_profiles\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.supplier_edr_profiles') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_edr_verification_events_ai": "CREATE TRIGGER edr_cache_v314_supplier_edr_verification_events_ai AFTER INSERT ON \"supplier_edr_verification_events\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_edr_verification_events') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_edr_verification_events_ad": "CREATE TRIGGER edr_cache_v314_supplier_edr_verification_events_ad AFTER DELETE ON \"supplier_edr_verification_events\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_edr_verification_events') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_edr_verification_events_conflict_guard": "CREATE TRIGGER edr_cache_v314_supplier_edr_verification_events_conflict_guard BEFORE UPDATE ON \"supplier_edr_verification_events\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"event_type\" IS NOT NEW.\"event_type\" OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"occurred_at\" IS NOT NEW.\"occurred_at\" OR OLD.\"snapshot_hash\" IS NOT NEW.\"snapshot_hash\" OR OLD.\"source\" IS NOT NEW.\"source\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"supplier_edr_verification_events\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_edr_verification_events\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\" AND victim.\"event_type\"=NEW.\"event_type\" AND victim.\"occurred_at\"=NEW.\"occurred_at\" AND victim.\"source\"=NEW.\"source\" AND victim.\"snapshot_hash\"=NEW.\"snapshot_hash\") OR (victim.\"id\"=NEW.\"id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"supplier_edr_verification_events\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_edr_verification_events\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\" AND victim.\"event_type\"=NEW.\"event_type\" AND victim.\"occurred_at\"=NEW.\"occurred_at\" AND victim.\"source\"=NEW.\"source\" AND victim.\"snapshot_hash\"=NEW.\"snapshot_hash\") OR (victim.\"id\"=NEW.\"id\")))));\nEND",
+    "edr_cache_v314_supplier_edr_verification_events_au": "CREATE TRIGGER edr_cache_v314_supplier_edr_verification_events_au AFTER UPDATE ON \"supplier_edr_verification_events\" WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"event_type\" IS NOT NEW.\"event_type\" OR OLD.\"occurred_at\" IS NOT NEW.\"occurred_at\" OR OLD.\"officer\" IS NOT NEW.\"officer\" OR OLD.\"source\" IS NOT NEW.\"source\" OR OLD.\"source_sheet\" IS NOT NEW.\"source_sheet\" OR OLD.\"source_row\" IS NOT NEW.\"source_row\" OR OLD.\"snapshot_json\" IS NOT NEW.\"snapshot_json\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"event_type\" IS NOT NEW.\"event_type\" OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"occurred_at\" IS NOT NEW.\"occurred_at\" OR OLD.\"snapshot_hash\" IS NOT NEW.\"snapshot_hash\" OR OLD.\"source\" IS NOT NEW.\"source\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_edr_verification_events\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_edr_verification_events\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"event_type\" IS NOT NEW.\"event_type\" OR OLD.\"occurred_at\" IS NOT NEW.\"occurred_at\" OR OLD.\"officer\" IS NOT NEW.\"officer\" OR OLD.\"source\" IS NOT NEW.\"source\" OR OLD.\"source_sheet\" IS NOT NEW.\"source_sheet\" OR OLD.\"source_row\" IS NOT NEW.\"source_row\" OR OLD.\"snapshot_json\" IS NOT NEW.\"snapshot_json\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"event_type\" IS NOT NEW.\"event_type\" OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"occurred_at\" IS NOT NEW.\"occurred_at\" OR OLD.\"snapshot_hash\" IS NOT NEW.\"snapshot_hash\" OR OLD.\"source\" IS NOT NEW.\"source\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_edr_verification_events\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_edr_verification_events\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.supplier_edr_verification_events') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_managers_ai": "CREATE TRIGGER edr_cache_v314_supplier_managers_ai AFTER INSERT ON \"supplier_managers\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_managers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_managers_ad": "CREATE TRIGGER edr_cache_v314_supplier_managers_ad AFTER DELETE ON \"supplier_managers\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_managers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_managers_au": "CREATE TRIGGER edr_cache_v314_supplier_managers_au AFTER UPDATE ON \"supplier_managers\" WHEN (OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"is_current\" IS NOT NEW.\"is_current\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN (OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"is_current\" IS NOT NEW.\"is_current\") THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.supplier_managers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_submissions_ai": "CREATE TRIGGER edr_cache_v314_submissions_ai AFTER INSERT ON \"submissions\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, class_revision=class_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.submissions') WHERE singleton=1;\nEND",
+    "edr_cache_v314_submissions_ad": "CREATE TRIGGER edr_cache_v314_submissions_ad AFTER DELETE ON \"submissions\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, class_revision=class_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.submissions') WHERE singleton=1;\nEND",
+    "edr_cache_v314_submissions_conflict_guard": "CREATE TRIGGER edr_cache_v314_submissions_conflict_guard BEFORE UPDATE ON \"submissions\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"submissions\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"submissions\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"submissions\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"submissions\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\")))));\nEND",
+    "edr_cache_v314_submissions_au": "CREATE TRIGGER edr_cache_v314_submissions_au AFTER UPDATE ON \"submissions\" WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"supplier_name\" IS NOT NEW.\"supplier_name\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\" OR OLD.\"date_published\" IS NOT NEW.\"date_published\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) OR ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\" OR OLD.\"date_published\" IS NOT NEW.\"date_published\" OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].identifier.id') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].identifier.id') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].identifier.legalName') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].identifier.legalName') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].name') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].name') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_en') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_en') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_uk') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_uk') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_ru') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_ru') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryCode') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryCode') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].legalForm') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].legalForm') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].legalFormCode') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].legalFormCode') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].organizationType') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].organizationType') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].typeOfEntity') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].typeOfEntity') ELSE NEW.\"raw_json\" END) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) OR ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"supplier_name\" IS NOT NEW.\"supplier_name\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\" OR OLD.\"date_published\" IS NOT NEW.\"date_published\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, class_revision=class_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\" OR OLD.\"date_published\" IS NOT NEW.\"date_published\" OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].identifier.id') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].identifier.id') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].identifier.legalName') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].identifier.legalName') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].name') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].name') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_en') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_en') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_uk') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_uk') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryName_ru') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryName_ru') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].address.countryCode') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].address.countryCode') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].legalForm') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].legalForm') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].legalFormCode') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].legalFormCode') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].organizationType') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].organizationType') ELSE NEW.\"raw_json\" END OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.tenderers[0].typeOfEntity') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.tenderers[0].typeOfEntity') ELSE NEW.\"raw_json\" END) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, dk_revision=dk_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"submissions\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"submissions\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.submissions') WHERE singleton=1;\nEND",
+    "edr_cache_v314_qualifications_ai": "CREATE TRIGGER edr_cache_v314_qualifications_ai AFTER INSERT ON \"qualifications\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, class_revision=class_revision+1, pending_json=json_remove(pending_json,'$.qualifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_qualifications_ad": "CREATE TRIGGER edr_cache_v314_qualifications_ad AFTER DELETE ON \"qualifications\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, class_revision=class_revision+1, pending_json=json_remove(pending_json,'$.qualifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_qualifications_conflict_guard": "CREATE TRIGGER edr_cache_v314_qualifications_conflict_guard BEFORE UPDATE ON \"qualifications\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"qualifications\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"qualifications\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"qualifications\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"qualifications\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\")))));\nEND",
+    "edr_cache_v314_qualifications_au": "CREATE TRIGGER edr_cache_v314_qualifications_au AFTER UPDATE ON \"qualifications\" WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"decision_date\" IS NOT NEW.\"decision_date\" OR COALESCE(NULLIF(OLD.decision_date,''),OLD.synced_at,'') IS NOT COALESCE(NULLIF(NEW.decision_date,''),NEW.synced_at,'')) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"qualifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"qualifications\"[1]')=1) ELSE 0 END) OR ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"decision_date\" IS NOT NEW.\"decision_date\" OR COALESCE(NULLIF(OLD.decision_date,''),OLD.synced_at,'') IS NOT COALESCE(NULLIF(NEW.decision_date,''),NEW.synced_at,'')) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"qualifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"qualifications\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"decision_date\" IS NOT NEW.\"decision_date\" OR COALESCE(NULLIF(OLD.decision_date,''),OLD.synced_at,'') IS NOT COALESCE(NULLIF(NEW.decision_date,''),NEW.synced_at,'')) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"qualifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"qualifications\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, class_revision=class_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"decision_date\" IS NOT NEW.\"decision_date\" OR COALESCE(NULLIF(OLD.decision_date,''),OLD.synced_at,'') IS NOT COALESCE(NULLIF(NEW.decision_date,''),NEW.synced_at,'')) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"qualifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"qualifications\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.qualifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_application_fields_ai": "CREATE TRIGGER edr_cache_v314_application_fields_ai AFTER INSERT ON \"application_fields\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.application_fields') WHERE singleton=1;\nEND",
+    "edr_cache_v314_application_fields_ad": "CREATE TRIGGER edr_cache_v314_application_fields_ad AFTER DELETE ON \"application_fields\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.application_fields') WHERE singleton=1;\nEND",
+    "edr_cache_v314_application_fields_conflict_guard": "CREATE TRIGGER edr_cache_v314_application_fields_conflict_guard BEFORE UPDATE ON \"application_fields\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"application_fields\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"application_fields\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"submission_id\"=NEW.\"submission_id\") OR (victim.\"submission_id\"=NEW.\"submission_id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"application_fields\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"application_fields\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"submission_id\"=NEW.\"submission_id\") OR (victim.\"submission_id\"=NEW.\"submission_id\")))));\nEND",
+    "edr_cache_v314_application_fields_au": "CREATE TRIGGER edr_cache_v314_application_fields_au AFTER UPDATE ON \"application_fields\" WHEN ((OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"protocol_decision\" IS NOT NEW.\"protocol_decision\" OR OLD.\"protocol_date\" IS NOT NEW.\"protocol_date\" OR OLD.\"protocol_officer\" IS NOT NEW.\"protocol_officer\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"application_fields\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"application_fields\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"submission_id\" IS NOT NEW.\"submission_id\" OR OLD.\"manager_name\" IS NOT NEW.\"manager_name\" OR OLD.\"protocol_decision\" IS NOT NEW.\"protocol_decision\" OR OLD.\"protocol_date\" IS NOT NEW.\"protocol_date\" OR OLD.\"protocol_officer\" IS NOT NEW.\"protocol_officer\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"submission_id\" IS NOT NEW.\"submission_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"application_fields\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"application_fields\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.application_fields') WHERE singleton=1;\nEND",
+    "edr_cache_v314_registry_contracts_ai": "CREATE TRIGGER edr_cache_v314_registry_contracts_ai AFTER INSERT ON \"registry_contracts\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.registry_contracts') WHERE singleton=1;\nEND",
+    "edr_cache_v314_registry_contracts_ad": "CREATE TRIGGER edr_cache_v314_registry_contracts_ad AFTER DELETE ON \"registry_contracts\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.registry_contracts') WHERE singleton=1;\nEND",
+    "edr_cache_v314_registry_contracts_conflict_guard": "CREATE TRIGGER edr_cache_v314_registry_contracts_conflict_guard BEFORE UPDATE ON \"registry_contracts\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"registry_contracts\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"registry_contracts\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"registry_contracts\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"registry_contracts\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\")))));\nEND",
+    "edr_cache_v314_registry_contracts_au": "CREATE TRIGGER edr_cache_v314_registry_contracts_au AFTER UPDATE ON \"registry_contracts\" WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"registry_contracts\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"registry_contracts\"[1]')=1) ELSE 0 END) OR ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"registry_contracts\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"registry_contracts\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"status\" IS NOT NEW.\"status\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\" OR OLD.\"qualification_id\" IS NOT NEW.\"qualification_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"registry_contracts\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"registry_contracts\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, dk_revision=dk_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"framework_id\" IS NOT NEW.\"framework_id\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"registry_contracts\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"registry_contracts\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.registry_contracts') WHERE singleton=1;\nEND",
+    "edr_cache_v314_frameworks_ai": "CREATE TRIGGER edr_cache_v314_frameworks_ai AFTER INSERT ON \"frameworks\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.frameworks') WHERE singleton=1;\nEND",
+    "edr_cache_v314_frameworks_ad": "CREATE TRIGGER edr_cache_v314_frameworks_ad AFTER DELETE ON \"frameworks\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, dk_revision=dk_revision+1, pending_json=json_remove(pending_json,'$.frameworks') WHERE singleton=1;\nEND",
+    "edr_cache_v314_frameworks_conflict_guard": "CREATE TRIGGER edr_cache_v314_frameworks_conflict_guard BEFORE UPDATE ON \"frameworks\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"pretty_id\" IS NOT NEW.\"pretty_id\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"frameworks\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"frameworks\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\") OR (victim.\"pretty_id\"=NEW.\"pretty_id\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"frameworks\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"frameworks\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"id\"=NEW.\"id\") OR (victim.\"id\"=NEW.\"id\") OR (victim.\"pretty_id\"=NEW.\"pretty_id\")))));\nEND",
+    "edr_cache_v314_frameworks_au": "CREATE TRIGGER edr_cache_v314_frameworks_au AFTER UPDATE ON \"frameworks\" WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.qualificationPeriod.endDate') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.qualificationPeriod.endDate') ELSE NEW.\"raw_json\" END) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"pretty_id\" IS NOT NEW.\"pretty_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"frameworks\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"frameworks\"[1]')=1) ELSE 0 END) OR ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"dk_code\" IS NOT NEW.\"dk_code\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"pretty_id\" IS NOT NEW.\"pretty_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"frameworks\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"frameworks\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807 AND typeof(dk_revision)='integer' AND dk_revision>=0 AND dk_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"status\" IS NOT NEW.\"status\" OR CASE WHEN json_valid(OLD.\"raw_json\") THEN json_extract(OLD.\"raw_json\",'$.qualificationPeriod.endDate') ELSE OLD.\"raw_json\" END IS NOT CASE WHEN json_valid(NEW.\"raw_json\") THEN json_extract(NEW.\"raw_json\",'$.qualificationPeriod.endDate') ELSE NEW.\"raw_json\" END) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"pretty_id\" IS NOT NEW.\"pretty_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"frameworks\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"frameworks\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, dk_revision=dk_revision+CASE WHEN ((OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"dk_code\" IS NOT NEW.\"dk_code\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"pretty_id\" IS NOT NEW.\"pretty_id\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"frameworks\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"frameworks\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.frameworks') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_registry_summary_ai": "CREATE TRIGGER edr_cache_v314_supplier_registry_summary_ai AFTER INSERT ON \"supplier_registry_summary\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_registry_summary') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_registry_summary_ad": "CREATE TRIGGER edr_cache_v314_supplier_registry_summary_ad AFTER DELETE ON \"supplier_registry_summary\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+1, pending_json=json_remove(pending_json,'$.supplier_registry_summary') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_registry_summary_conflict_guard": "CREATE TRIGGER edr_cache_v314_supplier_registry_summary_conflict_guard BEFORE UPDATE ON \"supplier_registry_summary\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"supplier_registry_summary\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_registry_summary\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"supplier_registry_summary\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_registry_summary\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\")))));\nEND",
+    "edr_cache_v314_supplier_registry_summary_au": "CREATE TRIGGER edr_cache_v314_supplier_registry_summary_au AFTER UPDATE ON \"supplier_registry_summary\" WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"supplier_name\" IS NOT NEW.\"supplier_name\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_registry_summary\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_registry_summary\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(register_revision)='integer' AND register_revision>=0 AND register_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET register_revision=register_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"supplier_name\" IS NOT NEW.\"supplier_name\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_registry_summary\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_registry_summary\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.supplier_registry_summary') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_manual_classifications_ai": "CREATE TRIGGER edr_cache_v314_supplier_manual_classifications_ai AFTER INSERT ON \"supplier_manual_classifications\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET class_revision=class_revision+1, pending_json=json_remove(pending_json,'$.supplier_manual_classifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_manual_classifications_ad": "CREATE TRIGGER edr_cache_v314_supplier_manual_classifications_ad AFTER DELETE ON \"supplier_manual_classifications\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET class_revision=class_revision+1, pending_json=json_remove(pending_json,'$.supplier_manual_classifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_supplier_manual_classifications_conflict_guard": "CREATE TRIGGER edr_cache_v314_supplier_manual_classifications_conflict_guard BEFORE UPDATE ON \"supplier_manual_classifications\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"supplier_manual_classifications\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_manual_classifications\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"supplier_manual_classifications\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"supplier_manual_classifications\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"supplier_code\"=NEW.\"supplier_code\") OR (victim.\"supplier_code\"=NEW.\"supplier_code\")))));\nEND",
+    "edr_cache_v314_supplier_manual_classifications_au": "CREATE TRIGGER edr_cache_v314_supplier_manual_classifications_au AFTER UPDATE ON \"supplier_manual_classifications\" WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"subject_type\" IS NOT NEW.\"subject_type\" OR OLD.\"residency\" IS NOT NEW.\"residency\" OR OLD.\"google_group\" IS NOT NEW.\"google_group\" OR OLD.\"revision\" IS NOT NEW.\"revision\" OR OLD.\"is_active\" IS NOT NEW.\"is_active\" OR OLD.\"changed_by\" IS NOT NEW.\"changed_by\" OR OLD.\"changed_officer_id\" IS NOT NEW.\"changed_officer_id\" OR OLD.\"changed_officer_name\" IS NOT NEW.\"changed_officer_name\" OR OLD.\"changed_at\" IS NOT NEW.\"changed_at\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_manual_classifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_manual_classifications\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(class_revision)='integer' AND class_revision>=0 AND class_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET class_revision=class_revision+CASE WHEN ((OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\" OR OLD.\"subject_type\" IS NOT NEW.\"subject_type\" OR OLD.\"residency\" IS NOT NEW.\"residency\" OR OLD.\"google_group\" IS NOT NEW.\"google_group\" OR OLD.\"revision\" IS NOT NEW.\"revision\" OR OLD.\"is_active\" IS NOT NEW.\"is_active\" OR OLD.\"changed_by\" IS NOT NEW.\"changed_by\" OR OLD.\"changed_officer_id\" IS NOT NEW.\"changed_officer_id\" OR OLD.\"changed_officer_name\" IS NOT NEW.\"changed_officer_name\" OR OLD.\"changed_at\" IS NOT NEW.\"changed_at\") OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"supplier_code\" IS NOT NEW.\"supplier_code\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"supplier_manual_classifications\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"supplier_manual_classifications\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.supplier_manual_classifications') WHERE singleton=1;\nEND",
+    "edr_cache_v314_authorized_officers_ai": "CREATE TRIGGER edr_cache_v314_authorized_officers_ai AFTER INSERT ON \"authorized_officers\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+1, pending_json=json_remove(pending_json,'$.authorized_officers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_authorized_officers_ad": "CREATE TRIGGER edr_cache_v314_authorized_officers_ad AFTER DELETE ON \"authorized_officers\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+1, pending_json=json_remove(pending_json,'$.authorized_officers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_authorized_officers_au": "CREATE TRIGGER edr_cache_v314_authorized_officers_au AFTER UPDATE ON \"authorized_officers\" WHEN (OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"full_name\" IS NOT NEW.\"full_name\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+CASE WHEN (OLD.\"id\" IS NOT NEW.\"id\" OR OLD.\"full_name\" IS NOT NEW.\"full_name\") THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.authorized_officers') WHERE singleton=1;\nEND",
+    "edr_cache_v314_auth_users_ai": "CREATE TRIGGER edr_cache_v314_auth_users_ai AFTER INSERT ON \"auth_users\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+1, pending_json=json_remove(pending_json,'$.auth_users') WHERE singleton=1;\nEND",
+    "edr_cache_v314_auth_users_ad": "CREATE TRIGGER edr_cache_v314_auth_users_ad AFTER DELETE ON \"auth_users\" BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+1, pending_json=json_remove(pending_json,'$.auth_users') WHERE singleton=1;\nEND",
+    "edr_cache_v314_auth_users_conflict_guard": "CREATE TRIGGER edr_cache_v314_auth_users_conflict_guard BEFORE UPDATE ON \"auth_users\" WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"active\" IS NOT NEW.\"active\" OR OLD.\"officer_id\" IS NOT NEW.\"officer_id\" OR OLD.\"username\" IS NOT NEW.\"username\") BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET pending_json=json_set(pending_json,'$.\"auth_users\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"auth_users\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"username\"=NEW.\"username\") OR (victim.\"officer_id\"=NEW.\"officer_id\" AND victim.active=1 AND NEW.active=1 AND NEW.officer_id IS NOT NULL) OR (victim.\"username\"=NEW.\"username\"))))) WHERE singleton=1 AND pending_json IS NOT json_set(pending_json,'$.\"auth_users\"',json_array(OLD.rowid,EXISTS(SELECT 1 FROM \"auth_users\" AS victim WHERE victim.rowid<>OLD.rowid AND (victim.rowid=NEW.rowid OR (victim.\"username\"=NEW.\"username\") OR (victim.\"officer_id\"=NEW.\"officer_id\" AND victim.active=1 AND NEW.active=1 AND NEW.officer_id IS NOT NULL) OR (victim.\"username\"=NEW.\"username\")))));\nEND",
+    "edr_cache_v314_auth_users_au": "CREATE TRIGGER edr_cache_v314_auth_users_au AFTER UPDATE ON \"auth_users\" WHEN ((OLD.\"username\" IS NOT NEW.\"username\" OR OLD.\"officer_id\" IS NOT NEW.\"officer_id\" OR OLD.rowid IS NOT NEW.rowid) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"active\" IS NOT NEW.\"active\" OR OLD.\"officer_id\" IS NOT NEW.\"officer_id\" OR OLD.\"username\" IS NOT NEW.\"username\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"auth_users\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"auth_users\"[1]')=1) ELSE 0 END) BEGIN\n SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND contract_version='edr-cache-deps-v314-e12-v3' AND length(epoch)>0 AND length(CAST(pending_json AS BLOB))<=2048 AND CASE WHEN json_valid(pending_json) THEN json_type(pending_json)='object' ELSE 0 END AND typeof(officer_revision)='integer' AND officer_revision>=0 AND officer_revision<9223372036854775807) THEN RAISE(ABORT,'invalid EDR revision metadata') END;\n UPDATE edr_cache_revisions_v1 SET officer_revision=officer_revision+CASE WHEN ((OLD.\"username\" IS NOT NEW.\"username\" OR OLD.\"officer_id\" IS NOT NEW.\"officer_id\" OR OLD.rowid IS NOT NEW.rowid) OR CASE WHEN (OLD.rowid IS NOT NEW.rowid OR OLD.\"active\" IS NOT NEW.\"active\" OR OLD.\"officer_id\" IS NOT NEW.\"officer_id\" OR OLD.\"username\" IS NOT NEW.\"username\") THEN EXISTS(SELECT 1 FROM edr_cache_revisions_v1 WHERE singleton=1 AND json_extract(pending_json,'$.\"auth_users\"[0]') IS OLD.rowid AND json_extract(pending_json,'$.\"auth_users\"[1]')=1) ELSE 0 END) THEN 1 ELSE 0 END, pending_json=json_remove(pending_json,'$.auth_users') WHERE singleton=1;\nEND"
+  },
+  "object_manifest": {
+    "edr_cache_revisions_v1": "638c992b626e9ccc0ba4a427f3f8b58a2acb2c3e075e5b5522989b3a69ebce56",
+    "edr_cache_v314_supplier_edr_profiles_ai": "77c44c411e18adb0e53f3dd9292e510fd82f4addecf21a4a63c778e40e3d62d1",
+    "edr_cache_v314_supplier_edr_profiles_ad": "763da1d1141744fe861b820b10dc966d18dbae7f0f8f9c86c9efc52dbbb94cae",
+    "edr_cache_v314_supplier_edr_profiles_conflict_guard": "fbab1b2b182983a56f172457d937faa6e13bcb9db94f86d46e5bcbcd1ebf0a3a",
+    "edr_cache_v314_supplier_edr_profiles_au": "1619b65b3cf02659699e055be777a4503272749da44cf540a7b74d8d52ec9028",
+    "edr_cache_v314_supplier_edr_verification_events_ai": "aabb5e9e449cd5273cdcd383047fe7da1ff00b5f66a809d9348cd77973a84b3f",
+    "edr_cache_v314_supplier_edr_verification_events_ad": "9e64b4d6bfbcc68c0d7f6a38a9c57e0229e73d80d5c06f0e1f9c6b4500c0a041",
+    "edr_cache_v314_supplier_edr_verification_events_conflict_guard": "e72f57da49c208b83eec041d6e4374813cc3ad9dd12d91eeedbc93c9ee57b9b6",
+    "edr_cache_v314_supplier_edr_verification_events_au": "2066fe58efc9cf5ed8df30bbdd97ef718b34930207e7d134bc17d9ad6ecc54cb",
+    "edr_cache_v314_supplier_managers_ai": "690bd1f49ce53b84d1bd888269c3a1867649e92b3fa653a4c670a093f9195b2c",
+    "edr_cache_v314_supplier_managers_ad": "acf03667f61f544ececa9d5fb524a2091a060b29733b39d3312d95885852852b",
+    "edr_cache_v314_supplier_managers_au": "b6dbfbbc7d70b3e182b52059f769bacd8038b10e603546ec975823446b1402b1",
+    "edr_cache_v314_submissions_ai": "35345bf5cd6858f604f53ceede583f33e386ebfeb499af7a068773dae315d396",
+    "edr_cache_v314_submissions_ad": "0c97e11376694db84999dc76ac1b8fb6dba904dc9a71b9695600c8d86918a78d",
+    "edr_cache_v314_submissions_conflict_guard": "87d42c1f1e1e57eda788feb2938736d553c4c89ce2e5ab977fd90c620e90a9a0",
+    "edr_cache_v314_submissions_au": "879747615a6e883ae28cbf58a336805401b369f3336898f8fe21c13c9f46472f",
+    "edr_cache_v314_qualifications_ai": "0886ce23bb64a45593c56d5a92f4a0dbef322221eb5c642cec0a3e37ed2673e7",
+    "edr_cache_v314_qualifications_ad": "d3fc9c77dae28d188e88fedcf8bf762b6ea5fc8560ad7298df3ced5815be5d06",
+    "edr_cache_v314_qualifications_conflict_guard": "27a08538c37202aa4992f7112109e41e0bfc493d64f977c7bf33922045dffce2",
+    "edr_cache_v314_qualifications_au": "a4aac38952d84bbc082414228064ee549a8a52a994c7707257888139fd3cc459",
+    "edr_cache_v314_application_fields_ai": "acdb5be31f1eb82ed29c8fa4fcb198d9a472ebe64f8ac4c65195b428a0a5bb21",
+    "edr_cache_v314_application_fields_ad": "52045201765cccd172eb6385f917084538fcb0ea896623b16b0a917a0eac8e73",
+    "edr_cache_v314_application_fields_conflict_guard": "1ea937d54ecedd9d462261219ac72848716869cbbc8e6f176b91212fdf9f4156",
+    "edr_cache_v314_application_fields_au": "e3edc026c6a8cbdc62245325210690349a855d6c99c9bff689195613c187aa7e",
+    "edr_cache_v314_registry_contracts_ai": "235147fdaa71689732564c5f3aac5d9e254fe1bc7a9031d745633f957681abcb",
+    "edr_cache_v314_registry_contracts_ad": "8604a1a0da5bd8a442de5c063ebc7b81dc26eee07cbf662e509fbf993d8a2a80",
+    "edr_cache_v314_registry_contracts_conflict_guard": "94bbbd8eae6e8a8a38b63e81e14da6ced3e477834bb86159eb96facb4e3a4217",
+    "edr_cache_v314_registry_contracts_au": "8b1567fe672a12490b0d397af99e7f394d7840994740a22e64de63c829144baf",
+    "edr_cache_v314_frameworks_ai": "3a0c8ae8053023996273d7874c2c788bee9dd118def5a4e39605c04aed87d9e4",
+    "edr_cache_v314_frameworks_ad": "bc83313e7f096a46119d2ea8dfa031456b26e4013eec0b633f85523940314a80",
+    "edr_cache_v314_frameworks_conflict_guard": "637f2b5f8c1a03c774d2631b5baabd80f03b43059f680aa8bbab4658ae3fd404",
+    "edr_cache_v314_frameworks_au": "3722b5ca89b7a59486efadf19fe139b6260474e6d39255ddc4194c8afa24ffbe",
+    "edr_cache_v314_supplier_registry_summary_ai": "11f38cf0b13987ca784c40ade3370f38f00543c4601cf0776ceef8dfcbebe4e6",
+    "edr_cache_v314_supplier_registry_summary_ad": "56d64120b945916f6da16eda1e6f4fa9d196dad1252b29c56ea1263481597baa",
+    "edr_cache_v314_supplier_registry_summary_conflict_guard": "931681654388a8a162dac6d3f53d98b81b9b01cb190b72ef9a728ee19dd57dac",
+    "edr_cache_v314_supplier_registry_summary_au": "b8503fc16b5ba76b0ad00da4a4f376e1b9b099e30aaf8da9ac7570d432dd328b",
+    "edr_cache_v314_supplier_manual_classifications_ai": "26795aa1912815f3caf9d22cb160942f1a5cc5f9fc5b3895bbc40277aa62221d",
+    "edr_cache_v314_supplier_manual_classifications_ad": "0e83edcda087886706d2d5b83ec8815829d9db11d43ae51abcf18ce520e04b28",
+    "edr_cache_v314_supplier_manual_classifications_conflict_guard": "58365b41bdcc0f2b6ef13dfd10f517e6cc1fcc9849004c78f867f314bfa7c557",
+    "edr_cache_v314_supplier_manual_classifications_au": "310701f35a8819ee164d734fec7211bb1e1797ff5ee42e6f439a7fc84de321f2",
+    "edr_cache_v314_authorized_officers_ai": "3d6130297ac7749834267b7af2e3f6b5dceaec22c3b1e91655cbe63ff2a753fe",
+    "edr_cache_v314_authorized_officers_ad": "049d95fde4b5c4a28dee558b977b8a8f8adb22fc93e47ea193c2f346a0b1cf95",
+    "edr_cache_v314_authorized_officers_au": "02fb6cdc1670a2332847d3c2d29689ed98000f7d1522a439fbfe58bd797b61db",
+    "edr_cache_v314_auth_users_ai": "7f4dbca020b98cb534c906d3fca017bf0ab77ef09dfe1b25c234210129bc7448",
+    "edr_cache_v314_auth_users_ad": "dbdbb2835c7660a5e3684030334c8f95c8959655f1ad971f4d69f12925d3953e",
+    "edr_cache_v314_auth_users_conflict_guard": "0e16668861283c735e835a3623e2c1b91120a205d6219fcf8aad22561c9b74d0",
+    "edr_cache_v314_auth_users_au": "a88d0531493c0fedfaabf59033ca79081683f49deccd7b9cf91c6ebb5232a764"
+  },
+  "trigger_count": 46
+}

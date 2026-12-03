@@ -1,0 +1,230 @@
+{
+  "version": "V31.4-local-E3-E5",
+  "baseline_commit": "d9ca23f494ad2d911ff0bba429f827a8998f77ff",
+  "baseline_tree": "2b3e330de1ae6f2136111ad619a6101217fef889",
+  "historical_changes_allowed": [
+    "edr_monitoring_projection.py",
+    "server.py",
+    "supplier_classification.py"
+  ],
+  "owned_files": {
+    ".github/workflows/v314-resource.yml": {
+      "sha256": "71d24d1a38085b478e418e150fc5368c5876105931956a18581c705afbbe2030",
+      "normalization": "utf8-lf"
+    },
+    "edr_cache_contract.py": {
+      "sha256": "222956c9c68f5c56e9ebef1b7c9d86a25433719110e9e596b609e6c809690f8a",
+      "normalization": "utf8-lf"
+    },
+    "edr_cache_migration.py": {
+      "sha256": "e15461b4ec773906ae47a40fbfe7db0a731d10d9c2485b11a03a40cdaa83286e",
+      "normalization": "utf8-lf"
+    },
+    "edr_cache_v314.json": {
+      "sha256": "c1b18eb9c1b3ee1023758bcbe4939c5571605755bf73367868f7c2e9bd47c3a6",
+      "normalization": "utf8-lf"
+    },
+    "edr_classification_cache.py": {
+      "sha256": "6768064ffe3b46e1249aa1a1b90dc5989c51ef86a938f2b1c8673da2ced9f4a6",
+      "normalization": "utf8-lf"
+    },
+    "edr_monitoring_projection.py": {
+      "sha256": "5e4e4dd77f754e913a0f37aa6189c40717016348a923734d5161811b975c3f3a",
+      "normalization": "utf8-lf"
+    },
+    "edr_registry_cache.py": {
+      "sha256": "d93ca0d018296a408ba253bb5eb05a1a02aa449b25f0237e9f093bd342cc35d0",
+      "normalization": "utf8-lf"
+    },
+    "migrations/v314_cache/.gitattributes": {
+      "sha256": "b676529378a2f637b304088647afea494152ba996f18976dc39f475851dcd77f",
+      "normalization": "utf8-lf"
+    },
+    "migrations/v314_cache/README.txt": {
+      "sha256": "82694bbf695040cd6fe1ba5ae8eb6a35a7ba35c7b5c9226f9b80a7121f62112b",
+      "normalization": "utf8-lf"
+    },
+    "migrations/v314_cache/install.sql": {
+      "sha256": "4a95e070e5cb5e6e5f74fa4b63bd918d42836bca5492ea024b6bcfa4102c7c55",
+      "normalization": "utf8-lf"
+    },
+    "migrations/v314_cache/rollback.sql": {
+      "sha256": "42269d82a5ea60e64eaca7d053f063d0106bcf1a19a55e01684f338775ad8af3",
+      "normalization": "utf8-lf"
+    },
+    "server.py": {
+      "sha256": "9949d25ffd44b93c28a1cefefa281f7afc78fde6c2b5abcb09790428a5a7304e",
+      "normalization": "utf8-lf"
+    },
+    "supplier_classification.py": {
+      "sha256": "58cbd045b495b33b1003a70a3a65f15cc5cdbd70e42a4fb30e03787bfc26a061",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/README.txt": {
+      "sha256": "f0c86792fb846ed64200f1752d9ed0319a10aed9664e465fc985129488931f04",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/accepted_e12.zip": {
+      "sha256": "1142c4961ce985d88d53c4abeeb1b1e6c9656c0af6b96e82c76bd15e5a510d6e",
+      "normalization": "raw"
+    },
+    "validation/v31_4/baseline-files.json": {
+      "sha256": "43acdf5ab8a094b35a4dd54b0ac21640a0c360dad1f3f3ac12f4a66149222ec2",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/baseline.zip": {
+      "sha256": "bc622324eddbf37903ebdaeadb472a9e4900b8d722dc22cf67e10fc151741b5b",
+      "normalization": "raw"
+    },
+    "validation/v31_4/browser.cjs": {
+      "sha256": "36f9b93ebc06af6170fb98cdba684b1617717563d7410167a5d66d1a8ae1ce96",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/browser.py": {
+      "sha256": "322ff4a1b65c7e1559eed51a1d22bf215ee934a0e1a93696e865fddbb2f1c599",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/browser_full.cjs": {
+      "sha256": "b05baf12588e151ec3b795e6c0a32455e62789ed9bb1ce6ac744318e154b1f8a",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/ci_identity.py": {
+      "sha256": "8c6cda752015ef6a62b0a846e6be07f8d9844b605facb07d3e8e7e5612e1c9fc",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/current_regression.py": {
+      "sha256": "d4bf5be1b093d37d3293ad68fbd63fc94fb7bb047daeab1fd2a069417a280672",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/diagnostics.py": {
+      "sha256": "c67d5666c461fc4e4b83a6101d90886338d7af33371aeaa8ee866369b3e732aa",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/dml_matrix.py": {
+      "sha256": "73ed8b08d0c2ec6a3feba57a6c3f3007cf6c7567f05932e3f4d1212ee6ce959b",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/e12_catalogue.py": {
+      "sha256": "f003663971fe60d6fd38fbda266e2471fa9423534dbd7552d8bcf3ce6b655c5b",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/fixtures.py": {
+      "sha256": "fc2788a658359f0daa4ebd235a7f715c839fb1af1bae572c673d0a374ca8ec64",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/gate_workspace.py": {
+      "sha256": "48c6aafb732d04b70a870a131fb975f6693d189c2c2c1d7f6cdcd98e7423fb75",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/history.py": {
+      "sha256": "4915319a980eb55336f71616c15db3cdc5f491ca01f6dddf48e2481e28206bde",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/id-use-inventory.json": {
+      "sha256": "2814edf6e5552e5ee76740ee3a395a5e5cee396178cfa50485ad1013e0fa791c",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/id_impact.py": {
+      "sha256": "043c8bdcc07bc84a7f54cb742395dd1f35e5155b0ae04fdb9e2810d6598c5c30",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/infrastructure.py": {
+      "sha256": "53fa6dc7c43f46c15c452eef4cac6b8bb5186f5113c4e1c98712665660918c7b",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/release_gate.py": {
+      "sha256": "d3e283122af3b46715da6894c8a2aca6e88b6d0b9e7f73b59d94e254d119d5c0",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/resource.Dockerfile": {
+      "sha256": "b2efc31b85d7b1c5bdc6e457206cf248510dc4d6225f1eb39d536acc12b00dbb",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/resource_server.py": {
+      "sha256": "ab0bd669b435646f95480ef9520f4cc5dc4892351c6a93d44deb1adf8ea3404b",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/resource_smoke.py": {
+      "sha256": "a7cc64517433268f0425b0aff078aa2388d46aaf7f4007844555cf9eeccfded2",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/resource_verdict.py": {
+      "sha256": "a39219f66becef798d67ed6098c912a3ca39bcb09f32efcbd25eeda2cdd74a22",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/rollback_before.zip": {
+      "sha256": "58592d0147af160a18931f3f764547f0e3c4f7f53955e79b653a22bd9637b8df",
+      "normalization": "raw"
+    },
+    "validation/v31_4/test_boundaries.py": {
+      "sha256": "db7978cc9faad8b57352e9d9b51c450b6e6ce7b31521e3ad43d1ff5793e822c6",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_cache.py": {
+      "sha256": "efbe360dba6057e0e4064e55ef58f869f21d48852b61e08fa656735df61bcc80",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_calendar.py": {
+      "sha256": "19a0add0ae2a2ffef09d46f7dbecf89c7d5440a1746584a96490a2296bcad3ec",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_diagnostics.py": {
+      "sha256": "0e9a784b105642796ed4b58b828c9dba9d6d0c935e98dd3a9a1df110f520dfa1",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_gate.py": {
+      "sha256": "795ce2fcc1288edb35f0f25d3e03c85220de0183ddced23292ab77a1ccba3f04",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_gate_workspace.py": {
+      "sha256": "ff6ee19d0ac43d037196208e966f6c32755c37fae485e3a69b2b9145110cce43",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_http.py": {
+      "sha256": "13d62a73c853c7dd068417d45ed2af6c2311aa0775f4e120c027b787e48ab1d1",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_integrity.py": {
+      "sha256": "f749571612f7a094d838aa9c4c28c273fde57272986e954950af4f66fdca3cd8",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_migration_cli.py": {
+      "sha256": "79ee9294fee96b75af21a6c7bbc9263f2f5d500c24972949fc0ff672aedd1118",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_resource_adapter.py": {
+      "sha256": "40aacdc6a89384c6918cf695a71fd529685d6220be696b853c97da6260ab170a",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/test_rollback_race.py": {
+      "sha256": "ba5df684e6f9862453d7bae6b812b3755831ed7ce16c75caa7980345e301a4cb",
+      "normalization": "utf8-lf"
+    },
+    "validation/v31_4/witness_concurrency.py": {
+      "sha256": "2087475207606afc2b7900c3af49bab7ee8ad544702f4e4becddbc220739046a",
+      "normalization": "utf8-lf"
+    }
+  },
+  "authorization": "local synthetic implementation only; no commit/push/CI/migration/deploy",
+  "runtime_approval_status": "pending independent acceptance",
+  "linux_resource_status": "NOT_RUN",
+  "strict_sql_diagnostic_failures": 3,
+  "historical_routing": {
+    "WAL cache pin / auth-only invalidation / interrupted WAL builder": "exact baseline sources; assertions unchanged"
+  },
+  "current_equivalents": [
+    "coherent durable revision cache",
+    "auth read on every hit/miss/revocation",
+    "actual stale-build rejection and bounded retries"
+  ],
+  "resource_limits_unchanged": {
+    "memory_max": 2000000000,
+    "memory_peak_max": 1600000000,
+    "reserve_min": 400000000,
+    "growth_max": 67108864,
+    "swap": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "http500": 0
+  }
+}

@@ -5245,10 +5245,11 @@ def supplier_edr_export_csv(sheet_type: str, filters: dict | None = None) -> byt
     return ("\ufeff" + stream.getvalue()).encode("utf-8")
 
 
-def edr_monitoring_export_csv(supplier_codes) -> bytes:
+def edr_monitoring_export_csv(supplier_codes, *, bundle=None) -> bytes:
     """Serialize the exact monitoring population with the established ClarityChecker contract."""
     requested = {str(code or "") for code in supplier_codes if str(code or "")}
-    source = {row["supplier_code"]: row for row in _edr_monitoring_rows()}
+    bundle = _edr_monitoring_bundle() if bundle is None else bundle
+    source = {row["supplier_code"]: row for row in bundle.rows}
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=EDR_EXPORT_HEADERS, delimiter=",", lineterminator="\r\n")
     writer.writeheader()
@@ -6255,38 +6256,30 @@ def _edr_monitoring_status(value) -> str:
     return edr_sync_v2.compatible_edr_status(value)
 
 
-def _edr_monitoring_rows() -> list[dict]:
-    """Keep the table's existing cache/invalidation over the shared projection."""
-    import edr_monitoring_projection
-    fingerprint = _edr_monitoring_revision()
-    with EDR_MONITORING_CACHE_LOCK:
-        if EDR_MONITORING_CACHE['fingerprint'] == fingerprint:
-            return EDR_MONITORING_CACHE['rows']
-        with db() as con:
-            rows = edr_monitoring_projection.build(con)['rows']
-        if _edr_monitoring_revision() == fingerprint:
-            EDR_MONITORING_CACHE.update(fingerprint=fingerprint, rows=rows)
-        return rows
+def _edr_monitoring_read_setup(con):
+    # Same pure verification functions as db(); no writable PRAGMAs or DDL.
+    con.create_function("CASEFOLD", 1, unicode_casefold, deterministic=True)
+    con.create_function("DIGITS", 1, lambda value: re.sub(r"\D", "", str(value or "")), deterministic=True)
+    edr_sync_v2.register_verification_sql_functions(con)
+    con.create_function("NORMALIZED_DATE", 1, lambda value: edr_sync_v2.normalized_date(value), deterministic=True)
+    con.create_function("EDR_FRESHNESS", 2, lambda status, checked: edr_sync_v2.freshness_state(
+        str(status or ""), str(checked or ""))["bucket"], deterministic=True)
 
 
-def _edr_monitoring_dk_map() -> dict[str, set[str]]:
-    fingerprint = _edr_monitoring_revision()
-    if EDR_MONITORING_DK_CACHE["fingerprint"] == fingerprint:
-        return EDR_MONITORING_DK_CACHE["codes"]
-    result: dict[str, set[str]] = {}
-    with db() as con:
-        for row in con.execute("""SELECT supplier_code,dk_code FROM (
-          SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc
-            JOIN frameworks f ON f.id=rc.framework_id WHERE COALESCE(f.dk_code,'')<>''
-          UNION SELECT s.supplier_code,f.dk_code FROM submissions s
-            JOIN frameworks f ON f.id=s.framework_id WHERE COALESCE(f.dk_code,'')<>'')"""):
-            result.setdefault(str(row[0] or ""), set()).add(str(row[1] or ""))
-    if _edr_monitoring_revision() == fingerprint:
-        EDR_MONITORING_DK_CACHE.update(fingerprint=fingerprint, codes=result)
-    return result
+def _edr_monitoring_bundle():
+    import edr_registry_cache
+    return edr_registry_cache.get(DB_PATH, _edr_monitoring_read_setup)
 
 
-def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_freshness=True) -> list[dict]:
+def _edr_monitoring_rows():
+    return _edr_monitoring_bundle().rows
+
+
+def _edr_monitoring_dk_map():
+    return _edr_monitoring_bundle().dk
+
+
+def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_freshness=True, dk_map=None) -> list[dict]:
     value = lambda key: str((params.get(key) or [""])[0] or "").strip()
     values = lambda key: {part.strip() for raw in (params.get(key) or []) for part in str(raw or "").split(",") if part.strip()}
     search, dk_codes = value("search").casefold(), values("dk_code")
@@ -6303,7 +6296,8 @@ def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_fresh
     if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
         raise ValueError("Невідомий тип постачальника")
     result = []
-    dk_map = _edr_monitoring_dk_map() if dk_codes else {}
+    if dk_map is None:
+        dk_map = _edr_monitoring_dk_map() if dk_codes else {}
     for row in rows:
         if search and search not in " ".join((row["supplier_code"], row["supplier_name"], row["manager_name"], str(row.get("google_note") or ""))).casefold(): continue
         if dk_codes and not dk_codes.intersection(dk_map.get(row["supplier_code"], set())): continue
@@ -6374,8 +6368,9 @@ def _edr_monitoring_filters(params: dict, *, include_freshness: bool = True) -> 
     return " AND ".join(where), args
 
 
-def edr_monitoring_filtered_codes(params: dict) -> list[str]:
-    return sorted(row["supplier_code"] for row in _filter_edr_monitoring_rows(_edr_monitoring_rows(), params))
+def edr_monitoring_filtered_codes(params: dict, *, bundle=None) -> list[str]:
+    bundle = _edr_monitoring_bundle() if bundle is None else bundle
+    return sorted(row["supplier_code"] for row in _filter_edr_monitoring_rows(bundle.rows, params, dk_map=bundle.dk))
 
 
 def list_edr_monitoring(params: dict) -> dict:
@@ -6383,9 +6378,10 @@ def list_edr_monitoring(params: dict) -> dict:
     page = max(1, int(params.get("page", ["1"])[0] or 1))
     size = min(200, max(10, int(params.get("size", ["100"])[0] or 100)))
     started = time.perf_counter()
-    projection = _edr_monitoring_rows()
-    filtered = _filter_edr_monitoring_rows(projection, params)
-    kpi_population = _filter_edr_monitoring_rows(projection, params, include_freshness=False)
+    bundle = _edr_monitoring_bundle()
+    projection = bundle.rows
+    filtered = _filter_edr_monitoring_rows(projection, params, dk_map=bundle.dk)
+    kpi_population = _filter_edr_monitoring_rows(projection, params, include_freshness=False, dk_map=bundle.dk)
     kpis = {}
     for row in kpi_population: kpis[row["freshness"]] = kpis.get(row["freshness"], 0) + 1
     sort_key = str((params.get("sort") or ["freshness"])[0] or "freshness").strip()
@@ -6407,7 +6403,8 @@ def list_edr_monitoring(params: dict) -> dict:
     total = len(filtered); offset = (page - 1) * size
     page_rows = filtered[offset:offset + size]
     statuses = sorted({_edr_monitoring_status(row["edr_status"]) for row in projection if row["edr_status"]})
-    return {"items": [{key: value for key, value in row.items() if not key.startswith("_")}
+    from edr_registry_cache import thaw
+    return {"items": [{key: thaw(value) for key, value in row.items() if not key.startswith("_")}
                       for row in page_rows],
             "total": total, "page": page, "size": size,
             "pages": max(1, (total + size - 1) // size), "kpis": kpis,
@@ -12816,8 +12813,11 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/suppliers-registry-risk-counts":
             return self.send_json(supplier_risk_counts())
         if parsed.path == "/api/edr-monitoring":
+            from edr_cache_contract import Unavailable
             try:
                 return self.send_json(list_edr_monitoring(urllib.parse.parse_qs(parsed.query)))
+            except Unavailable as exc:
+                return self.send_json({"error": exc.public_message, "retryable": True}, 503)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
         if parsed.path.startswith("/api/sandbox/supplier-google-row/"):
@@ -13314,6 +13314,8 @@ class Handler(BaseHTTPRequestHandler):
             if not status_values and query.get("view") == ["edr_monitoring"]:
                 status_values = set(status_map.values())
             filtered_codes = selected_codes
+            monitoring_bundle = None
+            from edr_cache_contract import Unavailable
             if mode != "selected":
                 listing_params = {key: list(values) for key, values in query.items()
                                   if key in {"search", "entity_type", "status", "prozorro_status", "edr_status", "edr_names", "edr_full_name", "edr_short_name", "freshness",
@@ -13322,7 +13324,11 @@ class Handler(BaseHTTPRequestHandler):
                 if query.get("view") == ["edr_monitoring"]:
                     if "status" in listing_params:
                         listing_params["prozorro_status"] = listing_params.pop("status")
-                    filtered_codes = set(edr_monitoring_filtered_codes(listing_params))
+                    try:
+                        monitoring_bundle = _edr_monitoring_bundle()
+                        filtered_codes = set(edr_monitoring_filtered_codes(listing_params, bundle=monitoring_bundle))
+                    except Unavailable as exc:
+                        return self.send_json({"error": exc.public_message, "retryable": True}, 503)
                 else:
                     if sheet_type == "ФОП":
                         listing_params["entity_type"] = ["individual_entrepreneur"]
@@ -13341,9 +13347,11 @@ class Handler(BaseHTTPRequestHandler):
                 "selected_mode": mode == "selected",
             }
             try:
-                raw = (edr_monitoring_export_csv(filtered_codes)
+                raw = (edr_monitoring_export_csv(filtered_codes, bundle=monitoring_bundle)
                        if mode != "selected" and query.get("view") == ["edr_monitoring"]
                        else supplier_edr_export_csv(sheet_type, filters))
+            except Unavailable as exc:
+                return self.send_json({"error": exc.public_message, "retryable": True}, 503)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
             filename = (f"{sheet_type}_ЄДР.csv" if sheet_type in {"ФОП", "ЮО"}
