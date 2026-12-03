@@ -1,6 +1,8 @@
 name: Sandbox V31.3.2 resource acceptance (isolated CI branch)
 
 on:
+  push:
+    branches: [codex/sandbox-v31-3-2-resource-20261202]
   workflow_dispatch:
     inputs:
       candidate_sha:
@@ -30,18 +32,65 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Bind evidence to approved SHA and isolated Sandbox branch
+        id: candidate
         env:
-          EXPECTED_SHA: ${{ inputs.candidate_sha }}
-          EXPECTED_TREE: ${{ inputs.candidate_tree }}
+          INPUT_SHA: ${{ inputs.candidate_sha }}
+          INPUT_TREE: ${{ inputs.candidate_tree }}
+          PUSH_AFTER: ${{ github.event.after }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/codex/sandbox-v31-3-2-resource-20261202
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          test "$GITHUB_SHA" = "$EXPECTED_SHA"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+          python3 - <<'PQM_IDENTITY'
+          import hashlib,json,os,re,subprocess
+          from pathlib import Path
+          def git(*args):return subprocess.check_output(['git',*args]).decode().strip()
+          base='f16f86e3c03fc19e048bb37241f961923546a350'
+          accepted_tree='b5398ce61d636c2b80c599148bd2d5d61083a8e6'
+          workflow='.github/workflows/v3132-resource.yml'
+          assert os.environ['GITHUB_REF']=='refs/heads/codex/sandbox-v31-3-2-resource-20261202','wrong branch'
+          assert git('rev-parse',base+'^{tree}')==accepted_tree,'accepted baseline tree mismatch'
+          sha=os.environ['GITHUB_SHA'];event=os.environ['GITHUB_EVENT_NAME']
+          assert re.fullmatch('[0-9a-f]{40}',sha),'invalid event SHA'
+          assert git('rev-parse','HEAD')==sha,'checkout/event SHA mismatch'
+          assert git('rev-list','--parents','-n','1',sha).split()==[sha,base],'candidate must be one additive commit on accepted baseline'
+          assert git('diff','--name-only',base,sha).splitlines()==[workflow],'changes outside launch workflow'
+          assert not git('status','--porcelain'),'dirty checkout'
+          # Restore ONLY the allowed launch configuration regions, then compare
+          # the entire remaining workflow with the independently accepted blob.
+          original=git('show',base+':'+workflow)+'\n'
+          current=Path(workflow).read_text(encoding='utf-8')
+          begin='      - name: Bind evidence to approved SHA and isolated Sandbox branch\n'
+          finish='      - name: Build test fixture image (never a deployment image)\n'
+          assert current.count(begin)==current.count(finish)==1,'ambiguous launch block'
+          normalized=current[:current.index(begin)]+original[original.index(begin):original.index(finish)]+current[current.index(finish):]
+          push='  push:\n    branches: [codex/sandbox-v31-3-2-resource-20261202]\n'
+          assert normalized.count(push)==1,'wrong push trigger'
+          normalized=normalized.replace(push,'',1)
+          ref='          ref: $'+'{{ github.sha }}\n'
+          assert normalized.count(ref)==1,'wrong checkout binding'
+          normalized=normalized.replace(ref,'',1)
+          final='          PQM_APPROVED_TREE: $'+'{{ steps.candidate.outputs.tree }}\n'
+          assert normalized.count(final)==1,'wrong final tree binding'
+          normalized=normalized.replace(final,'          PQM_APPROVED_TREE: $'+'{{ inputs.candidate_tree }}\n',1)
+          assert normalized==original,'non-launch workflow configuration changed'
+          tree=git('rev-parse',sha+'^{tree}')
+          if event=='workflow_dispatch':
+              expected_sha=os.environ['INPUT_SHA'];expected_tree=os.environ['INPUT_TREE']
+              assert re.fullmatch('[0-9a-f]{40}',expected_sha) and re.fullmatch('[0-9a-f]{40}',expected_tree),'missing/invalid manual identity'
+              assert sha==expected_sha and tree==expected_tree,'manual expected identity mismatch'
+          elif event=='push':
+              assert os.environ['PUSH_AFTER']==sha,'push after/event SHA mismatch'
+              # Tree is resolved only AFTER the pinned baseline and permitted-delta checks.
+              expected_sha=sha;expected_tree=tree
+          else:raise AssertionError('unsupported launch event')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              output.write('sha='+expected_sha+'\ntree='+expected_tree+'\n')
+          folder=Path(os.environ['RUNNER_TEMP'])/'v3132-evidence';folder.mkdir(exist_ok=True)
+          (folder/'candidate-identity.json').write_text(json.dumps({'sha':sha,'tree':tree,'accepted_sha':base,'accepted_tree':accepted_tree,'event':event,'only_launch_workflow_changed':True},indent=2))
+          PQM_IDENTITY
           mkdir -p "$RUNNER_TEMP/v3132-evidence"
           git rev-parse HEAD > "$RUNNER_TEMP/v3132-evidence/tested-sha.txt"
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/v3132-evidence/tested-tree.txt"
@@ -146,7 +195,7 @@ jobs:
       - name: Final resource verdict including external late peak is mandatory
         env:
           PQM_RESOURCE_EXPECTED_CONTEXT: ${{ steps.server_identity.outputs.context }}
-          PQM_APPROVED_TREE: ${{ inputs.candidate_tree }}
+          PQM_APPROVED_TREE: ${{ steps.candidate.outputs.tree }}
         if: always()
         run: |
           python -B validation/v3132_resource_verdict.py --output "$RUNNER_TEMP/v3132-evidence" --group ${{ matrix.group }} --expected-sha "$GITHUB_SHA" --expected-tree "$PQM_APPROVED_TREE" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
