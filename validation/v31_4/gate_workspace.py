@@ -59,6 +59,8 @@ def validate_evidence(folder,expected_contract,require_browser=False):
  if any(type(r['exit']) is not int or r['exit']!=0 or r['log']!=r['name']+'.log' for r in report['children']):raise ValueError('Gate child failed')
  required={'gate-results.json','gate-paths.json','gate-cleanup.json',*MACHINE,*(n+'.log' for n in names),*(BROWSER if browser else ())}
  if not required<=set(actual):raise ValueError('Incomplete mandatory Gate artifact package')
+ from validation.v31_4.history import validate_log
+ validate_log((folder/'history.log').read_text(encoding='utf8'))
  paths=strict((folder/'gate-paths.json').read_text(encoding='utf8'));cleanup=strict((folder/'gate-cleanup.json').read_text(encoding='utf8'))
  if report['run_id']!=paths['run_id'] or cleanup!={'run_id':report['run_id'],'workspace_removed':True}:raise ValueError('Gate workspace cleanup missing')
  if not paths['hardlink_probes'] or not all(p['same_file'] is True for p in paths['hardlink_probes']):raise ValueError('Hard-link proof incomplete')

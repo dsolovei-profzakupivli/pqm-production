@@ -85,3 +85,5 @@ Linux criteria remain: memory.max=2000000000, peak<=1600000000,
 reserve>=400000000, growth<=64MiB, swap/OOM/OOMKill=0, HTTP500=0,
 all A/B/C_conflicts/C_actual scenarios and trusted external final measurements.
 No commit/push/CI/merge/deploy/Live migration was performed.
+
+Historical Linux child only: UID/GID 10001, empty supplementary groups, zero effective/permitted/ambient capabilities, no_new_privs=1. Parent stages under a unique source-root directory on the source filesystem, captures logs and cleans it before later groups. Historical source files are never chowned. Child data/default logs are privately owned; final /evidence export remains in the existing parent lifecycle. Windows is a native control, never Linux credential acceptance. Root diagnostic FAIL remains preserved in run 47161301229.

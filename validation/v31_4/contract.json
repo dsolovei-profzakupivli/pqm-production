@@ -1,5 +1,5 @@
 {
-  "version": "V31.4-local-E3-E5",
+  "version": "V31.4-history-evidence-pinned-v2",
   "baseline_commit": "d9ca23f494ad2d911ff0bba429f827a8998f77ff",
   "baseline_tree": "2b3e330de1ae6f2136111ad619a6101217fef889",
   "historical_changes_allowed": [
@@ -61,7 +61,7 @@
       "normalization": "utf8-lf"
     },
     "validation/v31_4/README.txt": {
-      "sha256": "f0c86792fb846ed64200f1752d9ed0319a10aed9664e465fc985129488931f04",
+      "sha256": "b29401d08dbfe9d57aed1b3287e3aa91712a31c98819a4fa9c4dabea0869a762",
       "normalization": "utf8-lf"
     },
     "validation/v31_4/accepted_e12.zip": {
@@ -113,11 +113,11 @@
       "normalization": "utf8-lf"
     },
     "validation/v31_4/gate_workspace.py": {
-      "sha256": "48c6aafb732d04b70a870a131fb975f6693d189c2c2c1d7f6cdcd98e7423fb75",
+      "sha256": "667ad87ed98715b03f07950dba9d896b71405c4b11fcedec97b4443d65695fe1",
       "normalization": "utf8-lf"
     },
     "validation/v31_4/history.py": {
-      "sha256": "4915319a980eb55336f71616c15db3cdc5f491ca01f6dddf48e2481e28206bde",
+      "sha256": "9926ae5fa62b5076cd56e85f9cf9377549ee81435cf831916bb451eacc175065",
       "normalization": "utf8-lf"
     },
     "validation/v31_4/id-use-inventory.json": {
@@ -177,7 +177,7 @@
       "normalization": "utf8-lf"
     },
     "validation/v31_4/test_gate_workspace.py": {
-      "sha256": "ff6ee19d0ac43d037196208e966f6c32755c37fae485e3a69b2b9145110cce43",
+      "sha256": "d0a3dfb26f130fbf2be93d0b1974b0ba65d9d0403a8db3893600874abf1b1d45",
       "normalization": "utf8-lf"
     },
     "validation/v31_4/test_http.py": {
