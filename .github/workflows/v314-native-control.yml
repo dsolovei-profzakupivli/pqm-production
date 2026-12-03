@@ -1,0 +1,192 @@
+name: Sandbox V31.4 control Linux Native Gate only
+on:
+  push:
+    branches: [codex/sandbox-v31-4-native-control-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v314-native-control-only
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APPROVED_SHA: 6e17870868249c786545adf92d8c05cad83890b6
+      APPROVED_TREE: 7f142d2ef2b7cda669dcb3deb0507bd97fd50660
+      APPROVED_PARENT: 6fdda0c2b394619499e3f4160dc8171a0aee3c95
+      PROOF: ${{ runner.temp }}/v314-native-proof
+      SOURCE: ${{ runner.temp }}/v314-native-source
+      TOOLS: ${{ runner.temp }}/v314-native-tools
+      CONTAINER_NAME: pqm-v314-native-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind exact externally approved candidate and separate control code
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -m 755 "$PROOF" "$SOURCE" "$TOOLS"
+          python3 - <<'PY'
+          import subprocess,os,json,hashlib
+          from pathlib import Path
+          def git(*a):return subprocess.check_output(['git',*a],text=True).strip()
+          approved=os.environ['APPROVED_SHA'];tree=os.environ['APPROVED_TREE'];parent=os.environ['APPROVED_PARENT']
+          assert git('rev-parse',approved+'^{tree}')==tree
+          assert git('rev-parse',approved+'^')==parent
+          assert git('rev-parse','HEAD^')==approved
+          expected={'.github/workflows/v314-native-control.yml','diagnostics/v314_native/cli_probes.py','diagnostics/v314_native/root_cli_probes.py'}
+          assert set(git('diff','--name-only',approved,'HEAD').splitlines())==expected
+          assert not git('status','--porcelain')
+          checks={'cli_probes.py':'ec2caa5d7678b7dc28cb039807e723d04068a6b1039e9ab618d66317d6e368c1','root_cli_probes.py':'83269c650895f3827f4850be85d75da3d374a26a8f87f8f38935cda80a9b2328'}
+          for name,value in checks.items():assert hashlib.sha256(Path('diagnostics/v314_native',name).read_bytes()).hexdigest()==value
+          Path(os.environ['PROOF'],'approved-identity.json').write_text(json.dumps({'candidate_commit':approved,'candidate_tree':tree,'candidate_parent':parent,'control_commit':git('rev-parse','HEAD'),'control_tree':git('rev-parse','HEAD^{tree}'),'helper_sha256':checks,'control_only_paths':sorted(expected),'E6':'NOT_RUN'},indent=2))
+          PY
+          git archive "$APPROVED_SHA" | tar -x -C "$SOURCE"
+          cp diagnostics/v314_native/*.py "$TOOLS/"
+          python3 - <<'PY'
+          import subprocess,hashlib,json,os
+          from pathlib import Path
+          source=Path(os.environ['SOURCE']);assert not (source/'.git').exists()
+          records={}
+          data=subprocess.check_output(['git','ls-tree','-r','-z',os.environ['APPROVED_SHA']])
+          for item in filter(None,data.split(b'\0')):
+              meta,name=item.split(b'\t',1);mode,kind,blob=meta.decode().split();name=name.decode();p=source/name
+              assert kind=='blob' and mode!='120000'
+              raw=p.read_bytes();actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert actual==blob,name
+              records[name]={'git_blob':actual,'sha256':hashlib.sha256(raw).hexdigest()}
+          Path(os.environ['PROOF'],'source-identity.json').write_text(json.dumps({'gitless':True,'commit':os.environ['APPROVED_SHA'],'tree':os.environ['APPROVED_TREE'],'files':records},indent=2))
+          PY
+          cd "$SOURCE"
+          python3 -B validation/v31_4/release_gate.py --phase integrity > "$PROOF/prebuild-integrity.json"
+          sed '1s|python:3.12-slim|python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016|' validation/v31_4/resource.Dockerfile > "$RUNNER_TEMP/v314-native.Dockerfile"
+      - name: Actual Docker build of the exact candidate, no deployment image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f "$RUNNER_TEMP/v314-native.Dockerfile" --label "org.opencontainers.image.revision=$APPROVED_SHA" --label "pqm.approved.tree=$APPROVED_TREE" -t pqm-v314-native "$SOURCE" 2>&1 | tee "$PROOF/build.log"
+          docker image inspect pqm-v314-native > "$PROOF/image.json"
+          docker run --rm --network none pqm-v314-native sh -c 'id; python -m pip freeze; dpkg-query -W; python -c "import sys,sqlite3; print(sys.version); print(sqlite3.sqlite_version)"; sha256sum /usr/local/lib/python3.12/lib-dynload/_sqlite3*.so /usr/lib/x86_64-linux-gnu/libsqlite3.so*' > "$PROOF/environment.txt"
+          docker run --rm --network none pqm-v314-native python -c 'from pathlib import Path; import sqlite3; assert not Path("/app/.git").exists(); assert sqlite3.sqlite_version=="3.46.1"'
+      - name: Actual eight-group Native Gate with bind mount, preserve failure evidence
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/v314-proc-observer.py" <<'PY'
+          import json,subprocess,sys,time
+          from pathlib import Path
+          name,output,stop=sys.argv[1:];seen=set()
+          targets={'validation.test_v3132_memory.StreamTests.test_business_sql_monitoring_and_storage_limits_unchanged','validation.test_v313_exports.ExportHTTP.test_authenticated_read_can_invalidate_cache_without_business_change','validation.test_v3132_blockers.WalRevision.test_changes_during_build_are_not_published_as_current'}
+          with Path(output).open('w',buffering=1) as log:
+              while not Path(stop).exists():
+                  ps=subprocess.run(['docker','top',name,'-eo','pid'],capture_output=True,text=True)
+                  if ps.returncode==0:
+                      for value in ps.stdout.splitlines()[1:]:
+                          try:
+                              pid=int(value.strip());proc=Path('/proc',str(pid));args=proc.joinpath('cmdline').read_bytes().decode().split('\0');status=dict(line.split(':',1) for line in proc.joinpath('status').read_text().splitlines() if ':' in line)
+                              role='history-child' if targets<=set(args) else 'history-parent' if any(a.endswith('validation/v31_4/history.py') for a in args) else None
+                              if not role:continue
+                              record={'pid':pid,'ppid':int(status['PPid']),'role':role,'uid':status['Uid'].split(),'gid':status['Gid'].split(),'groups':status['Groups'].split(),'NoNewPrivs':status['NoNewPrivs'].strip(),'CapEff':status['CapEff'].strip(),'CapPrm':status['CapPrm'].strip(),'CapAmb':status['CapAmb'].strip(),'target_ids':sorted(targets) if role=='history-child' else []}
+                              key=json.dumps(record,sort_keys=True)
+                              if key not in seen:seen.add(key);log.write(json.dumps({'time_ns':time.monotonic_ns(),**record})+'\n')
+                          except (FileNotFoundError,ProcessLookupError,PermissionError,ValueError):pass
+                  time.sleep(.1)
+          PY
+          sudo python3 "$RUNNER_TEMP/v314-proc-observer.py" "$CONTAINER_NAME" "$PROOF/process-credentials.jsonl" "$PROOF/proc-observer.stop" > "$PROOF/proc-observer.log" 2>&1 &
+          observer=$!
+          status=0
+          docker run --name "$CONTAINER_NAME" --network none \
+            --mount type=bind,src="$PROOF",dst=/evidence \
+            pqm-v314-native python -B validation/v31_4/release_gate.py \
+            --phase local --work-root /app --output /evidence/native-gate --browser \
+            > "$PROOF/native-console.log" 2>&1 || status=$?
+          printf '%s\n' "$status" > "$PROOF/native-exit-code.txt"
+          touch "$PROOF/proc-observer.stop"
+          wait "$observer" || status=1
+          docker inspect "$CONTAINER_NAME" > "$PROOF/container-final.json"
+          docker logs "$CONTAINER_NAME" > "$PROOF/container.log" 2>&1
+          cd "$SOURCE"
+          python3 -B validation/v31_4/release_gate.py --phase evidence --output "$PROOF/native-gate" --browser > "$PROOF/host-validator.log" 2>&1 || status=1
+          exit "$status"
+      - name: Resealed proof negatives and gitless missing/substituted source negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none \
+            --mount type=bind,src="$PROOF",dst=/evidence \
+            --mount type=bind,src="$TOOLS",dst=/diagnostics \
+            pqm-v314-native python -B /diagnostics/cli_probes.py --phase after --root /app --package /evidence/native-gate --temp-root /evidence \
+            > "$PROOF/negative-proof-console.log" 2>&1
+          docker run --rm --network none \
+            --mount type=bind,src="$PROOF",dst=/evidence \
+            --mount type=bind,src="$TOOLS",dst=/diagnostics \
+            pqm-v314-native python -B /diagnostics/root_cli_probes.py --root /app --package /evidence/native-gate --temp-root /app \
+            > "$PROOF/negative-source-console.log" 2>&1
+          cd "$SOURCE"
+          python3 -B validation/v31_4/release_gate.py --phase evidence --output "$PROOF/native-gate" --browser > "$PROOF/final-host-validator.log" 2>&1
+      - name: Require Linux credentials, both Linux probes, all actual groups and exact evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          proof=Path(os.environ['PROOF']);native=proof/'native-gate'
+          result=json.loads((native/'gate-results.json').read_text());expected=['core','id-impact','witness','current','history','infrastructure','dml','browser']
+          assert result['status']=='PASS' and [c['name'] for c in result['children']]==expected
+          assert all(c['exit']==0 for c in result['children'])
+          core=(native/'core.log').read_text()
+          for name in ['test_actual_linux_child_cannot_regain_root_and_cannot_write_source','test_actual_linux_insufficient_directory_access_is_nonzero']:
+              lines=[line for line in core.splitlines() if line.startswith(name+' (')];assert len(lines)==1 and lines[0].endswith(' ... ok'),lines
+          assert 'skipped ' not in core and 'FAILED (' not in core
+          marker='V314_HISTORY_RESULT ';history=(native/'history.log').read_text();records=[json.loads(s[len(marker):]) for s in history.splitlines() if s.startswith(marker)];assert len(records)==1
+          h=records[0];identity=h['child']['identity']
+          assert identity['uid']==identity['gid']==10001 and identity['resuid']==identity['resgid']==[10001]*3 and identity['groups']==[]
+          assert identity['no_new_privs']==1 and all(identity['root_restore_denied'].values())
+          assert all(identity[k]=='0000000000000000' for k in ['cap_effective','cap_permitted','cap_ambient'])
+          assert h['files']==len(h['source_files']) and h['hardlinks']==h['files']-3
+          assert h['source_sha256']=='b1d35e7587958e673f28670b6e7e7f8fe63168a1b7ba3cede2b357430650df10'
+          assert h['source_unchanged'] and h['stage_removed'] and h['docker_excluded']==[] and h['child']['testsRun']==3
+          observed=[json.loads(line) for line in (proof/'process-credentials.jsonl').read_text().splitlines()]
+          parents={r['pid'] for r in observed if r['role']=='history-parent' and r['uid']==['0']*4}
+          children=[r for r in observed if r['role']=='history-child' and r['ppid'] in parents and r['uid']==r['gid']==['10001']*4 and r['groups']==[] and r['NoNewPrivs']=='1' and all(r[k]=='0000000000000000' for k in ['CapEff','CapPrm','CapAmb'])]
+          assert children,'Actual host /proc evidence for historical UID/GID child missing'
+          dml=json.loads((native/'actual-cache-dml-results.json').read_text());assert len(dml['cache_equals_uncached'])==733
+          strict=dml['strict_sql_diagnostic_failures_unchanged'];assert len(strict)==3 and all(r['status']=='FAIL_SQL_DIAGNOSTIC' for r in strict)
+          paths=json.loads((native/'gate-paths.json').read_text());assert len(paths['hardlink_probes'])==1333 and all(p['same_file'] for p in paths['hardlink_probes'])
+          assert paths['source_dev']==paths['workspace_dev']
+          inspect=json.loads((proof/'container-final.json').read_text())[0]
+          assert inspect['Config']['User']=='' and inspect['HostConfig']['NetworkMode']=='none' and inspect['State']['ExitCode']==0 and not inspect['State']['OOMKilled']
+          assert any(m['Type']=='bind' and m['Destination']=='/evidence' for m in inspect['Mounts'])
+          after=json.loads(Path(os.environ['TOOLS'],'evidence/after/results.json').read_text());roots=json.loads(Path(os.environ['TOOLS'],'evidence/after-root/results.json').read_text())
+          assert after['source_package_unchanged'] and roots['protected_source_unchanged']
+          assert all(r['exit']==0 if r['probe']=='valid' else r['exit']!=0 for r in after['probes']) and all(r['exit']!=0 for r in roots['probes'])
+          summary={'candidate_commit':os.environ['APPROVED_SHA'],'candidate_tree':os.environ['APPROVED_TREE'],'groups':expected,'Linux_only_probes':'2/2 PASS','historical_identity':identity,'external_process_credentials':children,'files':h['files'],'hardlinks':h['hardlinks'],'source_sha256':h['source_sha256'],'strict_FAIL_SQL_DIAGNOSTIC_preserved':3,'negative_probes':sum(r['probe']!='valid' for r in after['probes'])+len(roots['probes']),'E6':'NOT_RUN'}
+          (proof/'control-summary.json').write_text(json.dumps(summary,indent=2))
+          PY
+      - name: Always retain available evidence and remove only this control container
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+            docker inspect "$CONTAINER_NAME" > "$PROOF/container-final.json"
+            docker logs "$CONTAINER_NAME" > "$PROOF/container.log" 2>&1 || true
+            docker rm -f "$CONTAINER_NAME" > "$PROOF/container-cleanup.log"
+          fi
+          if [ -d "$TOOLS/evidence" ]; then cp -R "$TOOLS/evidence" "$PROOF/negative-probes"; fi
+          cd "$PROOF"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v314-native-control-${{ env.APPROVED_SHA }}
+          path: ${{ env.PROOF }}
+          if-no-files-found: error
+          retention-days: 14
