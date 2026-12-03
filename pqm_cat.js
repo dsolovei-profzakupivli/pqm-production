@@ -24,7 +24,7 @@
     if(form){
       const label=document.createElement('label');label.className='halloween-preference';
       label.innerHTML='<input id="halloweenDecorationEnabled" type="checkbox"><span>Котик PQM<small>Котик PQM · лише в цьому браузері</small></span>';
-      form.querySelector('footer').before(label);input=label.querySelector('input');
+      (form.querySelector('.account-settings-body')||form).append(label);input=label.querySelector('input');
     }
   }
   const state=()=>{
@@ -42,8 +42,8 @@
   const ordinary=()=>{
     root.dataset.halloween='off';
     if(cat.getAttribute('src')!==normal)cat.src=normal;
-    document.querySelectorAll('.halloween-cat-eyes,.halloween-flight-lane,.halloween-spider,.halloween-avatar-hat').forEach(node=>{
-      if(!node.classList.contains('halloween-cat-eyes'))node.hidden=true;
+    document.querySelectorAll('.halloween-flight-lane,.halloween-spider,.halloween-avatar-hat').forEach(node=>{
+      node.hidden=true;
       for(const animation of (node.getAnimations?.({subtree:true})||[]))animation.cancel();
     });
   };

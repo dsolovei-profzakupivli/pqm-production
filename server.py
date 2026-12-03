@@ -3072,8 +3072,8 @@ def application_filter(params: dict, *, include_entity_type: bool = False) -> tu
         where.append(f"s.framework_id IN ({','.join('?' for _ in framework_ids)})")
         args.extend(framework_ids)
     if dk_codes:
-        where.append(f"f.dk_code IN ({','.join('?' for _ in dk_codes)})")
-        args.extend(dk_codes)
+        where.append(f"COALESCE(f.dk_code,'') IN ({','.join('?' for _ in dk_codes)})")
+        args.extend("" if code == "__missing__" else code for code in dk_codes)
     if date_from:
         where.append("SUBSTR(s.date_published,1,10)>=?")
         args.append(date_from)
@@ -3105,7 +3105,7 @@ def application_filter(params: dict, *, include_entity_type: bool = False) -> tu
         args.append(officer)
     if category:
         where.append("COALESCE(fo.category,'')=?")
-        args.append(category)
+        args.append("" if category == "__missing__" else category)
     status_labels = {"Допущено": "active", "Відхилено": "unsuccessful", "Очікує рішення": "pending"}
     status_codes = [status_labels.get(value, value) for value in statuses
                     if status_labels.get(value, value) in {"active", "unsuccessful", "pending"}]

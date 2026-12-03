@@ -10,73 +10,10 @@
   host.setAttribute('aria-hidden','true');host.hidden=true;(shell||document.body).prepend(host);
   let surface={safe:false,reason:'no-active-view',view:null};
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const cat=document.querySelector('.halloween-cat');
-  let timer=null,flight=null,variant=0,paused=false,blinkTimer=null,lookTimer=null;
-  const eyeAnimations=[];
-  let nextBlinkAt=0,nextWinkAt=0,lastWinkAt=-Infinity,lidsBusy=false,lidGeneration=0,reactionPending=false;
-  const track=a=>{eyeAnimations.push(a);a.oncancel=a.onfinish=()=>{const i=eyeAnimations.indexOf(a);if(i>=0)eyeAnimations.splice(i,1)};return a};
-  let eyes=null;
-  if(cat){
-    // The resting cat remains original. Only the clipped iris/pupil overlay moves.
-    eyes=document.createElement('span');eyes.className='halloween-cat halloween-cat-eyes';
-    eyes.setAttribute('aria-hidden','true');
-    eyes.innerHTML='<svg viewBox="0 0 720 389" focusable="false"><defs><clipPath id="pqmCatEyeMask"><path d="M487 190C493 169 522 173 527 198C530 215 520 226 505 222C490 219 483 207 487 190ZM565 230C575 212 600 213 611 227C620 245 603 261 584 258C571 256 560 246 565 230Z"/></clipPath></defs><g clip-path="url(#pqmCatEyeMask)"><g class="pqm-cat-eye-art" opacity="0"><defs><linearGradient id="pqmCatIris" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d4e65c"/><stop offset=".6" stop-color="#e5ef7e"/><stop offset="1" stop-color="#bacc4d"/></linearGradient></defs><path fill="url(#pqmCatIris)" d="M479 168H535V228H479ZM556 208H620V265H556Z"/><g class="pqm-cat-gaze" fill="#090d0b"><ellipse cx="510" cy="201" rx="9" ry="14" transform="rotate(25 510 201)"/><ellipse cx="581" cy="235" rx="9" ry="14" transform="rotate(25 581 235)"/><g fill="#ffffe9"><ellipse cx="508" cy="192" rx="3.5" ry="4"/><circle cx="513" cy="197" r="1.5"/><ellipse cx="578" cy="226" rx="3.5" ry="4"/><circle cx="583" cy="231" r="1.5"/></g></g></g></g><defs><clipPath id="pqmCatLidMask"><path transform="translate(507 199) scale(1.2) translate(-507 -199)" d="M487 190C493 169 522 173 527 198C530 215 520 226 505 222C490 219 483 207 487 190Z"/><path transform="translate(590 236) scale(1.2) translate(-590 -236)" d="M565 230C575 212 600 213 611 227C620 245 603 261 584 258C571 256 560 246 565 230Z"/></clipPath></defs><g clip-path="url(#pqmCatLidMask)"><g class="pqm-cat-lids"><path fill="#0b0c10" d="M479 168H535V228H479Z"/><path d="M486 194Q504 208 529 203" fill="none" stroke="#25232b" stroke-width="1.8" stroke-linecap="round"/></g><g class="pqm-cat-lids"><path fill="#0b0c10" d="M556 208H620V265H556Z"/><path d="M564 233Q586 246 614 238" fill="none" stroke="#25232b" stroke-width="1.8" stroke-linecap="round"/></g></g></svg>';
-    cat.after(eyes);
-  }
+  let timer=null,flight=null,variant=0,paused=false;
   const allowed=()=>inSeason()&&!paused&&!document.hidden&&!reduce.matches&&root.dataset.halloween==='on'&&!!shell&&!shell.hidden;
-  const catAllowed=()=>inSeason()&&!paused&&!document.hidden&&!reduce.matches&&(root.dataset.pqmCat==='on'||(!('pqmCat' in root.dataset)&&root.dataset.halloween==='on'))&&!!shell&&!shell.hidden;
-  // Cursor and automatic gaze share the existing clipped pupil group. The
-  // original iris is fully covered while pupils move, avoiding ghost pupils.
-  let cursorOwns=false,cursorEngaged=false,cursorJob=null,cursorIdle=null,cursorPoint=null,cursorEpoch=0;
-  const cursorGaze=eyes?.querySelector('.pqm-cat-gaze'),cursorArt=eyes?.querySelector('.pqm-cat-eye-art');
-  const stopCursor=()=>{
-    clearTimeout(cursorJob);clearTimeout(cursorIdle);cursorJob=cursorIdle=null;cursorPoint=null;cursorOwns=cursorEngaged=false;cursorEpoch++;
-    if(cursorGaze)for(const a of cursorGaze.getAnimations())a.cancel();
-    if(cursorArt){for(const a of cursorArt.getAnimations())a.cancel();cursorArt.style.removeProperty('opacity')}
-  };
-  const moveCursorGaze=(x,y,centering=false)=>{
-    if(!cursorGaze||!catAllowed())return;
-    const from=getComputedStyle(cursorGaze).transform;
-    const epoch=++cursorEpoch;cursorOwns=true;
-    for(const a of cursorGaze.getAnimations())a.cancel();
-    for(const a of cursorArt.getAnimations())a.cancel();
-    cursorArt.style.opacity='1';
-    const a=track(cursorGaze.animate([{transform:from==='none'?'translate(0px,0px)':from},{transform:`translate(${x}px,${y}px)`}],
-      {duration:centering?360:180,easing:'ease-out',fill:'forwards'}));
-    if(centering)a.addEventListener('finish',()=>{
-      if(epoch!==cursorEpoch)return;a.cancel();cursorArt.style.removeProperty('opacity');cursorOwns=false;
-    },{once:true});
-  };
-  const centerCursor=()=>{
-    clearTimeout(cursorIdle);cursorIdle=null;
-    if((cursorOwns||cursorGaze?.getAnimations().length)&&catAllowed())moveCursorGaze(0,0,true);
-  };
-  const applyCursor=()=>{
-    cursorJob=null;if(!catAllowed()||!cursorPoint||!cursorGaze)return;
-    const svg=eyes.querySelector('svg'),matrix=svg.getScreenCTM();if(!matrix)return;
-    const point=svg.createSVGPoint();point.x=550;point.y=219;
-    const origin=point.matrixTransform(matrix),dx=cursorPoint.x-origin.x,dy=cursorPoint.y-origin.y;
-    const distance=Math.hypot(dx,dy),scale=Math.hypot(matrix.a,matrix.b);
-    if(!scale)return;
-    const radius=Math.max(220,Math.min(360,cat.getBoundingClientRect().width*2));
-    const near=1-Math.min(1,distance/radius);
-    const strength=.78+.22*near;
-    const maxX=Math.min(10,2.7/scale);
-    const maxY=Math.min(7,1.7/scale),denominator=Math.max(36,distance);
-    moveCursorGaze(dx/denominator*maxX*strength,dy/denominator*maxY*strength);
-    clearTimeout(cursorIdle);cursorIdle=setTimeout(centerCursor,4000);
-  };
-  document.addEventListener('pointermove',event=>{
-    if(!catAllowed()||!eyes||event.pointerType==='touch')return;
-    cursorEngaged=true;
-    cursorPoint={x:event.clientX,y:event.clientY};
-    if(cursorJob===null)cursorJob=setTimeout(applyCursor,32);
-  },{passive:true});
-  const leaveCursor=()=>{clearTimeout(cursorJob);cursorJob=null;cursorPoint=null;cursorEngaged=false;centerCursor()};
-  document.addEventListener('pointerleave',leaveCursor,{passive:true});
-  window.addEventListener('blur',leaveCursor,{passive:true});
   let stopTrail=null;
-  const clearFlight=()=>{stopTrail?.stop();stopTrail=null;flight?.remove();flight=null};
+  const clearFlight=()=>{if(flight)globalThis.PqmCatEyes?.stopGaze();stopTrail?.stop();stopTrail=null;flight?.remove();flight=null};
   const clear=()=>{clearTimeout(timer);timer=null;clearFlight()};
   // One host below working surfaces, outside all hidden tab containers.
   const controlsSelector='button,input,select,textarea,a,[role="button"],summary';
@@ -96,21 +33,30 @@
     foreground(view);
     if(document.querySelector('dialog[open]'))return{safe:false,reason:'dialog-open',view};
     const zoom=parseFloat(getComputedStyle(document.body).zoom)||1,r=view.getBoundingClientRect();
-    const top=Math.max(0,r.top,document.querySelector('.topbar')?.getBoundingClientRect().bottom||0)+2;
+    const headerBottom=document.querySelector('.topbar')?.getBoundingClientRect().bottom||0;
+    const queueLane=view.querySelector('#workQueueSeasonalLane');
+    if(queueLane){
+      const lane=queueLane.getBoundingClientRect();
+      if(lane.top<Math.max(0,headerBottom)||lane.bottom>innerHeight||lane.height<86*zoom)
+        return{safe:false,reason:'queue-lane-outside-viewport',view};
+      return{safe:true,reason:'queue-seasonal-lane',view,top:lane.top/zoom,left:lane.left/zoom,
+        zoom,width:lane.width/zoom,amplitude:Math.max(0,Math.min(20,(lane.height/zoom-86)/2))};
+    }
+    const top=Math.max(0,r.top,headerBottom)+2;
     const heading=view.querySelector(':scope > .module-heading,:scope > .page-heading,:scope > .history-heading');
     const skyBottom=Math.min(innerHeight,heading?.getBoundingClientRect().bottom||top+86*zoom);
     const amplitude=Math.max(0,Math.min(20,(skyBottom-top-86*zoom)/(2*zoom)));
     return{safe:true,reason:'clear-sky',view,top:top/zoom,zoom,width:innerWidth/zoom,amplitude};
   };
-  const stopGaze=()=>{if(eyes&&!cursorOwns)for(const e of eyes.querySelectorAll('.pqm-cat-gaze,.pqm-cat-eye-art'))for(const a of e.getAnimations())a.cancel()};
   const refreshSurface=()=>{
     const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
     host.style.setProperty('--flight-viewport-width',(innerWidth/zoom)+'px');
     const previous=surface,wasSafe=surface.safe;surface=findSurface();host.dataset.view=surface.view?.id||'';host.dataset.reason=surface.reason;
     host.dataset.safe=String(surface.safe);host.style.visibility=surface.safe?'visible':'hidden';
+    host.style.left=(surface.left??0)+'px';
     if(surface.safe){host.style.setProperty('--maneuver-amplitude',surface.amplitude+'px');host.style.top=surface.top+'px';host.style.setProperty('--flight-viewport-width',surface.width+'px');
-      if(flight){host.style.setProperty('--flight-distance',(-surface.width-125)+'px');if(previous.view!==surface.view||previous.top!==surface.top)stopTrail?.pause();stopTrail?.resize();stopTrail?.resume();if(!wasSafe){const a=flight.getAnimations().find(a=>a.animationName==='pqm-witch-cross');if(a)gaze(true,a.effect.getTiming().duration,a.currentTime||0)}}
-    }else{stopTrail?.pause();if(wasSafe&&flight)stopGaze()}
+      if(flight){host.style.setProperty('--flight-distance',(-surface.width-125)+'px');if(previous.view!==surface.view||previous.top!==surface.top)stopTrail?.pause();stopTrail?.resize();stopTrail?.resume();if(!wasSafe){const a=flight.getAnimations().find(a=>a.animationName==='pqm-witch-cross');if(a)globalThis.PqmCatEyes?.gaze(true,a.effect.getTiming().duration,a.currentTime||0)}}
+    }else{stopTrail?.pause();if(wasSafe&&flight)globalThis.PqmCatEyes?.stopGaze()}
   };
   const startTrail=(lane,svg,second)=>{
     const canvas=document.createElement('canvas');canvas.className='halloween-broom-trail';
@@ -163,58 +109,6 @@
     const stop=()=>{stopped=true;pause();canvas.remove()};
     resize();resume();return{stop,pause,resume,resize};
   };
-  const stopEyes=()=>{stopCursor();clearTimeout(blinkTimer);clearTimeout(lookTimer);blinkTimer=lookTimer=null;lidGeneration++;lidsBusy=false;nextBlinkAt=nextWinkAt=0;reactionPending=false;for(const a of [...eyeAnimations])a.cancel();eyeAnimations.length=0;};
-  const animateLids=indices=>{
-    if(!eyes||!catAllowed()||lidsBusy)return;
-    lidsBusy=true;const generation=lidGeneration;
-    const lids=[...eyes.querySelectorAll('.pqm-cat-lids')];
-    const animations=indices.map(i=>track(lids[i].animate([
-      {opacity:0,transform:'scaleY(0)'},{opacity:1,transform:'scaleY(1)',offset:.45},
-      {opacity:1,transform:'scaleY(1)',offset:.55},{opacity:0,transform:'scaleY(0)'}
-    ],{duration:420,easing:'ease-in-out'})));
-    Promise.all(animations.map(a=>a.finished.catch(()=>{}))).then(()=>{
-      if(generation!==lidGeneration)return;lidsBusy=false;reactionPending=false;blink();
-    });
-  };
-  const blink=()=>{
-    if(!eyes||!catAllowed()||blinkTimer!==null||lidsBusy)return;
-    const now=performance.now();
-    if(!nextBlinkAt)nextBlinkAt=now+7000+Math.random()*9000;
-    if(!nextWinkAt)nextWinkAt=now+40000+Math.random()*20000;
-    // A single eyelid clock coordinates bilateral blinks and one-eye winks.
-    blinkTimer=setTimeout(()=>{blinkTimer=null;if(!catAllowed())return;
-      const now=performance.now();
-      if(now>=nextWinkAt){lastWinkAt=now;nextWinkAt=now+40000+Math.random()*20000;
-        nextBlinkAt=Math.max(nextBlinkAt,now+1800);animateLids([Math.random()<.5?0:1]);
-      }else{nextBlinkAt=now+7000+Math.random()*9000;animateLids([0,1])}
-    },Math.max(0,Math.min(nextBlinkAt,nextWinkAt)-now));
-  };
-  const reactAfterFlight=()=>{
-    if(!eyes||!catAllowed()||lidsBusy||performance.now()-lastWinkAt<40000||Math.random()>=.35)return;
-    // Tracking gaze finishes in the centre; then optionally wink. Reuse the
-    // existing eyelid clock rather than creating a per-flight reaction timer.
-    reactionPending=true;nextWinkAt=performance.now()+250;nextBlinkAt=Math.max(nextBlinkAt,nextWinkAt+1800);clearTimeout(blinkTimer);blinkTimer=null;blink();
-  };
-  const gaze=(tracking=false,flightDuration=13000,elapsed=0)=>{
-    if(!eyes||!catAllowed()||cursorOwns||cursorEngaged)return;
-    // SVG source units are scaled 4:1 in the 180px cat: the old 3-unit
-    // movement was only 0.75 screen pixels and was practically invisible.
-    const amplitude=10,x=tracking?amplitude:(Math.random()<.5?-amplitude:amplitude);
-    for(const a of eyes.querySelector('.pqm-cat-gaze').getAnimations())a.cancel();
-    for(const a of eyes.querySelector('.pqm-cat-eye-art').getAnimations())a.cancel();
-    const art=track(eyes.querySelector('.pqm-cat-eye-art').animate([
-      {opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0}
-    ],{duration:tracking?flightDuration:3200,easing:'linear'}));
-    const a=eyes.querySelector('.pqm-cat-gaze').animate([
-      {transform:'translateX(0)',easing:'ease-in-out'},{transform:`translateX(${x}px)`,offset:.2},
-      {transform:`translateX(${tracking?-amplitude:x}px)`,offset:.85,easing:'ease-in-out'},{transform:'translateX(0)'}
-    ],{duration:tracking?flightDuration:3200,easing:'linear'});
-    track(a);
-    if(tracking&&elapsed){art.currentTime=elapsed;a.currentTime=elapsed}
-  };
-  const look=()=>{if(!eyes||!catAllowed()||lookTimer!==null)return;lookTimer=setTimeout(()=>{
-    lookTimer=null;if(!catAllowed())return;if(!flight&&!lidsBusy&&!reactionPending)gaze();look();
-  },16000+Math.random()*12000)};
   const schedule=()=>{
     if(!allowed()||timer!==null||flight)return;
     timer=setTimeout(()=>{timer=null;if(!allowed())return;refreshSurface();if(!surface.safe){schedule();return}launchFlight();
@@ -237,13 +131,12 @@
       const previousDistance=surface.view.clientWidth*.63+125;
       const duration=13*(lane.clientWidth+125)/previousDistance;
       lane.style.setProperty('--flight-duration',duration+'s');
-      gaze(true,duration*1000);
+      globalThis.PqmCatEyes?.gaze(true,duration*1000);
       stopTrail=startTrail(lane,sprite.querySelector('svg'),second);
-      sprite.addEventListener('animationend',e=>{if(e.animationName!=='pqm-witch-cross')return;clearFlight();reactAfterFlight();schedule()});
+      sprite.addEventListener('animationend',e=>{if(e.animationName!=='pqm-witch-cross')return;clearFlight();globalThis.PqmCatEyes?.reactAfterFlight();schedule()});
   };
   const sync=()=>{
     refreshSurface();host.hidden=!allowed();
-    if(!catAllowed())stopEyes();else{blink();look()}
     if(!allowed())clear();else schedule();
   };
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-halloween','data-pqm-cat']});

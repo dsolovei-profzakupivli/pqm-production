@@ -30,10 +30,16 @@
   const trendChart = $('#queueStatisticsTrendChart');
   const trendTooltip = $('#queueStatisticsTrendTooltip');
   const trendGranularityControls = $$('[data-trend-granularity]');
+  const trendTypes = $$('[data-trend-type]');
+  const trendSeries = $$('[data-trend-series]');
+  const distribution = $('#queueDistributionRows');
+  const distributionGroup = $('#queueDistributionGroup');
+  const visibleSeries = new Set(['submitted','active','unsuccessful']);
+  let trendType='area', sortBy='name', sortDirection=1;
   const unassigned = '__unassigned__';
   let actions = [];
   let statistics = [];
-  let period = null, initialPeriod;
+  let period = null, initialPeriod, appliedPeriod;
   let statisticsRequest = 0, progressRequest = 0;
   let progressPeriod = '', progressItems = [], initialized = false, dataDirty = false;
   let dkSelection = new Set();
@@ -41,9 +47,124 @@
   let appliedSelection = {};
   let appliedDkSelection = new Set();
   let statisticsPayload = null;
+  let renderedFilters = {};
   let trendGranularity = 'day';
   let renderedTrend = [];
   let activeTrendIndex = -1;
+
+  const statisticsCard = $('#queueStatisticsCard');
+  const visibilityButton = $('#queueStatisticsVisibility');
+  const displayInputs = $$('[data-queue-display]');
+  const historyPanel = $('.queue-statistics-history');
+  const analysisPanel = $('.queue-statistics-analysis');
+  const displayPanels = {
+    kpis, trend:$('.queue-statistics-trend'), table:$('.queue-statistics-officers'),
+    distribution:$('.queue-statistics-distribution'),
+  };
+  const defaultDisplay = {statistics:true,kpis:true,trend:true,table:true,distribution:true};
+  let display = {...defaultDisplay};
+  let preferenceAccount;
+
+  function applyDisplay() {
+    statisticsCard.hidden=!display.statistics;
+    visibilityButton.setAttribute('aria-label',display.statistics?'Приховати статистику':'Показати статистику');
+    visibilityButton.setAttribute('aria-expanded',String(display.statistics));
+    for(const input of displayInputs){
+      const key=input.dataset.queueDisplay;
+      input.checked=display[key];
+      displayPanels[key].hidden=!display[key];
+    }
+    historyPanel.hidden=!display.trend&&!display.table;
+    analysisPanel.hidden=historyPanel.hidden&&!display.distribution;
+    if(!display.statistics&&!filterPanel.hidden)setFilterPanelOpen(false);
+    if(display.statistics&&display.table)fitTableViewport();
+  }
+
+  const preferenceKey = account => 'pqm.workQueue.statistics.v1:'+encodeURIComponent(account);
+  function savePreferences() {
+    if(!preferenceAccount)return;
+    const settings={display, trendType, trendGranularity, series:[...visibleSeries],
+      officerGroup:group.value, distributionGroup:distributionGroup.value};
+    const filters={period:appliedPeriod, selection:appliedSelection, dk:[...appliedDkSelection]};
+    try{localStorage.setItem(preferenceKey(preferenceAccount),JSON.stringify({settings,filters}));}catch{}
+  }
+
+  function restoreDisplay(settings={}) {
+    display={...defaultDisplay};
+    for(const key of Object.keys(display)){
+      if(typeof settings.display?.[key]==='boolean')display[key]=settings.display[key];
+    }
+    trendType=settings.trendType==='line'?'line':'area';
+    trendGranularity=['day','week','month','year'].includes(settings.trendGranularity)?settings.trendGranularity:'day';
+    group.value=[...group.options].some(o=>o.value===settings.officerGroup)?settings.officerGroup:'review_officer';
+    distributionGroup.value=[...distributionGroup.options].some(o=>o.value===settings.distributionGroup)?settings.distributionGroup:'category';
+    visibleSeries.clear();
+    const series=Array.isArray(settings.series)?settings.series:['submitted','active','unsuccessful'];
+    for(const button of trendSeries){
+      const field=button.dataset.trendSeries;
+      if(series.includes(field))visibleSeries.add(field);
+      button.setAttribute('aria-pressed',String(visibleSeries.has(field)));
+    }
+    for(const button of trendTypes)button.setAttribute('aria-pressed',String(button.dataset.trendType===trendType));
+    for(const button of trendGranularityControls){
+      const active=button.dataset.trendGranularity===trendGranularity;
+      button.classList.toggle('is-active',active);
+      button.setAttribute('aria-pressed',String(active));
+    }
+    applyDisplay();
+  }
+
+  function restoreAccountPreferences() {
+    const account=typeof currentAuthUser==='string'?currentAuthUser:'';
+    if(account===preferenceAccount)return;
+    preferenceAccount=account;
+    let saved;
+    try{saved=account?JSON.parse(localStorage.getItem(preferenceKey(account))):null;}catch{}
+    restoreDisplay(saved?.settings||{});
+    ++statisticsRequest;
+    initialized=false;period=null;appliedPeriod=null;initialPeriod=null;
+    statistics=[];statisticsPayload=null;actions=[];renderedTrend=[];
+    kpis.replaceChildren();table.replaceChildren();tableWrap.querySelector('tfoot').replaceChildren();
+    distribution.replaceChildren();trendSvg.replaceChildren();trendTooltip.hidden=true;
+    const savedDates=saved?.filters?.period;
+    const isDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value));
+    if(isDate(savedDates?.date_from)&&isDate(savedDates?.date_to)&&savedDates.date_from<=savedDates.date_to){
+      appliedPeriod={date_from:savedDates.date_from,date_to:savedDates.date_to};
+    }
+    from.value=appliedPeriod?.date_from||'';
+    to.value=appliedPeriod?.date_to||'';
+    appliedSelection={};
+    for(const control of controls){
+      const key=control.dataset.statisticsFilter,value=saved?.filters?.selection?.[key];
+      if(typeof value==='string'&&value&&value.length<=256&&
+        (key!=='supplier_type'||[...control.options].some(option=>option.value===value))){
+        appliedSelection[key]=value;
+        if(![...control.options].some(option=>option.value===value))control.add(new Option(value,value));
+      }
+      control.value=appliedSelection[key]||'';
+    }
+    const codes=saved?.filters?.dk;
+    appliedDkSelection=new Set(Array.isArray(codes)?codes.filter(code=>typeof code==='string'&&code.length>0&&code.length<=32):[]);
+    dkSelection=new Set(appliedDkSelection);
+    dkSearch.value='';
+  }
+
+  visibilityButton.onclick=()=>{
+    display.statistics=!display.statistics;
+    applyDisplay();
+    savePreferences();
+  };
+  for(const input of displayInputs)input.onchange=()=>{
+    display[input.dataset.queueDisplay]=input.checked;
+    applyDisplay();
+    savePreferences();
+  };
+  $('#queueStatisticsDisplayReset').onclick=()=>{
+    restoreDisplay();
+    renderStatistics();
+    renderTrend();
+    savePreferences();
+  };
 
   group.value = 'review_officer';
   const periodParams = (start, end) => ({date_from:start.value, date_to:end.value});
@@ -236,6 +357,7 @@
       const value=new Date(date);
       if(granularity==='week'){const day=(value.getUTCDay()+6)%7;value.setUTCDate(value.getUTCDate()-day);}
       if(granularity==='month')value.setUTCDate(1);
+      if(granularity==='year')value.setUTCMonth(0,1);
       return value.toISOString().slice(0,10);
     };
     const start=parse(startValue),end=parse(endValue);
@@ -250,9 +372,10 @@
     const output=[];let cursor=parse(startKey),last=parse(endKey),guard=0;
     while(cursor&&cursor<=last&&guard<4001){
       const key=cursor.toISOString().slice(0,10),bucket=map.get(key)||{date:key,submitted:0,active:0,unsuccessful:0,pending:0,empty_status:0,unknown_status:0};
-      const formatOptions=granularity==='month'?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'};
+      const formatOptions=granularity==='year'?{year:'numeric',timeZone:'UTC'}:granularity==='month'?{month:'short',year:'numeric',timeZone:'UTC'}:{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'};
       output.push({...bucket,label:new Intl.DateTimeFormat('uk-UA',formatOptions).format(cursor)});
-      if(granularity==='month')cursor.setUTCMonth(cursor.getUTCMonth()+1);
+      if(granularity==='year')cursor.setUTCFullYear(cursor.getUTCFullYear()+1);
+      else if(granularity==='month')cursor.setUTCMonth(cursor.getUTCMonth()+1);
       else cursor.setUTCDate(cursor.getUTCDate()+(granularity==='week'?7:1));
       guard++;
     }
@@ -261,7 +384,7 @@
 
   function showTrendTooltip(index) {
     if(index<0||index>=renderedTrend.length){trendTooltip.hidden=true;return;}
-    const row=renderedTrend[index],x=54+(index/Math.max(1,renderedTrend.length-1))*820;
+    const row=renderedTrend[index],x=54+(renderedTrend.length===1?.5:index/(renderedTrend.length-1))*820;
     trendTooltip.innerHTML=`<strong>${esc(row.label)}</strong><span>Надійшло: ${number(row.submitted)}</span><span>Допущено: ${number(row.active)}</span><span>Відхилено: ${number(row.unsuccessful)}</span><span>Очікує рішення: ${number(row.pending)}</span>`;
     trendTooltip.style.left=`${Math.max(1,Math.min(76,x/900*100))}%`;
     trendTooltip.hidden=false;
@@ -276,13 +399,20 @@
       trendTooltip.hidden=true;
       return;
     }
-    const max=Math.max(1,...renderedTrend.flatMap(row=>[row.submitted,row.active,row.unsuccessful]));
+    const max=Math.max(1,...renderedTrend.flatMap(row=>[...visibleSeries].map(field=>row[field])));
     const scale=max<=5?1:Math.pow(10,Math.floor(Math.log10(max)));
     const ceiling=Math.ceil(max/scale)*scale;
     const xAt=index=>left+(renderedTrend.length===1?plotWidth/2:index/(renderedTrend.length-1)*plotWidth);
     const yAt=value=>top+plotHeight-(value/ceiling)*plotHeight;
-    const colors={submitted:'var(--statistics-submitted)',active:'var(--statistics-admitted)',unsuccessful:'var(--statistics-rejected)'};
-    const paths=Object.entries(colors).map(([field,color])=>`<path class="trend-line trend-${field}" d="${renderedTrend.map((row,index)=>`${index?'L':'M'}${xAt(index).toFixed(2)},${yAt(row[field]).toFixed(2)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`).join('');
+    const palette={submitted:'var(--statistics-submitted)',active:'var(--statistics-admitted)',unsuccessful:'var(--statistics-rejected)',pending:'var(--statistics-pending)'};
+    const colors=Object.fromEntries([...visibleSeries].map(field=>[field,palette[field]]));
+    const paths=Object.entries(colors).map(([field,color])=>{
+      const last=renderedTrend.length-1;
+      const line=renderedTrend.map((row,index)=>`${index?'L':'M'}${xAt(index).toFixed(2)},${yAt(row[field]).toFixed(2)}`).join(' ');
+      const area=trendType==='area'&&last>0?`<path class="trend-area" d="${line} L${xAt(last)},${top+plotHeight} L${xAt(0)},${top+plotHeight} Z" fill="${color}" fill-opacity=".22"/>`:'';
+      const dot=last===0?`<circle cx="${xAt(0)}" cy="${yAt(renderedTrend[0][field])}" r="3" fill="${color}"/>`:'';
+      return `${area}<path class="trend-line trend-${field}" d="${line}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${dot}`;
+    }).join('');
     const grid=[0,0.5,1].map(ratio=>{const y=top+plotHeight*(1-ratio),value=Math.round(ceiling*ratio);return `<g class="trend-grid"><line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text x="${left-8}" y="${y+4}" text-anchor="end">${number(value)}</text></g>`;}).join('');
     const tickCount=Math.min(6,renderedTrend.length),ticks=Array.from({length:tickCount},(_,index)=>Math.round(index*(renderedTrend.length-1)/Math.max(1,tickCount-1)));
     const labels=ticks.map(index=>`<text class="trend-axis-label" x="${xAt(index)}" y="${height-8}" text-anchor="middle">${esc(renderedTrend[index].label)}</text>`).join('');
@@ -323,22 +453,26 @@
     toggle?.setAttribute('aria-expanded','false');if(content)content.hidden=true;
   }
 
-  async function loadStatistics() {
-    const dates=periodParams(from,to), ticket=++statisticsRequest;
-    if(!dates.date_from||!dates.date_to){message.textContent='Оберіть обидві дати для статистики';return;}
+  async function loadStatistics(dates=appliedPeriod||initialPeriod) {
+    if(!dates?.date_from||!dates.date_to){message.textContent='Оберіть обидві дати для статистики';return;}
     if(dates.date_from>dates.date_to){message.textContent='Дата «До» має бути не раніше дати «Від»';return;}
-    period=null;kpis.replaceChildren();table.replaceChildren();message.textContent='Завантаження…';
+    appliedPeriod=dates;
+    savePreferences();
+    const ticket=++statisticsRequest;
+    const selection={...appliedSelection},dkCodes=[...appliedDkSelection];
+    message.textContent='Завантаження…';
     try{
       const filters={};
-      const entityType=appliedSelection.supplier_type||'';
+      const entityType=selection.supplier_type||'';
       if(entityType)filters.entity_type=entityType;
-      for(const key of ['category','review_officer','protocol_officer'])if(appliedSelection[key])filters[key]=appliedSelection[key];
-      if(appliedDkSelection.size)filters.dk_code=[...appliedDkSelection];
+      for(const key of ['category','review_officer','protocol_officer'])if(selection[key])filters[key]=selection[key];
+      if(dkCodes.length)filters.dk_code=dkCodes;
       const data=await summary('application-statistics',dates,filters);
       if(ticket!==statisticsRequest)return;
       statisticsPayload=data||{};
       statistics=Array.isArray(data.items)?data.items:[];
       period=dates;
+      renderedFilters={...dates,...filters};
       activeTrendIndex=-1;
       const options=data.filter_options||{};
       dkValues=(options.dk_code||[]).filter(Boolean).map(String);
@@ -346,7 +480,7 @@
       renderDkOptions();
       renderStatistics();
       renderTrend();
-    }catch(error){if(ticket===statisticsRequest){message.textContent=error.message;trendSvg.replaceChildren();}}
+    }catch(error){if(ticket===statisticsRequest)message.textContent=error.message;}
   }
 
   function renderStatistics() {
@@ -358,17 +492,24 @@
       addCounts(groups.get(name),row);
     }
     actions=[];
-    const filters={...period,...appliedSelection};
-    if(appliedDkSelection.size)filters.dk_code=[...appliedDkSelection];
+    const filters=renderedFilters;
     kpis.innerHTML=[
-      countButton(totals.total||0,filters,'','Подано заявок','submitted'),
+      countButton(totals.total||0,filters,'','Надійшло','submitted'),
       ...statuses.map(([code,label,tone])=>countButton(totals[code]||0,filters,code,label,tone)),
     ].join('');
-    const sorted=[...groups].sort(([a],[b])=>officerName(a).localeCompare(officerName(b),'uk'));
-    table.innerHTML=sorted.map(([name,counts])=>{
-      const scoped={...filters,[key]:name||unassigned};
-      return `<tr><th scope="row">${esc(officerName(name))}</th>${statuses.map(([code,label])=>`<td>${countButton(counts[code],scoped,code,`${officerName(name)} · ${label}`,'',false)}</td>`).join('')}<td>${countButton(counts.total,scoped,'',`${officerName(name)} · Усього`,'',false)}</td></tr>`;
-    }).join('');
+    const columns=[['name','УО'],['total','Надійшло'],...statuses.filter(([code])=>code!=='pending'||totals.pending>0).map(([code,label])=>[code,code==='pending'?'Очікує':label])];
+    const sorted=[...groups].sort(([a,ac],[b,bc])=>{
+      const names=officerName(a).localeCompare(officerName(b),'uk');
+      return sortBy==='name'?sortDirection*names:sortDirection*(ac[sortBy]-bc[sortBy])||names;
+    });
+    tableWrap.querySelector('thead').innerHTML='<tr>'+columns.map(([field,label])=>
+      `<th scope="col" aria-sort="${sortBy===field?(sortDirection===1?'ascending':'descending'):'none'}"><button type="button" data-stat-sort="${field}">${label}</button></th>`).join('')+'</tr>';
+    const cells=(counts,scope,label)=>columns.slice(1).map(([field,heading])=>
+      `<td>${countButton(counts[field]||0,scope,field==='total'?'':field,`${label} · ${heading}`,'',false)}</td>`).join('');
+    table.innerHTML=sorted.map(([name,counts])=>
+      `<tr><th scope="row">${esc(officerName(name))}</th>${cells(counts,{...filters,[key]:name||unassigned},officerName(name))}</tr>`).join('');
+    tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(totals,filters,'Усього')}</tr>`;
+    renderDistribution(totals,filters);
     syncActionSelection();
     tableWrap.classList.toggle('queue-statistics-table--scroll',sorted.length>5);
     tableWrap.dataset.rowCount=String(sorted.length);
@@ -388,6 +529,25 @@
     renderFilterPresentation();
   }
 
+  function renderDistribution(totals,filters){
+    const field=distributionGroup.value, groups=new Map();
+    const entities={individual_entrepreneur:'ФОП',legal_entity:'ЮО з ЄДР',foreign_legal_entity:'Іноземна ЮО',unknown:'Не визначено'};
+    for(const row of statistics){
+      const key=String(row[field]||'');
+      groups.set(key,(groups.get(key)||0)+Number(row.total||0));
+    }
+    const isOfficer=field==='review_officer'||field==='protocol_officer';
+    const label=key=>isOfficer?officerName(key):field==='entity_type'?(entities[key]||'Не визначено'):key||'Не визначено';
+    const ranked=[...groups].sort(([a,ac],[b,bc])=>bc-ac||label(a).localeCompare(label(b),'uk')||a.localeCompare(b,'uk'));
+    distribution.innerHTML=ranked.map(([key,count])=>{
+      const scope={...filters,[field]:key||(isOfficer?unassigned:field==='entity_type'?'unknown':'__missing__')};
+      const index=actions.push({filters:scope,status:''})-1;
+      const share=totals.total?count/totals.total*100:0;
+      const name=label(key), title=field==='dk_code'?statisticsPayload.dk_names?.[key]:null;
+      return `<button type="button" class="queue-distribution-row" data-statistics-action="${index}"${title?` title="${esc(title)}" aria-description="${esc(title)}"`:''}><span>${esc(name)}</span><strong>${number(count)} · ${share.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})}%</strong><span class="queue-distribution-track" aria-hidden="true"><i style="width:${share}%"></i></span>${title?`<small class="queue-distribution-detail" aria-hidden="true">${esc(title)}</small>`:''}</button>`;
+    }).join('')||'<p class="muted">Заявок за цими умовами немає</p>';
+  }
+
   document.addEventListener('pqm:applications-synchronized',()=>{
     dataDirty=true;
     ++statisticsRequest; ++progressRequest;
@@ -395,6 +555,7 @@
     if(typeof activeModule!=='undefined'&&activeModule==='workQueue')window.refreshQueueApplicationStatistics();
   });
   window.refreshQueueApplicationStatistics=()=>{
+    restoreAccountPreferences();
     loadProgress();
     if (initialized) {
       if(dataDirty){dataDirty=false;loadStatistics();}
@@ -402,10 +563,10 @@
     }
     dataDirty=false;
     const now=new Date(),today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-    if(!from.value)from.value=`${now.getFullYear()}-01-01`;
-    if(!to.value)to.value=today;
+    initialPeriod={date_from:`${now.getFullYear()}-01-01`,date_to:today};
+    if(!from.value)from.value=initialPeriod.date_from;
+    if(!to.value)to.value=initialPeriod.date_to;
     if (!from.value||!to.value) return;
-    initialPeriod=periodParams(from,to);
     initialized=true;
     loadStatistics();
   };
@@ -414,7 +575,7 @@
     return openRegister({...dates,protocol_card_officer:officer||'Не призначено'},'',Boolean(pendingOnly));
   };
   $('#queueProtocolApply').addEventListener('click',()=>{progressPeriod='';},true);
-  $('#queueStatisticsFilters').onsubmit=event=>{event.preventDefault();loadStatistics();};
+  $('#queueStatisticsFilters').onsubmit=event=>{event.preventDefault();loadStatistics(periodParams(from,to));};
   [from,to].forEach(control=>control.addEventListener('input',renderFilterPresentation));
   $('#queueStatisticsReset').onclick=()=>{
     if (!initialPeriod) return;
@@ -427,18 +588,33 @@
     dkSearch.value='';
     group.value='review_officer';
     setFilterPanelOpen(false);
-    loadStatistics();
+    loadStatistics(initialPeriod);
     renderFilterPresentation();
   };
-  controls.forEach(control=>control.onchange=()=>{
-    const key=control.dataset.statisticsFilter,value=control.value;
-    const changed=(appliedSelection[key]||'')!==value;
-    if(value)appliedSelection[key]=value;else delete appliedSelection[key];
-    renderFilterPresentation();
-    if(changed)loadStatistics();
-    window.PqmFilterAccordion?.collapseControl(control);
-  });
-  group.onchange=renderStatistics;
+  controls.forEach(control=>control.onchange=renderFilterPresentation);
+  group.onchange=distributionGroup.onchange=()=>{renderStatistics();savePreferences();};
+  tableWrap.querySelector('thead').onclick=event=>{
+    const button=event.target.closest('[data-stat-sort]');
+    if(!button)return;
+    const field=button.dataset.statSort;
+    sortDirection=sortBy===field?-sortDirection:field==='name'?1:-1;
+    sortBy=field;
+    renderStatistics();
+    tableWrap.querySelector(`[data-stat-sort="${field}"]`).focus();
+  };
+  for(const button of trendTypes)button.onclick=()=>{
+    trendType=button.dataset.trendType;
+    for(const item of trendTypes)item.setAttribute('aria-pressed',String(item===button));
+    renderTrend();
+    savePreferences();
+  };
+  for(const button of trendSeries)button.onclick=()=>{
+    const field=button.dataset.trendSeries;
+    if(visibleSeries.has(field))visibleSeries.delete(field);else visibleSeries.add(field);
+    button.setAttribute('aria-pressed',String(visibleSeries.has(field)));
+    renderTrend();
+    savePreferences();
+  };
   filterToggle.onclick=()=>setFilterPanelOpen(filterPanel.hidden);
   $('#queueStatisticsFilterApply').onclick=()=>applyDraftFilters(true);
   $('#queueStatisticsFilterClear').onclick=()=>{
@@ -477,6 +653,7 @@
     trendGranularity=button.dataset.trendGranularity||'day';
     trendGranularityControls.forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active));});
     activeTrendIndex=-1;trendTooltip.hidden=true;renderTrend();
+    savePreferences();
   });
   trendSvg.onpointermove=event=>{
     const rect=trendSvg.getBoundingClientRect();
@@ -494,7 +671,7 @@
     renderTrend();showTrendTooltip(activeTrendIndex);
   };
   if(typeof document!=='undefined')document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!filterPanel.hidden)setFilterPanelOpen(false);});
-  for (const root of [kpis,table]) root.onclick=event=>{
+  for (const root of [kpis,table,tableWrap.querySelector('tfoot'),distribution]) root.onclick=event=>{
     const button=event.target.closest('[data-statistics-action]');
     const action=button&&actions[Number(button.dataset.statisticsAction)];
     if (action) {openRegister(action.filters,action.status,false);syncActionSelection();}

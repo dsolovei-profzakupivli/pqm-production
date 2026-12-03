@@ -80,6 +80,7 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
 def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: str = "",
                                   filters: dict | None = None) -> dict:
     """Return one filtered snapshot for the statistics cards, table and trend."""
+    supplier_manual_classification.register_effective_entity_type_sql(con)
     if entity_type:
         if entity_type not in supplier_classification.ENTITY_TYPES:
             raise ValueError("Невідомий тип постачальника")
@@ -121,8 +122,12 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
     filtered_source = source + (" AND " + " AND ".join(where) if where else "")
 
     officers = f"{REVIEW_OFFICER_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
-    sql = f"SELECT {officers}, COALESCE(f.dk_code,'') dk_code, COALESCE(fo.category,'') category, {status} status, COUNT(DISTINCT s.id) total"
-    items = [dict(row) for row in con.execute(sql + filtered_source + ' GROUP BY 1,2,3,4,5 ORDER BY 1,2,3,4', values)]
+    sql = f"SELECT {officers}, COALESCE(f.dk_code,'') dk_code, COALESCE(fo.category,'') category, {status} status, SUPPLIER_ENTITY_TYPE(s.supplier_code) entity_type, COUNT(DISTINCT s.id) total"
+    items = [dict(row) for row in con.execute(sql + filtered_source + ' GROUP BY 1,2,3,4,5,6 ORDER BY 1,2,3,4', values)]
+    dk_names = dict(con.execute("""
+        SELECT f.dk_code, MAX(CASE WHEN json_valid(f.raw_json)
+            THEN NULLIF(json_extract(f.raw_json,'$.classification.description'),'') END)
+        """ + filtered_source + " GROUP BY f.dk_code", values).fetchall())
 
     trend_sql = f"""SELECT SUBSTR(s.date_published,1,10) date,
         COUNT(DISTINCT s.id) submitted,
@@ -161,6 +166,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
     }
     return {
         "items": items,
+        "dk_names": dk_names,
         "totals": {"total": totals, **status_totals},
         "trend": trend,
         "diagnostics": diagnostics,

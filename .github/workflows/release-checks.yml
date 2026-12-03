@@ -204,6 +204,20 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/pqm-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
           "$RUNNER_TEMP/pqm-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: V32 UI theme and Work Queue Release Gate
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/pqm-playwright/node_modules
+          PQM_PYTHON: ${{ runner.temp }}/pqm-release-python/bin/python
+          PQM_V32_EVIDENCE: ci-evidence/v32
+        run: |
+          set -euo pipefail
+          mkdir -p "$PQM_V32_EVIDENCE"
+          node validation/release_gate_v32_browser.cjs 2>&1 | tee "$PQM_V32_EVIDENCE/browser.log"
+          "$PQM_PYTHON" -B -m unittest -v \
+            validation.local_release_20260911.test_uo_work_queue \
+            validation.local_release_20260911.test_uo_work_queue_http \
+            2>&1 | tee "$PQM_V32_EVIDENCE/http.log"
       - name: Run Appeals browser regressions on the checked-out revision
         shell: bash
         env:

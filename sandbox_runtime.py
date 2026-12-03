@@ -1080,7 +1080,10 @@ def bootstrap(server):
 def decorate_html(raw):
     text = raw.decode('utf-8')
     if os.environ.get('PQM_SANDBOX') == '1':
-        text = text.replace('<html', '<html data-pqm-environment="sandbox" data-halloween="off" data-pqm-cat="on"', 1)
+        attrs = '<html data-pqm-environment="sandbox" data-halloween="off" data-pqm-cat="on"'
+        if os.environ.get('PQM_SANDBOX_WINTER_EARLY_ACCESS') == '1':
+            attrs += ' data-pqm-sandbox-winter-early-access="on"'
+        text = text.replace('<html', attrs, 1)
         current_brand = ('<div class="brand prod-brand"><img class="prod-brand-initials" '
                          'src="/assets/pqm-brand-mark-prod.svg" alt="" aria-hidden="true">'
                          '<span class="prod-brand-divider" aria-hidden="true"></span>'
@@ -1124,8 +1127,10 @@ def decorate_html(raw):
             raise RuntimeError('STOP: SANDBOX seasonal loader markup mismatch')
         text = text.replace(halloween_anchor,
                             '<script src="pqm_cat.js"></script>'
+                            '\n  <script src="pqm_cat_eyes.js"></script>'
                             '\n  <script src="registry_popovers.js"></script>'
                             '\n  <script src="operational_task_officers.js?v=1"></script>', 1)
+        text = text.replace('</body>', '<script src="pqm_winter.js"></script></body>', 1)
         for include in ('<script src="pqm_cat.js"></script>',
                         '<link rel="stylesheet" href="pqm_cat.css">',
                         '<script src="operational_task_officers.js?v=1"></script>'):

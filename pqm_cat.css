@@ -5,7 +5,11 @@ html[data-pqm-environment="sandbox"] .halloween-cat{position:absolute;pointer-ev
 @media(max-width:600px){html[data-pqm-environment="sandbox"] .halloween-cat{width:95px;left:-10px;top:-12px}}
 html[data-pqm-environment="sandbox"][data-pqm-cat="off"] .halloween-cat{display:none}
 html[data-pqm-environment="sandbox"][data-pqm-cat="on"] img.halloween-cat{display:block}
-html[data-pqm-environment="sandbox"][data-halloween="off"] .halloween-cat-eyes{display:none}
+.halloween-cat{position:absolute}
+html[data-pqm-environment="sandbox"] .halloween-cat-eyes{aspect-ratio:720/389;filter:none}
+.halloween-cat-eyes svg{display:block;width:100%;height:100%;overflow:hidden}
+.pqm-cat-lids{opacity:0;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.halloween-cat-eyes{display:none}}
 .halloween-preference{display:flex;align-items:center;gap:9px;padding:12px 24px;color:var(--ink)}
 .halloween-preference input{width:17px;height:17px;margin:0;accent-color:#e5a62b}
 .halloween-preference small{display:block;color:var(--muted)}
