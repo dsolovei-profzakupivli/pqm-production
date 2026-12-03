@@ -38,6 +38,8 @@ def _text_bytes(name, raw):
 
 def verify_v1_source(source):
     """Verify V1's exact file pins against its source commit plus additive overrides."""
+    from validation.v32_historical_blobs import HistoricalBlobs
+
     source = Path(source).resolve()
     contract_raw = _text_bytes('document_release_v1.json', (source / 'validation/document_release_v1.json').read_bytes())
     contract = json.loads(contract_raw)
@@ -76,6 +78,10 @@ def verify_v1_source(source):
                 or not set(overrides).issubset(contract['files'])
                 or set(archive.namelist()) != {'INDEX.json', *('files/' + n for n in overrides)}):
             raise AssertionError('Wrong V1 source snapshot metadata')
+        historical = HistoricalBlobs()
+        reference = historical.references[V1_SOURCE_COMMIT]['files']
+        if set(reference) != set(contract['files']) - set(overrides) - set(addendum_files):
+            raise AssertionError('Wrong V1 source fallback paths')
         for name, expected in contract['files'].items():
             if name in overrides:
                 raw = archive.read('files/' + name)
@@ -83,7 +89,7 @@ def verify_v1_source(source):
                 with zipfile.ZipFile(source / V1_SOURCE_V31_ADDENDUM) as v31_addendum:
                     raw = v31_addendum.read('files/' + name)
             else:
-                raw = (source / name).read_bytes()
+                raw = historical.read(source, name, reference[name]['oid'])
             actual = hashlib.sha256(_text_bytes(name, raw)).hexdigest()
             if actual != expected:
                 raise AssertionError('V1 source pin mismatch: ' + name)
@@ -92,6 +98,8 @@ def verify_v1_source(source):
     return contract
 
 def baseline_root(source):
+    from validation.v32_historical_blobs import HistoricalBlobs
+
     source = Path(source).resolve()
     if source in _ACCEPTED_ROOTS:
         return source
@@ -146,6 +154,7 @@ def baseline_root(source):
             tmp = tempfile.TemporaryDirectory(prefix='pqm-documents-accepted-')
             _TEMPS.append(tmp)
             root = Path(tmp.name)
+            historical = HistoricalBlobs()
             for name, expected in index['files'].items():
                 target = root / name
                 target.resolve().relative_to(root.resolve())
@@ -158,7 +167,7 @@ def baseline_root(source):
                     with zipfile.ZipFile(source / V31_ADDITIVE_ARCHIVE) as v31_additive:
                         content = v31_additive.read('files/' + name)
                 else:
-                    content = (source / name).read_bytes()
+                    content = historical.read(source, name, expected['oid'])
                 if blob_oid(content) != expected['oid']:
                     content = content.replace(b'\r\n', b'\n')
                 if blob_oid(content) != expected['oid']:
@@ -217,6 +226,17 @@ def route_integrity_suite(suite, source, module_root=None):
                 visit(child)
         elif node.__class__.__module__.rsplit('.', 1)[-1] == 'test_csv_ui_gate_integrity':
             sys.modules[node.__class__.__module__].ROOT = accepted
+        elif node.__class__.__module__.rsplit('.', 1)[-1] == 'test_google_writer_integrated_candidate_integrity_v31':
+            sys.modules[node.__class__.__module__].ROOT = writer_v31_root(candidate_source)
+        elif (node.__class__.__module__.rsplit('.', 1)[-1], node._testMethodName) in {
+            ('test_calendar_resource_gate', 'test_every_seasonal_request_rechecks_calendar'),
+            ('test_personal_theme', 'test_dark_css_has_no_geometry_or_icon_overrides'),
+        }:
+            from validation.v32_historical_blobs import route_historical_unittest
+            # Preserve the pre-V32 seasonal cat and palette-file contracts.
+            # Their companion resource and theme checks still run on V32.
+            module = node.__class__.__module__.rsplit('.', 1)[-1]
+            route_historical_unittest(node, writer_v31_root(candidate_source), module)
         elif node.__class__.__module__.rsplit('.', 1)[-1] == 'test_document_release_integrity_v1':
             module = sys.modules[node.__class__.__module__]
             original = node.run
@@ -226,6 +246,27 @@ def route_integrity_suite(suite, source, module_root=None):
             node.run = run
     visit(suite)
 
+
+def writer_v31_root(source):
+    """V31's current-at-release contract runs against its own pinned tree."""
+    from validation.v32_historical_blobs import HistoricalBlobs, WRITER_V31_COMMIT
+
+    key = (source, WRITER_V31_COMMIT)
+    if key not in _CACHE:
+        historical = HistoricalBlobs()
+        temp = tempfile.TemporaryDirectory(prefix='pqm-writer-v31-')
+        root = Path(temp.name)
+        for name, entry in historical.references[WRITER_V31_COMMIT]['files'].items():
+            target = root / name
+            target.resolve().relative_to(root.resolve())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(historical.read(source, name, entry['oid']))
+            if os.name != 'nt' and entry['mode'] == '100755':
+                target.chmod(0o755)
+        _TEMPS.append(temp)
+        _CACHE[key] = root
+    return _CACHE[key]
+
 def run_accepted(source, mode):
     root = baseline_root(source)
     names = (['sandbox_functionality_current_ui.cjs', 'application_documents_ui.test.cjs', 'document_check_ui.test.cjs']
@@ -233,10 +274,19 @@ def run_accepted(source, mode):
     env = os.environ.copy()
     if mode == 'browser':
         env['PQM_SANDBOX'] = '1'
-        sys.path.insert(0, str(root))
-        with patch.dict(os.environ, {'PQM_SANDBOX': '1'}):
-            import sandbox_runtime
-            html = sandbox_runtime.decorate_html((root / 'index.html').read_bytes())
+        command = [
+            sys.executable, '-B', '-c', 'from pathlib import Path; import sandbox_runtime; '
+            'import sys; sys.stdout.buffer.write(sandbox_runtime.decorate_html(Path("index.html").read_bytes()))',
+        ]
+        with subprocess.Popen(command, cwd=root, env=env, stdout=subprocess.PIPE) as process:
+            try:
+                html, _ = process.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+            if process.returncode:
+                raise subprocess.CalledProcessError(process.returncode, command)
         for key in ['PQM_UI001_EVIDENCE', 'PQM_UI002_EVIDENCE', 'PQM_CURRENT_FUNCTIONALITY_BROWSER_EVIDENCE']:
             base = env.get(key)
             if not base:

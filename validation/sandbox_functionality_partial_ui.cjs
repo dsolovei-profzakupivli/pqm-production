@@ -12,6 +12,9 @@ const counts=h=>h.calls.filter(url=>url.includes('application-statistics')).leng
  h.context.window.refreshQueueApplicationStatistics();await tick();assert.equal(counts(h),1);
  const dates=[h.nodes.queueStatisticsFrom.value,h.nodes.queueStatisticsTo.value];
  h.controls[0].value='individual_entrepreneur';h.controls[0].onchange();await tick();
+ assert.equal(counts(h),1,'a draft filter does not request statistics');
+ h.nodes.queueStatisticsFilterApply.onclick();await tick();
+ assert.equal(counts(h),2,'Apply requests the selected cohort');
  const before=counts(h);h.context.document.dispatchEvent({type:'pqm:applications-synchronized'});await tick();
  assert.equal(counts(h),before+1);assert(h.calls.at(-1).includes('entity_type=individual_entrepreneur'));assert.deepEqual([h.nodes.queueStatisticsFrom.value,h.nodes.queueStatisticsTo.value],dates);scenarios++;
  h.context.activeModule='applications';const hiddenBefore=counts(h);

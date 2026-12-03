@@ -8,6 +8,9 @@ import tempfile
 
 root = Path.cwd()
 sys.path.insert(0, str(root))
+if sys.platform == "win32":
+    from validation.run_local_release import install_windows_sqlite_uri_compatibility
+    install_windows_sqlite_uri_compatibility()
 import sandbox_runtime as runtime
 if os.environ.get("PQM_V32_TEMP_ROOT"):
     tempfile.tempdir = str(Path(os.environ["PQM_V32_TEMP_ROOT"]).resolve())

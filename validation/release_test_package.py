@@ -48,6 +48,11 @@ def load_package_manifest(source_root: Path) -> dict:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or type(payload.get("schema_version")) is not int or payload["schema_version"] != 1:
         raise RuntimeError(f"Unsupported release test package manifest: {path}")
+    if (Path(source_root) / 'validation/release_gate_v32_browser.cjs').is_file():
+        payload['infrastructure_auxiliary_files'].extend([
+            'validation/v32_historical_blobs.py',
+            'validation/fixtures/v32_historical_blobs.zip',
+        ])
     required = {
         "integrated_history_versions": list,
         "integrity_test_versions": list,

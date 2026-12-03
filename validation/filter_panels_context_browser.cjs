@@ -99,7 +99,22 @@ for(const theme of ['light','dark']){
  const captions=await w.locator('#queueStatisticsFromField,#queueStatisticsToField,#queueStatisticsGroupField').evaluateAll(ns=>ns.map(n=>{const s=getComputedStyle(n);return{id:n.id,backgroundColor:s.backgroundColor,backgroundImage:s.backgroundImage,border:s.borderWidth,shadow:s.boxShadow,font:s.font,color:s.color,before:getComputedStyle(n,'::before').content,after:getComputedStyle(n,'::after').content};}));
  for(const c of captions){assert.equal(c.backgroundColor,'rgba(0, 0, 0, 0)');assert.equal(c.backgroundImage,'none');assert.equal(c.border,'0px');assert.equal(c.shadow,'none');assert.equal(c.font,captions[0].font);assert.equal(c.color,captions[0].color);}
  await w.mouse.move(5,1050);await w.screenshot({path:path.join(OUT,`officer-${theme}-caption-full-page.png`),fullPage:false});await w.locator('.queue-statistics-card').screenshot({path:path.join(OUT,`officer-${theme}-statistics-context.png`)});
- await w.locator('#queueStatisticsFilterToggle').click();await w.locator('[data-statistics-filter-section="supplier_type"] .pqm-filter-toggle').click();await w.locator('[data-statistics-filter="supplier_type"]').selectOption('individual_entrepreneur');await w.waitForTimeout(100);
+ await w.evaluate(()=>{
+  const request=window.request;
+  window.statisticsRequests=[];
+  window.request=url=>{window.statisticsRequests.push(url);return request(url);};
+ });
+ const beforeDraft=await w.locator('#queueStatisticsKpis').innerHTML();
+ await w.locator('#queueStatisticsFilterToggle').click();
+ const supplierSection=w.locator('[data-statistics-filter-section="supplier_type"]');
+ await supplierSection.locator('.pqm-filter-toggle').click();
+ await supplierSection.locator('select').selectOption('individual_entrepreneur');
+ assert.match(await supplierSection.getAttribute('class'),/filter-pending/);
+ assert.equal(await w.locator('#queueStatisticsKpis').innerHTML(),beforeDraft);
+ assert.deepEqual(await w.evaluate(()=>window.statisticsRequests),[]);
+ await supplierSection.locator('[data-statistics-filter-apply]').click();
+ await w.waitForFunction(()=>window.statisticsRequests.some(url=>new URL(url,location.href).searchParams.get('entity_type')==='individual_entrepreneur'));
+ assert.match(await supplierSection.getAttribute('class'),/filter-active/);
  await w.locator('[data-statistics-filter-section="dk_code"] .pqm-filter-toggle').click();const dkGeometry=await multiCheck(w,'#queueStatisticsDkOptions',[0,1]);assert.equal(await w.locator('[data-statistics-filter-section="dk_code"] .pqm-filter-count').textContent(),'');
  records.push({...await capture(w,'officer',theme,'queueStatisticsFilterPanel'),checkboxes:dkGeometry,captions});await w.close();
 }

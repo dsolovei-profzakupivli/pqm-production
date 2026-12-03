@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 import unittest
@@ -18,6 +17,8 @@ _ROOTS = {}
 
 
 def baseline_root(source):
+    from validation.v32_historical_blobs import HistoricalBlobs, git_bytes
+
     source = Path(source).resolve()
     raw = (source / ARCHIVE).read_bytes()
     if hashlib.sha256(raw).hexdigest() != PIN:
@@ -26,23 +27,32 @@ def baseline_root(source):
         tmp = tempfile.TemporaryDirectory(prefix='pqm-csv-ui-history-')
         _TEMPS.append(tmp)
         root = Path(tmp.name)
-        shutil.copytree(source, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
-            '.git', 'data', 'evidence', 'outputs', '__pycache__', 'node_modules', 'logs', 'backups'))
+        historical = HistoricalBlobs()
+        tracked = historical.references[CSV_SHA]['files']
         with zipfile.ZipFile(source / ARCHIVE) as archive:
             index = json.loads(archive.read('INDEX.json'))
-            if index['sha'] != CSV_SHA or set(archive.namelist()) != {'INDEX.json', *('files/' + n for n in index['files'])}:
+            if (index['sha'] != CSV_SHA or index['tree'] != historical.references[CSV_SHA]['tree']
+                    or not set(index['files']).issubset(tracked)
+                    or set(archive.namelist()) != {'INDEX.json', *('files/' + n for n in index['files'])}):
                 raise AssertionError('Wrong CSV parent snapshot')
-            for name, expected in index['files'].items():
+            for name, expected in tracked.items():
                 target = root / name
                 target.resolve().relative_to(root.resolve())
-                content = archive.read('files/' + name)
-                if hashlib.sha256(content).hexdigest() != expected:
+                if name in index['files']:
+                    content = archive.read('files/' + name)
+                    if hashlib.sha256(content).hexdigest() != index['files'][name]:
+                        raise AssertionError('CSV parent member changed: ' + name)
+                else:
+                    content = historical.read(source, name, expected['oid'])
+                if git_bytes(content, expected['oid']) is None:
                     raise AssertionError('CSV parent member changed: ' + name)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(content)
-        _ROOTS[source] = (root, index)
-    root, index = _ROOTS[source]
-    for name, expected in index['files'].items():
+                if os.name != 'nt' and expected['mode'] == '100755':
+                    target.chmod(0o755)
+        _ROOTS[source] = (root, index['files'])
+    root, pinned = _ROOTS[source]
+    for name, expected in pinned.items():
         if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
             raise AssertionError('CSV parent view changed: ' + name)
     return root

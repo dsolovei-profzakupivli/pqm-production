@@ -1,0 +1,85 @@
+"""Hydrate historical references only from bytes matching their Git blob pins."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from unittest.mock import patch
+import zipfile
+
+
+ARCHIVE = Path('validation/fixtures/v32_historical_blobs.zip')
+PIN = 'a93c1abd68648cdf86e0e04432c6db71b29fef646de9279f3b57c7300bb5b898'
+CSV_REFERENCE_COMMIT = 'c0c1df0d8136f90b42c2770f72e955c3f739855d'
+CSV_REFERENCE_TREE = '44178ecf232d063239b71a1f11758c07dd7fd20b'
+CSV_LEGACY_COMMIT = '6a5cd4536ef7d2ef9e724ed3cb85140ea270e7c2'
+CSV_LEGACY_TREE = '9d02a8d21a72d15f727b40d0ca5bf5da86e3541d'
+WRITER_V31_COMMIT = '7b6dccd102b2250b750e0b7e52b3cfe3c3dfda04'
+WRITER_V31_TREE = 'f07d2b0e86d709b70d750ae763034a6aefe3613c'
+DOCUMENT_V1_COMMIT = '6e0a9ef928e5ed09876c2218560bd27c3385ca09'
+DOCUMENT_V1_TREE = 'ad66a3c5830293fdc41dfe0c5b3400a8c7ffc6c9'
+
+
+def blob_oid(raw):
+    return hashlib.sha1(f'blob {len(raw)}\0'.encode() + raw).hexdigest()
+
+
+def git_bytes(raw, oid):
+    """A Windows checkout can contain CRLF even for a pinned LF Git blob."""
+    if blob_oid(raw) == oid:
+        return raw
+    normalized = raw.replace(b'\r\n', b'\n')
+    if blob_oid(normalized) == oid:
+        return normalized
+    return None
+
+
+class HistoricalBlobs:
+    def __init__(self):
+        raw = (Path(__file__).resolve().parents[1] / ARCHIVE).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != PIN:
+            raise AssertionError('Historical blob addendum SHA-256 mismatch')
+        self.archive = zipfile.ZipFile(io.BytesIO(raw))
+        index = json.loads(self.archive.read('INDEX.json'))
+        self.references = index['references']
+        self.blobs = set(index['blobs'])
+        names = self.archive.namelist()
+        if ({commit: ref['tree'] for commit, ref in self.references.items()} != {
+                CSV_REFERENCE_COMMIT: CSV_REFERENCE_TREE, CSV_LEGACY_COMMIT: CSV_LEGACY_TREE,
+                WRITER_V31_COMMIT: WRITER_V31_TREE, DOCUMENT_V1_COMMIT: DOCUMENT_V1_TREE}
+                or len(names) != 1 + len(self.blobs)
+                or set(names) != {'INDEX.json', *('blobs/' + oid for oid in self.blobs)}):
+            raise AssertionError('Wrong historical blob addendum reference or members')
+
+    def read(self, source, name, oid):
+        path = (source / name).resolve()
+        path.relative_to(source)
+        if path.is_file():
+            raw = git_bytes(path.read_bytes(), oid)
+            if raw is not None:
+                return raw
+        if oid in self.blobs:
+            raw = self.archive.read('blobs/' + oid)
+            if blob_oid(raw) == oid:
+                return raw
+        raise AssertionError(f'Missing historical source with Git blob {oid}: {name}')
+
+
+def route_historical_unittest(node, root, module):
+    original = node.run
+    name = module + '.' + node.__class__.__name__ + '.' + node._testMethodName
+
+    def historical_test():
+        env = {**os.environ, 'PYTHONPATH': str(root / 'validation/test_runtime'), 'PYTHONUTF8': '1'}
+        completed = subprocess.run([sys.executable, '-B', '-m', 'unittest', '-v', name], cwd=root,
+                                   env=env, capture_output=True, text=True, encoding='utf-8',
+                                   errors='replace', timeout=120)
+        node.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+    def run(result=None):
+        with patch.object(node, node._testMethodName, historical_test):
+            return original(result)
+
+    node.run = run

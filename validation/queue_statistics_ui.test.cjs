@@ -62,7 +62,7 @@ function makeNode(value = '') {
     listeners:{}, attributes:{}, classes, summary,
     classList:{toggle(name,active){if(active)classes.add(name);else classes.delete(name);},contains(name){return classes.has(name);}},
     addEventListener(type,handler){this.listeners[type]=handler;},
-    replaceChildren(...children){this.options=children;},
+    replaceChildren(...children){this.options=children;this.innerHTML='';},
     setAttribute(name,value){this.attributes[name]=value;}, removeAttribute(name){delete this.attributes[name];},
     querySelector(selector){return selector==='summary'?summary:selector==='thead'?{getBoundingClientRect:()=>({height:28})}:selector==='.queue-statistics-filter-section-content'?this.content:null;},
     querySelectorAll(selector){if(selector==='[data-statistics-action]')return this.actionButtons||[];return selector==='tr'?[...this.innerHTML.matchAll(/<tr>/g)].map(()=>({getBoundingClientRect:()=>({height:30})})):[];},
@@ -76,10 +76,21 @@ function harness(items) {
     'queueStatisticsFrom','queueStatisticsTo','queueStatisticsGroup','queueStatisticsFilters','queueStatisticsReset',
     'queueStatisticsFilterSummary','queueStatisticsPending','queueStatisticsFromField','queueStatisticsToField','queueStatisticsGroupField',
     'queueProtocolFrom','queueProtocolTo','queueProtocolApply','dateFromFilter','dateToFilter','protocolDecisionFilter','queueRegistryScope',
-    'clearFiltersBtn','statusFilter','dkFilter',
+    'clearFiltersBtn','statusFilter','dkFilter','queueStatisticsCard','queueStatisticsVisibility','queueStatisticsDisplayReset',
+    'queueDistributionRows','queueDistributionGroup',
   ];
   const nodes=Object.fromEntries(ids.map(id=>[id,makeNode()]));
   nodes.queueStatisticsTable=makeNode();
+  const tableHead=makeNode(),tableFoot=makeNode();
+  tableHead.getBoundingClientRect=()=>({height:28});
+  nodes.queueStatisticsTable.querySelector=selector=>({'thead':tableHead,'tfoot':tableFoot})[selector]||null;
+  const panels=Object.fromEntries(['history','analysis','trend','officers','distribution']
+    .map(key=>['.queue-statistics-'+key,makeNode()]));
+  const displayControls=['kpis','trend','table','distribution'].map(key=>{
+    const input=makeNode();input.dataset.queueDisplay=key;return input;
+  });
+  nodes.queueStatisticsGroup.options=['review_officer','protocol_officer'].map(value=>({value}));
+  nodes.queueDistributionGroup.options=['category','dk_code','entity_type','review_officer','protocol_officer'].map(value=>({value}));
   nodes.queueStatisticsDkField=makeNode();
   nodes.queueStatisticsDkOptions.closest=selector=>selector==='.queue-statistics-dk-field'?nodes.queueStatisticsDkField:null;
   nodes.queueStatisticsTrendSvg.getBoundingClientRect=()=>({left:0,top:0,width:900,height:250});
@@ -108,7 +119,9 @@ function harness(items) {
   const calls=[];
   const accordionCalls=[];
   const window={PqmFilterAccordion:{collapseControl(control){const section=sections.find(item=>item.dataset.statisticsFilterSection===control.dataset.statisticsFilter);if(!section)return false;section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true;accordionCalls.push(control.dataset.statisticsFilter);return true;},collapseAll(){sections.forEach(section=>{section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true})}}};
-  const trendButtons=['day','week','month'].map(value=>{const node=makeNode();node.dataset.trendGranularity=value;return node;});
+  const trendButtons=['day','week','month','year'].map(value=>{const node=makeNode();node.dataset.trendGranularity=value;return node;});
+  const trendTypes=['area','line'].map(value=>{const node=makeNode();node.dataset.trendType=value;return node;});
+  const trendSeries=['submitted','active','unsuccessful','pending'].map(value=>{const node=makeNode();node.dataset.trendSeries=value;return node;});
   const summarize=(rows)=>{
     const totals={total:0,active:0,unsuccessful:0,pending:0},byDate=new Map(),diagnostics={empty_status:0,unknown_status:0,null_status:0,missing_qualification:0,unknown_values:[]};
     for(const row of rows){const n=Number(row.total||0);totals.total+=n;if(Object.hasOwn(totals,row.status)&&row.status!=='total')totals[row.status]+=n;else if(row.status==='')diagnostics.empty_status+=n;else if(row.status!=null){diagnostics.unknown_status+=n;diagnostics.unknown_values.push({status:row.status,total:n});}
@@ -118,8 +131,10 @@ function harness(items) {
   let context;
   context=vm.createContext({
     API:'/api',URLSearchParams,Option:function Option(text,value){this.text=text;this.value=value;},window,document:{body:makeNode(),addEventListener(){}},
-    $(selector){return selector.startsWith('.')?nodes.queueStatisticsTable:nodes[selector.replace(/^#/,'')];},
-    $$(selector){return selector==='[data-statistics-filter]'?controls:selector==='[data-trend-granularity]'?trendButtons:[];},
+    Date:class extends Date { constructor(...args){super(...(args.length?args:['2026-01-31T12:00:00']));} },
+    $(selector){return selector==='.queue-statistics-table'?nodes.queueStatisticsTable:panels[selector]||nodes[selector.replace(/^#/,'')];},
+    $$(selector){return {'[data-statistics-filter]':controls,'[data-trend-granularity]':trendButtons,'[data-trend-type]':trendTypes,
+      '[data-trend-series]':trendSeries,'[data-queue-display]':displayControls}[selector]||[];},
     request:async url=>{calls.push(url);const parsed=new URL(url,'https://pqm.test');if(parsed.searchParams.get('summary')==='review-progress')return{items:[]};let rows=items;const entityType=parsed.searchParams.get('entity_type');if(entityType)rows=rows.filter(row=>row.entity_type===entityType);for(const key of ['category','review_officer','protocol_officer']){const value=parsed.searchParams.get(key);if(value)rows=rows.filter(row=>(row[key]||'')===(value==='__unassigned__'?'':value));}const codes=parsed.searchParams.getAll('dk_code');if(codes.length)rows=rows.filter(row=>codes.includes(row.dk_code||''));return summarize(rows);},esc:value=>String(value),formatOfficerName,
     filterSelections:{dk:new Set(),status:new Set()},filterDrafts:{dk:new Set(),status:new Set()},queueRegistryFilters:{},categoryFilter:'',resetApplicationsForExternalKpi(){context.queueRegistryFilters={};context.filterSelections.dk.clear();context.filterSelections.status.clear();context.categoryFilter='';},
     syncPrimaryFilters(){},updateMultiSummary(){},saveFilterState(){},updateApplicationFilterStyles(){},showModule(){},
@@ -164,31 +179,28 @@ test('FOP rejected KPI drilldown transfers every applied filter and canonical st
   assert.match(h.nodes.queueRegistryScope.textContent,/Тип постачальника · ФОП/);
 });
 
-test('single-value statistics filters apply immediately while DK stays a draft until checked',async()=>{
+test('statistics filters stay drafts until applied, and a section check applies only that dimension',async()=>{
   const h=harness(sample);
   h.context.window.refreshQueueApplicationStatistics();
   await new Promise(resolve=>setImmediate(resolve));
-  const supplierType=h.controls.find(control=>control.dataset.statisticsFilter==='supplier_type');
-  supplierType.value='individual_entrepreneur';
-  supplierType.onchange();
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(new URL(h.calls.filter(url=>url.includes('application-statistics')).at(-1),'https://pqm.test').searchParams.get('entity_type'),'individual_entrepreneur');
-  assert.equal(h.sections[0].classList.contains('filter-active'),true);
-  assert.equal(h.sections[0].apply.hidden,true,'single-value filters do not wait for the check action');
-  assert.equal(h.sections[0].toggle.attributes['aria-expanded'],'false','single-value selection collapses its own section');
-  assert.equal(h.sections[0].content.hidden,true,'collapsed section content is hidden after applying the value');
-  assert.equal(h.accordionCalls.at(-1),'supplier_type');
-  h.sections[0].toggle.setAttribute('aria-expanded','true');h.sections[0].content.hidden=false;
-  supplierType.value='legal_entity';supplierType.onchange();
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(new URL(h.calls.filter(url=>url.includes('application-statistics')).at(-1),'https://pqm.test').searchParams.get('entity_type'),'legal_entity','a reopened mono filter can be changed and reapplied');
-  assert.equal(h.sections[0].toggle.attributes['aria-expanded'],'false');
-  for(const [key,value] of [['category','ЇЖА'],['review_officer','ДМИТРО САВВА'],['protocol_officer','ТЕТЯНА ФЕДЧЕНКО']]){
+  for(const [key,value] of [['supplier_type','individual_entrepreneur'],['supplier_type','legal_entity'],
+    ['category','ЇЖА'],['review_officer','ДМИТРО САВВА'],['protocol_officer','ТЕТЯНА ФЕДЧЕНКО']]){
     const control=h.controls.find(item=>item.dataset.statisticsFilter===key),section=h.sections.find(item=>item.dataset.statisticsFilterSection===key);
-    control.value=value;control.onchange();await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(h.accordionCalls.at(-1),key,`${key} selection collapses only its own section`);
+    const count=h.calls.length;
+    section.toggle.setAttribute('aria-expanded','true');section.content.hidden=false;
+    control.value=value;control.onchange();
+    assert.equal(h.calls.length,count,`${key} remains a draft after changing the selector`);
+    assert.equal(section.toggle.attributes['aria-expanded'],'true');
+    assert.equal(section.classList.contains('filter-pending'),true);
+    assert.equal(section.apply.hidden,false);
+    h.nodes.queueStatisticsFilterPanel.onclick({target:{closest:selector=>selector==='[data-statistics-filter-apply]'?section.apply:null}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(h.calls.length,count+1);
     assert.equal(section.toggle.attributes['aria-expanded'],'false');assert.equal(section.content.hidden,true);
-    assert.equal(new URL(h.calls.filter(url=>url.includes('application-statistics')).at(-1),'https://pqm.test').searchParams.get(key),value,`${key} is applied immediately`);
+    assert.equal(section.classList.contains('filter-active'),true);
+    assert.equal(section.classList.contains('filter-pending'),false);
+    assert.equal(section.apply.hidden,true);
+    assert.equal(new URL(h.calls.at(-1),'https://pqm.test').searchParams.get(key==='supplier_type'?'entity_type':key),value);
   }
   const count=h.calls.filter(url=>url.includes('application-statistics')).length;
   h.nodes.queueStatisticsDkOptions.onchange({target:{closest:selector=>selector==='[data-statistics-dk-option]'?{checked:true,value:'02100000-6'}:null}});
@@ -254,7 +266,7 @@ test('statistics keeps existing default grouping and supports protocol grouping 
   assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Допущено/);
   assert.match(h.nodes.queueStatisticsKpis.innerHTML,/>3</);
   assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Відхилено/);
-  assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Подано заявок/);
+  assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Надійшло/);
   assert.match(h.nodes.queueStatisticsTrendSvg.innerHTML,/trend-submitted/);
   assert.match(h.nodes.queueStatisticsTrendSvg.innerHTML,/trend-active/);
   assert.match(h.nodes.queueStatisticsTrendSvg.innerHTML,/trend-unsuccessful/);
@@ -289,7 +301,7 @@ test('statistics table shows at most five rows before internal scrolling and cle
   }
 });
 
-test('single-value filter changes refresh the current period; grouping does not change aggregate totals',async()=>{
+test('filter apply refreshes the applied period; grouping does not change aggregate totals',async()=>{
   const h=harness(sample);
   h.context.window.refreshQueueApplicationStatistics();
   await new Promise(resolve=>setImmediate(resolve));
@@ -308,11 +320,9 @@ test('single-value filter changes refresh the current period; grouping does not 
   h.controls.find(control=>control.dataset.statisticsFilter==='category').value='ЇЖА';
   h.controls.find(control=>control.dataset.statisticsFilter==='category').onchange();
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(h.nodes.queueStatisticsFilterSummary.textContent,'Фільтри · 1','a single-value filter applies immediately');
-  assert.ok(h.sections.find(section=>section.dataset.statisticsFilterSection==='category').classList.contains('filter-active'));
-  assert.ok(!h.sections.find(section=>section.dataset.statisticsFilterSection==='category').classList.contains('filter-pending'));
-  assert.equal(new URL(h.calls.filter(url=>url.includes('application-statistics')).at(-1),'https://pqm.test').searchParams.get('category'),'ЇЖА');
-  assert.equal(h.nodes.queueStatisticsPending.hidden,true,'the immediate filter request applies the current date range too');
+  assert.equal(h.nodes.queueStatisticsFilterSummary.textContent,'Фільтри');
+  assert.ok(h.sections.find(section=>section.dataset.statisticsFilterSection==='category').classList.contains('filter-pending'));
+  assert.equal(h.nodes.queueStatisticsKpis.innerHTML,before,'draft dates and dimensions do not change totals');
   h.nodes.queueStatisticsFilterToggle.onclick();
   assert.equal(h.nodes.queueStatisticsFilterPanel.hidden,false);
   assert.equal(h.nodes.queueStatisticsFilterToggle.attributes['aria-expanded'],'true');
@@ -321,8 +331,13 @@ test('single-value filter changes refresh the current period; grouping does not 
   assert.equal(h.nodes.queueStatisticsFilterToggle.attributes['aria-expanded'],'false');
   h.nodes.queueStatisticsFilterToggle.onclick();
   h.nodes.queueStatisticsFilterApply.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(h.nodes.queueStatisticsFilterSummary.textContent,'Фільтри · 1');
   assert.ok(h.sections.find(section=>section.dataset.statisticsFilterSection==='category').classList.contains('filter-active'));
+  const applied=new URL(h.calls.at(-1),'https://pqm.test').searchParams;
+  assert.equal(applied.get('category'),'ЇЖА');
+  assert.equal(applied.get('date_from'),'2026-01-01','drawer Apply keeps the last submitted date range');
+  assert.equal(h.nodes.queueStatisticsPending.hidden,false,'the date edit is still pending');
   assert.equal(h.nodes.queueStatisticsFilterPanel.hidden,true);
   const appliedKpis=h.nodes.queueStatisticsKpis.innerHTML;
   h.nodes.queueStatisticsFilterToggle.onclick();
@@ -344,6 +359,7 @@ test('closing by the panel x keeps drafts and per-filter x clears only that appl
   await new Promise(resolve=>setImmediate(resolve));
   const category=h.controls.find(control=>control.dataset.statisticsFilter==='category');
   category.value='ЇЖА';category.onchange();
+  h.nodes.queueStatisticsFilterApply.onclick();
   await new Promise(resolve=>setImmediate(resolve));
   h.nodes.queueStatisticsDkOptions.onchange({target:{closest:selector=>selector==='[data-statistics-dk-option]'?{checked:true,value:'02100000-6'}:null}});
   h.nodes.queueStatisticsFilterToggle.onclick();
@@ -388,6 +404,8 @@ test('clear all resets drawer filters but preserves the selected date range',asy
   await new Promise(resolve=>setImmediate(resolve));
   h.nodes.queueStatisticsFrom.value='2026-01-02';
   h.nodes.queueStatisticsTo.value='2026-01-20';
+  h.nodes.queueStatisticsFilters.onsubmit({preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
   h.nodes.queueStatisticsFilterClear.onclick();
   await new Promise(resolve=>setImmediate(resolve));
   const latest=new URL(h.calls.at(-1),'https://pqm.test');
@@ -409,7 +427,7 @@ test('submitted KPI and status values stay aligned while anomalies remain visibl
   ];
   const h=harness(rows);h.context.window.refreshQueueApplicationStatistics();
   await new Promise(resolve=>setImmediate(resolve));
-  assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Подано заявок/);
+  assert.match(h.nodes.queueStatisticsKpis.innerHTML,/Надійшло/);
   assert.match(h.nodes.queueStatisticsKpis.innerHTML,/>8</);
   assert.match(h.nodes.queueStatisticsKpis.innerHTML,/>4</,'NULL/missing status normalization is represented in the pending KPI');
   assert.match(h.nodes.queueStatisticsMessage.textContent,/порожній статус: 1/);
@@ -436,7 +454,7 @@ test('trend switches day/week/month, fills empty periods and exposes a keyboard 
   h.nodes.queueStatisticsTrendSvg.onkeydown({key:'ArrowRight',preventDefault(){}});
   assert.equal(h.nodes.queueStatisticsTrendTooltip.hidden,false);
   assert.match(h.nodes.queueStatisticsTrendTooltip.innerHTML,/Надійшло:/);
-  assert.equal(h.nodes.queueStatisticsKpis.innerHTML.match(/<span>Подано заявок<\/span>/g)?.length,1);
+  assert.equal(h.nodes.queueStatisticsKpis.innerHTML.match(/<span>Надійшло<\/span>/g)?.length,1);
 });
 
 test('daily, Monday-based weekly and calendar-month buckets count intervals instead of accumulating',()=>{
@@ -592,7 +610,8 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.ok(stats.indexOf('queueStatisticsToField')<stats.indexOf('queueStatisticsSearch'));
   assert.ok(stats.indexOf('queueStatisticsSearch')<stats.indexOf('queueStatisticsReset'));
   assert.ok(stats.indexOf('queueStatisticsReset')<stats.indexOf('queueStatisticsGroupField'));
-  assert.ok(stats.indexOf('queueStatisticsGroupField')<stats.indexOf('queueStatisticsFilterToggle'));
+  assert.match(stats,/<div class="queue-statistics-officers"><label id="queueStatisticsGroupField"/);
+  assert.ok(stats.indexOf('queueStatisticsFilterToggle')<stats.indexOf('queueStatisticsGroupField'));
   assert.ok(stats.indexOf('queueStatisticsFilterClear')<stats.indexOf('queueStatisticsFilterApply'));
   assert.ok(stats.indexOf('queueStatisticsFilterApply')<stats.indexOf('queueStatisticsFilterClose'));
   assert.match(stats,/id="queueStatisticsFilterClose"/);
@@ -613,7 +632,7 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.match(themeSource,/--uo-kpi-pending-bg:#443b26/);
   assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi[^}]+color:var\(--ink\)!important/);
   assert.match(stylesSource,/queue-statistics-table tbody tr:hover th\[scope="row"\],[^}]*queue-statistics-table tbody tr:hover td\{background:/,'hovering a statistics row highlights the whole row');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi\{[^}]*background:var\(--surface,#fff\)!important[^}]*border:1px solid transparent!important/,'table numbers keep their own surface without idle borders');
+  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi\{[^}]*background:var\(--surface\)!important[^}]*border:1px solid transparent!important/,'table numbers keep their themed surface without idle borders');
   assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:hover\{[^}]*background:var\(--soft\)!important;border-color:/,'only the hovered number receives the rounded bordered highlight');
   assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:focus-visible[^}]*aria-pressed="true"[^}]*is-selected/,'keyboard focus and selected numbers keep persistent emphasis');
 });

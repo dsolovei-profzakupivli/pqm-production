@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 async function verifyWinterSnowman(page) {
   const viewport = page.viewportSize();
   await page.setViewportSize({width:1960,height:1080});
+  await page.waitForLoadState('networkidle');
   const snow = page.locator('#winter-snowman');
   const frame = value => page.waitForFunction(value =>
     document.querySelector('#winter-snowman')?.dataset.frame === String(value),value);

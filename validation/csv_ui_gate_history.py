@@ -1,6 +1,5 @@
 """Mandatory old Node/browser checks on CSV-001; current functional tests stay current."""
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -26,6 +25,8 @@ _CACHE = {}
 
 
 def parent_root(source):
+    from validation.v32_historical_blobs import HistoricalBlobs, blob_oid
+
     source = Path(source).resolve()
     if hashlib.sha256((source / ARCHIVE).read_bytes()).hexdigest() != PIN:
         raise AssertionError('Integrated v1 parent archive changed')
@@ -37,14 +38,23 @@ def parent_root(source):
             tmp = tempfile.TemporaryDirectory(prefix='pqm-csv-ui-v1-')
             _TEMPS.append(tmp)
             root = Path(tmp.name)
+            historical = HistoricalBlobs()
+            tracked = historical.references[BASE_SHA]['files']
+            if index['tree'] != historical.references[BASE_SHA]['tree'] or set(index['tracked']) != set(tracked):
+                raise AssertionError('Wrong integration parent tracked paths')
             for name in index['tracked']:
                 target = root / name
                 target.resolve().relative_to(root.resolve())
                 target.parent.mkdir(parents=True, exist_ok=True)
-                raw = archive.read('files/' + name) if name in index['files'] else (source / name).read_bytes()
+                oid = tracked[name]['oid']
+                raw = archive.read('files/' + name) if name in index['files'] else historical.read(source, name, oid)
                 if name in index['files'] and hashlib.sha256(raw).hexdigest() != index['files'][name]:
                     raise AssertionError('Integrated parent member changed: ' + name)
+                if blob_oid(raw) != oid:
+                    raise AssertionError('Integrated parent Git blob changed: ' + name)
                 target.write_bytes(raw)
+                if os.name != 'nt' and tracked[name]['mode'] == '100755':
+                    target.chmod(0o755)
         _CACHE[source] = (root, index)
     root, index = _CACHE[source]
     for name, expected in index['files'].items():
@@ -65,12 +75,10 @@ def route_integrity_suite(suite, source, module_root=None):
         elif (node.__class__.__module__.rsplit('.', 1)[-1] == 'test_contract_experience_search'
               and node._testMethodName == 'test_valid_mvs_and_verified_signature_are_green'
               and not getattr(node, '_csv_ui_gate_routed', False)):
-            module = sys.modules[node.__class__.__module__]
-            original = node.run
-            def run(result=None, original=original, module=module):
-                with patch.object(module, 'server', historical_server(source)):
-                    return original(result)
-            node.run = run
+            from validation.csv_ui_history import baseline_root
+            from validation.v32_historical_blobs import route_historical_unittest
+            route_historical_unittest(node, baseline_root(source),
+                                      'validation.local_release_20260911.test_contract_experience_search')
             node._csv_ui_gate_routed = True
         elif (node.__class__.__module__.rsplit('.', 1)[-1] == 'test_history_document_groups'
               and node._testMethodName == 'test_registry_modal_splits_supplier_and_decision_documents'
@@ -100,18 +108,6 @@ def route_integrity_suite(suite, source, module_root=None):
             node.run = run
             node._csv_ui_gate_experience_routed = True
     visit(suite)
-
-
-def historical_server(source):
-    from validation.csv_ui_history import baseline_root
-    root = baseline_root(source)
-    alias = '_csv_ui_gate_csv001_server'
-    if alias not in sys.modules:
-        spec = importlib.util.spec_from_file_location(alias, root / 'server.py')
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[alias] = module
-        spec.loader.exec_module(module)
-    return sys.modules[alias]
 
 
 def run_legacy(source, mode, node='node'):

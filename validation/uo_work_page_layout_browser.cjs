@@ -40,7 +40,8 @@ function statisticRows(count){return officers.slice(0,Math.min(count,officers.le
 
 async function makePage(browser,theme='light',width=1920,height=1080){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
-  await page.setContent(html);
+  await page.route('https://work-queue-fixture.test/',route=>route.fulfill({contentType:'text/html',body:html}));
+  await page.goto('https://work-queue-fixture.test/');
   for(const name of styles)await page.addStyleTag({content:read(name)});
   await page.evaluate(({theme,officers})=>{
     document.documentElement.dataset.theme=theme;
@@ -60,10 +61,11 @@ async function makePage(browser,theme='light',width=1920,height=1080){
     document.querySelector('#queueProtocolOfficerCards').innerHTML=officers.slice(0,5).map((name,i)=>`<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${name}"><button type="button" class="protocol-officer-main"><span>${name}</span><strong>${[9,7,5,4,3][i]}</strong></button><div class="protocol-officer-progress"><div class="protocol-progress-track" title="Розглянуто: ${[4,7,0,1,2][i]} із ${[9,7,5,4,3][i]} (${Math.round([4,7,0,1,2][i]*100/[9,7,5,4,3][i])}%)"><span style="width:${Math.round([4,7,0,1,2][i]*100/[9,7,5,4,3][i])}%"></span></div><div class="protocol-progress-meta"><span>${Math.round([4,7,0,1,2][i]*100/[9,7,5,4,3][i])}%</span><button class="protocol-pending-count" type="button" title="Не розглянуто: ${[5,0,5,3,1][i]}. Відкрити в реєстрі заявок" ${i===1?'disabled':''}>${[5,0,5,3,1][i]}</button></div></div></article>`).join('');
     document.querySelector('#queueQualificationCards').innerHTML=officers.slice(0,3).map((name,i)=>`<button class="qualification-summary-officer"><span>${name}</span><strong>${[8,5,3][i]}</strong><small>очікує рішення</small></button>`).join('');
     document.querySelector('#queuePublicationControl').innerHTML='<button class="publication-kpi publication-kpi--admitted"><span>Допущено</span><strong>18</strong></button><button class="publication-kpi publication-kpi--rejected"><span>Відхилено</span><strong>4</strong></button><button class="publication-kpi publication-kpi--pending"><span>Все ще очікує рішення</span><strong>6</strong></button>';
-    document.querySelector('#queueStatisticsKpis').innerHTML='<button class="ghost publication-kpi submitted"><span>Подано заявок</span><strong>23</strong></button><button class="ghost publication-kpi admitted"><span>Допущено</span><strong>12</strong></button><button class="ghost publication-kpi rejected"><span>Відхилено</span><strong>4</strong></button><button class="ghost publication-kpi pending"><span>Очікує рішення</span><strong>7</strong></button>';
+    document.querySelector('#queueStatisticsKpis').innerHTML='<button class="ghost publication-kpi submitted"><span>Надійшло</span><strong>23</strong></button><button class="ghost publication-kpi admitted"><span>Допущено</span><strong>12</strong></button><button class="ghost publication-kpi rejected"><span>Відхилено</span><strong>4</strong></button><button class="ghost publication-kpi pending"><span>Очікує рішення</span><strong>7</strong></button>';
     document.querySelector('#queueStatisticsTrendSvg').innerHTML='<g class="trend-axis"><g class="trend-grid"><line x1="54" y1="25" x2="874" y2="25"/><text x="46" y="29" text-anchor="end">20</text></g><g class="trend-grid"><line x1="54" y1="110" x2="874" y2="110"/><text x="46" y="114" text-anchor="end">10</text></g><g class="trend-grid"><line x1="54" y1="195" x2="874" y2="195"/><text x="46" y="199" text-anchor="end">0</text></g><text class="trend-axis-label" x="54" y="242">01.10.2026</text><text class="trend-axis-label" x="874" y="242" text-anchor="end">31.10.2026</text></g><path class="trend-line trend-submitted" d="M54,170 L300,115 L600,80 L874,38" fill="none" stroke="var(--statistics-submitted)" stroke-width="2.5"/><path class="trend-line trend-active" d="M54,192 L300,155 L600,145 L874,120" fill="none" stroke="var(--statistics-admitted)" stroke-width="2.5"/><path class="trend-line trend-unsuccessful" d="M54,205 L300,185 L600,180 L874,165" fill="none" stroke="var(--statistics-rejected)" stroke-width="2.5"/>';
     document.querySelector('#queueStatisticsRows').innerHTML=Array.from({length:8},(_,i)=>`<tr><th scope="row">${officers[i%officers.length]}</th><td><button class="ghost publication-kpi">${i}</button></td><td><button class="ghost publication-kpi">${i+1}</button></td><td><button class="ghost publication-kpi">${i+2}</button></td><td><button class="ghost publication-kpi">${i+3}</button></td></tr>`).join('');
     const statisticsTable=document.querySelector('.queue-statistics-table');
+    statisticsTable.querySelector('thead').innerHTML='<tr><th scope="col">УО</th><th scope="col">Надійшло</th><th scope="col">Допущено</th><th scope="col">Відхилено</th><th scope="col">Очікує</th></tr>';
     statisticsTable.classList.add('queue-statistics-table--scroll');
     const tableHeader=statisticsTable.querySelector('thead'),firstFive=[...document.querySelectorAll('#queueStatisticsRows tr')].slice(0,5);
     statisticsTable.style.maxHeight=`${Math.ceil(tableHeader.getBoundingClientRect().height+firstFive.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0))}px`;
@@ -86,7 +88,8 @@ async function makePage(browser,theme='light',width=1920,height=1080){
 
 async function makeAuxPage(browser,theme,viewId,width,height){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
-  await page.setContent(html);
+  await page.route('https://work-queue-fixture.test/',route=>route.fulfill({contentType:'text/html',body:html}));
+  await page.goto('https://work-queue-fixture.test/');
   for(const name of styles)await page.addStyleTag({content:read(name)});
   await page.evaluate(({theme,viewId})=>{
     document.documentElement.dataset.theme=theme;
@@ -127,12 +130,13 @@ async function verifyRealStatisticsSelection(browser,theme){
       if(query.get('summary')==='review-progress')return{items:[]};
       return{totals:{total:1,active:1,unsuccessful:0,pending:0},items:[{review_officer:'ДМИТРО САВВА',protocol_officer:'',status:'active',total:1,date:'2026-10-01'}],trend:[{date:'2026-10-01',submitted:1,active:1,unsuccessful:0,pending:0}],filter_options:{category:[],dk_code:[],review_officer:['ДМИТРО САВВА'],protocol_officer:[]},diagnostics:{}};
     };
-    document.querySelector('#queueStatisticsFrom').value='2026-10-01';document.querySelector('#queueStatisticsTo').value='2026-10-03';
+    window.currentAuthUser='work-queue-browser-fixture';
+    localStorage.setItem('pqm.workQueue.statistics.v1:'+window.currentAuthUser,JSON.stringify({filters:{period:{date_from:'2026-10-01',date_to:'2026-10-03'}}}));
   },statisticsActionMatcher);
   await page.addScriptTag({path:path.join(ROOT,'queue_statistics_ui.js')});
   await page.evaluate(()=>window.refreshQueueApplicationStatistics());
   await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows button[data-statistics-action]')!==null);
-  const selected=page.locator('#queueStatisticsRows button[data-statistics-action="4"]');
+  const selected=page.locator('#queueStatisticsRows').getByRole('button',{name:/Допущено/});
   assert.equal(await selected.getAttribute('aria-pressed'),'false','a number is initially unselected without the matching registry scope');
   const unselectedStyle=await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth}));
   await selected.click();
@@ -141,7 +145,7 @@ async function verifyRealStatisticsSelection(browser,theme){
   await waitForNumberBorder(page,selected,{hovered:true,visible:true},'applied number finishes its selected border transition');
   const selectedStyle=await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth}));
   assert.deepEqual(await page.evaluate(()=>({status:[...filterSelections.status],review_officer:queueRegistryFilters.review_officer,date_from:document.querySelector('#dateFromFilter').value,date_to:document.querySelector('#dateToFilter').value})),{status:['Допущено'],review_officer:'ДМИТРО САВВА',date_from:'2026-10-01',date_to:'2026-10-03'},'the selected style corresponds to the actual registry status, officer, and dates');
-  const otherNumber=page.locator('#queueStatisticsRows button[data-statistics-action="5"]');
+  const otherNumber=page.locator('#queueStatisticsRows').getByRole('button',{name:/Відхилено/});
   await otherNumber.hover();
   await waitForNumberBorder(page,selected,{hovered:false,visible:true},'applied number retains its border after hover moves');
   await waitForNumberBorder(page,otherNumber,{hovered:true,visible:true},'the newly hovered number receives its temporary border');
@@ -214,18 +218,19 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       }
       const layout=await page.evaluate(()=>{
         const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
-        return{protocol:rect('.queue-protocol-summary'),current:rect('.queue-current-summary'),left:rect('.queue-summary-left'),statistics:rect('.queue-statistics-card'),grid:rect('.work-queue-operational-grid'),statsAlign:getComputedStyle(document.querySelector('.queue-statistics-card')).alignSelf,heading:document.querySelector('#workQueueView .module-heading').innerText.trim(),kpisNext:document.querySelector('#workQueueKpis').nextElementSibling.className};
+        return{protocol:rect('.queue-protocol-summary'),current:rect('.queue-current-summary'),left:rect('.queue-summary-left'),statistics:rect('.queue-statistics-card'),grid:rect('.work-queue-operational-grid'),statsAlign:getComputedStyle(document.querySelector('.queue-statistics-card')).alignSelf,heading:document.querySelector('#workQueueView .module-heading').innerText.trim(),kpisNext:document.querySelector('#workQueueKpis').nextElementSibling.id,lane:rect('#workQueueSeasonalLane')};
       });
       assert.match(layout.heading,/^Робота УО$/,'page heading contains only the approved title');
-      assert.equal(layout.kpisNext,'work-queue-operational-grid','existing KPI section keeps its current position without being added or moved');
+      assert.equal(layout.kpisNext,'workQueueSeasonalLane','seasonal lane follows the existing KPI section');
+      assert.equal(layout.lane.height,126,'approved seasonal lane has a stable 126px height');
+      assert.ok(layout.grid.y>=layout.lane.bottom,'operational content starts below the seasonal lane');
       assert.ok(Math.abs(layout.protocol.x-layout.current.x)<2,'protocol and current summaries share the left column');
       assert.ok(layout.current.y>=layout.protocol.bottom,'current applications are stacked below the protocol summary');
       assert.ok(layout.current.y-layout.protocol.bottom<24,'left summaries keep a compact vertical gap');
       assert.ok(layout.statistics.x>=layout.left.right-2,'statistics occupies the separate right column');
       assert.ok(Math.abs(layout.statistics.y-layout.grid.y)<2,'statistics aligns to the top of the operational grid');
-      assert.equal(layout.statsAlign,'stretch','statistics fills the height of the two stacked left summaries');
-      assert.ok(Math.abs(layout.statistics.height-layout.left.height)<=2&&Math.abs(layout.statistics.bottom-layout.left.bottom)<=2,`statistics tracks the combined left-column height without a fixed height: ${JSON.stringify(layout)}`);
-      assert.ok(layout.left.width/layout.statistics.width>0.74&&layout.left.width/layout.statistics.width<0.9,`wide layout keeps approximately 45/55 columns: ${JSON.stringify(layout)}`);
+      assert.equal(layout.statsAlign,'start','statistics retains its content height');
+      assert.ok(Math.abs(layout.left.width-layout.statistics.width)<=2,`wide layout keeps equal operational and statistics columns: ${JSON.stringify(layout)}`);
       const leftMarkers=await page.evaluate(()=>['#queueProtocolCategoryCards>.qualification-summary-category','#queueCategoryCards>.qualification-summary-category','#queueProtocolOfficerCards>.protocol-officer-card:not([data-protocol-officer="Не призначено"])','#queueQualificationCards>.qualification-summary-officer','#queueStatisticsKpis button','#queuePublicationControl button'].map(selector=>{const node=document.querySelector(selector);return{selector,color:getComputedStyle(node).borderLeftColor,width:getComputedStyle(node).borderLeftWidth}}));
       assert.ok(leftMarkers.every(item=>item.width==='4px'&&item.color!=='rgba(0, 0, 0, 0)'),`work dashboard keeps its approved colored left markers: ${JSON.stringify(leftMarkers)}`);
       const protocolHeader=await page.evaluate(()=>{
@@ -248,7 +253,7 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       if(theme==='light')assert.deepEqual(officerPalette,{background:'rgb(237, 246, 232)',border:'rgb(141, 182, 122)',borderWidth:'4px',topBorderWidth:'1px'},'light officer cards use the approved green palette');
       else assert.deepEqual(officerPalette,{background:'rgb(23, 62, 56)',border:'rgb(63, 123, 104)',borderWidth:'4px',topBorderWidth:'1px'},'dark officer cards retain green fills with green outlines');
       const officerRows=await page.evaluate(()=>{
-        const positions=selector=>[...document.querySelectorAll(selector)].map(node=>({top:node.getBoundingClientRect().top,right:node.getBoundingClientRect().right}));
+        const positions=selector=>[...document.querySelectorAll(selector)].map(node=>({top:node.getBoundingClientRect().top,right:node.getBoundingClientRect().right,width:node.getBoundingClientRect().width}));
         const protocol=positions('#queueProtocolOfficerCards>.protocol-officer-card'),current=positions('#queueQualificationCards>.qualification-summary-officer'),container=document.querySelector('#queueQualificationCards').getBoundingClientRect();
         return{protocol,current,currentContainerRight:container.right};
       });
@@ -256,7 +261,8 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       assert.ok(officerRows.protocol.every(card=>Math.abs(card.top-officerRows.protocol[0].top)<2),'five protocol officer cards fit in one wide-screen row');
       assert.equal(officerRows.current.length,3,'current summary renders the available officer cards');
       assert.ok(officerRows.current.every(card=>Math.abs(card.top-officerRows.current[0].top)<2),'current officer cards fit in one wide-screen row');
-      assert.ok(Math.abs(officerRows.current.at(-1).right-officerRows.currentContainerRight)<=2,'three current officer cards evenly use the available row width');
+      const emptyTrack=officerRows.currentContainerRight-officerRows.current.at(-1).right;
+      assert.ok(Math.abs(emptyTrack-officerRows.current[0].width-6)<=2,'three current officer cards leave one compact grid track free');
       for(const selector of ['#queueProtocolOfficerCards>.protocol-officer-card','#queueQualificationCards>.qualification-summary-officer']){
         const names=page.locator(selector);
         const cards=await names.evaluateAll(nodes=>nodes.map(card=>{const name=card.querySelector('span'),main=card.querySelector('.protocol-officer-main'),progress=card.querySelector('.protocol-officer-progress');return{height:card.getBoundingClientRect().height,name:{clientWidth:name.clientWidth,scrollWidth:name.scrollWidth,clientHeight:name.clientHeight,scrollHeight:name.scrollHeight,text:name.textContent},mainBottom:main?.getBoundingClientRect().bottom,progressTop:progress?.getBoundingClientRect().top};}));
@@ -268,7 +274,7 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const table=await page.locator('.queue-statistics-table').evaluate(el=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
       assert.ok(table.scroll>table.client,'more than five rows scroll inside the table');
       const toolbar=await page.locator('.queue-statistics-controls').evaluate(el=>[...el.children].map(node=>({id:node.id||node.querySelector('input,select')?.id||node.getAttribute('data-statistics-filter')||node.textContent.trim().slice(0,16),left:node.getBoundingClientRect().left,top:node.getBoundingClientRect().top,right:node.getBoundingClientRect().right})));
-      assert.equal(toolbar.length,7,'statistics toolbar contains dates, apply, reset, separator, grouping and filters');
+      assert.equal(toolbar.length,6,'statistics toolbar contains dates, apply, reset, separator and filters');
       assert.ok(toolbar.filter(item=>item.id).every(item=>Math.abs(item.top-toolbar[0].top)<2),`all toolbar controls share one row at wide width: ${JSON.stringify(toolbar)}`);
       const visibleToolbar=toolbar.filter(item=>item.right>item.left);
       assert.ok(visibleToolbar.every((item,index)=>index===0||item.left>=visibleToolbar[index-1].right-1),`visible toolbar controls keep the requested order while the separator occupies no space: ${JSON.stringify(toolbar)}`);
@@ -287,9 +293,10 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const controls=await page.locator('.queue-statistics-controls').evaluate(el=>getComputedStyle(el).display);
       assert.equal(controls,'flex');
       const controlHeights=await page.locator('#queueProtocolFrom,#queueProtocolTo,#queueProtocolApply,#queueStatisticsFrom,#queueStatisticsTo,#queueStatisticsFilterToggle,#queueStatisticsGroup,#queueStatisticsSearch,#queueStatisticsReset').evaluateAll(nodes=>nodes.map(node=>({id:node.id,height:node.getBoundingClientRect().height,borderRadius:getComputedStyle(node).borderRadius})));
-      assert.ok(controlHeights.every(control=>control.height===34&&control.borderRadius==='7px'),`page controls share a 34px height and matching corners: ${JSON.stringify(controlHeights)}`);
+      assert.ok(controlHeights.every(control=>control.height===(control.id==='queueStatisticsGroup'?32:34)&&control.borderRadius==='7px'),`toolbar controls are 34px and table grouping is 32px, with matching corners: ${JSON.stringify(controlHeights)}`);
       const statsControlOrder=await page.locator('.queue-statistics-controls>*').evaluateAll(nodes=>nodes.map(node=>node.id||node.className));
-      assert.deepEqual(statsControlOrder.slice(0,7),['queueStatisticsFromField','queueStatisticsToField','queueStatisticsSearch','queueStatisticsReset','queue-statistics-control-separator','queueStatisticsGroupField','queueStatisticsFilterToggle'],'statistics controls follow the approved date/apply/reset/group/filter order');
+      assert.deepEqual(statsControlOrder,['queueStatisticsFromField','queueStatisticsToField','queueStatisticsSearch','queueStatisticsReset','queue-statistics-control-separator','queueStatisticsFilterToggle'],'statistics controls follow the approved date/apply/reset/filter order');
+      assert.equal(await page.locator('.queue-statistics-officers #queueStatisticsGroupField').count(),1,'grouping belongs to the officer table');
       const kpis=await page.locator('#queueStatisticsKpis button').evaluateAll(nodes=>nodes.map(node=>({bg:getComputedStyle(node).backgroundColor,color:getComputedStyle(node).color,border:getComputedStyle(node).borderTopColor})));
       assert.equal(kpis.length,4);
       const kpiRows=await page.locator('#queueStatisticsKpis button').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().top)));
@@ -336,12 +343,12 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       }
       const screenshot=path.join(OUT,`work-uo-${theme}-wide-closed.png`);
       await page.screenshot({path:screenshot,fullPage:true});evidence.push(screenshot);
-      for(const selector of ['#queueCategoryCards','#queueQualificationCards'])for(const count of [2,3,4,6]){
+      for(const selector of ['#queueCategoryCards','#queueQualificationCards'])for(const count of [1,2,3,4,5,6]){
         const rows=await page.locator(selector).evaluate((container,count)=>{const originals=[...container.children],template=originals[0];container.replaceChildren(...Array.from({length:count},()=>template.cloneNode(true)));const cards=[...container.children],rects=cards.map(node=>{const r=node.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,width:r.width,height:r.height}}),lineTops=[...new Set(rects.map(item=>Math.round(item.top)))],result={width:container.getBoundingClientRect().width,scroll:container.scrollWidth,rects,lineTops};container.replaceChildren(...originals);return result;},count);
         assert.ok(rows.scroll<=rows.width+1,`${selector} has no horizontal overflow with ${count} cards`);
         for(const top of rows.lineTops){const line=rows.rects.filter(card=>Math.round(card.top)===top);assert.ok(line.every(card=>Math.abs(card.width-line[0].width)<=1&&Math.abs(card.height-line[0].height)<=1),`${selector} cards share equal dimensions in each ${count}-card row`);}
         if(count<=4)assert.equal(rows.lineTops.length,1,`${count} cards fill one row`);
-        if(count<=4)assert.ok(Math.abs(rows.rects.at(-1).right-rows.rects[0].left-rows.width)<=2,`${count} cards use the full available row width`);
+        if(count>=4)assert.ok(Math.abs(rows.rects.at(-1).right-rows.rects[0].left-rows.width)<=2,`${count} cards use the full available row width`);
       }
       const workspace=page.locator('#queueStatisticsWorkspace'),panel=page.locator('#queueStatisticsFilterPanel');
       await panel.evaluate(node=>node.hidden=false);
@@ -573,8 +580,11 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const page=await makePage(browser,'light',width,900);
       const layout=await page.locator('#queueCategoryCards>.qualification-summary-category').evaluateAll(nodes=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,tops:nodes.map(node=>Math.round(node.getBoundingClientRect().top)),officerTops:[...document.querySelectorAll('#queueProtocolOfficerCards>.protocol-officer-card')].map(node=>Math.round(node.getBoundingClientRect().top)),currentOfficerTops:[...document.querySelectorAll('#queueQualificationCards>.qualification-summary-officer')].map(node=>Math.round(node.getBoundingClientRect().top)),cardRights:nodes.map(node=>Math.round(node.getBoundingClientRect().right)),cardLefts:nodes.map(node=>Math.round(node.getBoundingClientRect().left))}));
       assert.ok(layout.scroll<=layout.viewport+2,`no horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
-      assert.ok(new Set(layout.tops).size>1,`categories wrap at narrow width ${width}px`);
-      assert.ok(new Set(layout.officerTops).size>1&&new Set(layout.currentOfficerTops).size>1,`officer cards wrap at narrow width ${width}px`);
+      if(width<=480){
+        assert.ok(new Set(layout.tops).size>1&&new Set(layout.officerTops).size>1,`five cards wrap below the available minimum row width at ${width}px`);
+      }
+      if(width===360)assert.equal(new Set(layout.currentOfficerTops).size,1,'three compact officer cards fit at 360px');
+      assert.ok(layout.cardLefts.every(x=>x>=0)&&layout.cardRights.every(x=>x<=layout.viewport+1),'category cards stay inside the viewport');
       await page.close();
     }
     for(const width of [1280,800,480]){

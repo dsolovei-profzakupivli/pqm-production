@@ -69,7 +69,38 @@ for(const theme of ['light','dark']){
 // Statistics appearance and screenshots, keeping dark hover behavior unchanged.
 for(const theme of ['light','dark']){
  const p=await fixtures.makePage(browser,theme,1920,1080);const label=p.locator('#queueStatisticsGroupField');const decoration=await label.evaluate(n=>{const s=getComputedStyle(n);return{background:s.backgroundColor,border:s.borderWidth}});check(decoration.background==='rgba(0, 0, 0, 0)'&&decoration.border==='0px','plain grouping caption',{theme,decoration});await label.screenshot({path:path.join(OUT,`group-${theme}.png`)});
- const row=p.locator('#queueStatisticsRows tr').first(),number=row.locator('button').first();await row.locator('th').hover();await p.waitForTimeout(180);await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-row.png`)});await number.hover();await p.waitForTimeout(180);check(await number.evaluate(n=>getComputedStyle(n).backgroundColor)===(theme==='light'?'rgb(168, 205, 245)':'rgba(255, 255, 255, 0.063)'),'distinct hovered number background',{theme});await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-number.png`)});await number.evaluate(n=>{n.setAttribute('aria-pressed','true');n.classList.add('is-selected');});await p.mouse.move(2,2);await p.waitForTimeout(180);if(theme==='light'){check(await number.evaluate(n=>getComputedStyle(n).backgroundColor)==='rgb(36, 92, 152)','selected number differs from hover',{theme});await number.hover();await p.waitForTimeout(180);check(await number.evaluate(n=>getComputedStyle(n).backgroundColor)==='rgb(36, 92, 152)','selected number stays distinct while hovered',{theme});await p.mouse.move(2,2);await p.waitForTimeout(180);}await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-selected.png`)});await p.close();
+ const row=p.locator('#queueStatisticsRows tr').first(),number=row.locator('button').first();
+ const paint=()=>number.evaluate(async node=>{
+   getComputedStyle(node).backgroundColor;
+   await Promise.allSettled(node.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished));
+   const probe=document.createElement('span');
+   node.append(probe);
+   probe.style.color='var(--soft)';
+   const style=getComputedStyle(node);
+   const result={background:style.backgroundColor,soft:getComputedStyle(probe).color,outline:style.outlineStyle};
+   probe.remove();
+   return result;
+ });
+ await row.locator('th').hover();
+ const rowPaint=await paint();
+ await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-row.png`)});
+ await number.hover();
+ const hover=await paint();
+ check(hover.background===(theme==='light'?'rgb(168, 205, 245)':hover.soft)
+   && hover.background!==rowPaint.background,'distinct hovered number background',{theme,rowPaint,hover});
+ await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-number.png`)});
+ await number.evaluate(n=>{n.setAttribute('aria-pressed','true');n.classList.add('is-selected');});
+ await p.mouse.move(2,2);
+ const selected=await paint();
+ check(selected.background===(theme==='light'?'rgb(36, 92, 152)':selected.soft)
+   && selected.outline==='solid','selected number has persistent emphasis',{theme,selected});
+ await number.hover();
+ const selectedHover=await paint();
+ check(selectedHover.background===selected.background&&selectedHover.outline==='solid',
+   'selected number keeps its emphasis while hovered',{theme,selectedHover});
+ await p.mouse.move(2,2);
+ await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-selected.png`)});
+ await p.close();
 }
 for(const theme of ['light','dark'])for(const width of [1920,1280,800,390]){const group=records.filter(r=>r.theme===theme&&r.width===width&&r.state==='applied');const ref=group[0];for(const r of group){check(JSON.stringify(r.headActions.map(({id,label,left,...style})=>style))===JSON.stringify(ref.headActions.map(({id,label,left,...style})=>style)),'header icons share colors, dimensions and artwork across panels',{theme,width,kind:r.kind});check(r.rows[0].font===ref.rows[0].font,'heading font identical across all panels',{theme,width,kind:r.kind});for(const state of ['neutral','applied','pending']){const current=records.find(x=>x.theme===theme&&x.width===width&&x.kind===r.kind&&x.state===state),base=records.find(x=>x.theme===theme&&x.width===width&&x.kind===ref.kind&&x.state===state);check(current.rows[0].background===base.rows[0].background,'identical state background across all panels',{theme,width,kind:r.kind,state});}}}
 fs.writeFileSync(path.join(OUT,'unified-results.json'),JSON.stringify({checks,failures,records,shots},null,2));console.log(JSON.stringify({checks,failures:failures.length,samples:failures.slice(0,3)},null,2));assert.equal(failures.length,0,'all unified panel checks pass');
