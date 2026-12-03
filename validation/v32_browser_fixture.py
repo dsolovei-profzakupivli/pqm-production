@@ -50,6 +50,50 @@ with tempfile.TemporaryDirectory(prefix="pqm-v32-fixture-", ignore_cleanup_error
                 con.execute("INSERT INTO submissions(id,framework_id,supplier_name,supplier_code,date_published,qualification_id,raw_json,synced_at) VALUES (?,'sandbox-framework','Тестовий постачальник','00000000',?,?,'{}',?)", (sid,date,sid,date))
                 con.execute("INSERT INTO qualifications(id,framework_id,submission_id,status,raw_json,synced_at) VALUES (?,'sandbox-framework',?,?, '{}',?)", (sid,sid,["pending","active","unsuccessful"][index%3],date))
                 con.execute("INSERT INTO application_fields(submission_id,protocol_officer,protocol_decision) VALUES (?,?,?)", (sid,names[index],["","admit","reject"][index%3]))
+        from supplier_manual_classification import save_many
+
+        roster = {}
+        for name, active in (("Олена  Тест", 1), ("Олена Тест", 0)):
+            roster[name] = con.execute(
+                "INSERT INTO authorized_officers(full_name,active,created_at,updated_at) VALUES(?,?,'fixture','fixture')",
+                (name, active),
+            ).lastrowid
+        for suffix, dk, category, status, end in (
+            ("a", "12345678-9", "Паритет А", "active", "2099-01-01"),
+            ("b", "98765432-1", "Паритет Б", "active", "2099-01-01"),
+            ("expired", "12345678-9", "Паритет А", "active", "2000-01-01"),
+            ("inactive", "12345678-9", "Паритет А", "complete", "2099-01-01"),
+        ):
+            fid = "parity-" + suffix
+            con.execute("INSERT INTO frameworks(id,pretty_id,dk_code,raw_json,synced_at,status) VALUES(?,?,?,?,'fixture',?)",
+                        (fid, fid, dk, json.dumps({"qualificationPeriod": {"endDate": end}}), status))
+            con.execute("INSERT INTO framework_officers(framework_id,officer,category,synced_at) VALUES(?,?,?,'fixture')",
+                        (fid, "УО за замовчуванням", category))
+        for sid, framework, day, status, code, form, officer, reviewer, decision in (
+            ("legal", "a", 25, None, "01234567", "legal_entity", " Олена  Тест ", "УО Розгляд", ""),
+            ("manual", "a", 25, "active", "01234568", "legal_entity", "Олена  Тест", "УО Розгляд", "admit"),
+            ("fop", "b", 26, "unsuccessful", "0123456789", "individual_entrepreneur", "Олена Тест", "УО Розгляд", "reject"),
+            ("old-status", "a", 25, "withdrawn", "01234569", "legal_entity", "", "", ""),
+            ("unknown", "b", 26, "pending", "КР935355", "", "оЛена тест", "", ""),
+            ("foreign", "b", 26, "active", "01234560", "legal_entity", "Віра  Архів", "Інша УО", "admit"),
+            ("current", "a", 27, "pending", "01234561", "legal_entity", "Олена  Тест", "УО Розгляд", ""),
+            ("expired", "expired", 27, "pending", "01234562", "legal_entity", "Олена  Тест", "УО Розгляд", ""),
+            ("inactive", "inactive", 27, "pending", "01234563", "legal_entity", "Олена  Тест", "УО Розгляд", ""),
+        ):
+            fid = "parity-" + framework
+            received = f"2026-11-{day}T10:00:00Z"
+            raw = {"tenderers": [{"identifier": {"id": code}, "legalForm": form, "address": {"countryCode": "UA"}}]}
+            con.execute("INSERT INTO submissions(id,framework_id,supplier_name,supplier_code,date_published,qualification_id,raw_json,synced_at) VALUES(?,?,?,?,?,?,?,'fixture')",
+                        (sid, fid, "Синтетичний " + sid, code, received, sid if status else None, json.dumps(raw)))
+            if status:
+                con.execute("INSERT INTO qualifications(id,framework_id,submission_id,status,raw_json,synced_at) VALUES(?,?,?,?,'{}','fixture')",
+                            (sid, fid, sid, status))
+            con.execute("INSERT INTO application_fields(submission_id,protocol_officer,review_officer,protocol_decision) VALUES(?,?,?,?)",
+                        (sid, officer, reviewer, decision))
+        save_many(con, [
+            {"supplier_code": "01234568", "expected_revision": 0, "subject_type": "individual_entrepreneur", "residency": "UA"},
+            {"supplier_code": "01234560", "expected_revision": 0, "subject_type": "legal_entity", "residency": "nonresident"},
+        ], actor="sandbox.admin", officer_id=roster["Олена  Тест"], officer_name="Олена  Тест")
     import base64
     import io
     from http.client import HTTPResponse
@@ -69,7 +113,7 @@ with tempfile.TemporaryDirectory(prefix="pqm-v32-fixture-", ignore_cleanup_error
         def log_message(self, format, *args):
             pass
 
-    print(json.dumps({"url":"https://127.0.0.1","password":secret,"today":str(today)}), flush=True)
+    print(json.dumps({"url":"https://127.0.0.1","password":secret,"today":str(today),"roster":roster}), flush=True)
     for line in sys.stdin:
         try:
             request = json.loads(line)

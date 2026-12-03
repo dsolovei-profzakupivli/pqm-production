@@ -9,6 +9,7 @@ from application_officers import (
     UNDEFINED_OFFICER,
     PROTOCOL_OFFICER_SQL,
     REVIEW_OFFICER_SQL,
+    protocol_card_keys,
 )
 
 
@@ -43,13 +44,13 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
         rows = [dict(row) for row in con.execute(sql + source + ' GROUP BY 1 ORDER BY 1', args)]
         if group_by != "protocol_officer":
             return rows
-        # Protocol cards merge officer spelling/case variants; progress must
-        # use the same normalized groups so each card represents the same cohort.
+        officer_key = protocol_card_keys(con)
         merged = {}
         for row in rows:
             label = _officer_label(row[group_key])
-            key = label.casefold()
-            target = merged.setdefault(key, {group_key: label, "total": 0, "reviewed": 0, "pending": 0})
+            key = officer_key(row[group_key])
+            target = merged.setdefault(key, {group_key: label, "protocol_card_officer_key": key,
+                                             "total": 0, "reviewed": 0, "pending": 0})
             for field in ("total", "reviewed", "pending"):
                 target[field] += int(row[field] or 0)
         return sorted(merged.values(), key=lambda item: item[group_key].casefold())

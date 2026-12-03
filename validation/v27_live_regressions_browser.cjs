@@ -82,7 +82,10 @@ async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegE
    await page.locator('#queueStatisticsFilterApply').click();
    await page.waitForTimeout(100);
    await page.screenshot({path:path.join(OUT,'officer-applied-'+theme+'.png'),fullPage:false});
-   await page.locator('#queueStatisticsRows tr td').nth(2).locator('button').click();
+   const pendingColumn=await page.locator('.queue-statistics-table thead [data-stat-sort="pending"]')
+    .evaluate(button=>button.closest('th').cellIndex);
+   await page.locator('#queueStatisticsRows tr').first().locator(':scope > :is(th, td)').nth(pendingColumn)
+    .locator('button[data-statistics-action]').click();
    await page.waitForFunction(()=>filterSelections.dk.size===2);
    const before=await page.evaluate(()=>({params:currentFilterParams(),applied:[...filterSelections.dk],draft:[...filterDrafts.dk],checked:[...document.querySelectorAll('#dkFilter .multi-options input:checked')].map(n=>n.value)}));
    assert.deepEqual(before.draft.sort(),before.applied.sort());assert.deepEqual(before.checked.sort(),before.applied.sort());

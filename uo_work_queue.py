@@ -8,6 +8,7 @@ import math
 from application_officers import (
     PROTOCOL_OFFICER_SQL,
     UNDEFINED_OFFICER,
+    protocol_card_keys,
 )
 
 
@@ -69,11 +70,11 @@ def _officer_label(value) -> str:
     return " ".join([*[part.lower().capitalize() for part in parts[:-1]], parts[-1].upper()])
 
 
-def _add_officer_count(target: dict, value, count: int) -> None:
+def _add_officer_count(target: dict, value, count: int, officer_key) -> None:
     label = _officer_label(value)
-    key = label.casefold()
+    key = officer_key(value)
     if key not in target:
-        target[key] = {"officer": label, "applications": 0}
+        target[key] = {"officer": label, "protocol_card_officer_key": key, "applications": 0}
     target[key]["applications"] += int(count or 0)
 
 
@@ -104,6 +105,23 @@ def _qualification_tasks(con) -> list[dict]:
     } for row in rows]
 
 
+CURRENT_QUALIFICATION_SQL = """COALESCE(q.status,'pending')='pending'
+    AND LOWER(COALESCE(f.status,''))='active'
+    AND COALESCE(SUBSTR(JSON_EXTRACT(f.raw_json,'$.qualificationPeriod.endDate'),1,10),'9999-12-31')>=?"""
+QUALIFICATION_CATEGORY_SQL = "COALESCE(NULLIF(fo.category,''),'Без категорії')"
+
+
+def qualification_card_context(officer, category):
+    clauses, args = [], []
+    if officer:
+        clauses.append(f"CASEFOLD({PROTOCOL_OFFICER_SQL})=CASEFOLD(?)")
+        args.append(UNDEFINED_OFFICER if officer == "__unassigned__" else officer)
+    if category:
+        clauses.append("COALESCE(fo.category,'')=?")
+        args.append(category)
+    return clauses, args
+
+
 def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
     """Operational qualification dashboard, kept separate from the service task queue."""
     today = date.today().isoformat()
@@ -118,48 +136,39 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
         current_from = today
     selected_officer = _text(filters.get("officer"))
     selected_category = _text(filters.get("category"))
-    extra, filter_args = [], []
-    if selected_officer:
-        extra.append(f"CASEFOLD({PROTOCOL_OFFICER_SQL})=CASEFOLD(?)")
-        filter_args.append(UNDEFINED_OFFICER if selected_officer == "__unassigned__" else selected_officer)
-    if selected_category:
-        extra.append("COALESCE(fo.category,'')=?")
-        filter_args.append(selected_category)
+    extra, filter_args = qualification_card_context(selected_officer, selected_category)
     suffix = (" AND " + " AND ".join(extra)) if extra else ""
+    officer_key = protocol_card_keys(con)
     rows = con.execute(
         f"""SELECT {PROTOCOL_OFFICER_SQL} officer,
-          COALESCE(NULLIF(fo.category,''),'Без категорії') category,COUNT(*) applications
+          {QUALIFICATION_CATEGORY_SQL} category,COUNT(*) applications
           FROM submissions s
           JOIN frameworks f ON f.id=s.framework_id
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
-          WHERE COALESCE(q.status,'pending')='pending'
-            AND SUBSTR(s.date_published,1,10)>=?
-            AND LOWER(COALESCE(f.status,''))='active'
-            AND COALESCE(SUBSTR(JSON_EXTRACT(f.raw_json,'$.qualificationPeriod.endDate'),1,10),'9999-12-31')>=? {suffix}
-          GROUP BY {PROTOCOL_OFFICER_SQL},COALESCE(NULLIF(fo.category,''),'Без категорії')
+          WHERE SUBSTR(s.date_published,1,10)>=? AND ({CURRENT_QUALIFICATION_SQL}) {suffix}
+          GROUP BY {PROTOCOL_OFFICER_SQL},{QUALIFICATION_CATEGORY_SQL}
           ORDER BY applications DESC, officer""",
         [current_from, today, *filter_args],
     ).fetchall()
     officers, categories = {}, {}
     for row in rows:
-        _add_officer_count(officers, row["officer"], row["applications"])
+        _add_officer_count(officers, row["officer"], row["applications"], officer_key)
         categories[row["category"]] = categories.get(row["category"], 0) + int(row["applications"] or 0)
     protocol_rows = con.execute(
         f"""SELECT {PROTOCOL_OFFICER_SQL} officer,
-          COALESCE(NULLIF(fo.category,''),'Без категорії') category,COUNT(*) applications
+          {QUALIFICATION_CATEGORY_SQL} category,COUNT(*) applications
           FROM submissions s JOIN frameworks f ON f.id=s.framework_id
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
           WHERE SUBSTR(s.date_published,1,10) BETWEEN ? AND ? {suffix}
-          GROUP BY {PROTOCOL_OFFICER_SQL},
-                   COALESCE(NULLIF(fo.category,''),'Без категорії')
+          GROUP BY {PROTOCOL_OFFICER_SQL},{QUALIFICATION_CATEGORY_SQL}
           ORDER BY applications DESC,officer""", [protocol_from, protocol_to, *filter_args]).fetchall()
     protocol_officers, protocol_categories = {}, {}
     for row in protocol_rows:
-        _add_officer_count(protocol_officers, row["officer"], row["applications"])
+        _add_officer_count(protocol_officers, row["officer"], row["applications"], officer_key)
         protocol_categories[row["category"]] = protocol_categories.get(row["category"], 0) + int(row["applications"] or 0)
     control = dict(con.execute(
         f"""SELECT

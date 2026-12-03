@@ -106,7 +106,7 @@ from reference_directories import (
     init_reference_tables, list_registry, reference_status,
     refresh_amcu, refresh_nazk, start_reference_refresh,
 )
-from uo_work_queue import get_uo_work_queue
+from uo_work_queue import CURRENT_QUALIFICATION_SQL, QUALIFICATION_CATEGORY_SQL, get_uo_work_queue, qualification_card_context
 from uo_work_progress import (
     PROTOCOL_OFFICER_SQL,
     REVIEW_OFFICER_SQL,
@@ -3091,9 +3091,24 @@ def application_filter(params: dict, *, include_entity_type: bool = False) -> tu
         if value:
             where.append(f"{column}=?")
             args.append(application_officers.UNDEFINED_OFFICER if value == '__unassigned__' else value)
-    if protocol_card_officer:
-        where.append(f"CASEFOLD({PROTOCOL_OFFICER_SQL})=CASEFOLD(?)")
+    protocol_card_key = params.get("protocol_card_officer_key", [""])[0]
+    if protocol_card_key:
+        where.append(f"PROTOCOL_CARD_KEY({PROTOCOL_OFFICER_SQL})=?")
+        args.append(protocol_card_key)
+    elif protocol_card_officer:
+        where.append(f"PROTOCOL_CARD_KEY({PROTOCOL_OFFICER_SQL})=PROTOCOL_CARD_LABEL_KEY(?)")
         args.append(protocol_card_officer)
+    scoped_where, scoped_args = qualification_card_context(
+        params.get("queue_officer", [""])[0], params.get("queue_category", [""])[0])
+    where.extend(scoped_where)
+    args.extend(scoped_args)
+    if params.get("queue_current") == ["1"]:
+        where.append(f"({CURRENT_QUALIFICATION_SQL})")
+        args.append(datetime.now().date().isoformat())
+    card_category = params.get("queue_card_category", [""])[0]
+    if card_category:
+        where.append(f"{QUALIFICATION_CATEGORY_SQL}=?")
+        args.append(card_category)
     if params.get('actual_status') == ['1']:
         where.append(f"{WORK_QUEUE_STATUS_SQL} IN ('active','unsuccessful','pending')")
     assigned_officer = effective_officer_sql(undefined=application_officers.UNDEFINED_OFFICER)
@@ -3124,6 +3139,7 @@ def application_stats(params: dict) -> dict:
     # Officer cards describe the same complete filtered set as the application count.
     officer_clause, officer_args = clause, args
     with db() as con:
+        application_officers.register_protocol_card_scope(con, params)
         if params.get("entity_type", [""])[0].strip():
             supplier_manual_classification.register_effective_entity_type_sql(con)
         row = con.execute(f"""SELECT COUNT(*) applications,
@@ -3152,17 +3168,23 @@ def application_stats(params: dict) -> dict:
     return result
 
 
+def work_queue_statistics_scope(con, params: dict) -> tuple[str, list]:
+    keys = ("date_from", "date_to", "status", "actual_status", "protocol_card_officer", "protocol_card_officer_key",
+            "queue_officer", "queue_category", "queue_current", "queue_card_category")
+    application_officers.register_protocol_card_scope(con, params)
+    return application_filter({key: params[key] for key in keys if key in params})
+
+
 def work_queue_application_statistics(con, params: dict, *, review_progress: bool,
                                      group_by: str = "review_officer",
                                      entity_type: str = "") -> list[dict]:
-    clause, args = application_filter({key: params[key] for key in ("date_from", "date_to") if key in params})
+    clause, args = work_queue_statistics_scope(con, params)
     return _work_queue_application_statistics(con, clause, args, review_progress=review_progress,
                                               group_by=group_by, entity_type=entity_type)
 
 
 def work_queue_statistics_payload(con, params: dict) -> dict:
-    date_params = {key: params[key] for key in ("date_from", "date_to") if key in params}
-    clause, args = application_filter(date_params)
+    clause, args = work_queue_statistics_scope(con, params)
     filters = {
         "category": params.get("category", [""])[0],
         "review_officer": params.get("review_officer", [""])[0],
@@ -3183,6 +3205,7 @@ def application_selection(params: dict) -> dict:
         if params.get("entity_type", [""])[0].strip():
             supplier_manual_classification.register_effective_entity_type_sql(con)
         con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
+        application_officers.register_protocol_card_scope(con, params)
         deadline = time.monotonic()+30
         con.set_progress_handler(lambda:int(time.monotonic()>deadline),10000)
         records = [dict(row) for row in con.execute(
@@ -3238,6 +3261,7 @@ def list_applications(params: dict) -> dict:
     order_sql = ','.join(f"{sort_expressions[item['key']]} {item['direction'].upper()}" for item in sorts)
     if not order_sql: order_sql = f'{order_by} {sort_direction}'
     with db() as con:
+        application_officers.register_protocol_card_scope(con, params)
         if params.get("entity_type", [""])[0].strip():
             supplier_manual_classification.register_effective_entity_type_sql(con)
         total = con.execute(f"""SELECT COUNT(*) FROM submissions s JOIN frameworks f ON f.id=s.framework_id
@@ -3490,6 +3514,7 @@ def protocol_readiness(payload: dict) -> dict:
     filter_params = {key: [str(value or "")] for key, value in raw_filters.items()} if isinstance(raw_filters, dict) else {}
     filter_clause, filter_args = application_filter(filter_params)
     with db() as con:
+        application_officers.register_protocol_card_scope(con, filter_params)
         rows = con.execute(f"""SELECT s.id,s.supplier_name,s.supplier_code,s.date_published,
           f.pretty_id,f.dk_code,COALESCE(f.title,'') category_title,COALESCE(af.protocol_number,'') protocol_number,
           COALESCE(af.protocol_decision,'') protocol_decision,

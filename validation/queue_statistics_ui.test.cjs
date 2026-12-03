@@ -562,7 +562,7 @@ test('protocol officer cards use the protocol progress API and separate the two 
   assert.match(appSource,/renderProtocolOfficer=item=>`<article[^`]+data-protocol-officer=/);
   assert.match(appSource,/data-protocol-main/);
   assert.match(appSource,/data-protocol-pending/);
-  assert.match(appSource,/window\.openQueueProtocolApplications\?\.\(card\.dataset\.protocolOfficer,action\.hasAttribute\('data-protocol-pending'\)\)/);
+  assert.match(appSource,/window\.openQueueProtocolApplications\?\.\(card\.dataset\.protocolOfficer,\s*action\.hasAttribute\('data-protocol-pending'\),card\.dataset\.protocolCardKey\)/);
   assert.match(source,/group_by:'protocol_officer'/);
   assert.match(source,/Розглянуто: \$\{number\(reviewed\)\} із \$\{number\(total\)\} \(\$\{ratio\}%\)/);
   assert.match(source,/Не розглянуто: \$\{number\(notReviewed\)\}\. Відкрити в реєстрі заявок/);
@@ -570,7 +570,8 @@ test('protocol officer cards use the protocol progress API and separate the two 
   assert.match(source,/window\.openQueueProtocolApplications=/);
   assert.match(serverSource,/group_by=params\.get\("group_by", \["review_officer"\]\)\[0\]/);
   assert.match(serverSource,/protocol_card_officer/);
-  assert.match(serverSource,/CASEFOLD\(\{PROTOCOL_OFFICER_SQL\}\)=CASEFOLD\(\?\)/);
+  assert.match(serverSource,/PROTOCOL_CARD_KEY\(\{PROTOCOL_OFFICER_SQL\}\)=PROTOCOL_CARD_LABEL_KEY\(\?\)/);
+  assert.match(serverSource,/PROTOCOL_CARD_KEY\(\{PROTOCOL_OFFICER_SQL\}\)=\?/);
 });
 
 test('protocol card drilldown uses its matching date cohort and optionally only undecided applications',async()=>{

@@ -32,6 +32,7 @@ class UoWorkQueueTests(unittest.TestCase):
         self.con.executescript("""
           CREATE TABLE frameworks(id TEXT PRIMARY KEY,pretty_id TEXT,dk_code TEXT,status TEXT,raw_json TEXT);
           CREATE TABLE framework_officers(framework_id TEXT,officer TEXT,category TEXT);
+          CREATE TABLE authorized_officers(id INTEGER PRIMARY KEY,full_name TEXT UNIQUE);
           CREATE TABLE framework_service_directory(pretty_id TEXT,framework_id TEXT,responsible_officer TEXT,source TEXT,synced_at TEXT);
           CREATE TABLE submissions(id TEXT PRIMARY KEY,framework_id TEXT,supplier_name TEXT,supplier_code TEXT,date_published TEXT,qualification_id TEXT);
           CREATE TABLE qualifications(id TEXT PRIMARY KEY,status TEXT);
@@ -84,7 +85,8 @@ class UoWorkQueueTests(unittest.TestCase):
     def test_current_pending_qualification_is_grouped_by_officer(self):
         summary = get_current_qualification_summary(self.con)
         self.assertEqual(summary["total"], 1)
-        self.assertEqual(summary["officers"], [{"officer": "Світлана НАМЯСЕНКО", "applications": 1}])
+        self.assertEqual(summary["officers"], [{"officer": "Світлана НАМЯСЕНКО", "applications": 1,
+            "protocol_card_officer_key": "name:світлана намясенко"}])
         self.assertEqual(summary["categories"], [{"category": "ЇЖА", "applications": 1}])
 
     def test_officer_and_category_filters_are_independent_and_composable(self):
@@ -137,8 +139,8 @@ class UoWorkQueueTests(unittest.TestCase):
         ])
         rows=work_queue_application_statistics(self.con,"SUBSTR(s.date_published,1,10) BETWEEN ? AND ?",["2026-08-25","2026-08-25"],review_progress=True,group_by="protocol_officer")
         self.assertEqual(rows,[
-            {"protocol_officer":"Дмитро САВВА","total":1,"reviewed":1,"pending":0},
-            {"protocol_officer":"Світлана НАМЯСЕНКО","total":1,"reviewed":0,"pending":1},
+            {"protocol_officer":"Дмитро САВВА","protocol_card_officer_key":"name:дмитро савва","total":1,"reviewed":1,"pending":0},
+            {"protocol_officer":"Світлана НАМЯСЕНКО","protocol_card_officer_key":"name:світлана намясенко","total":1,"reviewed":0,"pending":1},
         ])
         self.assertEqual(sum(row["total"] for row in rows),2)
 
@@ -259,17 +261,18 @@ class UoWorkQueueTests(unittest.TestCase):
         self.con.execute("UPDATE application_fields SET protocol_officer='Дмитро САВВА' WHERE submission_id='s1'")
         summary = get_current_qualification_summary(self.con)
         self.assertEqual(summary["total"], 2)
-        self.assertEqual(summary["officers"], [{"officer": "Дмитро САВВА", "applications": 2}])
+        self.assertEqual(summary["officers"], [{"officer": "Дмитро САВВА", "applications": 2,
+            "protocol_card_officer_key": "name:дмитро савва"}])
         self.assertEqual(sum(item["applications"] for item in summary["officers"]), summary["total"])
 
     def test_queue_drilldown_preserves_the_matching_time_cohort(self):
         source = Path("app.js").read_text(encoding="utf-8")
-        start = source.index("function openApplicationsFromQueue")
+        start = source.index("window.queueQualificationScope=")
         drilldown = source[start:source.index("$('#queueQualificationCards')", start)]
-        self.assertIn("addCalendarDays($('#queueProtocolTo').value,1)", drilldown)
-        self.assertIn("$('#dateToFilter').value=''", drilldown)
-        self.assertIn("$('#dateFromFilter').value=$('#queueProtocolFrom').value", drilldown)
-        self.assertIn("$('#dateToFilter').value=$('#queueProtocolTo').value", drilldown)
+        self.assertIn("date_from:protocol?protocolFrom:currentFrom", drilldown)
+        self.assertIn("date_to:protocol?protocolTo:''", drilldown)
+        self.assertIn("queue_current:'1'", drilldown)
+        self.assertIn("protocolFrom:protocol.from,protocolTo:protocol.to,currentFrom:summary.from", source)
         self.assertNotIn("localIsoDate", drilldown)
 
     def test_registry_refresh_keeps_drilldown_filters(self):

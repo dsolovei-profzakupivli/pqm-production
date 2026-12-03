@@ -27,6 +27,7 @@
   const to = $('#queueStatisticsTo');
   const group = $('#queueStatisticsGroup');
   const trendSvg = $('#queueStatisticsTrendSvg');
+  trendSvg.setAttribute('aria-description','Стрілки вибирають період. Enter відкриває заявки за вибраний період.');
   const trendChart = $('#queueStatisticsTrendChart');
   const trendTooltip = $('#queueStatisticsTrendTooltip');
   const trendGranularityControls = $$('[data-trend-granularity]');
@@ -180,7 +181,7 @@
   const number = n => Number(n || 0).toLocaleString('uk-UA');
   const percent = (count,total) => total ? Math.round(count*100/total) : 0;
 
-  function openRegister(filters, status, review) {
+  function openRegister(filters, status, review, cardLabel='') {
     resetApplicationsForExternalKpi();
     $('#dateFromFilter').value=filters.date_from||'';
     $('#dateToFilter').value=filters.date_to||'';
@@ -191,7 +192,8 @@
     categoryFilter=filters.category||'';
     const entityType=filters.entity_type||filters.supplier_type||'';
     if(entityType)queueRegistryFilters.entity_type=entityType;
-    for (const key of ['review_officer','protocol_officer','protocol_card_officer']) {
+    for (const key of ['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key',
+                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category']) {
       if (filters[key]) queueRegistryFilters[key]=filters[key];
     }
     if (status) {
@@ -203,12 +205,15 @@
     updateMultiSummary('dkFilter','Усі коди ДК',filterSelections.dk);
     updateMultiSummary('statusFilter','Статус',filterSelections.status);
     $$('#statusFilter input[type="checkbox"]').forEach(input=>input.checked=filterSelections.status.has(input.value));
-    const officers=Object.entries(queueRegistryFilters);
     const scope=$('#queueRegistryScope');
     const labels={review_officer:'УО розгляду',protocol_officer:'УО протоколу',protocol_card_officer:'УО протоколу',entity_type:'Тип постачальника'};
     const typeLabels={individual_entrepreneur:'ФОП',legal_entity:'ЮО та інші',foreign_legal_entity:'Нерезидент',unknown:'Потребує перевірки'};
-    scope.textContent=officers.map(([key,value])=>`${labels[key]||key} · ${key==='entity_type'?typeLabels[value]||value:officerName(value===unassigned?'':value)}`).join(' · ');
-    scope.hidden=!officers.length;
+    const labelsShown=Object.entries(queueRegistryFilters).filter(([key])=>labels[key])
+      .map(([key,value])=>`${labels[key]} · ${key==='entity_type'?typeLabels[value]||value:officerName(value===unassigned?'':value)}`);
+    if(cardLabel&&filters.protocol_card_officer_key)labelsShown.push(`УО протоколу · ${cardLabel}`);
+    if(filters.queue_card_category)labelsShown.push(`Категорія · ${filters.queue_card_category}`);
+    scope.textContent=labelsShown.join(' · ');
+    scope.hidden=!labelsShown.length;
     saveFilterState();
     updateApplicationFilterStyles();
     showModule('applications');
@@ -216,9 +221,9 @@
   }
 
   function renderProtocolProgress(items, dates) {
-    const byOfficer=new Map(items.map(row=>[String(row.protocol_officer||''),row]));
+    const byOfficer=new Map(items.map(row=>[row.protocol_card_officer_key||String(row.protocol_officer||''),row]));
     progress.querySelectorAll('[data-protocol-officer]').forEach(card=>{
-      const name=card.dataset.protocolOfficer||'';
+      const name=card.dataset.protocolCardKey||card.dataset.protocolOfficer||'';
       const row=byOfficer.get(name);
       const slot=card.querySelector('[data-protocol-progress]');
       if(!row||!slot)return;
@@ -236,7 +241,7 @@
   }
 
   async function loadProgress() {
-    const dates=periodParams($('#queueProtocolFrom'),$('#queueProtocolTo'));
+    const dates=window.queueQualificationScope?.(true)||periodParams($('#queueProtocolFrom'),$('#queueProtocolTo'));
     if (!dates.date_from && !dates.date_to) return;
     const key=JSON.stringify(dates);
     if (key===progressPeriod) {renderProtocolProgress(progressItems,dates);return;}
@@ -416,7 +421,7 @@
     const grid=[0,0.5,1].map(ratio=>{const y=top+plotHeight*(1-ratio),value=Math.round(ceiling*ratio);return `<g class="trend-grid"><line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text x="${left-8}" y="${y+4}" text-anchor="end">${number(value)}</text></g>`;}).join('');
     const tickCount=Math.min(6,renderedTrend.length),ticks=Array.from({length:tickCount},(_,index)=>Math.round(index*(renderedTrend.length-1)/Math.max(1,tickCount-1)));
     const labels=ticks.map(index=>`<text class="trend-axis-label" x="${xAt(index)}" y="${height-8}" text-anchor="middle">${esc(renderedTrend[index].label)}</text>`).join('');
-    const marker=activeTrendIndex>=0&&activeTrendIndex<renderedTrend.length?Object.keys(colors).map(field=>`<circle class="trend-marker trend-${field}" cx="${xAt(activeTrendIndex)}" cy="${yAt(renderedTrend[activeTrendIndex][field])}" r="4" fill="${colors[field]}"/>`).join(''):'';
+    const marker=activeTrendIndex>=0&&activeTrendIndex<renderedTrend.length?Object.keys(colors).map(field=>`<circle class="trend-marker trend-${field}" data-trend-point-series="${field}" cx="${xAt(activeTrendIndex)}" cy="${yAt(renderedTrend[activeTrendIndex][field])}" r="4" fill="${colors[field]}"/>`).join(''):'';
     trendSvg.innerHTML=`<g class="trend-axis">${grid}${labels}</g>${paths}${marker}<rect class="trend-hit-area" x="${left}" y="${top}" width="${plotWidth}" height="${plotHeight}" fill="transparent"/>`;
   }
 
@@ -570,10 +575,12 @@
     initialized=true;
     loadStatistics();
   };
-  window.openQueueProtocolApplications=(officer,pendingOnly)=>{
-    const dates=periodParams($('#queueProtocolFrom'),$('#queueProtocolTo'));
-    return openRegister({...dates,protocol_card_officer:officer||'Не призначено'},'',Boolean(pendingOnly));
+  window.openQueueProtocolApplications=(officer,pendingOnly,key)=>{
+    const dates=window.queueQualificationScope?.(true)||periodParams($('#queueProtocolFrom'),$('#queueProtocolTo'));
+    const scope=key?{protocol_card_officer_key:key}:{protocol_card_officer:officer||'Не призначено'};
+    return openRegister({...dates,...scope},'',Boolean(pendingOnly),officer);
   };
+  window.openQueueQualificationApplications=(filters,status='',label='')=>openRegister(filters,status,false,label);
   $('#queueProtocolApply').addEventListener('click',()=>{progressPeriod='';},true);
   $('#queueStatisticsFilters').onsubmit=event=>{event.preventDefault();loadStatistics(periodParams(from,to));};
   [from,to].forEach(control=>control.addEventListener('input',renderFilterPresentation));
@@ -663,8 +670,33 @@
     renderTrend();showTrendTooltip(activeTrendIndex);
   };
   trendSvg.onpointerleave=()=>{activeTrendIndex=-1;trendTooltip.hidden=true;renderTrend();};
+  function openTrendBucket(index, field) {
+    const row=renderedTrend[index];
+    if(!row||!row[field])return;
+    const start=new Date(row.date+'T00:00:00Z');
+    const end=new Date(start);
+    if(trendGranularity==='year')end.setUTCFullYear(end.getUTCFullYear()+1);
+    else if(trendGranularity==='month')end.setUTCMonth(end.getUTCMonth()+1);
+    else end.setUTCDate(end.getUTCDate()+(trendGranularity==='week'?7:1));
+    end.setUTCDate(end.getUTCDate()-1);
+    const last=end.toISOString().slice(0,10);
+    return openRegister({...renderedFilters,date_from:row.date<period.date_from?period.date_from:row.date,
+      date_to:last>period.date_to?period.date_to:last},field==='submitted'?'':field,false);
+  }
+  trendSvg.onclick=event=>{
+    const marker=[...trendSvg.querySelectorAll('[data-trend-point-series]')].sort((a,b)=>{
+      const distance=node=>{const rect=node.getBoundingClientRect();return Math.abs(event.clientY-rect.top-rect.height/2);};
+      return distance(a)-distance(b);
+    })[0];
+    if(marker)openTrendBucket(activeTrendIndex,marker.dataset.trendPointSeries);
+  };
   trendSvg.onkeydown=event=>{
     if(!renderedTrend.length)return;
+    if(event.key==='Enter'||event.key===' '){
+      event.preventDefault();
+      openTrendBucket(Math.max(0,activeTrendIndex),visibleSeries.has('submitted')?'submitted':visibleSeries.values().next().value);
+      return;
+    }
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     event.preventDefault();
     activeTrendIndex=Math.max(0,Math.min(renderedTrend.length-1,(activeTrendIndex<0?0:activeTrendIndex)+(event.key==='ArrowRight'?1:-1)));

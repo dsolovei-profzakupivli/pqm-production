@@ -46,6 +46,41 @@ PROTOCOL_OFFICER_SQL = protocol_officer_sql()
 REVIEW_OFFICER_SQL = review_officer_sql()
 
 
+def protocol_card_keys(con):
+    """Resolve assignment text against the current and historical officer roster."""
+    def normalized(value):
+        return " ".join(value.split()).casefold()
+
+    roster = {}
+    for officer_id, name in con.execute("SELECT id, full_name FROM authorized_officers"):
+        roster.setdefault(normalized(name), []).append((officer_id, name.strip()))
+
+    def key(value, *, legacy_label=False):
+        raw = (value or "").strip()
+        name = normalized(raw)
+        if name in {"", "не визначено", "не призначено", "__unassigned__"}:
+            return "unassigned"
+        candidates = roster.get(name, [])
+        if not candidates:
+            return f"name:{name}"
+        if len(candidates) == 1:
+            return f"id:{candidates[0][0]}"
+        if legacy_label:
+            return None
+        exact = [officer_id for officer_id, stored in candidates if stored == raw]
+        return f"id:{exact[0]}" if len(exact) == 1 else f"ambiguous:{raw}"
+
+    return key
+
+
+def register_protocol_card_scope(con, params):
+    if not any(params.get(name, [""])[0] for name in ("protocol_card_officer", "protocol_card_officer_key")):
+        return
+    key = protocol_card_keys(con)
+    con.create_function("PROTOCOL_CARD_KEY", 1, key, deterministic=True)
+    con.create_function("PROTOCOL_CARD_LABEL_KEY", 1, lambda text: key(text, legacy_label=True), deterministic=True)
+
+
 def assigned_officer(con, framework_id: str) -> str:
     """Read the current assigned officer from the authoritative service directory."""
     row = con.execute(
