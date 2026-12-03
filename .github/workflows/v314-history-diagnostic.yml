@@ -79,7 +79,7 @@ jobs:
               --mount type=bind,src="$RUNNER_TEMP/history-evidence",dst=/evidence \
               --mount type=bind,src="$RUNNER_TEMP/history-control",dst=/control \
               -e PQM_DIAG_GO="/control/$scenario.go" \
-              pqm-v314-history python -B /diag/probe.py --uid "$uid" --case "$casearg" "${tracearg[@]}" --output "/evidence/$scenario" > "$out/container-id.txt"
+              pqm-v314-history python -B /diag/probe.py --uid "$uid" --case "$casearg" "${tracearg[@]}" --output "/evidence/$scenario/probe" > "$out/container-id.txt"
             docker start "history-$scenario" > /dev/null
             docker inspect "history-$scenario" > "$out/container.json"
             observer=''
