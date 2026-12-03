@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           base='6fdda0c2b394619499e3f4160dc8171a0aee3c95'
           def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
-          assert git('rev-parse','HEAD^')==base
+          subprocess.check_call(['git','merge-base','--is-ancestor',base,'HEAD'])
           assert git('rev-parse',base+'^{tree}')=='a531c593a7b5ea2b749ddbff901842dc5d1baba2'
           expected={'.github/workflows/v314-history-diagnostic.yml','diagnostics/v314_history/probe.py','diagnostics/v314_history/reference.json'}
           assert set(git('diff','--name-only',base,'HEAD').splitlines())==expected

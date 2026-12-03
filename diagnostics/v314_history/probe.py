@@ -55,12 +55,8 @@ class Observer:
     def audit(self,event,args):
         if event=='sqlite3.connect': self.emit('connect.begin',database=str(args[0]))
         elif event=='sqlite3.connect/handle':
-            con=args[0]; ident=id(con)
-            # Capture an integer only, never the connection: retaining it would alter WAL lifetime.
-            def sql(text,ident=ident):
-                self.emit('sql',connection=ident,observer_read=bool(getattr(self.local,'snapshot',False)),sql=text)
-            con.set_trace_callback(sql)
-            self.emit('connect.ready',connection=ident,in_transaction=con.in_transaction)
+            # CPython 3.12 emits this before Connection.__init__ is complete.
+            self.emit('connect.handle',connection=id(args[0]))
     def snapshot(self,con,label):
         before=self.physical(); transaction=con.in_transaction
         self.local.snapshot=True
@@ -112,6 +108,11 @@ class Observer:
         name=getattr(arg,'__name__','')
         con=getattr(arg,'__self__',None)
         if isinstance(con,sqlite3.Connection) and name in ('execute','executemany','executescript','commit','rollback','close','__exit__'):
+            if event=='c_call' and name in ('execute','executemany','executescript'):
+                ident=id(con)
+                def sql(text,ident=ident):
+                    self.emit('sql',connection=ident,observer_read=bool(getattr(self.local,'snapshot',False)),sql=text)
+                con.set_trace_callback(sql)
             try:transaction=con.in_transaction
             except sqlite3.ProgrammingError:transaction='closed'
             self.emit('sqlite.call',event=event,method=name,connection=id(con),in_transaction=transaction)
