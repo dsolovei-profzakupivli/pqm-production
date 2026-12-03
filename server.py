@@ -5481,14 +5481,16 @@ def supplier_edr_sync_preview() -> dict:
     with db() as con:
         preview = edr_sync_v2.build_preview(con, snapshot, sandbox_mode=SANDBOX_MODE)
         changes = con.total_changes
+    del snapshot
     if SANDBOX_MODE:
+        state_digest = edr_sync_v2.preview_state_digest(preview)
         details = supplier_edr_localize_review_details(sandbox_edr_review.details(preview))
         summary = {**sandbox_edr_review.summary_additions(preview, details), **preview["summary"]}
-        cards = edr_review_exports.decorate(supplier_edr_review_cards(preview, details))
+        cards = edr_review_exports.decorate(supplier_edr_review_cards(preview, details), owned=True)
         summary = edr_review_exports.metrics(cards, summary)
         return {"review_reason_labels": {**{k:v[0] for k,v in edr_sync_v2.CONFLICT_REASON_DETAILS.items()}, **edr_review_exports.REASONS},
                 "source_fingerprint": preview["source_fingerprint"],
-                "state_digest": edr_sync_v2.preview_state_digest(preview),
+                "state_digest": state_digest,
                 "previewed_at": preview["previewed_at"],
                 "summary": summary,
                 "conflicts": preview["conflicts"], "conflicts_total": len(preview["conflicts"]),
@@ -5673,12 +5675,15 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
     from openpyxl.utils import get_column_letter
 
     mode = str(payload.get("mode") or "filtered")
-    if mode not in {"conflicts", "planned", "filtered", "actual"}:
+    allowed_modes = {"conflicts", "actual"} if SANDBOX_MODE else {"conflicts", "planned", "filtered", "actual"}
+    if mode not in allowed_modes:
         raise ValueError("Невідомий режим XLSX")
     cards = payload.get("suppliers")
     if not isinstance(cards, list) or len(cards) > 20000:
         raise ValueError("Некоректний список постачальників для XLSX")
-    if mode == "conflicts":
+    if SANDBOX_MODE:
+        cards = [card for card in cards if isinstance(card, dict) and edr_review_exports.export_includes(card, mode)]
+    elif mode == "conflicts":
         cards = [card for card in cards if isinstance(card, dict) and card.get("conflicts")]
     elif mode == "planned":
         cards = [card for card in cards if isinstance(card, dict) and (
@@ -5845,8 +5850,15 @@ def supplier_edr_preview_xlsx(payload: dict) -> bytes:
             letter = get_column_letter(column[0].column)
             current.column_dimensions[letter].width = min(48, max(14, max(len(str(c.value or "")) for c in column[:100]) + 2))
     output = BytesIO()
-    workbook.save(output)
-    return output.getvalue()
+    try:
+        workbook.save(output)
+        return output.getvalue()
+    finally:
+        workbook.close()
+        # Normal openpyxl cells point back to their worksheet/workbook. Break
+        # this large cycle immediately; no forced process-wide GC or temp files.
+        for current in workbook.worksheets:
+            current._cells.clear()
 
 @edr_resource_slot.coordinated_worker
 def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
@@ -5896,9 +5908,10 @@ def supplier_edr_sync_worker(expected_fingerprint: str, actor: str,
                 sandbox_mode=SANDBOX_MODE,
                 progress_callback=progress,
             )
+            del snapshot
             supplier_results = result.pop("supplier_results", [])
             if SANDBOX_MODE:
-                supplier_results = edr_review_exports.decorate(supplier_results, actual=True)
+                supplier_results = edr_review_exports.decorate(supplier_results, actual=True, owned=True)
             planned_summary = result.get("preview_summary", {})
             actual_category_counts = {
                 "first_google_suppliers": sum(item.get("actual_bucket") == "first_google" for item in supplier_results),
@@ -6218,8 +6231,18 @@ EDR_MONITORING_CACHE_LOCK = threading.Lock()
 
 def _edr_monitoring_revision() -> tuple:
     paths = [DB_PATH, Path(str(DB_PATH) + "-wal")]
-    return tuple((path.stat().st_mtime_ns, path.stat().st_size) if path.exists() else (0, 0)
-                 for path in paths)
+    revision = []
+    for index, path in enumerate(paths):
+        try:
+            state = path.stat()  # One observation; no exists/stat TOCTOU.
+        except FileNotFoundError:
+            if index == 0:
+                raise  # A missing database is not a valid empty revision.
+            revision.append((0, 0, 0, 0, 0))
+        else:
+            revision.append((state.st_mtime_ns, state.st_size, state.st_dev,
+                             state.st_ino, state.st_ctime_ns))
+    return tuple(revision)
 
 
 def _edr_monitoring_name(value) -> str:
@@ -12021,6 +12044,23 @@ class Handler(BaseHTTPRequestHandler):
         super().end_headers()
 
     def send_json(self, data, status=200):
+        lease = getattr(self, "_edr_resource_lease", None)
+        if SANDBOX_MODE and lease is not None and not (
+                urllib.parse.urlparse(self.path).path == "/api/supplier-edr-sync" and status == 202):
+            import edr_json_stream
+            token = data.get("export_snapshot_id") if isinstance(data, dict) else None
+            length, compressed = edr_resource_slot.GATE.save_chunks(
+                lease, edr_json_stream.encode(data, ensure_ascii=False), status,
+                [("Content-Type", "application/json; charset=utf-8")],
+                (token, "preview") if token else None)
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(length)); self.end_headers()
+            chunks = (edr_json_stream.decompress(compressed) if compressed is not None
+                      else edr_json_stream.encode(data, ensure_ascii=False))
+            for part in chunks:
+                self.wfile.write(part)
+            return
         raw = json.dumps(data, ensure_ascii=False).encode()
         lease = getattr(self, "_edr_resource_lease", None)
         if lease is not None:
@@ -12382,13 +12422,28 @@ class Handler(BaseHTTPRequestHandler):
                         valid = bool(value and value[0] > store.clock() and value[1] == owner and value[2] == kind)
                     if not valid:
                         raise edr_resource_slot.Rejected(edr_resource_slot.UNAVAILABLE, "edr_snapshot_unavailable", 404)
-                raw = zlib.decompress(record["response"])
+                import edr_json_stream
+                length = record.get("raw_size")
+                try:
+                    # Validate the complete immutable receipt before HTTP headers.
+                    # Both passes are bounded; no second Google read or Preview.
+                    if length is not None and (type(length) is not int or length < 0):
+                        raise ValueError("Invalid replay size")
+                    length = sum(map(len, edr_json_stream.decompress(
+                        record["response"], expected_size=length)))
+                except ValueError as exc:
+                    record.pop("response", None)
+                    record["state"] = "unavailable"
+                    raise edr_resource_slot.Rejected("Збережена відповідь пошкоджена; автоматичне повторення не виконується.",
+                                                     "edr_replay_corrupt") from exc
                 self.connection.settimeout(60)
                 self.send_response(record["status"])
                 for name, value in record["headers"]:
                     self.send_header(name, value)
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers(); self.wfile.write(raw)
+                self.send_header("Content-Length", str(length))
+                self.end_headers()
+                for part in edr_json_stream.decompress(record["response"], expected_size=length):
+                    self.wfile.write(part)
                 return
             self._edr_resource_lease = lease
             self._edr_resource_payload = payload
@@ -14458,6 +14513,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "Немає готових до застосування записів"}, 409)
             except (GooglePhaseError, ValueError, RuntimeError, OSError) as exc:
                 return self.send_json({"error": str(exc)}, 409)
+            progress_total = int(current_plan.get("summary", {}).get("total_rows", 0))
+            del current_source, current_plan
             with SUPPLIER_EDR_SYNC_LOCK:
                 if SUPPLIER_EDR_SYNC_STATE["running"]:
                     return self.send_json({"error": "Синхронізація ЄДР уже виконується",
@@ -14468,7 +14525,7 @@ class Handler(BaseHTTPRequestHandler):
                     running=True, message="Підготовка синхронізації довідника ЄДР…",
                     started_at=now_iso(), updated_at=None, error=None, stage="queued",
                     processed=0, progress_processed=0,
-                    progress_total=int(current_plan.get("summary", {}).get("total_rows", 0)),
+                    progress_total=progress_total,
                     _started_monotonic=started_monotonic)
                 worker = threading.Thread(target=supplier_edr_sync_worker,
                     args=(fingerprint, self.auth_user, state_digest),
@@ -14506,12 +14563,12 @@ class Handler(BaseHTTPRequestHandler):
                             or not all(isinstance(payload.get(key, ""), str) for key in ("category", "search"))):
                         raise ValueError("Некоректні параметри відбору XLSX")
                     mode = payload.get("mode")
-                    if not isinstance(mode, str) or mode not in {"conflicts", "planned", "filtered", "actual"}:
+                    if not isinstance(mode, str) or mode not in {"conflicts", "actual"}:
                         raise ValueError("Невідомий режим XLSX")
-                    cards = edr_review_exports.SNAPSHOTS.get(payload["snapshot_id"], self.edr_export_owner(),
-                                                           "actual" if mode == "actual" else "preview")
-                    if mode in {"filtered", "actual"}:
-                        cards = edr_review_exports.select(cards, payload.get("category", "all"), payload.get("search", ""))
+                    if payload.get("category", "all") != "all" or payload.get("search", ""):
+                        raise ValueError("Відбір XLSX за фільтром більше не підтримується")
+                    cards = edr_review_exports.SNAPSHOTS.for_export(
+                        payload["snapshot_id"], self.edr_export_owner(), mode)
                     payload = {"mode": mode, "suppliers": cards}
                 raw = supplier_edr_preview_xlsx(payload)
             except edr_review_exports.SnapshotUnavailable as exc:

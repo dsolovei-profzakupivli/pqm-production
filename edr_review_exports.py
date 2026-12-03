@@ -1,5 +1,7 @@
 """Sandbox-only presentation and bounded immutable export snapshots. No DB/network/policy."""
 import copy
+from io import BytesIO
+import edr_json_stream
 import hashlib
 import json
 import secrets
@@ -30,9 +32,9 @@ def field_changes(card):
     return [d for d in card.get('changes', []) if d.get('field') not in TECHNICAL]
 
 
-def decorate(cards, *, actual=False):
+def decorate(cards, *, actual=False, owned=False):
     """Copy only presentation. Never alter decisions, write_fields or database results."""
-    result = copy.deepcopy(cards)
+    result = cards if owned else copy.deepcopy(cards)
     for card in result:
         details = field_changes(card)
         card['changes'] = details
@@ -168,9 +170,13 @@ class Snapshots:
         self._items = {}
 
     def put(self, cards, owner, kind='preview'):
-        raw = json.dumps(cards, ensure_ascii=False, separators=(',', ':')).encode()
-        if len(raw) > self.max_bytes:
-            raise SnapshotUnavailable('Знімок перевищує доступний обсяг експорту')
+        buffer = BytesIO()
+        for part in edr_json_stream.encode(cards, ensure_ascii=False, separators=(',', ':')):
+            if buffer.tell() + len(part) > self.max_bytes:
+                raise SnapshotUnavailable('Знімок перевищує доступний обсяг експорту')
+            buffer.write(part)
+        raw = buffer.getvalue()
+        buffer.close()
         now = self.clock()
         with self._lock:
             self._items = {k:v for k,v in self._items.items() if v[0] > now}
@@ -181,7 +187,7 @@ class Snapshots:
             self._items[token] = (now+self.ttl, owner, kind, raw)
         return token
 
-    def get(self, token, owner, kind):
+    def _raw(self, token, owner, kind):
         with self._lock:
             now = self.clock()
             self._items = {key: value for key, value in self._items.items() if value[0] > now}
@@ -189,7 +195,32 @@ class Snapshots:
             if not value or value[0] <= self.clock() or value[1] != owner or value[2] != kind:
                 raise SnapshotUnavailable('Знімок фактичного результату Apply недоступний: строк дії завершився, знімок міг бути витіснений або сеанс змінився. Повторно Apply для експорту не запускайте; збережіть відкритий звіт і зверніться до адміністратора.' if kind == 'actual' else 'Знімок Preview недоступний: строк дії завершився, знімок міг бути витіснений або сеанс змінився. Перевірте сеанс адміністратора; за потреби сформуйте новий Preview вручну та звірте його перед подальшими діями. Автоматичне оновлення не виконується.')
             raw = value[3]
-        return json.loads(raw)
+        return raw
+
+    def get(self, token, owner, kind):
+        return json.loads(self._raw(token, owner, kind))
+
+    def for_export(self, token, owner, mode):
+        if mode not in {'conflicts', 'actual'}:
+            raise ValueError('Невідомий режим XLSX')
+        raw = self._raw(token, owner, 'actual' if mode == 'actual' else 'preview')
+        return [card for card in edr_json_stream.array_objects(raw)
+                if export_includes(card, mode)]
+
+
+def export_includes(card, mode):
+    if mode == 'conflicts':
+        return bool(card.get('conflicts'))
+    if mode == 'actual':
+        return any(change.get('action') == 'applied' and 'actual_value' in change
+                   and 'current_pqm_value' in change
+                   and change.get('field') in {'manager_name', 'edr_status', 'full_name', 'short_name',
+                       'edr_checked_at', 'edr_officer', 'verification_pair', 'current_supplier_name',
+                       'termination_decision_details', 'termination_record_date',
+                       'termination_record_number', 'edr_notes'}
+                   and str(change.get('current_pqm_value') or '') != str(change.get('actual_value') or '')
+                   for change in card.get('changes', []))
+    return False
 
 
 SNAPSHOTS = Snapshots()

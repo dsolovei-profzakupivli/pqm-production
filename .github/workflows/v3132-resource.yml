@@ -1,0 +1,168 @@
+name: Sandbox V31.3.2 resource acceptance (isolated CI branch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact full SHA of separately approved Sandbox CI candidate
+        required: true
+        type: string
+      candidate_tree:
+        description: Exact independently approved candidate Git Tree
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pqm-v3132-resource-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resource:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [A, B, C_conflicts, C_actual]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind evidence to approved SHA and isolated Sandbox branch
+        env:
+          EXPECTED_SHA: ${{ inputs.candidate_sha }}
+          EXPECTED_TREE: ${{ inputs.candidate_tree }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/sandbox-v31-3-2-resource-20261202
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+          mkdir -p "$RUNNER_TEMP/v3132-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/v3132-evidence/tested-sha.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/v3132-evidence/tested-tree.txt"
+          git status --porcelain > "$RUNNER_TEMP/v3132-evidence/worktree-status.txt"
+          test ! -s "$RUNNER_TEMP/v3132-evidence/worktree-status.txt"
+          git diff --stat 1d797f565a908e70ad792898230d80b32a00b5de HEAD > "$RUNNER_TEMP/v3132-evidence/candidate-diff-stat.txt"
+          python -c 'import subprocess,hashlib,json,os,pathlib; paths=subprocess.check_output(["git","ls-tree","-rz","--name-only","HEAD"]).decode().strip("\0").split("\0"); data={p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in paths if not p.startswith(("validation/",".github/"))}; pathlib.Path(os.environ["RUNNER_TEMP"],"v3132-evidence","runtime-sha256.json").write_text(json.dumps(data,indent=2))'
+          chmod 777 "$RUNNER_TEMP/v3132-evidence"
+      - name: Build test fixture image (never a deployment image)
+        run: |
+          set -euo pipefail
+          docker build -f validation/v3132-resource.Dockerfile -t pqm-v3132-resource .
+          docker image inspect pqm-v3132-resource > "$RUNNER_TEMP/v3132-evidence/image.json"
+      - name: Infrastructure HTTP regressions in a disposable offline container
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --memory=2000000000 --memory-swap=2000000000 \
+            --mount type=bind,src="$RUNNER_TEMP/v3132-evidence",dst=/evidence --env PQM_VALIDATOR_PROBE_REPORT=/evidence/validator-cli-probes.json \
+            pqm-v3132-resource sh -c 'mkdir -p /tmp/v3132-unit; PQM_V311_TEMP=/tmp/v3132-unit python -B -m unittest -v validation.test_v3132_memory validation.test_v3131_resources.CoordinatorTests validation.test_v3131_instrumentation validation.test_v3132_mutations validation.test_v3132_blockers validation.test_v3132_verdict validation.test_v3132_identity' \
+            > "$RUNNER_TEMP/v3132-evidence/unit-container.log" 2>&1
+      - name: Run isolated single-process server with exact 2 GB and no swap
+        id: server_identity
+        run: |
+          set -euo pipefail
+          docker info --format '{{.CgroupVersion}}' > "$RUNNER_TEMP/v3132-evidence/cgroup-version.txt"
+          test "$(cat "$RUNNER_TEMP/v3132-evidence/cgroup-version.txt")" = 2
+          docker network create --internal pqm-v3132-isolated
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > "$RUNNER_TEMP/v3132-evidence/container-started-at.txt"
+          docker run -d --name pqm-v3132-server \
+            --cgroupns=private \
+            --label "pqm.sha=$GITHUB_SHA" --label "pqm.tree=$(git rev-parse 'HEAD^{tree}')" \
+            --label "pqm.run=$GITHUB_RUN_ID" --label "pqm.attempt=$GITHUB_RUN_ATTEMPT" --label "pqm.scenario=${{ matrix.group }}" \
+            --network pqm-v3132-isolated \
+            --memory=2000000000 --memory-swap=2000000000 --cpus=1 --pids-limit=128 \
+            --mount type=bind,src="$RUNNER_TEMP/v3132-evidence",dst=/evidence \
+            pqm-v3132-resource python -u -B validation/v3132_resource_server.py --group ${{ matrix.group }}
+          docker inspect pqm-v3132-server > "$RUNNER_TEMP/v3132-evidence/container-before.json"
+          python -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/v3132-evidence/container-before.json"))[0]; assert d["HostConfig"]["Memory"]==2000000000 and d["HostConfig"]["MemorySwap"]==2000000000'
+          docker network inspect pqm-v3132-isolated > "$RUNNER_TEMP/v3132-evidence/network-before.json"
+          python -c 'import json,os; p=os.environ["RUNNER_TEMP"]+"/v3132-evidence/"; n=json.load(open(p+"network-before.json"))[0]; d=json.load(open(p+"container-before.json"))[0]; assert n["Internal"] and d["HostConfig"]["NetworkMode"]==n["Name"]; assert not d["NetworkSettings"]["Ports"]'
+          sudo python3 -B validation/v3132_evidence.py --container pqm-v3132-server --sha "$GITHUB_SHA" --tree "$(git rev-parse 'HEAD^{tree}')" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --group ${{ matrix.group }} --output "$RUNNER_TEMP/v3132-evidence" --github-output "$GITHUB_OUTPUT"
+          docker run --name pqm-v3132-ready --network pqm-v3132-isolated \
+            --mount type=bind,src="$RUNNER_TEMP/v3132-evidence",dst=/evidence \
+            pqm-v3132-resource python -u -B validation/v3131_readiness.py \
+            --origin http://pqm-v3132-server:18081 --output /evidence \
+            > "$RUNNER_TEMP/v3132-evidence/readiness.log" 2>&1
+      - name: Start external cgroup sampler outside server process and cgroup
+        env:
+          PQM_RESOURCE_EXPECTED_CONTEXT: ${{ steps.server_identity.outputs.context }}
+        run: |
+          set -euo pipefail
+          server_pid=$(docker inspect -f '{{.State.Pid}}' pqm-v3132-server)
+          sudo env PQM_RESOURCE_EXPECTED_CONTEXT="$PQM_RESOURCE_EXPECTED_CONTEXT" python3 -u validation/v3132_cgroup_sampler.py --pid "$server_pid" --output "$RUNNER_TEMP/v3132-evidence" > "$RUNNER_TEMP/v3132-evidence/external-sampler.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/v3132-evidence/sampler-host-pid.txt"
+          sleep 1
+          test -s "$RUNNER_TEMP/v3132-evidence/external-cgroup-samples.jsonl"
+      - name: All native HTTP resource scenarios; separate client memory cgroup
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          docker create --name pqm-v3132-client --network pqm-v3132-isolated \
+            --mount type=bind,src="$RUNNER_TEMP/v3132-evidence",dst=/evidence \
+            pqm-v3132-resource python -u -B validation/v3132_resource_client.py \
+            --origin http://pqm-v3132-server:18081 --output /evidence --group ${{ matrix.group }}
+          docker start pqm-v3132-client
+          docker inspect pqm-v3132-client > "$RUNNER_TEMP/v3132-evidence/client-before.json"
+          docker network inspect pqm-v3132-isolated > "$RUNNER_TEMP/v3132-evidence/network-active.json"
+          python -c 'import json,os; p=os.environ["RUNNER_TEMP"]+"/v3132-evidence/"; c=json.load(open(p+"client-before.json"))[0]; s=json.load(open(p+"container-before.json"))[0]; n=json.load(open(p+"network-active.json"))[0]; assert n["Internal"] and c["HostConfig"]["NetworkMode"]==s["HostConfig"]["NetworkMode"]==n["Name"]; assert c["State"]["Pid"]!=s["State"]["Pid"]'
+          client_exit=$(docker wait pqm-v3132-client)
+          docker logs pqm-v3132-client > "$RUNNER_TEMP/v3132-evidence/client.log" 2>&1
+          test "$client_exit" = 0
+      - name: Always collect cgroup and OOM evidence, including failed container
+        env:
+          PQM_RESOURCE_EXPECTED_CONTEXT: ${{ steps.server_identity.outputs.context }}
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/v3132-evidence"
+          docker run --name pqm-v3132-seal --network pqm-v3132-isolated --env PQM_RESOURCE_EXPECTED_CONTEXT --mount type=bind,src="$RUNNER_TEMP/v3132-evidence",dst=/evidence pqm-v3132-resource python -B validation/v3132_seal.py --origin http://pqm-v3132-server:18081 --output /evidence > "$RUNNER_TEMP/v3132-evidence/seal.log" 2>&1 || true
+          docker logs pqm-v3132-server > "$RUNNER_TEMP/v3132-evidence/server.log" 2>&1 || true
+          docker logs pqm-v3132-client > "$RUNNER_TEMP/v3132-evidence/client.log" 2>&1 || true
+          docker logs pqm-v3132-ready > "$RUNNER_TEMP/v3132-evidence/readiness-container.log" 2>&1 || true
+          docker inspect pqm-v3132-client > "$RUNNER_TEMP/v3132-evidence/client-after.json" 2>&1 || true
+          docker inspect pqm-v3132-ready > "$RUNNER_TEMP/v3132-evidence/readiness-container.json" 2>&1 || true
+          docker network inspect pqm-v3132-isolated > "$RUNNER_TEMP/v3132-evidence/network-after.json" 2>&1 || true
+          docker inspect pqm-v3132-server > "$RUNNER_TEMP/v3132-evidence/container-after.json" 2>&1 || true
+          sudo env PQM_RESOURCE_EXPECTED_CONTEXT="$PQM_RESOURCE_EXPECTED_CONTEXT" python3 -B validation/v3132_evidence.py --record-final --output "$RUNNER_TEMP/v3132-evidence" > "$RUNNER_TEMP/v3132-evidence/collector.log" 2>&1 || true
+          docker stats --no-stream pqm-v3132-server > "$RUNNER_TEMP/v3132-evidence/docker-stats.txt" 2>&1 || true
+          docker top pqm-v3132-server -eo pid,ppid,rss,args > "$RUNNER_TEMP/v3132-evidence/processes.txt" 2>&1 || true
+          touch "$RUNNER_TEMP/v3132-evidence/sampler.stop"
+          for i in $(seq 1 20); do
+            test -f "$RUNNER_TEMP/v3132-evidence/external-sampler-result.json" && break
+            sleep 1
+          done
+          docker stop --time 10 pqm-v3132-client pqm-v3132-ready pqm-v3132-server || true
+          docker inspect pqm-v3132-server > "$RUNNER_TEMP/v3132-evidence/container-stopped.json" 2>&1 || true
+          if test -f "$RUNNER_TEMP/v3132-evidence/container-started-at.txt"; then
+            docker events --filter container=pqm-v3132-server --format '{{json .}}' \
+              --since "$(cat "$RUNNER_TEMP/v3132-evidence/container-started-at.txt")" \
+              --until "$(date -u -d '+2 seconds' +'%Y-%m-%dT%H:%M:%SZ')" \
+              > "$RUNNER_TEMP/v3132-evidence/docker-events.jsonl" 2>&1 || true
+          fi
+      - name: Final resource verdict including external late peak is mandatory
+        env:
+          PQM_RESOURCE_EXPECTED_CONTEXT: ${{ steps.server_identity.outputs.context }}
+          PQM_APPROVED_TREE: ${{ inputs.candidate_tree }}
+        if: always()
+        run: |
+          python -B validation/v3132_resource_verdict.py --output "$RUNNER_TEMP/v3132-evidence" --group ${{ matrix.group }} --expected-sha "$GITHUB_SHA" --expected-tree "$PQM_APPROVED_TREE" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Hash all final evidence including the verdict
+        if: always()
+        run: |
+          (cd "$RUNNER_TEMP/v3132-evidence" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/v3132-evidence/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v3132-resource-${{ matrix.group }}-${{ github.sha }}
+          path: ${{ runner.temp }}/v3132-evidence
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove only this workflow's disposable test containers
+        if: always()
+        run: |
+          docker rm -f pqm-v3132-seal pqm-v3132-client pqm-v3132-ready pqm-v3132-server || true
+          docker network rm pqm-v3132-isolated || true

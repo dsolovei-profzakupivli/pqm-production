@@ -96,23 +96,34 @@ class Coordinator:
             return lease
 
     def save(self, lease, raw, status, headers, snapshot=None):
-        """Bounded exact-byte replay. Never retain an unbounded Python result graph."""
+        return self.save_chunks(lease, (memoryview(raw)[i:i+65536]
+                                for i in range(0, len(raw), 65536)), status, headers, snapshot)
+
+    def save_chunks(self, lease, chunks, status, headers, snapshot=None):
+        """Count exact response bytes and cache at most the existing quota.
+
+        If compressed data exceeds the quota, continue counting only. The caller
+        may encode the SAME result again for the first send; never rerun work.
+        """
         record = lease.record
-        if record is None or record['state'] != 'running':
-            return
         compressor = zlib.compressobj(level=1)
-        parts, size = [], 0
-        for start in range(0, len(raw), 65536):
-            part = compressor.compress(memoryview(raw)[start:start+65536])
-            size += len(part)
-            if size > self.cache_bytes:
+        parts, size, raw_size = [], 0, 0
+        available = record is not None and record['state'] == 'running'
+        for chunk in chunks:
+            raw_size += len(chunk)
+            if available:
+                part = compressor.compress(chunk); size += len(part)
+                if size > self.cache_bytes:
+                    available = False; parts.clear(); compressor = None
+                elif part:
+                    parts.append(part)
+        if available:
+            part = compressor.flush(); size += len(part); parts.append(part)
+            available = size <= self.cache_bytes
+        if not available:
+            if record is not None and record['state'] == 'running':
                 record['state'] = 'unavailable'
-                return
-            parts.append(part)
-        part = compressor.flush(); size += len(part); parts.append(part)
-        if size > self.cache_bytes:
-            record['state'] = 'unavailable'
-            return
+            return raw_size, None
         compressed = b''.join(parts)
         with self.lock:
             for old in self.records.values():
@@ -120,7 +131,8 @@ class Coordinator:
                     break
                 old.pop('response', None)
             record.update(state='completed', response=compressed, status=status,
-                          headers=headers, snapshot=snapshot)
+                          headers=headers, snapshot=snapshot, raw_size=raw_size)
+        return raw_size, compressed
 
 
 GATE = Coordinator()

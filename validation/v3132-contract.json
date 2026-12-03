@@ -1,0 +1,67 @@
+{
+  "version": "V31.3.2",
+  "parent": "1d797f565a908e70ad792898230d80b32a00b5de",
+  "sandbox_xlsx_modes": [
+    "conflicts",
+    "actual"
+  ],
+  "removed_modes": [
+    "planned",
+    "filtered"
+  ],
+  "snapshot_architecture": "same in-memory immutable JSON array, same scope/absolute expiry/byte-count bounds; incremental encoding and selective decoding",
+  "snapshot_defaults": {
+    "ttl": 1800,
+    "max_bytes": 134217728,
+    "max_items": 8
+  },
+  "receipt_defaults": {
+    "ttl": 1800,
+    "cache_bytes": 8388608,
+    "max_records": 256
+  },
+  "historical_files": "unchanged; assertions apply to their historical revisions, not the new deliberately reduced mode set",
+  "current_equivalents": {
+    "SnapshotContracts.test_partial_card_counts_and_ukrainian_xlsx": [
+      "StreamTests.test_actual_requires_changed_supplier_field_not_status_or_technical",
+      "HTTP.test_selected_export_formats_dates_and_full_mixed_details"
+    ],
+    "ExportHTTP.test_preview_registration_and_short_export_do_not_refetch": [
+      "HTTP.test_preview_exact_replay_no_google_no_snapshot_duplication",
+      "HTTP.test_removed_modes_rejected_before_decode_and_no_refetch",
+      "HTTP.test_all_xlsx_modes_exact_replay_and_different_selection_rejected"
+    ],
+    "ExportHTTP.test_large_registry_all_modes_use_short_payload": [
+      "HTTP.test_typical_15227_selection",
+      "Linux C_conflicts and C_actual full15227 export scenarios, NOT YET RUN"
+    ],
+    "AdminAccess.test_admin_preview_exports_and_apply_entrypoint_still_work": [
+      "HTTP.test_background_apply_owns_slot_until_real_worker_exit",
+      "HTTP.test_native_partial_apply_committed_actual_and_rollback",
+      "HTTP.test_all_xlsx_modes_exact_replay_and_different_selection_rejected"
+    ],
+    "AcceptedStorageInvariant.test_storage_architecture_and_limits_are_unchanged": [
+      "StreamTests.test_snapshot_bytes_selection_isolation_and_quota",
+      "StreamTests.test_business_sql_monitoring_and_storage_limits_unchanged",
+      "historical unchanged expiry/eviction/scope tests retained in current runner"
+    ],
+    "ResourceHTTP.test_all_xlsx_modes_exact_replay_and_different_selection_rejected": [
+      "HTTP.test_all_xlsx_modes_exact_replay_and_different_selection_rejected",
+      "HTTP.test_removed_modes_rejected_before_decode_and_no_refetch"
+    ]
+  },
+  "linux_acceptance": "pending separate commit/push/CI authorization; Windows smoke is not resource GO",
+  "gitless_baseline_fixture": {
+    "file": "validation/v3132-baselines.json",
+    "sha256_canonical_lf": "f48690d2d6e64dfb663a1338c01f115ccfd9761e88fb2bfa5073f0e77ad71d23",
+    "provenance": "Exact source/AST/SQL extraction from stated historical SHAs; no historical fixtures or pins modified"
+  },
+  "blocker_revision": {
+    "reviewed_tree": "72bd86f3bc2614117ab74f46d0a0c741a1c0fd06",
+    "replay": "complete zlib EOF/trailing/progress checks; validate before response headers; same slot/fail-closed key",
+    "snapshot": "strict entire array grammar, including unselected cards; same storage/quota/expiry",
+    "wal": "one stat per path, FileNotFoundError only for absent WAL, file identity in same metadata invalidation key",
+    "historical_check_route": "former immutable monitoring revision assertion replaced only for explicitly authorized WAL function; approved AST pin plus independent deterministic behavior tests; all other SQL/function assertions retained",
+    "final_resource_verdict": "external final sample mandatory, full-scenario peak,400000000 reserve,no swap/OOM,ordinary HTTP200,complete scenarios"
+  }
+}

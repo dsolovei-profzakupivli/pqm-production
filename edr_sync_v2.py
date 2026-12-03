@@ -294,11 +294,10 @@ def source_snapshot(values_by_sheet: dict[str, list[list]], *,
             item.update(source_sheet=sheet, source_row=row_number,
                         supplier_code=literal_supplier_code(item["Код ЄДРПОУ"]))
             rows.append(item)
-    serialized = json.dumps(
-        {"contract": 3, "spreadsheet_id": spreadsheet_id,
-         "sheets": canonical}, ensure_ascii=False, separators=(",", ":"),
-    ).encode("utf-8")
-    return {"rows": rows, "source_fingerprint": hashlib.sha256(serialized).hexdigest(),
+    from edr_json_stream import digest
+    fingerprint = digest({"contract": 3, "spreadsheet_id": spreadsheet_id,
+                          "sheets": canonical}, ensure_ascii=False, separators=(",", ":"))
+    return {"rows": rows, "source_fingerprint": fingerprint,
             "headers": list(HEADERS), "row_count": len(rows)}
 
 
@@ -2111,9 +2110,9 @@ def preview_state_digest(preview: dict) -> str:
         "blocking_conflicts", "field_conflicts", "name_field_decisions", "name_fill_fields",
         "ready_to_apply", 'manager_restoration_allowed')}
         for plan in preview["items"]]
-    encoded = json.dumps(business, ensure_ascii=False, sort_keys=True, default=str,
-                         separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    from edr_json_stream import digest
+    return digest(business, ensure_ascii=False, sort_keys=True, default=str,
+                  separators=(",", ":"))
 
 
 def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, actor: str,
@@ -2434,6 +2433,10 @@ def apply(con, snapshot: dict, expected_fingerprint: str, *, confirmed: bool, ac
             }
             actual_results[code]['bucket'] = actual_results[code]['actual_result']
         card = actual_results[code]
+        if sandbox_mode:
+            from edr_sync_comparison import details as review_details
+            card['changes'].extend(detail for detail in review_details({'items': [plan]})
+                                   if detail.get('action') == 'blocked' and detail.get('field') != 'conflict')
         card['conflicts'] = sorted(set(card['conflicts'] + conflicts))
         if conflicts and sandbox_mode:
             card['actual_result'] = 'conflict_skipped'
