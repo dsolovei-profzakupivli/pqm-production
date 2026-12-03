@@ -1,0 +1,110 @@
+name: V31.4 isolated historical cache diagnosis
+on:
+  push:
+    branches: [codex/sandbox-v31-4-history-diagnostics-20261203]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v314-history-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify isolated diagnostic-only descendant
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/history-evidence" "$RUNNER_TEMP/history-context" "$RUNNER_TEMP/history-control"
+          python3 - <<'PY'
+          import subprocess,json
+          from pathlib import Path
+          base='6fdda0c2b394619499e3f4160dc8171a0aee3c95'
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          assert git('rev-parse','HEAD^')==base
+          assert git('rev-parse',base+'^{tree}')=='a531c593a7b5ea2b749ddbff901842dc5d1baba2'
+          expected={'.github/workflows/v314-history-diagnostic.yml','diagnostics/v314_history/probe.py','diagnostics/v314_history/reference.json'}
+          assert set(git('diff','--name-only',base,'HEAD').splitlines())==expected
+          assert not git('status','--porcelain')
+          Path(__import__('os').environ['RUNNER_TEMP']+'/history-evidence/source.json').write_text(json.dumps({'sha':git('rev-parse','HEAD'),'tree':git('rev-parse','HEAD^{tree}'),'candidate':base,'diagnostic_paths':sorted(expected)},indent=2))
+          PY
+          git archive 6fdda0c2b394619499e3f4160dc8171a0aee3c95 | tar -x -C "$RUNNER_TEMP/history-context"
+          sed '1s|python:3.12-slim|python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016|' validation/v31_4/resource.Dockerfile > "$RUNNER_TEMP/history.Dockerfile"
+          git diff --check HEAD^
+      - name: Build matching diagnostic environment and verify relevant binary identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f "$RUNNER_TEMP/history.Dockerfile" -t pqm-v314-history "$RUNNER_TEMP/history-context" 2>&1 | tee "$RUNNER_TEMP/history-evidence/build.log"
+          docker image inspect pqm-v314-history > "$RUNNER_TEMP/history-evidence/image.json"
+          docker run --rm --network none pqm-v314-history sh -c 'python -m pip freeze; dpkg-query -W; python -c "import sys,sqlite3; print(sys.version);print(sqlite3.sqlite_version)"; sha256sum /usr/local/lib/python3.12/lib-dynload/_sqlite3*.so /usr/lib/x86_64-linux-gnu/libsqlite3.so*' > "$RUNNER_TEMP/history-evidence/environment.txt"
+          docker run --rm --network none --mount type=bind,src="$GITHUB_WORKSPACE/diagnostics/v314_history",dst=/diag,readonly pqm-v314-history python -c 'import json,importlib.metadata,subprocess; r=json.load(open("/diag/reference.json")); assert all(importlib.metadata.version(k)==v for k,v in r["packages"].items()); actual=dict(line.split("\t",1) for line in subprocess.check_output(["dpkg-query","-W","-f=${Package}\t${Version}\n"],text=True).splitlines()); assert all(actual.get(k)==v for k,v in r["apt_downloads"].items()), [(k,v,actual.get(k)) for k,v in r["apt_downloads"].items() if actual.get(k)!=v]'
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          actual=json.loads(Path(os.environ['RUNNER_TEMP']+'/history-evidence/image.json').read_text())[0]
+          original=json.loads(Path('diagnostics/v314_history/reference.json').read_text())
+          assert actual['RootFS']['Layers'][:4]==original['layers'][:4], 'Python/SQLite/base OS layer mismatch'
+          assert actual['Config']['User']=='', 'Original run was root'
+          PY
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq strace
+      - name: Run only historical single and exact trio, controls and external observers
+        shell: bash
+        run: |
+          set -euo pipefail
+          overall=0
+          for scenario in single-control trio-control single-traced trio-traced single-tmpfs-control single-tmpfs-traced; do
+            out="$RUNNER_TEMP/history-evidence/$scenario"
+            mkdir -p "$out"
+            tracearg=(); mountarg=(); envarg=()
+            if [[ "$scenario" == *traced ]]; then tracearg=(--trace); fi
+            if [[ "$scenario" == *tmpfs* ]]; then mountarg=(--tmpfs /diag-data:rw,size=268435456); envarg=(-e PQM_DIAG_DATA_ROOT=/diag-data); fi
+            casearg=single
+            if [[ "$scenario" == trio* ]]; then casearg=trio; fi
+            docker create --name "history-$scenario" --network none \
+              --mount type=bind,src="$GITHUB_WORKSPACE/diagnostics/v314_history",dst=/diag,readonly \
+              --mount type=bind,src="$RUNNER_TEMP/history-evidence",dst=/evidence \
+              --mount type=bind,src="$RUNNER_TEMP/history-control",dst=/control \
+              -e PQM_DIAG_GO="/control/$scenario.go" "${envarg[@]}" "${mountarg[@]}" \
+              pqm-v314-history python -B /diag/probe.py --case "$casearg" "${tracearg[@]}" --output "/evidence/$scenario" > "$out/container-id.txt"
+            docker start "history-$scenario" > /dev/null
+            docker inspect "history-$scenario" > "$out/container.json"
+            observer=''
+            if [[ "$scenario" == *traced ]]; then
+              pid=$(docker inspect -f '{{.State.Pid}}' "history-$scenario")
+              sudo strace -ff -ttt -T -yy -e trace=openat,close,fchown,fchownat,chown,fchmod,chmod,utimensat,unlink,unlinkat,rename,ftruncate,pwrite64,fsync,fdatasync -p "$pid" -o "$out/syscalls" 2> "$out/strace-attach.log" &
+              observer=$!
+              sleep 1
+              kill -0 "$observer"
+            fi
+            touch "$RUNNER_TEMP/history-control/$scenario.go"
+            status=$(docker wait "history-$scenario")
+            if [[ -n "$observer" ]]; then wait "$observer" || true; fi
+            docker logs "history-$scenario" > "$out/test.log" 2>&1
+            docker inspect "history-$scenario" > "$out/container-final.json"
+            echo "$status" > "$out/exit-code.txt"
+            if [[ "$status" != 0 ]]; then overall=1; fi
+            docker rm "history-$scenario" > /dev/null
+          done
+          exit "$overall"
+      - name: Hash all available diagnostic evidence even on failure
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/history-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: v314-historical-diagnosis-${{ github.sha }}
+          path: ${{ runner.temp }}/history-evidence
+          if-no-files-found: error
+          retention-days: 14
