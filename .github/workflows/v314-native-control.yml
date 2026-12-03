@@ -16,11 +16,18 @@ jobs:
       APPROVED_SHA: 6e17870868249c786545adf92d8c05cad83890b6
       APPROVED_TREE: 7f142d2ef2b7cda669dcb3deb0507bd97fd50660
       APPROVED_PARENT: 6fdda0c2b394619499e3f4160dc8171a0aee3c95
-      PROOF: ${{ runner.temp }}/v314-native-proof
-      SOURCE: ${{ runner.temp }}/v314-native-source
-      TOOLS: ${{ runner.temp }}/v314-native-tools
       CONTAINER_NAME: pqm-v314-native-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - name: Initialize isolated control paths in runner step context
+        shell: bash
+        env:
+          PROOF: ${{ runner.temp }}/v314-native-proof
+          SOURCE: ${{ runner.temp }}/v314-native-source
+          TOOLS: ${{ runner.temp }}/v314-native-tools
+        run: |
+          set -euo pipefail
+          printf 'PROOF=%s\nSOURCE=%s\nTOOLS=%s\n' "$PROOF" "$SOURCE" "$TOOLS" >> "$GITHUB_ENV"
+          mkdir -m 755 "$PROOF" "$SOURCE" "$TOOLS"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
@@ -30,7 +37,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -m 755 "$PROOF" "$SOURCE" "$TOOLS"
           python3 - <<'PY'
           import subprocess,os,json,hashlib
           from pathlib import Path
@@ -38,7 +44,11 @@ jobs:
           approved=os.environ['APPROVED_SHA'];tree=os.environ['APPROVED_TREE'];parent=os.environ['APPROVED_PARENT']
           assert git('rev-parse',approved+'^{tree}')==tree
           assert git('rev-parse',approved+'^')==parent
-          assert git('rev-parse','HEAD^')==approved
+          control_base='39b5d16e40ee0d6079c42d180f8b0e90b38ffab1'
+          assert git('rev-parse','HEAD^')==control_base
+          assert git('rev-parse',control_base+'^')==approved
+          assert git('rev-parse',control_base+'^{tree}')=='9d22e420c731fd7dba65d26c3ac51a5fd5e64b5e'
+          assert git('diff','--name-only',control_base,'HEAD')=='.github/workflows/v314-native-control.yml'
           expected={'.github/workflows/v314-native-control.yml','diagnostics/v314_native/cli_probes.py','diagnostics/v314_native/root_cli_probes.py'}
           assert set(git('diff','--name-only',approved,'HEAD').splitlines())==expected
           assert not git('status','--porcelain')
@@ -173,8 +183,12 @@ jobs:
       - name: Always retain available evidence and remove only this control container
         if: always()
         shell: bash
+        env:
+          PROOF: ${{ runner.temp }}/v314-native-proof
+          TOOLS: ${{ runner.temp }}/v314-native-tools
         run: |
           set -euo pipefail
+          mkdir -p "$PROOF"
           if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
             docker inspect "$CONTAINER_NAME" > "$PROOF/container-final.json"
             docker logs "$CONTAINER_NAME" > "$PROOF/container.log" 2>&1 || true
@@ -187,6 +201,6 @@ jobs:
         if: always()
         with:
           name: v314-native-control-${{ env.APPROVED_SHA }}
-          path: ${{ env.PROOF }}
+          path: ${{ runner.temp }}/v314-native-proof
           if-no-files-found: error
           retention-days: 14
