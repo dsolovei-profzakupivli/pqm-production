@@ -129,20 +129,21 @@ def main():
     root=Path('/app');work=root/'.history-diagnostic'/out.name;work.mkdir(parents=True,exist_ok=False)
     staged=work/'stage';staged.mkdir();expected=stage(root,staged)
     data=Path(os.environ.get('PQM_DIAG_DATA_ROOT',str(work/'data')));data.mkdir(exist_ok=True);os.environ['PQM_V311_TEMP']=str(data)
-    # Root performs only staging and grants ownership of two fresh empty output/data
+    # Root performs only staging and grants ownership of fresh empty output/data/log
     # directories. Source hardlinks remain root-owned/read-only to the test user.
     # No chown/chmod is performed during test discovery or test execution.
     assert os.getuid()==0 and os.getgid()==0
     bootstrap={'uid':os.getuid(),'gid':os.getgid(),'stage_uid':staged.stat().st_uid}
     assert not any(data.iterdir()), 'Drop privileges before any fixture DB exists'
-    os.chown(out,a.uid,a.uid);os.chown(data,a.uid,a.uid)
+    log_dir=staged/'logs';log_dir.mkdir(mode=0o755,exist_ok=False)
+    os.chown(out,a.uid,a.uid);os.chown(data,a.uid,a.uid);os.chown(log_dir,a.uid,a.uid)
     os.setgroups([]);os.setgid(a.uid);os.setuid(a.uid)
     assert os.getresuid()==(a.uid,a.uid,a.uid) and os.getresgid()==(a.uid,a.uid,a.uid)
     assert os.getgroups()==[]
-    for directory in (out,data):
+    for directory in (out,data,log_dir):
         assert directory.stat().st_mode & 0o777 == 0o755
     os.chdir(staged);sys.path.insert(0,str(staged))
-    dump(out/'identity.json',{'baseline_commit':BASE,'baseline_tree':TREE,'staged_files':expected,'same_device':root.stat().st_dev==staged.stat().st_dev,'python':sys.version,'sqlite':sqlite3.sqlite_version,'platform':platform.platform(),'uid':os.getuid(),'gid':os.getgid(),'resuid':os.getresuid(),'resgid':os.getresgid(),'groups':os.getgroups(),'process_status':Path('/proc/self/status').read_text(),'bootstrap':bootstrap,'permissions':{str(x):{'uid':x.stat().st_uid,'gid':x.stat().st_gid,'mode':oct(x.stat().st_mode & 0o777)} for x in [root,staged,data,out,staged/'server.py',staged/'validation/test_v313_exports.py']},'pip':{d.metadata['Name']:d.version for d in importlib.metadata.distributions()},'mountinfo':Path('/proc/self/mountinfo').read_text(),'os_release':Path('/etc/os-release').read_text()})
+    dump(out/'identity.json',{'baseline_commit':BASE,'baseline_tree':TREE,'staged_files':expected,'same_device':root.stat().st_dev==staged.stat().st_dev,'python':sys.version,'sqlite':sqlite3.sqlite_version,'platform':platform.platform(),'uid':os.getuid(),'gid':os.getgid(),'resuid':os.getresuid(),'resgid':os.getresgid(),'groups':os.getgroups(),'process_status':Path('/proc/self/status').read_text(),'bootstrap':bootstrap,'permissions':{str(x):{'uid':x.stat().st_uid,'gid':x.stat().st_gid,'mode':oct(x.stat().st_mode & 0o777)} for x in [root,staged,data,out,log_dir,staged/'server.py',staged/'validation/test_v313_exports.py']},'pip':{d.metadata['Name']:d.version for d in importlib.metadata.distributions()},'mountinfo':Path('/proc/self/mountinfo').read_text(),'os_release':Path('/etc/os-release').read_text()})
     obs=Observer(out,staged) if a.trace else None
     if obs:
         sys.addaudithook(obs.audit);sys.settrace(obs.trace);threading.settrace(obs.trace);sys.setprofile(obs.profile);threading.setprofile(obs.profile)
