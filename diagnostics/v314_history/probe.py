@@ -118,7 +118,7 @@ class Observer:
             self.emit('sqlite.call',event=event,method=name,connection=id(con),in_transaction=transaction)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--case',choices=['single','trio'],required=True);p.add_argument('--trace',action='store_true');p.add_argument('--output',required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--case',choices=['single','trio'],required=True);p.add_argument('--trace',action='store_true');p.add_argument('--output',required=True);p.add_argument('--uid',type=int,choices=[0,10001],required=True);a=p.parse_args()
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
     gate=os.environ.get('PQM_DIAG_GO')
     if gate:
@@ -129,8 +129,20 @@ def main():
     root=Path('/app');work=root/'.history-diagnostic'/out.name;work.mkdir(parents=True,exist_ok=False)
     staged=work/'stage';staged.mkdir();expected=stage(root,staged)
     data=Path(os.environ.get('PQM_DIAG_DATA_ROOT',str(work/'data')));data.mkdir(exist_ok=True);os.environ['PQM_V311_TEMP']=str(data)
+    # Root performs only staging and grants ownership of two fresh empty output/data
+    # directories. Source hardlinks remain root-owned/read-only to the test user.
+    # No chown/chmod is performed during test discovery or test execution.
+    assert os.getuid()==0 and os.getgid()==0
+    bootstrap={'uid':os.getuid(),'gid':os.getgid(),'stage_uid':staged.stat().st_uid}
+    assert not any(data.iterdir()), 'Drop privileges before any fixture DB exists'
+    os.chown(out,a.uid,a.uid);os.chown(data,a.uid,a.uid)
+    os.setgroups([]);os.setgid(a.uid);os.setuid(a.uid)
+    assert os.getresuid()==(a.uid,a.uid,a.uid) and os.getresgid()==(a.uid,a.uid,a.uid)
+    assert os.getgroups()==[]
+    for directory in (out,data):
+        assert directory.stat().st_mode & 0o777 == 0o755
     os.chdir(staged);sys.path.insert(0,str(staged))
-    dump(out/'identity.json',{'baseline_commit':BASE,'baseline_tree':TREE,'staged_files':expected,'same_device':root.stat().st_dev==staged.stat().st_dev,'python':sys.version,'sqlite':sqlite3.sqlite_version,'platform':platform.platform(),'uid':os.getuid(),'pip':{d.metadata['Name']:d.version for d in importlib.metadata.distributions()},'mountinfo':Path('/proc/self/mountinfo').read_text(),'os_release':Path('/etc/os-release').read_text()})
+    dump(out/'identity.json',{'baseline_commit':BASE,'baseline_tree':TREE,'staged_files':expected,'same_device':root.stat().st_dev==staged.stat().st_dev,'python':sys.version,'sqlite':sqlite3.sqlite_version,'platform':platform.platform(),'uid':os.getuid(),'gid':os.getgid(),'resuid':os.getresuid(),'resgid':os.getresgid(),'groups':os.getgroups(),'process_status':Path('/proc/self/status').read_text(),'bootstrap':bootstrap,'permissions':{str(x):{'uid':x.stat().st_uid,'gid':x.stat().st_gid,'mode':oct(x.stat().st_mode & 0o777)} for x in [root,staged,data,out,staged/'server.py',staged/'validation/test_v313_exports.py']},'pip':{d.metadata['Name']:d.version for d in importlib.metadata.distributions()},'mountinfo':Path('/proc/self/mountinfo').read_text(),'os_release':Path('/etc/os-release').read_text()})
     obs=Observer(out,staged) if a.trace else None
     if obs:
         sys.addaudithook(obs.audit);sys.settrace(obs.trace);threading.settrace(obs.trace);sys.setprofile(obs.profile);threading.setprofile(obs.profile)
@@ -139,8 +151,10 @@ def main():
     if obs:
         sys.settrace(None);threading.settrace(None);sys.setprofile(None);threading.setprofile(None)
     changed=[name for name,h in expected.items() if sha((staged/name).read_bytes())!=h]
-    dump(out/'result.json',{'case':a.case,'traced':a.trace,'testsRun':result.testsRun,'failures':[{'test':str(t),'traceback':s} for t,s in result.failures],'errors':[{'test':str(t),'traceback':s} for t,s in result.errors],'skipped':result.skipped,'source_changes':changed,'observer_nonintrusive_failures':obs.failures if obs else [],'successful':result.wasSuccessful()})
+    expected_control_failure=(a.uid==0 and len(result.failures)==1 and TARGET.rsplit('.',1)[-1] in str(result.failures[0][0]) and 'AssertionError: 2 != 1' in result.failures[0][1])
+    expectation_met=not result.errors and not result.skipped and (expected_control_failure if a.uid==0 else result.wasSuccessful())
+    dump(out/'result.json',{'uid':os.getuid(),'gid':os.getgid(),'expectation_met':expectation_met,'case':a.case,'traced':a.trace,'testsRun':result.testsRun,'failures':[{'test':str(t),'traceback':s} for t,s in result.failures],'errors':[{'test':str(t),'traceback':s} for t,s in result.errors],'skipped':result.skipped,'source_changes':changed,'observer_nonintrusive_failures':obs.failures if obs else [],'successful':result.wasSuccessful()})
     assert not changed
     # A diagnostic reproduction FAIL is evidence, not a workflow infrastructure failure.
-    return 0 if not result.errors and not (obs and obs.failures) else 2
+    return 0 if expectation_met and not (obs and obs.failures) else 2
 if __name__=='__main__':raise SystemExit(main())

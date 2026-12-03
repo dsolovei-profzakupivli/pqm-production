@@ -1,4 +1,4 @@
-name: V31.4 isolated historical cache diagnosis
+name: V31.4 isolated historical UID comparison
 on:
   push:
     branches: [codex/sandbox-v31-4-history-diagnostics-20261203]
@@ -56,25 +56,30 @@ jobs:
           PY
           sudo apt-get update -qq
           sudo apt-get install -y -qq strace
-      - name: Run only historical single and exact trio, controls and external observers
+      - name: Compare root controls and three independent unprivileged single and trio runs
         shell: bash
         run: |
           set -euo pipefail
           overall=0
-          for scenario in single-control trio-control single-traced trio-traced single-tmpfs-control single-tmpfs-traced; do
+          scenarios=(root-single-control root-trio-control root-single-traced root-trio-traced)
+          for repeat in 1 2 3; do
+            scenarios+=("user-single-$repeat-control" "user-trio-$repeat-control" "user-single-$repeat-traced" "user-trio-$repeat-traced")
+          done
+          for scenario in "${scenarios[@]}"; do
             out="$RUNNER_TEMP/history-evidence/$scenario"
-            mkdir -p "$out"
-            tracearg=(); mountarg=(); envarg=()
+            mkdir -m 755 "$out"
+            tracearg=()
             if [[ "$scenario" == *traced ]]; then tracearg=(--trace); fi
-            if [[ "$scenario" == *tmpfs* ]]; then mountarg=(--tmpfs /diag-data:rw,size=268435456); envarg=(-e PQM_DIAG_DATA_ROOT=/diag-data); fi
             casearg=single
-            if [[ "$scenario" == trio* ]]; then casearg=trio; fi
+            if [[ "$scenario" == *trio* ]]; then casearg=trio; fi
+            uid=10001
+            if [[ "$scenario" == root-* ]]; then uid=0; fi
             docker create --name "history-$scenario" --network none \
               --mount type=bind,src="$GITHUB_WORKSPACE/diagnostics/v314_history",dst=/diag,readonly \
               --mount type=bind,src="$RUNNER_TEMP/history-evidence",dst=/evidence \
               --mount type=bind,src="$RUNNER_TEMP/history-control",dst=/control \
-              -e PQM_DIAG_GO="/control/$scenario.go" "${envarg[@]}" "${mountarg[@]}" \
-              pqm-v314-history python -B /diag/probe.py --case "$casearg" "${tracearg[@]}" --output "/evidence/$scenario" > "$out/container-id.txt"
+              -e PQM_DIAG_GO="/control/$scenario.go" \
+              pqm-v314-history python -B /diag/probe.py --uid "$uid" --case "$casearg" "${tracearg[@]}" --output "/evidence/$scenario" > "$out/container-id.txt"
             docker start "history-$scenario" > /dev/null
             docker inspect "history-$scenario" > "$out/container.json"
             observer=''
@@ -104,7 +109,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: v314-historical-diagnosis-${{ github.sha }}
+          name: v314-historical-uid-diagnosis-${{ github.sha }}
           path: ${{ runner.temp }}/history-evidence
           if-no-files-found: error
           retention-days: 14
