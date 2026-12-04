@@ -1,0 +1,118 @@
+name: PQM scoped operations Linux stage 1 (20 cycles; not E6)
+on:
+  push:
+    branches: [codex/sandbox-v31-4-sheet-scope-linux-20261204]
+permissions:
+  contents: read
+concurrency:
+  group: pqm-scoped-comparison-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Bind separate controller and accepted workload
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/sandbox-v31-4-sheet-scope-linux-20261204
+          CONTROL_SHA="$GITHUB_SHA"
+          CANDIDATE_SHA="$(git rev-parse "$CONTROL_SHA^")"
+          EXPECTED_TREE=cafe55f86e2f02f34b459e074773994d83c718c8
+          EXPECTED_BASE=6e17870868249c786545adf92d8c05cad83890b6
+          WORKFLOW_PATH=.github/workflows/v314-sheet-scope-linux.yml
+          test "$(git rev-list --parents -n 1 "$CONTROL_SHA" | wc -w)" -eq 2
+          test "$(git rev-list --parents -n 1 "$CANDIDATE_SHA" | wc -w)" -eq 2
+          test "$(git rev-parse "$CANDIDATE_SHA~2")" = "$EXPECTED_BASE"
+          test "$(git rev-parse "$CANDIDATE_SHA~1^{tree}")" = c2856a56fd9d4164c73d846c07c89c81d1e470f6
+          test "$(git rev-parse "$CANDIDATE_SHA^{tree}")" = "$EXPECTED_TREE"
+          test "$(git diff --name-only "$CANDIDATE_SHA" "$CONTROL_SHA")" = "$WORKFLOW_PATH"
+          CONTROL_DIR="$RUNNER_TEMP/pqm-scope-control-$GITHUB_RUN_ID"
+          mkdir -p "$CONTROL_DIR"
+          printf '%s\n' "$CONTROL_SHA" > "$CONTROL_DIR/controller-sha.txt"
+          printf '%s\n' "$CANDIDATE_SHA" > "$CONTROL_DIR/candidate-sha.txt"
+          printf '%s\n' "$EXPECTED_TREE" > "$CONTROL_DIR/candidate-tree.txt"
+          git rev-parse "$CONTROL_SHA^{tree}" > "$CONTROL_DIR/controller-tree.txt"
+          cp "$WORKFLOW_PATH" "$CONTROL_DIR/controller-workflow.yml"
+          sha256sum "$CONTROL_DIR/controller-workflow.yml" > "$CONTROL_DIR/controller-workflow.sha256"
+          printf 'sha=%s\ntree=%s\n' "$CANDIDATE_SHA" "$EXPECTED_TREE" >> "$GITHUB_OUTPUT"
+          printf 'PQM_SCOPE_CI_OUTPUT=%s/pqm-scope-run-%s\n' "$RUNNER_TEMP" "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+          printf 'PQM_SCOPE_CI_CONTROL=%s\n' "$CONTROL_DIR" >> "$GITHUB_ENV"
+          git checkout --detach "$CANDIDATE_SHA"
+          test -z "$(git status --porcelain)"
+      - name: Host client and offline verifier environment
+        id: client
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pqm-scope-client"
+          CLIENT_PYTHON="$RUNNER_TEMP/pqm-scope-client/bin/python"
+          "$CLIENT_PYTHON" -m pip install openpyxl==3.1.5 et-xmlfile==2.0.0
+          printf 'CLIENT_PYTHON=%s\n' "$CLIENT_PYTHON" >> "$GITHUB_ENV"
+      - name: Preflight then four authorized cases (twenty cycles)
+        id: comparison
+        env:
+          APPROVED_SHA: ${{ steps.identity.outputs.sha }}
+          APPROVED_TREE: ${{ steps.identity.outputs.tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$CLIENT_PYTHON" -B validation/v31_4/sheet_scope/test_stage.py
+          sudo "$CLIENT_PYTHON" -B validation/v31_4/sheet_scope/launch.py \
+            --root "$GITHUB_WORKSPACE" --output "$PQM_SCOPE_CI_OUTPUT" \
+            --sha "$APPROVED_SHA" --tree "$APPROVED_TREE" --stage first20
+      - name: Always collect only owned containers
+        if: always() && steps.identity.outcome == 'success' && steps.client.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo "$CLIENT_PYTHON" -B validation/v31_4/sheet_scope/collect.py --output "$PQM_SCOPE_CI_OUTPUT"
+      - name: Full offline content and resource verdict
+        if: always() && steps.identity.outcome == 'success' && steps.client.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$PQM_SCOPE_CI_OUTPUT"
+          sudo "$CLIENT_PYTHON" -B validation/v31_4/sheet_scope/finalize.py --output "$PQM_SCOPE_CI_OUTPUT" --stage first20
+      - name: Always seal available evidence, including incomplete cases
+        if: always() && steps.identity.outcome == 'success' && steps.client.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -d "$PQM_SCOPE_CI_OUTPUT"; then
+            sudo cp "$PQM_SCOPE_CI_CONTROL"/candidate-*.txt "$PQM_SCOPE_CI_OUTPUT/"
+            sudo cp validation/v31_4/sheet_scope/contract.json "$PQM_SCOPE_CI_OUTPUT/contract.json"
+            sudo "$CLIENT_PYTHON" -B validation/v31_4/sheet_scope/finalize.py --output "$PQM_SCOPE_CI_OUTPUT" --stage first20 --seal-only
+          fi
+      - name: Preserve all results
+        id: artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scoped-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pqm-scope-run-${{ github.run_id }}/
+            ${{ runner.temp }}/pqm-scope-control-${{ github.run_id }}/
+          compression-level: 0
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Record GitHub artifact identity
+        if: always()
+        env:
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        shell: bash
+        run: |
+          {
+            echo 'Comparative experiment only. V31.4 resource NO-GO remains pending independent review.'
+            printf 'Artifact digest: %s\nArtifact URL: %s\n' "$ARTIFACT_DIGEST" "$ARTIFACT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
