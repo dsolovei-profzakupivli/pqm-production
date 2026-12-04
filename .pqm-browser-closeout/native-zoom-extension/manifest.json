@@ -1,0 +1,1 @@
+{"name":"PQM browser zoom validation","version":"1.0.0","manifest_version":3,"permissions":["tabs"],"background":{"service_worker":"zoom.js"}}

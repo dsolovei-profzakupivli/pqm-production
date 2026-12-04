@@ -1,0 +1,92 @@
+name: PQM V32.6 targeted Linux Chrome closeout
+
+on:
+  push:
+    branches: ['pqm-sandbox/v32.6-browser-closeout-resume-20261204']
+
+permissions:
+  contents: read
+
+jobs:
+  browser-closeout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Prepare evidence directory
+        run: mkdir -p ci-evidence
+      - name: Check out isolated browser harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          sparse-checkout: .pqm-browser-closeout
+          persist-credentials: false
+      - name: Check out exact accepted Sandbox candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 49946a7405d3bd7ca5e922c5d553094176a37c97
+          path: candidate
+          persist-credentials: false
+      - name: Attest candidate and harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 harness/.pqm-browser-closeout/attest.py ci-evidence candidate harness "$GITHUB_SHA"
+          cat /etc/os-release > ci-evidence/os-release.txt
+          uname -a > ci-evidence/platform.txt
+          (
+            cd harness/.pqm-browser-closeout
+            sha256sum -c HARNESS-SHA256SUMS
+          ) | tee ci-evidence/harness-checksums.log
+          cp harness/.pqm-browser-closeout/{surface-catalogue,comparison-baseline,prior-run}.json ci-evidence/
+          cp harness/.pqm-browser-closeout/prior-matrix.jsonl ci-evidence/
+          cp harness/.pqm-browser-closeout/matrix-900x768-1-light-{control,winter}.png ci-evidence/
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+      - name: Install the existing fixture and Linux Chrome dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pqm-closeout-python"
+          "$RUNNER_TEMP/pqm-closeout-python/bin/python" -m pip install --disable-pip-version-check -r candidate/requirements.txt 2>&1 | tee ci-evidence/python-setup.log
+          npm install --prefix "$RUNNER_TEMP/pqm-closeout-node" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/pqm-closeout-node/node_modules/.bin/playwright" install --with-deps chromium 2>&1 | tee ci-evidence/chrome-setup.log
+      - name: Run the targeted browser scenarios once
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/pqm-closeout-node/node_modules"
+          export PQM_PYTHON="$RUNNER_TEMP/pqm-closeout-python/bin/python"
+          export PQM_BROWSER_EVIDENCE="$GITHUB_WORKSPACE/ci-evidence"
+          export PQM_CANDIDATE="$GITHUB_WORKSPACE/candidate"
+          export PQM_V32_TEMP_ROOT="$RUNNER_TEMP"
+          unset PQM_GIT_DIR PQM_CHROMIUM_EXECUTABLE
+          result=0
+          for scenario in matrix cycle-light cycle-dark decorations-light decorations-dark calendar-cat calendar-early-off calendar-early-on calendar-production-marker; do
+            case "$scenario" in
+              calendar-early-on|calendar-production-marker) export PQM_SANDBOX_WINTER_EARLY_ACCESS=1 ;;
+              *) export PQM_SANDBOX_WINTER_EARLY_ACCESS=0 ;;
+            esac
+            if node harness/.pqm-browser-closeout/browser.cjs "$scenario" 2>&1 | tee "ci-evidence/$scenario.log"; then
+              echo "$scenario PASS" >> ci-evidence/scenario-exits.log
+            else
+              code=$?
+              echo "$scenario FAIL $code" >> ci-evidence/scenario-exits.log
+              result=1
+            fi
+          done
+          test -z "$(git -C candidate status --porcelain --untracked-files=no)"
+          exit "$result"
+      - name: Build an evidence matrix
+        if: always()
+        shell: bash
+        run: python3 harness/.pqm-browser-closeout/summarize.py ci-evidence
+      - name: Upload the closeout evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pqm-v326-browser-closeout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 14

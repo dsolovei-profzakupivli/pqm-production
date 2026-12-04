@@ -1,0 +1,27 @@
+{
+  "runId": 47292977712,
+  "conclusion": "failure",
+  "verdict": "NO-GO",
+  "artifactId": 15820459175,
+  "artifactSha256": "4ce4bf938889fd3b7a6f1abf1bcdf76fc660332324189cfa1f721f309b87fd97",
+  "verifiedFiles": 25,
+  "candidate": "49946a7405d3bd7ca5e922c5d553094176a37c97",
+  "tree": "0d7ae5e7c35ab6891957b262c0f66e265359a2e9",
+  "retainedCells": [
+    {
+      "width": 900,
+      "height": 768,
+      "zoom": 1,
+      "theme": "light",
+      "winter": false
+    },
+    {
+      "width": 900,
+      "height": 768,
+      "zoom": 1,
+      "theme": "light",
+      "winter": true
+    }
+  ],
+  "reason": "Only the two completed light cells established the requested theme. Prior dark labels are not accepted."
+}
