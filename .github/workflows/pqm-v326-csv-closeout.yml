@@ -1,0 +1,121 @@
+name: PQM Sandbox V32.6 selected CSV closeout
+on:
+  push:
+    branches: ['pqm-sandbox/v32.6-selected-csv-closeout-linux-20261204']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  selected-csv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PRODUCT: '59a8166c3766dabdc7f398c319d00e869f7fd1d3'
+      PRODUCT_BRANCH: 'pqm-sandbox/v32.6-selected-csv-final-linux-20261204'
+    steps:
+      - run: mkdir -p ci-evidence
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: helper
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '59a8166c3766dabdc7f398c319d00e869f7fd1d3'
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact product and test harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C helper rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C helper rev-parse HEAD^)" = "$PRODUCT"
+          test "$(git -C candidate show -s --format='%H %P %T' HEAD)" = "$PRODUCT 49946a7405d3bd7ca5e922c5d553094176a37c97 d19fd93ab345e32df6dba13e71ed29baf62e463b"
+          test -z "$(git -C candidate status --porcelain)"
+          (cd helper/.pqm-v326-csv && sha256sum -c HARNESS-SHA256SUMS)
+          git -C candidate show -s --format='%H %P %T' HEAD > ci-evidence/product.txt
+          git -C helper show -s --format='%H %P %T' HEAD > ci-evidence/controller.txt
+          uname -a > ci-evidence/platform.txt
+      - name: Set up isolated Python
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/pqm-selected-csv-python"
+          "$RUNNER_TEMP/pqm-selected-csv-python/bin/python" -m pip install --disable-pip-version-check -r candidate/requirements.txt 2>&1 | tee ci-evidence/python-setup.log
+          echo "PQM_PYTHON=$RUNNER_TEMP/pqm-selected-csv-python/bin/python" >> "$GITHUB_ENV"
+      - name: Check whether the stock Gate already ran CSV modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions"
+          if gh api --method GET "$endpoint/workflows/release-checks.yml/runs" -f "branch=$PRODUCT_BRANCH" -f "head_sha=$PRODUCT" -f event=workflow_dispatch > ci-evidence/stock-runs.json; then
+            run_id=$(jq -r --arg sha "$PRODUCT" '.workflow_runs | map(select(.head_sha == $sha and .status == "completed" and .run_attempt == 1)) | if length == 1 then .[0].id else empty end' ci-evidence/stock-runs.json)
+            if [[ "$run_id" =~ ^[0-9]+$ ]] && gh api --method GET "$endpoint/runs/$run_id/attempts/1/jobs" > ci-evidence/stock-jobs.json; then
+              job_id=$(jq -r '.jobs[] | select(.steps | any(.name == "Run delivered regression suite" and .conclusion != "skipped")) | .id' ci-evidence/stock-jobs.json)
+              if [[ "$job_id" =~ ^[0-9]+$ ]]; then
+                gh api --method GET "$endpoint/jobs/$job_id/logs" > "$RUNNER_TEMP/pqm-stock-job.log" || true
+              fi
+            fi
+          fi
+          python -B helper/.pqm-v326-csv/check-delivered.py candidate "$RUNNER_TEMP/pqm-stock-job.log" "$PWD/ci-evidence"
+      - name: Run only CSV Python modules absent from stock evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$PWD/ci-evidence"
+          status=0
+          while read -r test; do
+            case "$test" in
+              test_v326_selected_supplier_csv.py) count=3 ;;
+              test_sandbox_clarity_csv.py) count=14 ;;
+              *) exit 2 ;;
+            esac
+            (cd candidate && "$PQM_PYTHON" -B validation/run_local_release.py "$test") 2>&1 | tee "$out/$test.log" || status=1
+            grep -E "^Ran $count tests in " "$out/$test.log" >/dev/null || status=1
+            grep -Fx 'OK' "$out/$test.log" >/dev/null || status=1
+          done < "$out/python-fallback.txt"
+          exit "$status"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '20'
+      - name: Chrome CSV acceptance over real loopback TCP
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pqm-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1 2>&1 | tee ci-evidence/playwright-setup.log
+          "$RUNNER_TEMP/pqm-playwright/node_modules/.bin/playwright" install --with-deps chromium 2>&1 | tee -a ci-evidence/playwright-setup.log
+          export NODE_PATH="$RUNNER_TEMP/pqm-playwright/node_modules"
+          export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
+          export PQM_CSV_TCP=1
+          node helper/.pqm-v326-csv/probe.cjs "$PWD/candidate" "$PWD/ci-evidence/chrome" 2>&1 | tee ci-evidence/chrome.log
+          grep -E '^Chrome .* via real loopback TCP$' ci-evidence/chrome.log
+          python -B - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path('ci-evidence/chrome')
+          result = json.loads((root / 'results.json').read_text())
+          assert (result['pass'], result['fail']) == (66, 0), result
+          assert len(list(root.glob('*.csv'))) == 15
+          assert (root / 'selected-passports.png').is_file()
+          print('PASS 66/66; 9 UI downloads and 6 direct HTTP downloads')
+          PY
+      - name: Hash Linux evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p ci-evidence
+          cd ci-evidence
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0r sha256sum > SHA256SUMS
+      - name: Upload Linux CSV evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pqm-v326-selected-csv-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 14
