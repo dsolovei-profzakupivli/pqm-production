@@ -19,8 +19,9 @@ def main():
    if mode=='--integrity':
     from validation.production_warning_contract_v2 import run_historical
     run_historical(ROOT, 'validation.local_release_20260911.test_production_documents_integrity')
+    run_historical(ROOT, 'validation.local_release_20260911.test_production_warning_integrity_v2')
    modules=(['validation.local_release_20260911.test_production_documents_integrity'] if mode=='--integrity' else ['validation.local_release_20260911.test_production_documents','validation.test_mvs_parameter_statuses','validation.test_mvs_parameter_analysis','validation.test_document_partial_selection','validation.local_release_20260911.test_document_signature_verification','validation.local_release_20260911.test_production_memory_runtime','validation.local_release_20260911.test_production_memory_cache','validation.local_release_20260911.test_production_memory_concurrency','validation.local_release_20260911.test_production_experience_queue','validation.local_release_20260911.test_production_memory_ui'])
-   if mode=='--integrity':modules=['validation.local_release_20260911.test_production_warning_integrity_v2','validation.local_release_20260911.test_p49_2_warning_manual_docx']
+   if mode=='--integrity':modules=['validation.local_release_20260911.test_p49_2_warning_manual_docx']
    subprocess.run([sys.executable,'-B','-m','unittest',*modules,'-v'],cwd=ROOT,env=env,check=True,timeout=240)
  print('PRODUCTION DOCUMENTS '+mode+' PASS',flush=True)
 if __name__=='__main__':main()

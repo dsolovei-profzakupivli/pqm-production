@@ -53,12 +53,13 @@ const scenarios={
   const settings=await context.newPage();await settings.goto('chrome://settings');await settings.evaluate(zoom=>new Promise(resolve=>chrome.settingsPrivate.setDefaultZoom(zoom,resolve)),zoom);await settings.close();
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(origin,{waitUntil:'networkidle'});
   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.querySelector('#loginGate').hidden=true;document.querySelector('#applicationShell').hidden=false;showModule('edrMonitoring');updateEdrMonitoringSelection()},theme);
-  assert.equal(await page.locator('#edrMonitoringCsvVersion').inputValue(),'1');assert(!(await page.locator('#edrMonitoringExport').getAttribute('href')).includes('csv_version='));
-  await page.selectOption('#edrMonitoringCsvVersion','2');assert((await page.locator('#edrMonitoringExport').getAttribute('href')).includes('csv_version=2'));
+  const csvVersion=async()=>new URL(await page.locator('#edrMonitoringExport').getAttribute('href'),origin).searchParams.get('csv_version');
+  assert.equal(await page.locator('#edrMonitoringCsvVersion').inputValue(),'2');assert.equal(await csvVersion(),'2');
+  await page.selectOption('#edrMonitoringCsvVersion','1');assert.equal(await csvVersion(),'1');
+  await page.selectOption('#edrMonitoringCsvVersion','2');assert.equal(await csvVersion(),'2');
   const box=await page.locator('#edrMonitoringCsvVersion').boundingBox();assert(box.x>=0&&box.x+box.width<=1920);
   if(zoom===1)await page.screenshot({path:path.join(OUT,theme+'-csv-v2.png')});
-  await page.selectOption('#edrMonitoringCsvVersion','1');assert(!(await page.locator('#edrMonitoringExport').getAttribute('href')).includes('csv_version='));
-  report.push({theme,zoom,default:'1',explicit:'2',reset:'1'});await context.close();context=null;
+  report.push({theme,zoom,default:'2',explicit:'1',reset:'2'});await context.close();context=null;
  }}finally{if(context)await context.close();await new Promise(r=>server.close(r))}
  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);fs.writeFileSync(path.join(OUT,'csv-browser-results.json'),JSON.stringify({result:'PASS',report,errors,writes},null,2));console.log('CSV_BROWSER=PASS states='+report.length);
 })().catch(e=>{console.error(e);process.exitCode=1});
