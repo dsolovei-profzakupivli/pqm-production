@@ -4,20 +4,37 @@ from pathlib import Path
 from client import Client,run_case
 from linux_metrics import Cgroup,assess,LIMIT,SAFETY
 BASE='6e17870868249c786545adf92d8c05cad83890b6'
+ACCEPTED_TREE='c2856a56fd9d4164c73d846c07c89c81d1e470f6'
+FIRST_STAGE=[('A','fop'),('A','legal'),('conflicts','fop'),('conflicts','legal')]
+
+def selected_cases(expected,stage):
+    if stage=='full':return expected
+    if stage!='first20' or expected[:4]!=FIRST_STAGE:raise RuntimeError('Unknown or inconsistent stage selection')
+    return list(FIRST_STAGE)
+
+def require_continue(status,stage):
+    if status=='INCOMPLETE':raise RuntimeError('Controlled container shutdown failed')
+    if stage=='first20' and status!='COMPARATIVE_PASS_NOT_E6_GO':raise RuntimeError('Stage stopped after resource NO-GO; no further cases authorized')
 
 def command(args,**kw):return subprocess.run(args,check=True,**kw)
 def inspect(container):return json.loads(subprocess.check_output(['docker','inspect',container]))[0]
-def execute(root,output,sha,tree):
+def execute(root,output,sha,tree,stage='full'):
     if platform.system()!='Linux' or os.geteuid()!=0:raise RuntimeError('Linux host/root read access to cgroup and smaps required')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()!=sha:raise RuntimeError('Candidate SHA mismatch')
     if subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=root,text=True).strip()!=tree:raise RuntimeError('Candidate tree mismatch')
-    if subprocess.check_output(['git','rev-parse','HEAD^'],cwd=root,text=True).strip()!=BASE:raise RuntimeError('Candidate parent mismatch')
+    if stage=='full':
+        if subprocess.check_output(['git','rev-parse','HEAD^'],cwd=root,text=True).strip()!=BASE:raise RuntimeError('Candidate parent mismatch')
+    elif stage=='first20':
+        if subprocess.check_output(['git','rev-parse','HEAD~2'],cwd=root,text=True).strip()!=BASE or subprocess.check_output(['git','rev-parse','HEAD~1^{tree}'],cwd=root,text=True).strip()!=ACCEPTED_TREE:raise RuntimeError('Accepted experiment ancestry mismatch')
+    else:raise RuntimeError('Unknown experiment stage')
     if subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True).strip():raise RuntimeError('Dirty candidate checkout')
     output.mkdir(parents=True,exist_ok=False)
     here=Path(__file__).parent;contract=json.loads((here/'contract.json').read_text(encoding='utf8'))
     expected=[(s,c) for s in ('A','conflicts','actual') for c in ('fop','legal')]+[(s,c) for s in ('A','conflicts','actual') for c in ('fop-legal','legal-fop')]+[(s,'global') for s in ('A','conflicts','actual')]
     if contract['cycles_per_case']!=5 or [(r['scenario'],r['configuration']) for r in contract['matrix']]!=expected:raise RuntimeError('Matrix contract mismatch')
     if contract['criteria']['memory_max']!=LIMIT:raise RuntimeError('Resource contract mismatch')
+    selected=selected_cases(expected,stage)
+    (output/'selection.json').write_text(json.dumps({'stage':stage,'cases':selected,'cycles_per_case':5,'full_contract_unchanged':True,'stop_on_resource_no_go':stage=='first20'},indent=2),encoding='utf8')
     image='pqm-scope-'+uuid.uuid4().hex[:12]
     with (output/'build.log').open('w') as log:
         # BuildKit may not register its cached FROM image in Engine's image store.
@@ -42,7 +59,7 @@ def execute(root,output,sha,tree):
     (output/'host.json').write_text(json.dumps({'platform':platform.platform(),'host_python':sys.version,'cpu_count':os.cpu_count(),'candidate_sha':sha,'candidate_tree':tree,'controller_pid':os.getpid(),'clock':'CLOCK_MONOTONIC','wall_anchor_ns':time.time_ns(),'monotonic_anchor_ns':time.monotonic_ns(),'base_image_digest':'sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016'},indent=2),encoding='utf8')
     results=[]
     # Standalone operations are priorities; mixed orders simulate manual actions only.
-    for scenario,config in expected:
+    for scenario,config in selected:
         label='full-'+scenario+'-'+config;out=output/label;out.mkdir();work=out/'work';work.mkdir();container=None;sampler=None
         stop=threading.Event();sample_error=[];samples=[];safety=[];status='INCOMPLETE';group=None
         try:
@@ -116,10 +133,10 @@ def execute(root,output,sha,tree):
                 (out/'synthetic-scratch-cleanup.json').write_text(json.dumps({'owned_case':label,'removed_bytes':remaining,'business_proofs_preserved':True}),encoding='utf8')
             results.append({'case':label,'status':status})
             (output/'cases.json').write_text(json.dumps(results,indent=2),encoding='utf8')
-        if status=='INCOMPLETE':raise RuntimeError('Controlled container shutdown failed')
+        require_continue(status,stage)
     return results
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--sha',required=True);p.add_argument('--tree',required=True);a=p.parse_args()
-    execute(a.root.resolve(),a.output.resolve(),a.sha,a.tree)
+    p.add_argument('--sha',required=True);p.add_argument('--tree',required=True);p.add_argument('--stage',choices=('full','first20'),default='full');a=p.parse_args()
+    execute(a.root.resolve(),a.output.resolve(),a.sha,a.tree,a.stage)
