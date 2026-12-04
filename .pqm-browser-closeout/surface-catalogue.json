@@ -1,0 +1,729 @@
+{
+  "commit": "49946a7405d3bd7ca5e922c5d553094176a37c97",
+  "tree": "0d7ae5e7c35ab6891957b262c0f66e265359a2e9",
+  "static_index_layers": [
+    {
+      "tag": "select",
+      "id": "roleSelect",
+      "class": "",
+      "line": 48
+    },
+    {
+      "tag": "details",
+      "id": "",
+      "class": "queue-display-settings",
+      "line": 64
+    },
+    {
+      "tag": "select",
+      "id": "queueStatisticsGroup",
+      "class": "",
+      "line": 145
+    },
+    {
+      "tag": "select",
+      "id": "queueDistributionGroup",
+      "class": "",
+      "line": 149
+    },
+    {
+      "tag": "select",
+      "id": "",
+      "class": "",
+      "line": 163
+    },
+    {
+      "tag": "select",
+      "id": "",
+      "class": "",
+      "line": 167
+    },
+    {
+      "tag": "select",
+      "id": "",
+      "class": "",
+      "line": 175
+    },
+    {
+      "tag": "select",
+      "id": "",
+      "class": "",
+      "line": 179
+    },
+    {
+      "tag": "select",
+      "id": "queueType",
+      "class": "",
+      "line": 189
+    },
+    {
+      "tag": "select",
+      "id": "queueStatus",
+      "class": "",
+      "line": 190
+    },
+    {
+      "tag": "select",
+      "id": "queueMine",
+      "class": "",
+      "line": 191
+    },
+    {
+      "tag": "select",
+      "id": "queueCategory",
+      "class": "",
+      "line": 193
+    },
+    {
+      "tag": "details",
+      "id": "",
+      "class": "card work-queue-details",
+      "line": 197
+    },
+    {
+      "tag": "select",
+      "id": "applicationCategoryFilter",
+      "class": "",
+      "line": 227
+    },
+    {
+      "tag": "details",
+      "id": "statusFilter",
+      "class": "multi-filter",
+      "line": 228
+    },
+    {
+      "tag": "details",
+      "id": "marketplaceDecisionFilter",
+      "class": "multi-filter",
+      "line": 229
+    },
+    {
+      "tag": "details",
+      "id": "applicationFilters",
+      "class": "advanced-filters application-filter-drawer",
+      "line": 230
+    },
+    {
+      "tag": "select",
+      "id": "applicationOfficerFilter",
+      "class": "",
+      "line": 234
+    },
+    {
+      "tag": "select",
+      "id": "applicationEntityTypeFilter",
+      "class": "",
+      "line": 235
+    },
+    {
+      "tag": "details",
+      "id": "supplierCodeFilter",
+      "class": "multi-filter",
+      "line": 236
+    },
+    {
+      "tag": "details",
+      "id": "registryStatusFilter",
+      "class": "multi-filter",
+      "line": 237
+    },
+    {
+      "tag": "select",
+      "id": "protocolDecisionFilter",
+      "class": "",
+      "line": 239
+    },
+    {
+      "tag": "select",
+      "id": "complianceStatusFilter",
+      "class": "",
+      "line": 240
+    },
+    {
+      "tag": "details",
+      "id": "frameworkFilter",
+      "class": "multi-filter wide-filter",
+      "line": 241
+    },
+    {
+      "tag": "details",
+      "id": "dkFilter",
+      "class": "multi-filter",
+      "line": 242
+    },
+    {
+      "tag": "select",
+      "id": "profileSelect",
+      "class": "",
+      "line": 247
+    },
+    {
+      "tag": "details",
+      "id": "",
+      "class": "toolbar-settings",
+      "line": 250
+    },
+    {
+      "tag": "select",
+      "id": "",
+      "class": "",
+      "line": 278
+    },
+    {
+      "tag": "select",
+      "id": "supplierRegistryType",
+      "class": "",
+      "line": 292
+    },
+    {
+      "tag": "select",
+      "id": "supplierRegistryStatus",
+      "class": "",
+      "line": 293
+    },
+    {
+      "tag": "details",
+      "id": "supplierRegistryDkFilter",
+      "class": "multi-filter",
+      "line": 294
+    },
+    {
+      "tag": "datalist",
+      "id": "supplierRegistryDkOptions",
+      "class": "",
+      "line": 294
+    },
+    {
+      "tag": "select",
+      "id": "supplierRegistryFramework",
+      "class": "",
+      "line": 295
+    },
+    {
+      "tag": "details",
+      "id": "supplierRegistryFrameworkFilter",
+      "class": "multi-filter",
+      "line": 295
+    },
+    {
+      "tag": "details",
+      "id": "",
+      "class": "supplier-advanced-filters",
+      "line": 296
+    },
+    {
+      "tag": "select",
+      "id": "supplierRegistryEdrStatus",
+      "class": "",
+      "line": 297
+    },
+    {
+      "tag": "select",
+      "id": "supplierRegistryFreshness",
+      "class": "",
+      "line": 298
+    },
+    {
+      "tag": "details",
+      "id": "edrMonitoringAdvanced",
+      "class": "advanced-filters edr-monitoring-filters",
+      "line": 333
+    },
+    {
+      "tag": "details",
+      "id": "edrMonitoringDkFilter",
+      "class": "multi-filter",
+      "line": 337
+    },
+    {
+      "tag": "select",
+      "id": "edrMonitoringType",
+      "class": "",
+      "line": 338
+    },
+    {
+      "tag": "details",
+      "id": "edrMonitoringProzorro",
+      "class": "multi-filter",
+      "line": 339
+    },
+    {
+      "tag": "details",
+      "id": "edrMonitoringEdr",
+      "class": "multi-filter",
+      "line": 340
+    },
+    {
+      "tag": "select",
+      "id": "edrMonitoringNames",
+      "class": "",
+      "line": 341
+    },
+    {
+      "tag": "select",
+      "id": "edrMonitoringFullName",
+      "class": "",
+      "line": 342
+    },
+    {
+      "tag": "select",
+      "id": "edrMonitoringShortName",
+      "class": "",
+      "line": 343
+    },
+    {
+      "tag": "select",
+      "id": "edrMonitoringFreshness",
+      "class": "",
+      "line": 344
+    },
+    {
+      "tag": "dialog",
+      "id": "googleWriterApplyDetailsDialog",
+      "class": "google-writer-apply-dialog",
+      "line": 362
+    },
+    {
+      "tag": "select",
+      "id": "frameworksStatus",
+      "class": "",
+      "line": 393
+    },
+    {
+      "tag": "details",
+      "id": "frameworkBidsSection",
+      "class": "card",
+      "line": 397
+    },
+    {
+      "tag": "select",
+      "id": "refNazkCourt",
+      "class": "",
+      "line": 403
+    },
+    {
+      "tag": "select",
+      "id": "refAmcuAuthority",
+      "class": "",
+      "line": 407
+    },
+    {
+      "tag": "select",
+      "id": "refAmcuSupplierScope",
+      "class": "",
+      "line": 407
+    },
+    {
+      "tag": "datalist",
+      "id": "procurementDkOptions",
+      "class": "",
+      "line": 421
+    },
+    {
+      "tag": "select",
+      "id": "procurementResult",
+      "class": "",
+      "line": 421
+    },
+    {
+      "tag": "select",
+      "id": "chatMessageFilter",
+      "class": "",
+      "line": 429
+    },
+    {
+      "tag": "select",
+      "id": "adminFrameworkStatus",
+      "class": "",
+      "line": 435
+    },
+    {
+      "tag": "select",
+      "id": "adminFrameworkCategory",
+      "class": "",
+      "line": 435
+    },
+    {
+      "tag": "select",
+      "id": "adminFrameworkOfficer",
+      "class": "",
+      "line": 435
+    },
+    {
+      "tag": "datalist",
+      "id": "adminFrameworkCategoryOptions",
+      "class": "",
+      "line": 436
+    },
+    {
+      "tag": "select",
+      "id": "adminUserRole",
+      "class": "",
+      "line": 462
+    },
+    {
+      "tag": "select",
+      "id": "adminUserOfficer",
+      "class": "",
+      "line": 462
+    },
+    {
+      "tag": "select",
+      "id": "requestsStatus",
+      "class": "",
+      "line": 479
+    },
+    {
+      "tag": "select",
+      "id": "requestsReason",
+      "class": "",
+      "line": 480
+    },
+    {
+      "tag": "select",
+      "id": "nazkPreviewScope",
+      "class": "",
+      "line": 508
+    },
+    {
+      "tag": "select",
+      "id": "nazkPreviewGroup",
+      "class": "",
+      "line": 509
+    },
+    {
+      "tag": "select",
+      "id": "nazkPreviewState",
+      "class": "",
+      "line": 510
+    },
+    {
+      "tag": "select",
+      "id": "nazkPreviewReason",
+      "class": "",
+      "line": 511
+    },
+    {
+      "tag": "select",
+      "id": "operationalTaskType",
+      "class": "",
+      "line": 521
+    },
+    {
+      "tag": "select",
+      "id": "operationalTaskStatus",
+      "class": "",
+      "line": 521
+    },
+    {
+      "tag": "select",
+      "id": "operationalTaskOfficer",
+      "class": "",
+      "line": 521
+    },
+    {
+      "tag": "div",
+      "id": "toast",
+      "class": "toast-stack",
+      "line": 525
+    },
+    {
+      "tag": "dialog",
+      "id": "adminMetadataDialog",
+      "class": "admin-metadata-dialog",
+      "line": 526
+    },
+    {
+      "tag": "select",
+      "id": "adminMetadataDocumentType",
+      "class": "",
+      "line": 526
+    },
+    {
+      "tag": "select",
+      "id": "adminMetadataActive",
+      "class": "",
+      "line": 526
+    },
+    {
+      "tag": "select",
+      "id": "adminMetadataField",
+      "class": "",
+      "line": 526
+    },
+    {
+      "tag": "dialog",
+      "id": "referenceRemarkDialog",
+      "class": "reference-remark-dialog",
+      "line": 527
+    },
+    {
+      "tag": "dialog",
+      "id": "declensionDialog",
+      "class": "declension-dialog",
+      "line": 528
+    },
+    {
+      "tag": "select",
+      "id": "declensionType",
+      "class": "",
+      "line": 528
+    },
+    {
+      "tag": "dialog",
+      "id": "newChatDialog",
+      "class": "chat-dialog",
+      "line": 529
+    },
+    {
+      "tag": "dialog",
+      "id": "frameworkDetailsDialog",
+      "class": "request-details-dialog framework-details-dialog",
+      "line": 531
+    },
+    {
+      "tag": "dialog",
+      "id": "supplierProfileDialog",
+      "class": "request-details-dialog",
+      "line": 532
+    },
+    {
+      "tag": "dialog",
+      "id": "requestJustificationDialog",
+      "class": "request-details-dialog request-justification-dialog",
+      "line": 533
+    },
+    {
+      "tag": "dialog",
+      "id": "supplierNoteDialog",
+      "class": "compact-dialog supplier-note-dialog",
+      "line": 534
+    },
+    {
+      "tag": "dialog",
+      "id": "googleNoteDialog",
+      "class": "compact-dialog supplier-note-dialog",
+      "line": 535
+    },
+    {
+      "tag": "dialog",
+      "id": "submissionNazkDialog",
+      "class": "request-details-dialog submission-nazk-dialog",
+      "line": 536
+    },
+    {
+      "tag": "dialog",
+      "id": "requestDetailsDialog",
+      "class": "request-details-dialog request-details-dialog-wide",
+      "line": 537
+    },
+    {
+      "tag": "dialog",
+      "id": "operationalTaskDialog",
+      "class": "request-details-dialog request-details-dialog-wide",
+      "line": 538
+    },
+    {
+      "tag": "dialog",
+      "id": "bulkDialog",
+      "class": "",
+      "line": 540
+    },
+    {
+      "tag": "dialog",
+      "id": "docsDialog",
+      "class": "",
+      "line": 541
+    },
+    {
+      "tag": "select",
+      "id": "docsSignatureFile",
+      "class": "",
+      "line": 541
+    },
+    {
+      "tag": "select",
+      "id": "docsMvsFile",
+      "class": "",
+      "line": 541
+    },
+    {
+      "tag": "dialog",
+      "id": "documentCheckDialog",
+      "class": "document-check-dialog",
+      "line": 542
+    },
+    {
+      "tag": "dialog",
+      "id": "auditDialog",
+      "class": "wide",
+      "line": 543
+    },
+    {
+      "tag": "dialog",
+      "id": "columnsDialog",
+      "class": "",
+      "line": 544
+    },
+    {
+      "tag": "dialog",
+      "id": "cardsDialog",
+      "class": "",
+      "line": 545
+    },
+    {
+      "tag": "dialog",
+      "id": "navigationResetDialog",
+      "class": "",
+      "line": 546
+    },
+    {
+      "tag": "dialog",
+      "id": "remarksDialog",
+      "class": "remarks-dialog",
+      "line": 547
+    },
+    {
+      "tag": "dialog",
+      "id": "protocolDialog",
+      "class": "wide",
+      "line": 548
+    },
+    {
+      "tag": "dialog",
+      "id": "supplierEdrPreviewDialog",
+      "class": "request-details-dialog",
+      "line": 550
+    },
+    {
+      "tag": "dialog",
+      "id": "supplierEdrApplyDialog",
+      "class": "supplier-edr-apply-dialog",
+      "line": 551
+    },
+    {
+      "tag": "dialog",
+      "id": "googleWriterPreviewDialog",
+      "class": "request-details-dialog google-writer-preview-dialog",
+      "line": 575
+    },
+    {
+      "tag": "dialog",
+      "id": "terminationExclusionDialog",
+      "class": "request-details-dialog",
+      "line": 576
+    },
+    {
+      "tag": "dialog",
+      "id": "manualClassificationDialog",
+      "class": "manual-classification-dialog",
+      "line": 577
+    },
+    {
+      "tag": "dialog",
+      "id": "manualClassificationBulkDialog",
+      "class": "manual-classification-dialog",
+      "line": 578
+    },
+    {
+      "tag": "dialog",
+      "id": "accountSettingsDialog",
+      "class": "account-settings-dialog",
+      "line": 581
+    },
+    {
+      "tag": "select",
+      "id": "accountPresenceStatus",
+      "class": "",
+      "line": 581
+    },
+    {
+      "tag": "select",
+      "id": "accountStartView",
+      "class": "",
+      "line": 581
+    },
+    {
+      "tag": "select",
+      "id": "accountDensity",
+      "class": "",
+      "line": 581
+    },
+    {
+      "tag": "dialog",
+      "id": "shareApplicationDialog",
+      "class": "chat-dialog",
+      "line": 582
+    },
+    {
+      "tag": "select",
+      "id": "shareApplicationChat",
+      "class": "",
+      "line": 582
+    }
+  ],
+  "runtime_layer_families": {
+    "queue_statistics_ui.js": [
+      "#queueStatisticsFilterPanel",
+      ".queue-display-options",
+      "supplier-type and group native selects"
+    ],
+    "registry_popovers.js": [
+      ".multi-panel",
+      ".advanced-filter-panel",
+      ".toolbar-settings-panel",
+      ".application-filter-panel",
+      ".edr-monitoring-filter-grid",
+      "dismissal and nested inline filters"
+    ],
+    "chat_ui.js": [
+      ".chat-reaction-picker",
+      "unread/new message indicators",
+      "#newChatDialog",
+      "#shareApplicationDialog"
+    ],
+    "formed_protocol_ui.js": [
+      "#formedProtocolDialog",
+      ".formed-history",
+      "nested history details",
+      "native prompt and confirmation"
+    ],
+    "history_columns.js": [
+      "#historyColumnsDialog"
+    ],
+    "table_widths_ui.js": [
+      ".system-width-dialog",
+      ".system-width-button"
+    ],
+    "ui_tz2.js": [
+      "#auditValueDialog"
+    ],
+    "google_writer_ui.js": [
+      "#googleWriterPreviewDialog",
+      "native prompt and confirmation"
+    ],
+    "google_writer_apply_result.js": [
+      "#googleWriterApplyDetailsDialog"
+    ],
+    "app.js": [
+      "#toast",
+      "native prompts and confirmations",
+      "inline editors and selects",
+      "EDR apply guarded acknowledgment"
+    ],
+    "filter_panels_ui.js": [
+      "nested accordions and dropdowns"
+    ],
+    "working_modal_drag.js": [
+      "movable dialog surface and viewport limits"
+    ]
+  },
+  "coverage_contract": {
+    "browser_triggered": "Primary filters, statistics, settings, registry menus/dialogs, keyboard/native prompts, EDR filters and messaging use existing product handlers.",
+    "native_dom": "All index dialogs are assessed for native layering, clipping, focus, visible close controls and wheel scrolling where content overflows. Result-only states use synthetic data. This layer check does not connect to backends.",
+    "dynamic": "History columns, table width editor, formed protocol, nested audit and reaction picker use existing application renderers.",
+    "inactive": "Hidden legacy controls are catalogued and reported when inactive; new action availability is not forced.",
+    "coverage_limit": "The addressed run verifies seasonal UI interoperability. Functional external integrations remain covered by previously accepted fixture suites and are not executed here."
+  }
+}

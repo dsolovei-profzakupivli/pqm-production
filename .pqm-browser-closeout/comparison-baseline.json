@@ -1,0 +1,80 @@
+{
+  "commit": "49946a7405d3bd7ca5e922c5d553094176a37c97",
+  "tree": "0d7ae5e7c35ab6891957b262c0f66e265359a2e9",
+  "platform": "Windows Chrome virtual display; native chrome.tabs zoom; fixture HTTP bridged by Playwright",
+  "native_zoom": {
+    "status": "PASS",
+    "exit": 0,
+    "checks": 40,
+    "evidence": "local-zoom/checks.jsonl",
+    "log": "browser-current-zoom.log",
+    "expected_cells": 40,
+    "observed_cells": 40,
+    "cell_status_counts": {
+      "PASS": 40
+    }
+  },
+  "natural_santa_cycles": {
+    "light": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 8,
+      "evidence": "local-cycle-light/checks.jsonl",
+      "log": "browser-current-cycle-light.log"
+    },
+    "dark": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 8,
+      "evidence": "local-cycle-dark/checks.jsonl",
+      "log": "browser-current-cycle-dark.log"
+    }
+  },
+  "decorations_reduced_motion_and_snowman": {
+    "light": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 3,
+      "evidence": "local-decorations-light/checks.jsonl",
+      "log": "browser-current-decorations-light.log"
+    },
+    "dark": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 3,
+      "evidence": "local-decorations-dark/checks.jsonl",
+      "log": "browser-current-decorations-dark.log"
+    }
+  },
+  "cat_calendar": {
+    "status": "PASS",
+    "exit": 0,
+    "checks": 9,
+    "evidence": "local-cat-calendar/checks.jsonl",
+    "log": "browser-current-cat.log"
+  },
+  "sandbox_early_boundaries": {
+    "off": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 4,
+      "evidence": "local-early-off/checks.jsonl",
+      "log": "browser-current-early-off.log"
+    },
+    "on": {
+      "status": "PASS",
+      "exit": 0,
+      "checks": 5,
+      "evidence": "local-early-on/checks.jsonl",
+      "log": "browser-current-early-on.log"
+    }
+  },
+  "additional_acceptance": {
+    "full_popup_catalog": "NOT_RUN",
+    "linux_full_browser_matrix": "NOT_RUN",
+    "note": "The popup catalog is wider than the layers exercised at each size."
+  },
+  "source_sha256": "e8d07fc5a3e9a7e1895ba7c016930cd38406a540e9ab8dec603c9f7f65d3484f",
+  "source_workspace_path": "delivered-compat-linux-run/evidence/browser-matrix-windows.json",
+  "status_in_linux_acceptance": "comparison only"
+}
