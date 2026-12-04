@@ -14,6 +14,13 @@ ARCHIVE = Path('validation/fixtures/v32_historical_blobs.zip')
 PIN = 'a93c1abd68648cdf86e0e04432c6db71b29fef646de9279f3b57c7300bb5b898'
 EXACT_ARCHIVE = Path('validation/fixtures/v32_exact_historical_files.zip')
 EXACT_PIN = 'e7d8e29714941bd7e2cbdad9c08975c746f783e9a0619c61f9b7503c31f109f5'
+DELIVERED_EXACT_ARCHIVE = Path('validation/fixtures/v32_delivered_historical_files.zip')
+DELIVERED_EXACT_PIN = 'a29d0bcb752fa94b783b90a836cbb57a0a2727b52d4f787d1e4884827c1d486c'
+DELIVERED_EXACT_FILES = {
+    ('validation/external_kpi_filters.cjs', 'dcd5037c962e05da3946308d21de8ce1d29f77fe'),
+    ('validation/local_release_20260911/test_registry_profile_loading.py', '1b12e3c2b2437299f87282dcfe738d00d1f8a43e'),
+    ('validation/run_local_release.py', '810e5200daf0a65b7e723f21dee3fac953cef374'),
+}
 # These references formerly borrowed their bytes from the current checkout.
 EXACT_FILES = {
     ('application_officers.py', '2152e7d6f72cbd02c58bbe85a19b42f547b753de'),
@@ -63,22 +70,28 @@ class HistoricalBlobs:
                 or len(names) != 1 + len(self.blobs)
                 or set(names) != {'INDEX.json', *('blobs/' + oid for oid in self.blobs)}):
             raise AssertionError('Wrong historical blob addendum reference or members')
-        exact_path = root / EXACT_ARCHIVE
+        self.exact = self._load_exact(root / EXACT_ARCHIVE, EXACT_PIN, EXACT_FILES)
+        self.exact.update(self._load_exact(
+            root / DELIVERED_EXACT_ARCHIVE, DELIVERED_EXACT_PIN, DELIVERED_EXACT_FILES))
+
+    @staticmethod
+    def _load_exact(exact_path, pin, files):
         if not exact_path.is_file():
-            raise AssertionError(f'Missing exact historical files: {EXACT_ARCHIVE}')
+            raise AssertionError(f'Missing exact historical files: {exact_path}')
         exact_bytes = exact_path.read_bytes()
-        if hashlib.sha256(exact_bytes).hexdigest() != EXACT_PIN:
-            raise AssertionError('Exact historical files SHA-256 mismatch')
+        if hashlib.sha256(exact_bytes).hexdigest() != pin:
+            raise AssertionError(f'Exact historical files SHA-256 mismatch: {exact_path}')
         with zipfile.ZipFile(io.BytesIO(exact_bytes)) as exact:
-            expected = {'blobs/' + oid for _, oid in EXACT_FILES}
+            expected = {'blobs/' + oid for _, oid in files}
             if len(exact.namelist()) != len(expected) or set(exact.namelist()) != expected:
                 raise AssertionError('Wrong exact historical files archive members')
-            self.exact = {}
-            for name, oid in EXACT_FILES:
+            result = {}
+            for name, oid in files:
                 content = exact.read('blobs/' + oid)
                 if blob_oid(content) != oid:
                     raise AssertionError(f'Exact historical file Git blob mismatch: {name}')
-                self.exact[name, oid] = content
+                result[name, oid] = content
+        return result
 
     def read(self, source, name, oid):
         path = (source / name).resolve()
