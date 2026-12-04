@@ -1,0 +1,179 @@
+{
+  "version": "pqm-scope-linux-comparison-v1",
+  "base_commit": "6e17870868249c786545adf92d8c05cad83890b6",
+  "base_tree": "7f142d2ef2b7cda669dcb3deb0507bd97fd50660",
+  "resource_E6_acceptance": false,
+  "product": {
+    "allowed_scopes": [
+      "ФОП",
+      "ЮО"
+    ],
+    "global_mode": false,
+    "automatic_sequence": false,
+    "atomicity": "one selected sheet per independent Apply",
+    "shared_slot": true,
+    "duplicate_check": "selected A:O + other B:B, repeated before Apply"
+  },
+  "cycles_per_case": 5,
+  "matrix": [
+    {
+      "scenario": "A",
+      "public_scenario": "A",
+      "configuration": "fop",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "A",
+      "public_scenario": "A",
+      "configuration": "legal",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "conflicts",
+      "public_scenario": "C_conflicts",
+      "configuration": "fop",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "conflicts",
+      "public_scenario": "C_conflicts",
+      "configuration": "legal",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "actual",
+      "public_scenario": "C_actual",
+      "configuration": "fop",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "actual",
+      "public_scenario": "C_actual",
+      "configuration": "legal",
+      "role": "product_priority"
+    },
+    {
+      "scenario": "A",
+      "public_scenario": "A",
+      "configuration": "fop-legal",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "A",
+      "public_scenario": "A",
+      "configuration": "legal-fop",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "conflicts",
+      "public_scenario": "C_conflicts",
+      "configuration": "fop-legal",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "conflicts",
+      "public_scenario": "C_conflicts",
+      "configuration": "legal-fop",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "actual",
+      "public_scenario": "C_actual",
+      "configuration": "fop-legal",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "actual",
+      "public_scenario": "C_actual",
+      "configuration": "legal-fop",
+      "role": "manual_operation_retention_control"
+    },
+    {
+      "scenario": "A",
+      "public_scenario": "A",
+      "configuration": "global",
+      "role": "reference_only"
+    },
+    {
+      "scenario": "conflicts",
+      "public_scenario": "C_conflicts",
+      "configuration": "global",
+      "role": "reference_only"
+    },
+    {
+      "scenario": "actual",
+      "public_scenario": "C_actual",
+      "configuration": "global",
+      "role": "reference_only"
+    }
+  ],
+  "fixture": {
+    "source_rows": 15384,
+    "source_counts": {
+      "ФОП": 7637,
+      "ЮО": 7747
+    },
+    "source_unique_ids": 15384,
+    "matched": 15368,
+    "unmatched": 16,
+    "warm_registry": 15603,
+    "matched_by_sheet": {
+      "ФОП": 7629,
+      "ЮО": 7739
+    }
+  },
+  "criteria": {
+    "memory_max": 2000000000,
+    "memory_peak_max": 1600000000,
+    "minimum_headroom": 400000000,
+    "cycle_3_to_5_growth_max": 67108864,
+    "growth_metrics": [
+      "current",
+      "VmRSS"
+    ],
+    "growth_modes": [
+      "parallel",
+      "quiet"
+    ],
+    "swap": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "ordinary_http_status": 200,
+    "kernel_rounding_rule": "unchanged E6: LIMIT-65536 < effective memory.max <= LIMIT; headroom from actual effective limit"
+  },
+  "safety": {
+    "memory_stop_at": 1900000000,
+    "case_deadline_seconds": 1200,
+    "sample_interval_seconds": 0.25,
+    "http_timeout_seconds": 180,
+    "specific_cleanup_timeout_seconds": 30
+  },
+  "observations": [
+    "external cgroup",
+    "RSS/PSS/anonymous/file",
+    "known snapshot/replay bytes",
+    "bounded weak Bundle references",
+    "allocated Python blocks and passive GC stats",
+    "mallinfo2 without trim",
+    "parallel and quiet checkpoints",
+    "native SQLite/WAL and fixture disk bytes"
+  ],
+  "forbidden": [
+    "forced GC",
+    "malloc_trim",
+    "cache clear",
+    "restart within a case",
+    "Live inputs",
+    "product modifications",
+    "full E6",
+    "profiling matrix"
+  ],
+  "expected_duration_minutes": [
+    120,
+    180
+  ],
+  "workflow_timeout_minutes": 240,
+  "continue_after_complete_resource_no_go": true,
+  "stop_on_protocol_failure_or_safety_stop": true,
+  "clock": "shared-kernel CLOCK_MONOTONIC nanoseconds for evidence ordering"
+}

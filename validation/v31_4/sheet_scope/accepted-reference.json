@@ -1,0 +1,6 @@
+{
+  "source_package_SHA256SUMS_sha256": "7ca72c3e7880da4772b158893488311600eb419ec9d17a62fa053a1d34a658ff",
+  "source": "experiment/core.py",
+  "sha256": "93d0b1431086ba744f476f509caeb20bc4cf66bcead0feae85b04535c9b92df7",
+  "accepted_equivalence_checks": 156
+}
