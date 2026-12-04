@@ -1,0 +1,48 @@
+name: PQM Production classification TCP closeout
+on:
+  push:
+    branches: ['pqm-production/supplier-classification-tcp-20261204']
+permissions:
+  contents: read
+jobs:
+  classification-tcp:
+    name: Classification TCP only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Prepare evidence
+        run: mkdir -p ci-evidence
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: helper
+          fetch-depth: 2
+          sparse-checkout: .pqm-classification-tcp
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 597df70b1144f7901fc16791d0c0c354fd7e1602
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Run the existing classification TCP acceptance once
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C helper rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C helper rev-parse 'HEAD^@')" = 597df70b1144f7901fc16791d0c0c354fd7e1602
+          test -z "$(git -C candidate status --porcelain --untracked-files=no)"
+          git -C helper show -s --format='%H %P %T' HEAD > ci-evidence/helper.txt
+          uname -a > ci-evidence/platform.txt
+          docker info --format '{{.OSType}}' > ci-evidence/docker-os.txt
+          tool=helper/.pqm-classification-tcp
+          printf '%s  %s\n' 44390a4a9da77eb08419671957bcd8db14b32f70d423754f46dae78641003541 "$tool/run-classification-tcp.sh" | sha256sum -c -
+          bash "$tool/run-classification-tcp.sh" "$PWD/candidate" "$tool/tcp-classification-probe.py" "$PWD/ci-evidence/tcp"
+      - name: Upload TCP evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pqm-classification-tcp-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 14
