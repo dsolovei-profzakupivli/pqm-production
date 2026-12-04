@@ -1,34 +1,76 @@
 """Attested previous Production tree for unchanged contracts; no Git/DB access."""
-import hashlib,json,tempfile,zipfile,os,sys,subprocess,unittest
+import hashlib,json,tempfile,zipfile,os,sys,subprocess,unittest,shutil
 from pathlib import Path
 BASE='da5cb5c0ac65bbb1959f373981bcb074e0a78832'
 ARCHIVE='validation/fixtures/production_warning_parent_da5cb5c.zip'
 PIN='7cf622b47c509a44cb7b37939c4bbc2abfea866b54f767999d902b1c5e06d70d'
+CLASSIFICATION_ADDENDUM='production_warning_classification_addendum_v1.zip'
+CLASSIFICATION_ADDENDUM_PIN='67282037aaf3ae6f86ae123649b11e27819db301e9c8c8b6d22d2367cc30b7c1'
+CLASSIFICATION_FILES=frozenset(('.github/workflows/release-checks.yml', 'app.js', 'auth_access.py', 'index.html', 'migrations/additive.py', 'styles.css', 'validation/external_kpi_filters.cjs', 'validation/local_release_20260911/test_registry_profile_loading.py'))
+WARNING_RELEASE_FILES={'server.py': 'de78f4b4fae378a4ee4d3b8fcd21d4a0e42b390e', 'validation/local_release_20260911/test_p49_2_warning_manual_docx.py': '92ac50d747e064befda722fd5e1405a1d44b9c9f', 'validation/local_release_20260911/test_production_warning_integrity_v2.py': 'f3575028f188027a57bd45b15777abb040bcccb9', 'validation/local_release_20260911/test_violation_reports.py': '61d247e9f7bb0bac77fb6c1afe8f609e287143d1', 'validation/production_warning_contract_v2.py': '68ceae35de3a9429bffadc84005e79a9b9c92fff', 'validation/production_warning_release_v2.json': '9934e627da9a3c7b376b52b4176d9240a5d3b914', 'validation/run_local_release.py': 'd3b25e35f651148f0a85fb5f4b45ce86a7977688', 'validation/run_production_documents.py': '8b3737c245ce2a47ece101c08de6120f4a0f112d'}
+WARNING_RELEASE_TEST = "test_production_warning_integrity_v2"
 _TEMPS=[]
 _CACHE={}
 def blob(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def open_classification_addendum():
+ # During the delivered run __file__ is in disposable staging.
+ path=Path(__file__).resolve().parent/'fixtures'/CLASSIFICATION_ADDENDUM
+ if not path.is_file():raise AssertionError('Missing Production classification history addendum')
+ raw=path.read_bytes()
+ if hashlib.sha256(raw).hexdigest()!=CLASSIFICATION_ADDENDUM_PIN:
+  raise AssertionError('Production classification history addendum changed')
+ archive=zipfile.ZipFile(path)
+ expected={'files/'+n for n in CLASSIFICATION_FILES}|{'warning-release/'+n for n in WARNING_RELEASE_FILES}
+ if len(archive.namelist())!=len(expected) or set(archive.namelist())!=expected:
+  archive.close()
+  raise AssertionError('Unexpected Production classification history members')
+ return archive
+
 def baseline_root(source):
  source=Path(source).resolve();raw=(source/ARCHIVE).read_bytes()
  if hashlib.sha256(raw).hexdigest()!=PIN:raise AssertionError('Production baseline archive changed')
  if source not in _CACHE:
-  with zipfile.ZipFile(source/ARCHIVE) as z:
+  with zipfile.ZipFile(source/ARCHIVE) as z, open_classification_addendum() as extra:
    index=json.loads(z.read('INDEX.json'))
    if z.comment.decode()!=BASE or index['sha']!=BASE:raise AssertionError('Wrong Production baseline SHA')
    if len(z.namelist()) != len(index['overrides']) + 1 or set(z.namelist())!={'INDEX.json',*('files/'+n for n in index['overrides'])}:raise AssertionError('Unexpected baseline members')
+   if (not CLASSIFICATION_FILES.issubset(index['files'])
+       or CLASSIFICATION_FILES.intersection(index['overrides'])):
+    raise AssertionError('Unexpected Production classification history members')
    tmp=tempfile.TemporaryDirectory(prefix='pqm-production-documents-parent-');_TEMPS.append(tmp);root=Path(tmp.name)
    for name,metadata in index['files'].items():
     target=root/name;target.resolve().relative_to(root.resolve())
-    content=z.read('files/'+name) if name in index['overrides'] else (source/name).read_bytes()
+    if name in index['overrides']:content=z.read('files/'+name)
+    elif name in CLASSIFICATION_FILES:content=extra.read('files/'+name)
+    else:content=(source/name).read_bytes()
     if blob(content)!=metadata['oid']:content=content.replace(b'\r\n',b'\n')
     if blob(content)!=metadata['oid']:raise AssertionError('Baseline Git blob changed: '+name)
     target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(content)
   _CACHE[source]=root
  return _CACHE[source]
 
+def warning_release_root(source):
+ source=Path(source).resolve();key=(source,WARNING_RELEASE_TEST)
+ if key not in _CACHE:
+  parent=baseline_root(source)
+  tmp=tempfile.TemporaryDirectory(prefix='pqm-production-warning-release-');_TEMPS.append(tmp);root=Path(tmp.name)
+  shutil.copytree(parent,root,dirs_exist_ok=True)
+  # The original warning tests need their exact release, including the
+  # original resolver and its pinned parent archive, not current server.py.
+  shutil.copy2(source/ARCHIVE,root/ARCHIVE)
+  with open_classification_addendum() as extra:
+   for name,oid in WARNING_RELEASE_FILES.items():
+    content=extra.read('warning-release/'+name)
+    if blob(content)!=oid:raise AssertionError('Warning release Git blob changed: '+name)
+    target=root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(content)
+  _CACHE[key]=root
+ return _CACHE[key]
+
 LEGACY = 'test_production_documents_integrity'
 
 def run_historical(source, name):
- root=baseline_root(source)
+ module=name.split('.')[2]
+ root=warning_release_root(source) if module==WARNING_RELEASE_TEST else baseline_root(source)
  with tempfile.TemporaryDirectory(prefix='pqm-warning-history-data-') as folder:
   env=os.environ.copy()
   env.update(PQM_PRODUCTION_DOCUMENTS_SOURCE_ROOT=str(root),PQM_DATA_DIR=folder,PQM_DB_PATH=folder+'/synthetic.sqlite3',PQM_ENV='local',PQM_SANDBOX='0',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_SCHEDULER='0',PQM_DISABLE_BACKGROUND_JOBS='1',PQM_TEST_NETWORK_ISOLATION='1',PYTHONPATH=str(root/'validation/test_runtime'))
@@ -37,11 +79,12 @@ def run_historical(source, name):
 def route_suite(suite, source):
  for node in suite:
   if isinstance(node,unittest.TestSuite):route_suite(node,source)
-  elif node.__class__.__module__.rsplit('.',1)[-1]==LEGACY:
+  elif node.__class__.__module__.rsplit('.',1)[-1] in {LEGACY,WARNING_RELEASE_TEST}:
    def run(result=None,node=node):
     result=result or unittest.TestResult();result.startTest(node)
     try:
-     name='validation.local_release_20260911.'+LEGACY+'.'+node.__class__.__name__+'.'+node._testMethodName
+     module=node.__class__.__module__.rsplit('.',1)[-1]
+     name='validation.local_release_20260911.'+module+'.'+node.__class__.__name__+'.'+node._testMethodName
      run_historical(source,name);result.addSuccess(node)
     except Exception:result.addFailure(node,sys.exc_info())
     finally:result.stopTest(node)

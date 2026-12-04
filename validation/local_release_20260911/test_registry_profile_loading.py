@@ -35,7 +35,7 @@ function queueHarness(){
   h.c.addCalendarDays=()=> '2026-10-09';h.c.showModule=name=>{h.c.activeModule=name};
   h.c.loadRows=async()=>{h.rowLoads=(h.rowLoads||0)+1;h.c.rows=[{id:'registry-row'}];return true};
   h.c.$('#queueProtocolFrom').value='2026-10-01';h.c.$('#queueProtocolTo').value='2026-10-08';
-  vm.runInContext(chunk('function resetApplicationsForExternalKpi(){','function openApplicationsFromQueue(')+src.match(/^function openApplicationsFromQueue\(.*$/m)[0]+'\n'+src.match(/^\$\('#queueQualificationCards'\).*$/m)[0],h.c);
+  vm.runInContext(chunk('function resetRegistryClassificationScope(){','function openApplicationsFromQueue(')+src.match(/^function openApplicationsFromQueue\(.*$/m)[0]+'\n'+src.match(/^\$\('#queueQualificationCards'\).*$/m)[0],h.c);
   h.click=officer=>h.c.$('#queueQualificationCards').onclick({target:{closest:()=>({dataset:{qualificationOfficer:officer}})}});
   return h;
 }

@@ -47,6 +47,11 @@ def plan(con,target):
         name=table['name']
         if name not in present:
             steps.append(table['sql']);continue
+        if target.get('strict_schema'):
+            sql=con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?",(name,)).fetchone()[0]
+            if normalized(sql)!=normalized(table['sql']):
+                blockers.append('Incompatible table '+name)
+            continue
         actual=columns(con,name)
         for col in table['columns']:
             if col['name'] in actual:

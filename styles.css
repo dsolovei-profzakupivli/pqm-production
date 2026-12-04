@@ -620,3 +620,19 @@ html[data-theme] #referenceAmcu tbody tr.amcu-our-supplier .registry-flag.suppli
 #declensionDialog [data-declension-origin][data-source="automatic"]{border-left:3px solid var(--amber);padding-left:7px}
 #declensionDialog .declension-form-confirm{grid-column:2;white-space:normal;display:flex;gap:6px;align-items:center;font-size:12px;font-weight:400;color:var(--ink)}
 #declensionDialog .declension-form-confirm input{width:auto;margin:0;flex:0 0 auto}
+
+#supplierClassificationDialog { max-height: calc(100dvh - 2rem); }
+#supplierClassificationDialog form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 2rem);
+}
+#supplierClassificationBody { overflow: auto; overscroll-behavior: contain; }
+.supplier-classification-fields { display: flex; flex-wrap: wrap; gap: .75rem; border-color: var(--line); }
+.supplier-classification-fields[hidden] { display: none; }
+.supplier-classification-fields label { display: grid; gap: .25rem; min-width: 0; }
+.supplier-classification-fields select { max-width: 100%; }
+.supplier-classification-action { display: block; margin-top: .25rem; }
+.supplier-classification-preview { padding-inline-start: 1.5em; }
+.supplier-classification-selection { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: .5rem; }
+.supplier-classification-selection[hidden] { display: none; }
