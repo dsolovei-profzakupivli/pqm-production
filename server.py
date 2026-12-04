@@ -5163,6 +5163,11 @@ def _export_date(value):
         return None
 
 
+def _edr_export_supplier_codes(values) -> set[str]:
+    """Keep each non-blank supplier identity exactly as stored."""
+    return {str(code) for code in values if str(code or "").strip()}
+
+
 def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | None = None) -> list[dict]:
     """Keep the existing export population and append ClarityChecker context."""
     sheet_type = str(sheet_type or "").strip().upper()
@@ -5207,7 +5212,7 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
             if raw["status"] == "active" and str(raw["event_date"] or "") > admitted_dates.get(code, ""):
                 admitted_dates[code] = str(raw["event_date"] or "")
         has_code_filter = "supplier_codes" in (filters or {})
-        requested_codes = {str(code) for code in (filters or {}).get("supplier_codes", set()) if str(code or "").strip()}
+        requested_codes = _edr_export_supplier_codes((filters or {}).get("supplier_codes", ()))
         export_codes = requested_codes if has_code_filter else registry_member_codes
         statuses = edr_sync_v2.canonical_prozorro_statuses(con, export_codes)
         verifications = edr_sync_v2.current_verification_projections(con, export_codes)
@@ -12876,8 +12881,7 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             sheet_type = (query.get("type") or ["ALL"])[0].upper()
             mode = (query.get("mode") or ["filtered"])[0]
-            selected_codes = {_digits(value) for raw in query.get("codes", [])
-                              for value in raw.split(",") if _digits(value)}
+            selected_codes = _edr_export_supplier_codes(value for raw in query.get("codes", []) for value in raw.split(","))
             if mode == "selected" and not selected_codes:
                 return self.send_json({"error": "Оберіть щонайменше одного постачальника"}, 400)
             status_map = {"active": "Активний", "suspended": "Призупинений",
@@ -14132,7 +14136,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers(); self.wfile.write(raw); return
         if parsed.path == "/api/supplier-edr-export":
             payload = self.read_json()
-            selected_codes = {_digits(value) for value in (payload.get("supplier_codes") or []) if _digits(value)}
+            selected_codes = _edr_export_supplier_codes(payload.get("supplier_codes") or ())
             if not selected_codes:
                 return self.send_json({"error": "Оберіть щонайменше одного постачальника"}, 400)
             if len(selected_codes) > 5000:
