@@ -17,7 +17,7 @@ function installQueueNavigation(context, appliedCards){
   const statistics=fs.readFileSync('queue_statistics_ui.js','utf8');
   Object.assign(context,{
     appliedQualificationCards:appliedCards,queueRegistryFilters:{},
-    window:{},document:{addEventListener(){}},formatOfficerName:name=>name,
+    window:new EventTarget(),document:{addEventListener(){}},formatOfficerName:name=>name,
   });
   // Load the whole navigation section between statement boundaries, then the
   // actual statistics module that connects card scopes to the Registry.
