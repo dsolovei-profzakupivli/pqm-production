@@ -3,11 +3,12 @@
   const root=document.documentElement;
   if(root.dataset.pqmEnvironment!=='sandbox')return;
   const view=document.querySelector('#workQueueView');
+  const shell=document.querySelector('#applicationShell');
   const lane=document.querySelector('#workQueueSeasonalLane');
   const cat=document.querySelector('img.halloween-cat');
   const nav=document.querySelector('#mainNav');
   const messages=document.querySelector('#messagesNav');
-  if(!view||!lane||!cat||!nav||!messages)return;
+  if(!view||!shell||!lane||!cat||!nav||!messages)return;
   // Kyiv uses UTC+02:00 at both boundaries of this season.
   const seasonStart=Date.parse('2026-12-06T00:00:00+02:00');
   const seasonEnd=Date.parse('2027-01-15T00:00:00+02:00');
@@ -36,17 +37,24 @@
   const css=document.createElement('link');
   css.rel='stylesheet';css.href='pqm_winter.css';document.head.append(css);
   const sleigh=new Image();sleigh.src='assets/winter/sleigh.png';sleigh.alt='';
-  const pack=Object.fromEntries(['snow-cap-icon','snow-cap-icon-outlined','snow-cap-wide','snow-cap-wide-outlined'].map(name=>[name,'assets/winter/'+name+'.png']));
-  pack['frame-1-idle-with-hat']='assets/winter/snowman.png';
+  const snowmanIdle='assets/winter/snowman.png';
   const decor=(tag,id,parent)=>{const el=document.createElement(tag);el.id=id;el.setAttribute('aria-hidden','true');parent.append(el);return el};
-  const flight=decor('div','winter-sleigh',lane);flight.append(sleigh);
+  const flight=decor('div','winter-sleigh',lane);
+  const sleighWave=decor('div','winter-sleigh-wave',flight);
+  sleighWave.append(sleigh);
   const particle=(parent,kind,left,top,size,delay,duration)=> {
     const p=document.createElement('i');p.className='winter-particle '+kind;
     Object.assign(p.style,{left,top,width:size,height:size,animationDelay:delay,animationDuration:duration});
     parent.append(p);
+    return p;
   };
-  for(let i=0;i<19;i++)particle(flight,'winter-spark',168+i*4+'px',18+i%4*3+'px',(i%3===0?2:1)+'px',-i*.075+'s',(1.1+i%4*.2)+'s');
-  const landscape=decor('div','winter-landscape',view);view.prepend(landscape);
+  for(let i=0;i<24;i++){
+    const spark=particle(sleighWave,'winter-spark',`${87+i%4*4}%`,`${52+i%3*7}%`,`${2+i%4}px`,`${-i*.103}s`,`${.8+i%6*.17}s`);
+    spark.style.setProperty('--spark-x',`${24+i*3.5}px`);
+    spark.style.setProperty('--spark-y',`${(i*11%39)-16}px`);
+  }
+  const landscape=decor('div','winter-landscape',shell);
+  shell.prepend(landscape);
   const topbar=nav.closest('.topbar');
   const serviceBanner=document.querySelector('#sandboxWarning');
   const snow=decor('div','winter-snow',landscape);
@@ -61,7 +69,7 @@
   snowman.hidden=snowman.disabled=true;
   const snowmanImage=new Image();
   snowmanImage.alt='';
-  snowmanImage.src=pack['frame-1-idle-with-hat'];
+  snowmanImage.src=snowmanIdle;
   snowman.append(snowmanImage);
   document.body.append(snowman);
   const snowmanReduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,7 +90,7 @@
     if(enabled)settleSnowman();
     else{
       delete snowman.dataset.frame;
-      snowmanImage.src=pack['frame-1-idle-with-hat'];
+      snowmanImage.src=snowmanIdle;
     }
   }
   function preloadSnowman(){
@@ -120,7 +128,7 @@
     clearTimeout(greetingTimer);greetingTimer=0;
     settleSnowman();
   });
-  const cap=decor('img','winter-nav-cap',document.body);cap.alt='';cap.hidden=true;
+  const cap=decor('img','winter-nav-cap',document.body);cap.alt='';cap.src='assets/winter/snow-cap-wide.png';cap.hidden=true;
   const star=decor('span','winter-nav-star',document.body);star.hidden=true;
   const starImage=new Image();starImage.src='assets/winter/star.jpg';starImage.alt='';star.append(starImage);
   const headwear=decor('span','winter-cat-hat',cat.parentElement);
@@ -203,14 +211,12 @@
     const active=nav.querySelector('button.nav-active');
     cap.hidden=star.hidden=!active;
     if(active){
-      const button=active.getBoundingClientRect(), wide=button.width>64;
-      const name='snow-cap-'+(wide?'wide':'icon')+(document.documentElement.dataset.theme==='light'?'-outlined':'');
-      if(cap.getAttribute('src')!==pack[name])cap.src=pack[name];
+      const button=active.getBoundingClientRect();
       cap.hidden=star.hidden=button.left<navRect.left||button.right>navRect.right+1;
       const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
       // Match the visible Production Halloween thread: button height + 19 - 9.
       Object.assign(star.style,{left:(button.left-5)/zoom+'px',top:(button.top+2)/zoom+'px',height:((button.height+19)/zoom-9)+'px'});
-      Object.assign(cap.style,{left:button.left+2+'px',top:button.top-(wide?8:5)+'px',width:Math.max(1,button.width-4)+'px'});
+      Object.assign(cap.style,{left:(button.left+1)/zoom+'px',top:button.top/zoom-15+'px',width:Math.max(1,button.width/zoom-2)+'px'});
     }
     for(const [id,color] of [['requestsNav','red'],['operationalTasksNav','green']]){
       const button=document.getElementById(id);
@@ -223,7 +229,7 @@
   let frame=0;
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;position()})};
   const observer=new ResizeObserver(schedule);
-  for(const el of [view,cat,nav,messages,topbar,serviceBanner].filter(Boolean))observer.observe(el);
+  for(const el of [view,shell,cat,nav,messages,topbar,serviceBanner].filter(Boolean))observer.observe(el);
   new MutationObserver(schedule).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
   new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-theme']});
   nav.addEventListener('scroll',schedule,{passive:true});

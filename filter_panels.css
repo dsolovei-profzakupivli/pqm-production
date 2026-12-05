@@ -29,14 +29,6 @@ html[data-theme="dark"] :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#q
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel :is(.multi-panel,#queueStatisticsDkOptions) label:has(input:checked){background:var(--filter-pending)}
 /* A caption is plain text; its select retains the standard control treatment. */
 #workQueueView .queue-statistics-controls>:is(#queueStatisticsFromField,#queueStatisticsToField,#queueStatisticsGroupField){padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:none;color:var(--ink);font-size:11px}
-/* Theme-specific grid ink; keep dark-theme hover and click behavior unchanged. */
-#workQueueView .queue-statistics-table{--statistics-grid:#b7cce4}
-html[data-theme="dark"] #workQueueView .queue-statistics-table{--statistics-grid:#38516e}
-#workQueueView .queue-statistics-table :is(th,td){border-color:var(--statistics-grid)!important;border-right:1px solid var(--statistics-grid)}
-html:not([data-theme="dark"]) #workQueueView .queue-statistics-table tbody tr:hover :is(th[scope="row"],td){background:#c6dcf5}
-html:not([data-theme="dark"]) #workQueueView .queue-statistics-table tbody tr:hover td button.publication-kpi{background:#d9e9fb!important}
-html:not([data-theme="dark"]) #workQueueView .queue-statistics-table tbody tr:hover td button.publication-kpi:hover{background:#a8cdf5!important;border-color:#2d6cae!important}
-html:not([data-theme="dark"]) #workQueueView .queue-statistics-table tbody tr td button.publication-kpi:is([aria-pressed="true"],.is-selected),html:not([data-theme="dark"]) #workQueueView .queue-statistics-table tbody tr:hover td button.publication-kpi:is([aria-pressed="true"],.is-selected){background:#245c98!important;color:#fff!important;border-color:#123f72!important;outline:2px solid #245c98;outline-offset:1px}
 
 /* Match officer statistics: undimmed page and expanding, in-flow drawer filters. */
 #applicationFilters.application-filter-drawer[open]::before,#edrMonitoringAdvanced.edr-monitoring-filters[open]::before{content:none;background:none;pointer-events:none}

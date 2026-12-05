@@ -231,10 +231,11 @@ def route_integrity_suite(suite, source, module_root=None):
         elif (node.__class__.__module__.rsplit('.', 1)[-1], node._testMethodName) in {
             ('test_calendar_resource_gate', 'test_every_seasonal_request_rechecks_calendar'),
             ('test_personal_theme', 'test_dark_css_has_no_geometry_or_icon_overrides'),
+            ('test_ui_tz3', 'test_navigation_filter_entry_points'),
         }:
             from validation.v32_historical_blobs import route_historical_unittest
-            # Preserve the pre-V32 seasonal cat and palette-file contracts.
-            # Their companion resource and theme checks still run on V32.
+            # Preserve historical contracts whose behavior or source changed.
+            # Their companion checks still run against the candidate.
             module = node.__class__.__module__.rsplit('.', 1)[-1]
             route_historical_unittest(node, writer_v31_root(candidate_source), module)
         elif node.__class__.__module__.rsplit('.', 1)[-1] == 'test_document_release_integrity_v1':

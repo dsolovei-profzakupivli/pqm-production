@@ -21,6 +21,14 @@ DELIVERED_EXACT_FILES = {
     ('validation/local_release_20260911/test_registry_profile_loading.py', '1b12e3c2b2437299f87282dcfe738d00d1f8a43e'),
     ('validation/run_local_release.py', '810e5200daf0a65b7e723f21dee3fac953cef374'),
 }
+V327_EXACT_ARCHIVE = Path('validation/fixtures/v327_historical_files.zip')
+V327_EXACT_PIN = '731b98b44f016df70a9cc0d65c9d4896fbfdbe053011fb751a7233c0f890f832'
+V327_EXACT_FILES = {
+    ('deployment/SANDBOX.md', '91321cb5be4a4acea03b0865c5cf30c5b8f683d2'),
+    ('deployment/sandbox.env.example', '564e80466aad065f59886bc04ea8241a83c6402b'),
+    ('filter_panels.css', 'fbd5eaa79de92acceb061a1abe9fcb3b4834be4a'),
+    ('ui_improvements_boot.js', 'cfa9b324a48baee7ced9946afdb6b77316d737d2'),
+}
 # These references formerly borrowed their bytes from the current checkout.
 EXACT_FILES = {
     ('application_officers.py', '2152e7d6f72cbd02c58bbe85a19b42f547b753de'),
@@ -73,6 +81,8 @@ class HistoricalBlobs:
         self.exact = self._load_exact(root / EXACT_ARCHIVE, EXACT_PIN, EXACT_FILES)
         self.exact.update(self._load_exact(
             root / DELIVERED_EXACT_ARCHIVE, DELIVERED_EXACT_PIN, DELIVERED_EXACT_FILES))
+        self.exact.update(self._load_exact(
+            root / V327_EXACT_ARCHIVE, V327_EXACT_PIN, V327_EXACT_FILES))
 
     @staticmethod
     def _load_exact(exact_path, pin, files):

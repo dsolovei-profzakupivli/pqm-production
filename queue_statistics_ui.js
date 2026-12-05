@@ -18,11 +18,12 @@
   const table = $('#queueStatisticsRows');
   const tableWrap = $('.queue-statistics-table');
   const message = $('#queueStatisticsMessage');
+  const loading = $('#queueStatisticsLoading');
+  const periodSubmit = $('#queueStatisticsSearch');
   const filterSummary = $('#queueStatisticsFilterSummary');
   const pending = $('#queueStatisticsPending');
   const fromField = $('#queueStatisticsFromField');
   const toField = $('#queueStatisticsToField');
-  const groupField = $('#queueStatisticsGroupField');
   const from = $('#queueStatisticsFrom');
   const to = $('#queueStatisticsTo');
   const group = $('#queueStatisticsGroup');
@@ -42,6 +43,7 @@
   let statistics = [];
   let period = null, initialPeriod, appliedPeriod;
   let statisticsRequest = 0, progressRequest = 0;
+  const statisticsInFlight = new Map();
   let progressPeriod = '', progressItems = [], initialized = false, dataDirty = false;
   let dkSelection = new Set();
   let dkValues = [];
@@ -123,6 +125,8 @@
     try{saved=account?JSON.parse(localStorage.getItem(preferenceKey(account))):null;}catch{}
     restoreDisplay(saved?.settings||{});
     ++statisticsRequest;
+    statisticsInFlight.clear();
+    setStatisticsLoading(false);
     initialized=false;period=null;appliedPeriod=null;initialPeriod=null;
     statistics=[];statisticsPayload=null;actions=[];renderedTrend=[];
     kpis.replaceChildren();table.replaceChildren();tableWrap.querySelector('tfoot').replaceChildren();
@@ -285,14 +289,15 @@
     if (statuses.some(([code])=>code===row.status)) counts[row.status]+=count;
   }
   function fitTableViewport() {
-    if (!tableWrap.classList.contains('queue-statistics-table--scroll')) {
-      tableWrap.style.maxHeight='';
-      return;
-    }
-    const header=tableWrap.querySelector('thead');
-    const firstFive=[...table.querySelectorAll('tr')].slice(0,5);
-    const height=(header?.getBoundingClientRect().height||0)+firstFive.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0);
-    if(height>0)tableWrap.style.maxHeight=`${Math.ceil(height)}px`;
+    if (!tableWrap.getClientRects().length) return;
+    const top=Math.max(0,tableWrap.getBoundingClientRect().top+window.scrollY);
+    tableWrap.style.setProperty('--queue-table-page-top',`${Math.ceil(top)}px`);
+  }
+
+  function setStatisticsLoading(busy) {
+    loading.hidden=!busy;
+    periodSubmit.disabled=busy;
+    workspace.setAttribute('aria-busy',String(busy));
   }
 
   function renderSelectOptions(options) {
@@ -350,7 +355,6 @@
     });
     fromField.classList.toggle('filter-active',Boolean(period?.date_from)&&from.value===period.date_from);
     toField.classList.toggle('filter-active',Boolean(period?.date_to)&&to.value===period.date_to);
-    groupField.classList.toggle('filter-active',group.value!=='review_officer');
     const datesPending=Boolean(period)&&(from.value!==period.date_from||to.value!==period.date_to);
     pending.hidden=!datesPending&&!filtersPending;
     pending.textContent=[datesPending?'Зміни періоду ще не застосовано. Натисніть пошук, щоб оновити статистику.':'',filtersPending?'Зміни фільтрів ще не застосовано. Натисніть «Застосувати» в панелі.':''].filter(Boolean).join(' ');
@@ -430,8 +434,6 @@
     filterPanel.hidden=!open;
     filterToggle.setAttribute('aria-expanded',String(open));
     filterToggle.title=open?'Закрити фільтри':'Відкрити фільтри';
-    workspace.classList.toggle('is-filter-open',open);
-    if(typeof document!=='undefined')document.body.classList.toggle('queue-statistics-filter-open',open);
   }
 
   function applyDraftFilters(closePanel=true) {
@@ -465,14 +467,25 @@
     savePreferences();
     const ticket=++statisticsRequest;
     const selection={...appliedSelection},dkCodes=[...appliedDkSelection];
-    message.textContent='Завантаження…';
+    message.textContent='';
+    message.classList.remove('queue-statistics-message--warning');
+    setStatisticsLoading(true);
     try{
       const filters={};
       const entityType=selection.supplier_type||'';
       if(entityType)filters.entity_type=entityType;
       for(const key of ['category','review_officer','protocol_officer'])if(selection[key])filters[key]=selection[key];
       if(dkCodes.length)filters.dk_code=dkCodes;
-      const data=await summary('application-statistics',dates,filters);
+      const key=JSON.stringify([dates.date_from,dates.date_to,entityType,filters.category||'',
+        filters.review_officer||'',filters.protocol_officer||'',[...dkCodes].sort()]);
+      let query=statisticsInFlight.get(key);
+      if(!query){
+        query=summary('application-statistics',dates,filters);
+        statisticsInFlight.set(key,query);
+        const release=()=>{if(statisticsInFlight.get(key)===query)statisticsInFlight.delete(key)};
+        query.then(release,release);
+      }
+      const data=await query;
       if(ticket!==statisticsRequest)return;
       statisticsPayload=data||{};
       statistics=Array.isArray(data.items)?data.items:[];
@@ -485,7 +498,8 @@
       renderDkOptions();
       renderStatistics();
       renderTrend();
-    }catch(error){if(ticket===statisticsRequest)message.textContent=error.message;}
+    }catch(error){if(ticket===statisticsRequest)message.textContent=`Не вдалося завантажити статистику: ${error.message}`;}
+    finally{if(ticket===statisticsRequest){setStatisticsLoading(false);fitTableViewport();}}
   }
 
   function renderStatistics() {
@@ -516,7 +530,6 @@
     tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(totals,filters,'Усього')}</tr>`;
     renderDistribution(totals,filters);
     syncActionSelection();
-    tableWrap.classList.toggle('queue-statistics-table--scroll',sorted.length>5);
     tableWrap.dataset.rowCount=String(sorted.length);
     fitTableViewport();
     const diagnostic=statisticsPayload?.diagnostics||{};
@@ -556,6 +569,8 @@
   document.addEventListener('pqm:applications-synchronized',()=>{
     dataDirty=true;
     ++statisticsRequest; ++progressRequest;
+    statisticsInFlight.clear();
+    setStatisticsLoading(false);
     progressPeriod='';
     if(typeof activeModule!=='undefined'&&activeModule==='workQueue')window.refreshQueueApplicationStatistics();
   });
@@ -575,6 +590,8 @@
     initialized=true;
     loadStatistics();
   };
+  if(typeof ResizeObserver==='function')new ResizeObserver(fitTableViewport).observe(statisticsCard);
+  window.addEventListener('resize',fitTableViewport);
   window.openQueueProtocolApplications=(officer,pendingOnly,key)=>{
     const dates=window.queueQualificationScope?.(true)||periodParams($('#queueProtocolFrom'),$('#queueProtocolTo'));
     const scope=key?{protocol_card_officer_key:key}:{protocol_card_officer:officer||'Не призначено'};

@@ -75,9 +75,11 @@ for(const theme of ['light','dark']){
    await Promise.allSettled(node.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished));
    const probe=document.createElement('span');
    node.append(probe);
-   probe.style.color='var(--soft)';
    const style=getComputedStyle(node);
-   const result={background:style.backgroundColor,soft:getComputedStyle(probe).color,outline:style.outlineStyle};
+   const token=name=>{probe.style.color=`var(${name})`;return getComputedStyle(probe).color};
+   const result={background:style.backgroundColor,color:style.color,outline:style.outlineStyle,
+     rowHover:token('--statistics-row-number-hover'),hover:token('--statistics-number-hover'),
+     selected:token('--statistics-number-selected'),selectedInk:token('--statistics-number-selected-ink')};
    probe.remove();
    return result;
  });
@@ -86,14 +88,17 @@ for(const theme of ['light','dark']){
  await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-row.png`)});
  await number.hover();
  const hover=await paint();
- check(hover.background===(theme==='light'?'rgb(168, 205, 245)':hover.soft)
+ check(rowPaint.background===rowPaint.rowHover,'row hover uses the theme token',{theme,rowPaint});
+ check(hover.background===hover.hover
    && hover.background!==rowPaint.background,'distinct hovered number background',{theme,rowPaint,hover});
  await p.locator('.queue-statistics-table').screenshot({path:path.join(OUT,`table-${theme}-number.png`)});
  await number.evaluate(n=>{n.setAttribute('aria-pressed','true');n.classList.add('is-selected');});
  await p.mouse.move(2,2);
  const selected=await paint();
- check(selected.background===(theme==='light'?'rgb(36, 92, 152)':selected.soft)
+ check(selected.background===selected.selected&&selected.color===selected.selectedInk
    && selected.outline==='solid','selected number has persistent emphasis',{theme,selected});
+ if(theme==='light')check(new Set([rowPaint.background,hover.background,selected.background]).size===3,
+   'row hover, number hover and selection use distinct light-theme backgrounds',{rowPaint,hover,selected});
  await number.hover();
  const selectedHover=await paint();
  check(selectedHover.background===selected.background&&selectedHover.outline==='solid',

@@ -119,6 +119,7 @@
             </button>
           </div>
           <p id="queueStatisticsPending" class="muted queue-statistics-pending" aria-live="polite" hidden></p>
+          <p id="queueStatisticsLoading" class="queue-statistics-loading" role="status" hidden>Завантаження статистики…</p>
           <div id="queueStatisticsWorkspace" class="queue-statistics-workspace">
             <div class="queue-statistics-results">
               <div id="queueStatisticsKpis" class="queue-statistics-kpis"></div>
@@ -142,10 +143,13 @@
                   <button type="button" class="submitted" data-trend-series="submitted" aria-pressed="true">Надійшло</button><button type="button" class="admitted" data-trend-series="active" aria-pressed="true">Допущено</button><button type="button" class="rejected" data-trend-series="unsuccessful" aria-pressed="true">Відхилено</button><button type="button" class="pending" data-trend-series="pending" aria-pressed="false">Очікує рішення</button>
                 </div>
               </section>
-              <div class="queue-statistics-officers"><label id="queueStatisticsGroupField" class="queue-statistics-group">Розподіл за УО <select id="queueStatisticsGroup"><option value="protocol_officer">УО протоколу</option><option value="review_officer">УО розгляду</option></select></label>
-              <div class="queue-statistics-table"><table><thead></thead><tbody id="queueStatisticsRows"></tbody><tfoot></tfoot></table></div></div>
+              <section class="queue-statistics-officers" aria-labelledby="queueStatisticsOfficersTitle">
+                <h3 id="queueStatisticsOfficersTitle" class="queue-statistics-analysis-heading">Розподіл за УО</h3>
+                <div id="queueStatisticsGroupField" class="queue-statistics-group"><select id="queueStatisticsGroup" aria-label="Групування за УО"><option value="protocol_officer">УО протоколу</option><option value="review_officer">УО розгляду</option></select></div>
+                <div class="queue-statistics-table"><table><thead></thead><tbody id="queueStatisticsRows"></tbody><tfoot></tfoot></table></div>
+              </section>
               </div><section class="queue-statistics-distribution">
-                <h3>Розподіл заявок</h3>
+                <h3 class="queue-statistics-analysis-heading">Розподіл заявок</h3>
                 <label>Групування <select id="queueDistributionGroup">
                   <option value="category">Категорія</option><option value="dk_code">Код ДК</option>
                   <option value="entity_type">Тип контрагента</option><option value="review_officer">УО розгляду</option>

@@ -58,9 +58,9 @@ function makeNode(value = '') {
   const classes = new Set();
   const summary = {textContent:'',title:''};
   return {
-    value, dataset:{}, options:[], innerHTML:'', textContent:'', hidden:false, disabled:false, style:{},
+    value, dataset:{}, options:[], innerHTML:'', textContent:'', hidden:false, disabled:false, style:{setProperty(name,value){this[name]=value;}},
     listeners:{}, attributes:{}, classes, summary,
-    classList:{toggle(name,active){if(active)classes.add(name);else classes.delete(name);},contains(name){return classes.has(name);}},
+    classList:{toggle(name,active){if(active)classes.add(name);else classes.delete(name);},remove(name){classes.delete(name);},contains(name){return classes.has(name);}},
     addEventListener(type,handler){this.listeners[type]=handler;},
     replaceChildren(...children){this.options=children;this.innerHTML='';},
     setAttribute(name,value){this.attributes[name]=value;}, removeAttribute(name){delete this.attributes[name];},
@@ -73,7 +73,7 @@ function makeNode(value = '') {
 function harness(items) {
   const ids = [
     'queueProtocolOfficerCards','queueStatisticsDkSearch','queueStatisticsDkSummary','queueStatisticsDkOptions','queueStatisticsFilterPanel','queueStatisticsFilterToggle','queueStatisticsFilterClose','queueStatisticsWorkspace','queueStatisticsFilterApply','queueStatisticsFilterClear','queueStatisticsDkClear','queueStatisticsKpis','queueStatisticsRows','queueStatisticsMessage','queueStatisticsTrendSvg','queueStatisticsTrendChart','queueStatisticsTrendTooltip',
-    'queueStatisticsFrom','queueStatisticsTo','queueStatisticsGroup','queueStatisticsFilters','queueStatisticsReset',
+    'queueStatisticsFrom','queueStatisticsTo','queueStatisticsGroup','queueStatisticsFilters','queueStatisticsReset','queueStatisticsLoading','queueStatisticsSearch',
     'queueStatisticsFilterSummary','queueStatisticsPending','queueStatisticsFromField','queueStatisticsToField','queueStatisticsGroupField',
     'queueProtocolFrom','queueProtocolTo','queueProtocolApply','dateFromFilter','dateToFilter','protocolDecisionFilter','queueRegistryScope',
     'clearFiltersBtn','statusFilter','dkFilter','queueStatisticsCard','queueStatisticsVisibility','queueStatisticsDisplayReset',
@@ -81,6 +81,8 @@ function harness(items) {
   ];
   const nodes=Object.fromEntries(ids.map(id=>[id,makeNode()]));
   nodes.queueStatisticsTable=makeNode();
+  nodes.queueStatisticsTable.getClientRects=()=>[{}];
+  nodes.queueStatisticsTable.getBoundingClientRect=()=>({top:410});
   const tableHead=makeNode(),tableFoot=makeNode();
   tableHead.getBoundingClientRect=()=>({height:28});
   nodes.queueStatisticsTable.querySelector=selector=>({'thead':tableHead,'tfoot':tableFoot})[selector]||null;
@@ -118,7 +120,7 @@ function harness(items) {
   controls.forEach((control,index)=>{control.closest=selector=>selector==='label'?labels[index]:null;});
   const calls=[];
   const accordionCalls=[];
-  const window={PqmFilterAccordion:{collapseControl(control){const section=sections.find(item=>item.dataset.statisticsFilterSection===control.dataset.statisticsFilter);if(!section)return false;section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true;accordionCalls.push(control.dataset.statisticsFilter);return true;},collapseAll(){sections.forEach(section=>{section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true})}}};
+  const window={scrollY:20,addEventListener(){},PqmFilterAccordion:{collapseControl(control){const section=sections.find(item=>item.dataset.statisticsFilterSection===control.dataset.statisticsFilter);if(!section)return false;section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true;accordionCalls.push(control.dataset.statisticsFilter);return true;},collapseAll(){sections.forEach(section=>{section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true})}}};
   const trendButtons=['day','week','month','year'].map(value=>{const node=makeNode();node.dataset.trendGranularity=value;return node;});
   const trendTypes=['area','line'].map(value=>{const node=makeNode();node.dataset.trendType=value;return node;});
   const trendSeries=['submitted','active','unsuccessful','pending'].map(value=>{const node=makeNode();node.dataset.trendSeries=value;return node;});
@@ -289,15 +291,15 @@ test('inverted statistics date range is rejected without issuing a request',asyn
   assert.equal(h.nodes.queueStatisticsMessage.textContent,'Дата «До» має бути не раніше дати «Від»');
 });
 
-test('statistics table shows at most five rows before internal scrolling and clears the limit for five or fewer',async()=>{
+test('statistics table reserves viewport space based on its page position regardless of the row count',async()=>{
   for(const count of [3,5,8]){
     const items=Array.from({length:count},(_,index)=>({review_officer:`УО ${index}`,protocol_officer:`УО ${index}`,dk_code:'',category:'',status:'active',total:1}));
     const h=harness(items);
     h.context.window.refreshQueueApplicationStatistics();
     await new Promise(resolve=>setImmediate(resolve));
-    const scroll=h.nodes.queueStatisticsTable.classList.contains('queue-statistics-table--scroll');
-    assert.equal(scroll,count>5);
-    assert.equal(h.nodes.queueStatisticsTable.style.maxHeight,count>5?'178px':'');
+    assert.equal(h.nodes.queueStatisticsTable.dataset.rowCount,String(count));
+    assert.equal(h.nodes.queueStatisticsTable.style['--queue-table-page-top'],'430px');
+    assert.equal(h.nodes.queueStatisticsTable.style.maxHeight,undefined);
   }
 });
 
@@ -313,7 +315,7 @@ test('filter apply refreshes the applied period; grouping does not change aggreg
   assert.match(h.nodes.queueStatisticsPending.textContent,/ще не застосовано/);
   h.nodes.queueStatisticsGroup.value='protocol_officer';
   h.nodes.queueStatisticsGroup.onchange();
-  assert.ok(h.nodes.queueStatisticsGroupField.classList.contains('filter-active'));
+  assert.ok(!h.nodes.queueStatisticsGroupField.classList.contains('filter-active'));
   assert.match(h.nodes.queueStatisticsRows.innerHTML,/Олена ЄРЬОМІНА/);
   assert.match(h.nodes.queueStatisticsRows.innerHTML,/Тетяна ФЕДЧЕНКО/);
   assert.equal(h.nodes.queueStatisticsKpis.innerHTML,before);
@@ -611,7 +613,7 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.ok(stats.indexOf('queueStatisticsToField')<stats.indexOf('queueStatisticsSearch'));
   assert.ok(stats.indexOf('queueStatisticsSearch')<stats.indexOf('queueStatisticsReset'));
   assert.ok(stats.indexOf('queueStatisticsReset')<stats.indexOf('queueStatisticsGroupField'));
-  assert.match(stats,/<div class="queue-statistics-officers"><label id="queueStatisticsGroupField"/);
+  assert.match(stats,/<section class="queue-statistics-officers"[^>]+>[\s\S]*?<h3[^>]+>[\s\S]*?<div id="queueStatisticsGroupField"/);
   assert.ok(stats.indexOf('queueStatisticsFilterToggle')<stats.indexOf('queueStatisticsGroupField'));
   assert.ok(stats.indexOf('queueStatisticsFilterClear')<stats.indexOf('queueStatisticsFilterApply'));
   assert.ok(stats.indexOf('queueStatisticsFilterApply')<stats.indexOf('queueStatisticsFilterClose'));
@@ -624,7 +626,7 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.doesNotMatch(stats,/data-statistics-filter="status"/);
   assert.match(stylesSource,/queue-statistics-heading\{display:flex/);
   assert.match(stylesSource,/queue-statistics-controls\{display:flex/);
-  assert.match(stylesSource,/queue-statistics-table--scroll\{max-height/);
+  assert.match(stylesSource,/queue-statistics-table\{[^}]*max-block-size:[^}]*--queue-table-page-top/);
   assert.match(stylesSource,/queue-statistics-kpis\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,115px\),1fr\)\)/);
   assert.match(stylesSource,/queue-statistics-filter-panel\{position:fixed/);
   assert.match(stylesSource,/queue-statistics-dk-heading\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
@@ -632,10 +634,11 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.match(themeSource,/--uo-kpi-rejected-bg:#482932/);
   assert.match(themeSource,/--uo-kpi-pending-bg:#443b26/);
   assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi[^}]+color:var\(--ink\)!important/);
-  assert.match(stylesSource,/queue-statistics-table tbody tr:hover th\[scope="row"\],[^}]*queue-statistics-table tbody tr:hover td\{background:/,'hovering a statistics row highlights the whole row');
+  assert.match(stylesSource,/queue-statistics-table tbody tr:hover th\[scope="row"\],[^}]*queue-statistics-table tbody tr:hover td\{background:var\(--statistics-row-hover\)/,'hovering a statistics row highlights the whole row');
   assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi\{[^}]*background:var\(--surface\)!important[^}]*border:1px solid transparent!important/,'table numbers keep their themed surface without idle borders');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:hover\{[^}]*background:var\(--soft\)!important;border-color:/,'only the hovered number receives the rounded bordered highlight');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:focus-visible[^}]*aria-pressed="true"[^}]*is-selected/,'keyboard focus and selected numbers keep persistent emphasis');
+  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:hover\{[^}]*background:var\(--statistics-number-hover\)!important;border-color:var\(--statistics-number-hover-border\)/,'hovering a number adds its own background and border');
+  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:focus-visible\{outline:2px solid var\(--focus-ring\)/,'keyboard focus has a visible outline');
+  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:is\(\[aria-pressed="true"\],\.is-selected\)\{background:var\(--statistics-number-selected\)[^}]*outline:2px solid var\(--statistics-number-selected-ring\)/,'selected numbers retain their background and outline');
 });
 
 test('shared officer formatter uses first-name then uppercase-surname and preserves special values',()=>{

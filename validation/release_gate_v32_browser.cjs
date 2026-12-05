@@ -13,6 +13,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
 const {verifyWorkQueueTheme}=require('./work_queue_theme_styles.cjs');
 const {verifyWinterSnowman}=require('./winter_snowman_browser.cjs');
 const {verifyDrilldowns}=require('./v32_drilldown_checks.cjs');
+const {verifyV327Ui,verifyV327CounterNavigation}=require('./v327_ui_browser.cjs');
 let config, requests=Promise.resolve();
 async function forward(route) {
   const req=route.request(), url=new URL(req.url());
@@ -172,6 +173,8 @@ async function period(page, days, count) {
  await verifyWorkQueueTheme(page,theme==='light'?'dark':'light');
  await verifyWorkQueueTheme(page,theme);
   await verifyDrilldowns(page,theme,config.roster);
+ await verifyV327Ui(page,theme,out);
+ await verifyV327CounterNavigation(page,theme);
  await context.unrouteAll({behavior:'wait'});await requests;await context.close();
  console.log(theme+' V32.3 PASS',JSON.stringify(before.left));
  }

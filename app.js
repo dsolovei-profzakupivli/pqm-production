@@ -1666,7 +1666,7 @@ async function syncViolationReports(){
 const loadViolationReportsWithRunAudit=loadViolationReports;
 loadViolationReports=async function(){const data=await loadViolationReportsWithRunAudit(),sync=data?.sync||{};if(!sync.running&&sync.last_started_at)$('#requestsSyncStatus').textContent=`Ручний запуск ${displayDate(sync.last_started_at)} · завершено ${displayDate(sync.last_finished_at)} · ${esc(sync.last_status||'')} · ${esc(sync.last_actor||'')}`;return data};
 $('#requestsBody').onclick=e=>{const view=e.target.closest('[data-view-justification]');if(view){e.preventDefault();e.stopPropagation();showSavedRequestJustification(view.dataset.viewJustification);return}const row=e.target.closest('.request-row');if(row&&!e.target.closest('a'))openViolationReport(Number(row.dataset.requestIndex))};
-$('#requestAuthorityCards').onclick=e=>{const card=e.target.closest('.request-authority-card');if(!card)return;selectedRequestAuthority=selectedRequestAuthority===card.dataset.authorityCode?'':card.dataset.authorityCode;requestsPage=1;loadViolationReports()};
+$('#requestAuthorityCards').onclick=e=>{const card=e.target.closest('.request-authority-card');if(!card)return;globalThis.PqmUi?.clearRequestCounterFilter?.();clearTimeout(requestsTimer);selectedRequestAuthority=selectedRequestAuthority===card.dataset.authorityCode?'':card.dataset.authorityCode;requestsPage=1;loadViolationReports()};
 let frameworkPage=1,frameworkPages=1,frameworkSort='cpv_code',frameworkDirection='asc',frameworkTimer;
 const frameworkNumber=value=>Number(value||0).toLocaleString('uk-UA');
 function frameworkStatus(raw){
@@ -1968,7 +1968,7 @@ function renderOperationalTaskTypes(counts){
   const selected=$('#operationalTaskType').value;
   $('#operationalTaskTypes').innerHTML=['nazk_check','amcu_exclusion','warning_block','termination_exclusion'].filter(type=>Number(counts[type])>0).map(type=>`<button type="button" class="operational-type-marker operational-type-kpi${selected===type?' active':''}" data-task-type="${type}" aria-pressed="${selected===type}"><span>${esc(operationalTaskTypeLabels[type])}</span><strong>${Number(counts[type]).toLocaleString('uk-UA')}</strong></button>`).join('');
 }
-$('#operationalTaskTypes').onclick=event=>{const chip=event.target.closest('button[data-task-type]');if(!chip)return;const filter=$('#operationalTaskType');filter.value=filter.value===chip.dataset.taskType?'':chip.dataset.taskType;loadOperationalTasks()};
+$('#operationalTaskTypes').onclick=event=>{const chip=event.target.closest('button[data-task-type]');if(!chip)return;const filter=$('#operationalTaskType'),status=$('#operationalTaskStatus');if(globalThis.PqmUi?.releaseTaskCounterStatus?.()&&status.value==='needs_action')status.value='active';filter.value=filter.value===chip.dataset.taskType?'':chip.dataset.taskType;loadOperationalTasks()};
 function operationalTaskEmptyMessage(){const group=$('#operationalTaskStatus').value||'active',type=$('#operationalTaskType').value;if(type==='amcu_exclusion'&&group==='active')return 'Активних задач АМКУ немає';if(group==='active')return 'Активних операційних задач немає';if(group==='completed')return 'Виконаних задач за вибраними умовами немає';if(group==='cancelled')return 'Скасованих задач за вибраними умовами немає';return 'Задач за вибраними умовами немає'}
 let operationalListGeneration=0;
 async function loadOperationalTasks(){
@@ -2327,9 +2327,10 @@ openOperationalTask=async function(taskId){
   });
   return result;
 };
-$('#operationalTaskType').onchange=$('#operationalTaskStatus').onchange=$('#operationalTaskOfficer').onchange=$('#operationalTaskDateFrom').onchange=loadOperationalTasks;
+$('#operationalTaskType').onchange=$('#operationalTaskOfficer').onchange=$('#operationalTaskDateFrom').onchange=loadOperationalTasks;
+$('#operationalTaskStatus').onchange=()=>{globalThis.PqmUi?.releaseTaskCounterStatus?.();return loadOperationalTasks()};
 function resetOperationalKpiFilters(){for(const id of ['operationalTaskSearch','operationalTaskType','operationalTaskOfficer','operationalTaskDateFrom'])$('#'+id).value='';$('#operationalTaskStatus').value='active';clearTimeout(operationalTaskTimer)}
-$('#operationalTaskKpis').onclick=event=>{const card=event.target.closest('[data-task-kpi]');if(!card)return;resetOperationalKpiFilters();$('#operationalTaskStatus').value=card.dataset.taskKpi;loadOperationalTasks()};
+$('#operationalTaskKpis').onclick=event=>{const card=event.target.closest('[data-task-kpi]');if(!card)return;if(globalThis.PqmUi?.preserveTaskFiltersOnCardSelection?.())clearTimeout(operationalTaskTimer);else resetOperationalKpiFilters();$('#operationalTaskStatus').value=card.dataset.taskKpi;loadOperationalTasks()};
 $('#operationalTasksBody').onclick=event=>{const row=event.target.closest('[data-task-id]');if(row&&!event.target.closest('button,a,input,select,textarea,summary,details'))openOperationalTask(row.dataset.taskId)};
 $('#operationalTasksBody').onkeydown=event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-task-id]')){event.preventDefault();openOperationalTask(event.target.dataset.taskId)}};
 $('#operationalTaskBody').addEventListener('click',event=>{
@@ -2442,7 +2443,7 @@ $('#frameworksStatus').onchange=$('#frameworksDateFrom').onchange=$('#frameworks
 $('#frameworksRefresh').onclick=refreshFrameworksFromProzorro;$('#frameworksPrev').onclick=()=>{if(frameworkPage>1){frameworkPage--;loadFrameworkAnalytics()}};$('#frameworksNext').onclick=()=>{if(frameworkPage<frameworkPages){frameworkPage++;loadFrameworkAnalytics()}};
 $$('[data-framework-sort]').forEach(th=>th.onclick=()=>{const next=th.dataset.frameworkSort;if(frameworkSort===next)frameworkDirection=frameworkDirection==='asc'?'desc':'asc';else{frameworkSort=next;frameworkDirection='asc'}frameworkPage=1;loadFrameworkAnalytics()});
 $('#requestsSearch').oninput=()=>{requestsPage=1;clearTimeout(requestsTimer);requestsTimer=setTimeout(loadViolationReports,300)};$('#requestsStatus').onchange=$('#requestsReason').onchange=$('#requestsDateFrom').onchange=$('#requestsDateTo').onchange=()=>{requestsPage=1;loadViolationReports()};$('#requestsRefresh').onclick=syncViolationReports;
-$('#requestQuickFilters').onclick=e=>{const button=e.target.closest('[data-status]');if(!button)return;$('#requestsStatus').value=$('#requestsStatus').value===button.dataset.status?'':button.dataset.status;requestsPage=1;loadViolationReports()};
+$('#requestQuickFilters').onclick=e=>{const button=e.target.closest('[data-status]');if(!button)return;globalThis.PqmUi?.clearRequestCounterFilter?.();clearTimeout(requestsTimer);$('#requestsStatus').value=$('#requestsStatus').value===button.dataset.status?'':button.dataset.status;requestsPage=1;loadViolationReports()};
 $('#requestsPrev').onclick=()=>{if(requestsPage>1){requestsPage--;loadViolationReports()}};
 $('#requestsNext').onclick=()=>{if(requestsPage<requestsPages){requestsPage++;loadViolationReports()}};
 $('#supplierRegistrySearch').oninput=$('#supplierRegistryDk').oninput=()=>{updateSupplierFilterAppearance();supplierRegistryPage=1;clearTimeout(supplierRegistryTimer);supplierRegistryTimer=setTimeout(loadQualifiedSuppliersFiltered,300)};$('#supplierRegistryType').onchange=$('#supplierRegistryStatus').onchange=$('#supplierRegistryEdrStatus').onchange=$('#supplierRegistryFreshness').onchange=$('#supplierRegistryVerifiedFrom').onchange=$('#supplierRegistryVerifiedTo').onchange=$('#supplierRegistryAdmittedFrom').onchange=$('#supplierRegistryAdmittedTo').onchange=()=>{supplierRegistryPage=1;loadQualifiedSuppliersFiltered()};$('#supplierRegistryRefresh').onclick=refreshSupplierRegistry;

@@ -9,12 +9,16 @@ The default is **read-only safe mode**. After backup and acceptance,
 - Git branch initially `codex/sandbox-bootstrap-20260916`, manual deployment.
 - Frankfurt, 1 CPU / 2 GB RAM ($25/month), own 10 GB disk ($2.50/month).
 - Dockerfile/context unchanged: `./Dockerfile` / `.`.
-- Pre-deploy command: `python validation/docker_release_gate.py`.
+- Pre-deploy command: `python -B validation/docker_release_gate_csv_ui_v3.py`.
 - Docker command: `python sandbox_runtime.py`.
 - `/var/data` persistent disk, `/api/health` health path.
 - Use `sandbox.env.example`; **do not link production environment groups**.
 - Auto-Deploy Off until the CI/release approval process is configured.
 - Do not copy OAuth credentials, DB, accounts, chat, attachments or prod storage.
+
+These commands were used for the successful V32.6 deployment. Before deploying
+a later candidate, match the pre-deploy command to the isolated Container Gate
+in `.github/workflows/release-checks.yml` at the candidate's tested SHA.
 
 The normal WEB missing-database guard remains unchanged. Only the dedicated
 bootstrap, on an empty mounted sandbox disk with matching service identity,

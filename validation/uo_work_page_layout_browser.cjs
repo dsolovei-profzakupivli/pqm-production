@@ -9,6 +9,8 @@ const OUT=process.env.PQM_UO_EVIDENCE_DIR||path.join(os.tmpdir(),'pqm-uo-work-la
 const read=name=>fs.readFileSync(path.join(ROOT,name),'utf8');
 const statisticsActionMatcher=read('app.js').match(/window\.pqmStatisticsActionMatchesCurrentFilters=\(\{[\s\S]*?\n\};/)?.[0];
 assert.ok(statisticsActionMatcher,'the browser scenario uses the production registry-scope matcher');
+const fitTableViewport=read('queue_statistics_ui.js').match(/  function fitTableViewport\(\) \{[\s\S]*?\n  \}/)?.[0];
+assert.ok(fitTableViewport,'the fixture uses the production table viewport fitting');
 const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi,'');
 const styles=['styles.css','chat_annotations.css','filters.css','modules.css','schema_ui.css','ui_improvements.css','ui_final.css','theme.css','uo_work_page.css','nazk_preview.css','ui_tz2.css','halloween.css','filter_panels.css'];
 const officers=['Дмитро САВВА','Олена ЄРЬОМІНА','Тетяна ФЕДЧЕНКО','Світлана НАМЯСЕНКО','Дуже Довге Ім’я Уповноваженої ОСОБИ'];
@@ -66,9 +68,7 @@ async function makePage(browser,theme='light',width=1920,height=1080){
     document.querySelector('#queueStatisticsRows').innerHTML=Array.from({length:8},(_,i)=>`<tr><th scope="row">${officers[i%officers.length]}</th><td><button class="ghost publication-kpi">${i}</button></td><td><button class="ghost publication-kpi">${i+1}</button></td><td><button class="ghost publication-kpi">${i+2}</button></td><td><button class="ghost publication-kpi">${i+3}</button></td></tr>`).join('');
     const statisticsTable=document.querySelector('.queue-statistics-table');
     statisticsTable.querySelector('thead').innerHTML='<tr><th scope="col">УО</th><th scope="col">Надійшло</th><th scope="col">Допущено</th><th scope="col">Відхилено</th><th scope="col">Очікує</th></tr>';
-    statisticsTable.classList.add('queue-statistics-table--scroll');
-    const tableHeader=statisticsTable.querySelector('thead'),firstFive=[...document.querySelectorAll('#queueStatisticsRows tr')].slice(0,5);
-    statisticsTable.style.maxHeight=`${Math.ceil(tableHeader.getBoundingClientRect().height+firstFive.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0))}px`;
+    statisticsTable.querySelector('tfoot').innerHTML='<tr><th scope="row">Усього</th><td colspan="4">28</td></tr>';
     document.querySelector('#queueStatisticsFrom').value='2026-10-01';
     document.querySelector('#queueStatisticsTo').value='2026-10-31';
     document.querySelector('#queueStatisticsGroup').value='review_officer';
@@ -82,6 +82,13 @@ async function makePage(browser,theme='light',width=1920,height=1080){
     for(const key of ['supplier_type','dk_code']){const section=filterSections[key];section.classList.add('filter-active');section.querySelector('.queue-statistics-section-state').textContent='';section.querySelector('.queue-statistics-section-count').textContent=key==='dk_code'?'2':'1';section.querySelector('[data-statistics-filter-reset]').hidden=false;}
     const draftSection=filterSections.category;draftSection.classList.add('filter-pending');draftSection.querySelector('.queue-statistics-section-state').textContent='Не застосовано';draftSection.querySelector('.queue-statistics-section-count').textContent='';
   },{theme,officers});
+  await page.addScriptTag({content:`(()=>{
+    const tableWrap=document.querySelector('.queue-statistics-table');
+    ${fitTableViewport}
+    new ResizeObserver(fitTableViewport).observe(document.querySelector('#queueStatisticsCard'));
+    window.addEventListener('resize',fitTableViewport);
+    fitTableViewport();
+  })();`});
   await page.addScriptTag({path:path.join(ROOT,'filter_panels_ui.js')});
   return page;
 }
@@ -272,7 +279,7 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       }
       const rows=await page.locator('#queueStatisticsRows tr').count();assert.equal(rows,8);
       const table=await page.locator('.queue-statistics-table').evaluate(el=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
-      assert.ok(table.scroll>table.client,'more than five rows scroll inside the table');
+      assert.equal(table.overflow,'auto','the officer table scrolls when the available space is exhausted');
       const toolbar=await page.locator('.queue-statistics-controls').evaluate(el=>[...el.children].map(node=>({id:node.id||node.querySelector('input,select')?.id||node.getAttribute('data-statistics-filter')||node.textContent.trim().slice(0,16),left:node.getBoundingClientRect().left,top:node.getBoundingClientRect().top,right:node.getBoundingClientRect().right})));
       assert.equal(toolbar.length,6,'statistics toolbar contains dates, apply, reset, separator and filters');
       assert.ok(toolbar.filter(item=>item.id).every(item=>Math.abs(item.top-toolbar[0].top)<2),`all toolbar controls share one row at wide width: ${JSON.stringify(toolbar)}`);
@@ -350,7 +357,8 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
         if(count<=4)assert.equal(rows.lineTops.length,1,`${count} cards fill one row`);
         if(count>=4)assert.ok(Math.abs(rows.rects.at(-1).right-rows.rects[0].left-rows.width)<=2,`${count} cards use the full available row width`);
       }
-      const workspace=page.locator('#queueStatisticsWorkspace'),panel=page.locator('#queueStatisticsFilterPanel');
+      const panel=page.locator('#queueStatisticsFilterPanel');
+      const resultsBefore=await page.locator('.queue-statistics-results').boundingBox();
       await panel.evaluate(node=>node.hidden=false);
       assert.equal(await page.locator('.queue-statistics-section-toggle[aria-expanded="false"]').count(),5,'all statistics filter rows start collapsed');
       assert.equal(await page.locator('.queue-statistics-filter-section-content[hidden]').count(),5,'all statistics filter controls start hidden');
@@ -394,7 +402,6 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       await dkToggle.click({position:labelBox});
       assert.equal(await dkToggle.locator('input').isChecked(),!wasChecked,'clicking the DK option text toggles its checkbox');
       await dkToggle.click({position:labelBox});
-      await workspace.evaluate(node=>node.classList.add('is-filter-open'));
       const panelLayout=await page.evaluate(()=>{
         const card=document.querySelector('.queue-statistics-card'),work=document.querySelector('#queueStatisticsWorkspace'),results=document.querySelector('.queue-statistics-results'),panel=document.querySelector('#queueStatisticsFilterPanel');
         const rect=el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
@@ -402,7 +409,9 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
         return{viewport:document.documentElement.clientWidth,height:document.documentElement.clientHeight,scroll:document.documentElement.scrollWidth,card:rect(card),workspace:rect(work),results:rect(results),panel:rect(panel),columns:workspaceStyle.gridTemplateColumns,areas:workspaceStyle.gridTemplateAreas,panelArea:panelStyle.gridArea,panelPosition:panelStyle.position,panelHeight:panelStyle.height,panelTop:panelStyle.top,panelBottom:panelStyle.bottom,ancestors:[...function*(node){while(node){const style=getComputedStyle(node);yield{tag:node.tagName,id:node.id,position:style.position,transform:style.transform,filter:style.filter,perspective:style.perspective,contain:style.contain};node=node.parentElement}}(panel)]};
       });
       assert.ok(panelLayout.scroll<=panelLayout.viewport+2,`filter panel does not cause page overflow: ${JSON.stringify(panelLayout)}`);
-      assert.ok(panelLayout.panel.left>=panelLayout.results.right-1,`filter panel does not cover the table: ${JSON.stringify(panelLayout)}`);
+      assert.ok(panelLayout.panel.left<panelLayout.results.right,'the drawer overlays the statistics block');
+      assert.deepEqual([panelLayout.results.left,panelLayout.results.width,panelLayout.results.height],
+        [resultsBefore.x,resultsBefore.width,resultsBefore.height],'opening the drawer preserves the statistics geometry');
       assert.ok(panelLayout.panel.right<=panelLayout.viewport+1&&panelLayout.panel.left>=0,'drawer remains inside the browser viewport');
       assert.equal(panelLayout.panelPosition,'fixed','filter drawer is fixed to the viewport');
       assert.ok(panelLayout.panel.top<=1&&panelLayout.panel.bottom<=panelLayout.height-39,'filter drawer fills the viewport but stays above the Sandbox footer');
@@ -532,36 +541,40 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
     for(const theme of ['light','dark'])for(const [width,height] of tableViewports){
       const page=await makePage(browser,theme,width,height);
       let baselineRowHeight;
-      for(const count of [1,5,6,8]){
+      for(const count of [1,5,8,32]){
         await page.evaluate(count=>{
           const names=['Альфа УО','Бета УО','Гамма УО','Дельта УО','Епсилон УО','Дзета УО','Ета УО','Тета УО'];
           const table=document.querySelector('#queueStatisticsRows');
-          table.innerHTML=names.slice(0,count).map((name,i)=>`<tr><th scope="row">${name}</th><td>${i}</td><td>${i}</td><td>${i}</td><td>${i}</td></tr>`).join('');
-          const wrap=document.querySelector('.queue-statistics-table');wrap.scrollTop=0;wrap.scrollLeft=0;wrap.classList.toggle('queue-statistics-table--scroll',count>5);
-          if(count>5){const header=wrap.querySelector('thead'),firstFive=[...table.querySelectorAll('tr')].slice(0,5);wrap.style.maxHeight=`${Math.ceil(header.getBoundingClientRect().height+firstFive.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0))}px`;}else wrap.style.maxHeight='';
+          table.innerHTML=Array.from({length:count},(_,i)=>`<tr><th scope="row">${names[i%names.length]}</th><td>${i}</td><td>${i}</td><td>${i}</td><td>${i}</td></tr>`).join('');
+          const wrap=document.querySelector('.queue-statistics-table');wrap.scrollTop=0;wrap.scrollLeft=0;
         },count);
         const before=await page.locator('.queue-statistics-table').evaluate(el=>{
           const rect=n=>{const r=n.getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};},r=rect(el),header=el.querySelector('thead th');
-          return{client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY,maxHeight:getComputedStyle(el).maxHeight,rect:r,header:rect(header),headerPosition:getComputedStyle(header).position,rowHeights:[...el.querySelectorAll('tbody tr')].map(row=>row.getBoundingClientRect().height),visibleRows:[...el.querySelectorAll('tbody tr')].filter(row=>{const b=row.getBoundingClientRect();return b.top>=header.getBoundingClientRect().bottom-1&&b.bottom<=r.top+el.clientTop+el.clientHeight+1;}).length,pageWidth:document.documentElement.clientWidth,pageScroll:document.documentElement.scrollWidth};
+          const rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+          const budget=Math.max(11*rem,innerHeight-Math.ceil(r.top+scrollY)-2*rem);
+          const clientBottom=r.top+el.clientTop+el.clientHeight;
+          return{client:el.clientHeight,scroll:el.scrollHeight,budget,rect:r,header:rect(header),headerPosition:getComputedStyle(header).position,rowHeights:[...el.querySelectorAll('tbody tr')].map(row=>row.getBoundingClientRect().height),visibleRows:[...el.querySelectorAll('tbody tr')].filter(row=>{const b=row.getBoundingClientRect();return b.top>=header.getBoundingClientRect().bottom-1&&b.bottom<=clientBottom+1;}).length,footerOverflow:el.querySelector('tfoot').getBoundingClientRect().bottom-clientBottom,pageWidth:document.documentElement.clientWidth,pageScroll:document.documentElement.scrollWidth};
         });
         baselineRowHeight??=before.rowHeights[0];
         const check=(ok,message,measurement=before)=>{if(!ok)layoutFailures.push({theme,width,height,count,message,measurement});};
         check(before.pageScroll<=before.pageWidth+2,'table does not cause page-level horizontal overflow');
         check(before.rowHeights.every(h=>h<=42&&Math.abs(h-baselineRowHeight)<1),'table rows keep a compact stable height');
-        if(count<=5){check(before.scroll<=before.client+1,`${count} rows fit without vertical scroll`);check(before.visibleRows===count,'all rows up to five are visible');}
+        check(Math.abs(before.client-Math.min(before.budget,before.scroll))<=2,'table height follows both available viewport space and content');
+        if(before.scroll<=before.budget+1){
+          check(before.visibleRows===count,'all rows are visible when they fit');
+          tableEvidence.push({theme,width,height,count,before});
+        }
         else{
-          check(before.scroll>before.client,`${count} rows use internal vertical scroll`);
-          check(before.visibleRows>=1&&before.visibleRows<=5,'no more than five complete rows are visible before scrolling');
-          if(width>720)check(before.visibleRows===5,'exactly five rows are visible before scrolling on desktop');
+          check(before.scroll>before.client,'rows that exceed the viewport budget scroll inside the table');
+          check(before.visibleRows>=1&&before.footerOverflow>0,'overflow preserves visible rows and puts at least part of the footer below the scroll boundary');
           check(before.headerPosition==='sticky','table header uses sticky positioning');
           await page.locator('.queue-statistics-table').evaluate(el=>el.scrollTop=el.scrollHeight);
-          const after=await page.locator('.queue-statistics-table').evaluate(el=>{const h=el.querySelector('thead th').getBoundingClientRect(),last=el.querySelector('tbody tr:last-child').getBoundingClientRect(),r=el.getBoundingClientRect();return{scrollTop:el.scrollTop,headerTop:h.top,headerBottom:h.bottom,lastTop:last.top,lastBottom:last.bottom,clientBottom:r.top+el.clientTop+el.clientHeight};});
+          const after=await page.locator('.queue-statistics-table').evaluate(el=>{const h=el.querySelector('thead th').getBoundingClientRect(),last=el.querySelector('tfoot tr').getBoundingClientRect(),r=el.getBoundingClientRect();return{scrollTop:el.scrollTop,headerTop:h.top,headerBottom:h.bottom,lastTop:last.top,lastBottom:last.bottom,clientBottom:r.top+el.clientTop+el.clientHeight};});
           check(after.scrollTop>0,'table can actually scroll',after);
           check(Math.abs(after.headerTop-before.header.top)<1,'table header stays pinned during actual scrolling',{before,after});
-          check(after.lastTop>=after.headerBottom-1&&after.lastBottom<=after.clientBottom+1,'last table row is fully reachable',after);
+          check(after.lastTop>=after.headerBottom-1&&after.lastBottom<=after.clientBottom+1,'totals footer is fully reachable',after);
           tableEvidence.push({theme,width,height,count,before,after});
         }
-        if(count<=5)tableEvidence.push({theme,width,height,count,before});
       }
       await page.close();
     }
@@ -589,8 +602,8 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
     }
     for(const width of [1280,800,480]){
       const page=await makePage(browser,'dark',width,900);
+      const resultsBefore=await page.locator('.queue-statistics-results').boundingBox();
       await page.locator('#queueStatisticsFilterPanel').evaluate(node=>node.hidden=false);
-      await page.locator('#queueStatisticsWorkspace').evaluate(node=>node.classList.add('is-filter-open'));
       const layout=await page.evaluate(()=>{
         const card=document.querySelector('.queue-statistics-card'),results=document.querySelector('.queue-statistics-results'),panel=document.querySelector('#queueStatisticsFilterPanel'),viewport=document.documentElement.clientWidth;
         const rect=el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
@@ -600,13 +613,15 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       assert.equal(layout.panelPosition,'fixed',`filter drawer stays attached to the browser window at ${width}px`);
       assert.ok(layout.panel.left>=0&&layout.panel.right<=layout.viewport+1,`filter drawer stays inside the viewport at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(layout.panel.top<=1&&layout.panel.bottom<=layout.height-39,`filter drawer stays above the Sandbox footer at ${width}px: ${JSON.stringify(layout)}`);
-      if(width>=1200)assert.ok(layout.panel.left>=layout.results.right-1,`wide filter drawer does not cover the table at ${width}px: ${JSON.stringify(layout)}`);
-      else assert.equal(layout.panelVisibility,'hidden',`table is hidden while the full-screen drawer is open at ${width}px`);
+      assert.equal(layout.panelVisibility,'visible','the results remain rendered beneath the drawer');
+      assert.ok(layout.panel.left<layout.results.right,'responsive drawer overlays the results');
+      assert.deepEqual([layout.results.left,layout.results.right-layout.results.left,layout.results.bottom-layout.results.top],
+        [resultsBefore.x,resultsBefore.width,resultsBefore.height],`statistics geometry is preserved at ${width}px`);
       await page.close();
     }
     fs.writeFileSync(path.join(OUT,'layout-failures.json'),JSON.stringify(layoutFailures,null,2));
     console.log(JSON.stringify({executionCompleted:true,layoutViolations:layoutFailures.length,evidenceDirectory:OUT}));
     assert.equal(layoutFailures.length,0,`browser layout violations: ${JSON.stringify(layoutFailures.map(({theme,width,state,key,message})=>({theme,width,state,key,message})))}`);
-    console.log(JSON.stringify({result:'PASS',responsiveCases:['five categories in one row: light/dark','five categories wrap: 650px/480px/360px','filter panel no-overlap at 1920/1280/800/480px','history officer fields 90–110px, compact decisions, dates right of status, flexible remarks: 1920/1280/1120/800/520/360px light/dark','EDR full-height right drawer, 12 sections, top actions, no chip row, DK filter and six freshness KPI markers: 1920/1024/700/480/360px light/dark','requests: three organization cards plus three status counters in one row at 1920/1536/1366/1280/1024, adaptive 900px, light/dark','3 rows','5 rows','8 rows','80%','100%','125%','150%'],screenshots:evidence},null,2));
+    console.log(JSON.stringify({result:'PASS',responsiveCases:['five categories in one row: light/dark','five categories wrap: 650px/480px/360px','filter overlay preserves statistics geometry at 1920/1280/800/480px','history officer fields 90-110px, compact decisions, dates right of status, flexible remarks: 1920/1280/1120/800/520/360px light/dark','EDR full-height right drawer, 12 sections, top actions, no chip row, DK filter and six freshness KPI markers: 1920/1024/700/480/360px light/dark','requests: three organization cards plus three status counters in one row at 1920/1536/1366/1280/1024, adaptive 900px, light/dark','adaptive table with 1, 5, 8 and 32 rows','80%','100%','125%','150%'],screenshots:evidence},null,2));
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
