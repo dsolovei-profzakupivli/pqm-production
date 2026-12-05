@@ -5,29 +5,41 @@ const panels={trend:'.queue-statistics-trend',table:'.queue-statistics-officers'
 const queueWidth=page=>page.locator('.queue-statistics-results').evaluate(node=>node.getBoundingClientRect().width);
 const statisticsUrl=url=>url.searchParams.get('summary')==='application-statistics';
 
+async function assertTheme(page, theme, checkpoint) {
+  assert.equal(await page.locator('html').getAttribute('data-theme'),theme,`${checkpoint}: theme`);
+}
+
+async function setWinterAppearance(page, theme, enabled) {
+  await page.locator('#accountSettingsBtn').click();
+  const dialog=page.locator('#accountSettingsDialog');
+  await dialog.waitFor();
+  const profileTheme=await dialog.locator('#accountColorScheme').inputValue();
+  await dialog.locator('#pqmWinterEnabled').setChecked(enabled);
+  // The application's close handler restores the profile theme before this listener runs.
+  const closeState=await dialog.evaluateHandle(node=>{
+    const state={fired:false};
+    node.addEventListener('close',()=>{state.fired=true;},{once:true});
+    return state;
+  });
+  try {
+    await dialog.locator('#accountSettingsClose').click();
+    await page.waitForFunction(state=>state.fired,closeState);
+  } finally {
+    await closeState.dispose();
+  }
+  await assertTheme(page,profileTheme,'After closing account settings');
+  await page.waitForFunction(on=>document.documentElement.dataset.pqmWinter===(on?'on':'off'),enabled);
+  await page.evaluate(value=>PqmThemeUI.apply(value),theme);
+  await assertTheme(page,theme,`Winter ${enabled?'on':'off'}`);
+}
+
 async function verifyV327Ui(page, theme, evidenceDir) {
   const shot=async name=>{
     if(evidenceDir)await page.screenshot({path:path.join(evidenceDir,`v327-${theme}-${name}.png`)});
   };
   const winter=page.locator('#winter-landscape');
-  const preference=page.locator('#pqmWinterEnabled');
   const initialViewport=page.viewportSize();
-  await page.locator('#accountSettingsBtn').click();
-  await preference.check();
-  const closeState=await page.locator('#accountSettingsDialog').evaluateHandle(dialog=>{
-    const state={fired:false};
-    dialog.addEventListener('close',()=>{state.fired=true;},{once:true});
-    return state;
-  });
-  try {
-    await page.locator('#accountSettingsClose').click();
-    await page.waitForFunction(state=>state.fired,closeState);
-  } finally {
-    await closeState.dispose();
-  }
-  await page.waitForFunction(()=>document.documentElement.dataset.pqmWinter==='on');
-  await page.evaluate(value=>PqmThemeUI.apply(value),theme);
-  assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+  await setWinterAppearance(page,theme,true);
 
   for(const module of ['applications','history','suppliers','edrMonitoring','frameworks','procurements',
     'references','requests','operationalTasks','messages','administration','workQueue']){
@@ -191,6 +203,7 @@ async function verifyV327Ui(page, theme, evidenceDir) {
   await page.unroute(fail);
   await date.fill(initialDate);await submit.click();
   await page.locator('#queueStatisticsLoading').waitFor({state:'hidden'});
+  await assertTheme(page,theme,'After V32.7 winter and Work Queue checks');
   console.log(theme+' V32.7 background, winter motion, stable drawer, table and loading PASS');
 }
 
@@ -268,12 +281,7 @@ async function verifyV327CounterNavigation(page, theme, evidenceDir) {
   try{
     await waitForBadges();
     for(const season of [true,false]){
-      await page.locator('#accountSettingsBtn').click();
-      await page.locator('#pqmWinterEnabled').setChecked(season);
-      await page.locator('#accountSettingsClose').click();
-      await page.waitForFunction(on=>document.documentElement.dataset.pqmWinter===(on?'on':'off'),season);
-      await page.evaluate(value=>PqmThemeUI.apply(value),theme);
-      await page.waitForFunction(value=>document.documentElement.dataset.theme===value,theme);
+      await setWinterAppearance(page,theme,season);
       for(const mode of ['icon','text','icon-text']){
         await page.evaluate(({ids,mode})=>pqmRenderNavigation(Object.fromEntries(ids.map(id=>[
           id,{displayMode:mode,iconKey:'requests'}
@@ -296,6 +304,7 @@ async function verifyV327CounterNavigation(page, theme, evidenceDir) {
             ordinary:tab.ordinary,counter:tab.filtered,reset:tab.ordinary,manualSearch:'preserved'}));
         }
       }
+      await assertTheme(page,theme,`After counter navigation with winter ${season?'on':'off'}`);
     }
     for(const tab of tabs)for(const zero of [false,true])await verifyCards(tab,zero);
     for(const tab of tabs)await open(tab,badge(tab),tab.filtered);
@@ -303,6 +312,7 @@ async function verifyV327CounterNavigation(page, theme, evidenceDir) {
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await waitForBadges();
     for(const tab of tabs)await open(tab,page.locator(`#${tab.id} svg`),tab.ordinary);
+    await assertTheme(page,theme,'After counter navigation and filter resets');
     console.log(`${theme} V32.7 counter navigation PASS; reset also works after both counters become zero`);
   }finally{await page.unroute(summary,counters)}
   await verifyV327TaskTypeCards(page,theme,evidenceDir);
@@ -347,7 +357,7 @@ async function verifyV327TaskTypeCards(page, theme, evidenceDir) {
   await page.route(list,tasks);
   await page.route(summary,counts);
   try{
-    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+    await assertTheme(page,theme,'Before task type cards');
     await waitForBadge();
     await get(()=>badge.click(),{status_group:'needs_action'},'initial badge');
     await get(()=>view.locator('#operationalBasisSort').click(),{direction:'desc'},'independent sort');
@@ -377,6 +387,7 @@ async function verifyV327TaskTypeCards(page, theme, evidenceDir) {
       console.log(JSON.stringify({check:'V32.7 task type card',theme,zero,source,type,query,toggle}));
       if(evidenceDir&&type==='nazk_check'&&source==='counter')await page.screenshot({path:path.join(evidenceDir,`${theme}-type-card-${zero?'hidden':'visible'}.png`)});
     }
+    await assertTheme(page,theme,'After task type cards');
   }finally{
     await page.unroute(list,tasks);
     await page.unroute(summary,counts);
