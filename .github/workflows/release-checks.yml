@@ -1,31 +1,48 @@
 name: PQM release checks
+run-name: PQM V32.8 final Linux gate (f8efd8a1)
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pqm-checks-${{ github.event.pull_request.number || github.ref }}
+  group: pqm-v328-final-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   container-gate:
     name: Container release gate
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Record tested revision
+          fetch-depth: 0
+      - name: Check out and verify the accepted product commit
+        shell: bash
+        env:
+          PQM_CANDIDATE_SHA: b5672df1e6b191371de0f103f5f3188316ad6425
+          PQM_CANDIDATE_TREE: f8efd8a1b312df7bda6c6c99715b885746edb1fd
         run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = dsolovei-profzakupivli/pqm-production
+          test "$GITHUB_REF" = refs/heads/release-checks/v32.8-f8efd8a1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PQM_CANDIDATE_SHA"
+          mkdir -p "$RUNNER_TEMP/pqm-v328-harness"
+          git archive HEAD ci/pqm-v328 | tar -x -C "$RUNNER_TEMP/pqm-v328-harness"
+          git checkout --detach "$PQM_CANDIDATE_SHA"
+          test "$(git rev-parse HEAD)" = "$PQM_CANDIDATE_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$PQM_CANDIDATE_TREE"
+          test -z "$(git status --porcelain)"
           mkdir -p ci-evidence
           git rev-parse HEAD > ci-evidence/tested-sha.txt
-          printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > ci-evidence/scope.txt
+          git rev-parse 'HEAD^{tree}' > ci-evidence/tested-tree.txt
+          printf '%s\n' "$GITHUB_SHA" > ci-evidence/ci-harness-sha.txt
+          cat ci-evidence/tested-sha.txt ci-evidence/tested-tree.txt
       - name: Build release image
         shell: bash
         run: |
@@ -79,6 +96,14 @@ jobs:
           grep -Fx 'PASS protocol card key and Registry exact IDs dark' ci-evidence/classification-browser.log
           grep -Fx 'PASS Registry type, persist on reload, shared cohort after manual decision, history, cancel' ci-evidence/classification-browser.log
           grep -Fx 'PASS Bulk preview, apply, confirmed cancellation and browser page errors' ci-evidence/classification-browser.log
+      - name: V32.8 targeted browser, resilience, and runtime feature checks
+        id: v328-targeted
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/run-targeted.sh"
       - name: Run AMCU polling regression
         shell: bash
         run: |
@@ -121,6 +146,12 @@ jobs:
           docker run --rm --network none --entrypoint python pqm-ci:tested \
             -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
           grep -Fx 'PRODUCTION_CLASSIFICATION_PYTHON=5 PASS' ci-evidence/regression.log
+      - name: Require the V32.8 targeted checks to pass
+        if: ${{ !cancelled() }}
+        env:
+          PQM_V328_OUTCOME: ${{ steps.v328-targeted.outcome }}
+        shell: bash
+        run: test "$PQM_V328_OUTCOME" = success
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
