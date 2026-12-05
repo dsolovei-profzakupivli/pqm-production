@@ -81,7 +81,8 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
 
 
 def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: str = "",
-                                  filters: dict | None = None) -> dict:
+                                  filters: dict | None = None,
+                                  decision_statuses: list[str] | None = None) -> dict:
     """Return one filtered snapshot for the statistics cards, table and trend."""
     supplier_manual_classification.register_effective_entity_type_sql(con)
     if entity_type:
@@ -127,6 +128,19 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
     officers = f"{REVIEW_OFFICER_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
     sql = f"SELECT {officers}, COALESCE(f.dk_code,'') dk_code, COALESCE(fo.category,'') category, {status} status, SUPPLIER_ENTITY_TYPE(s.supplier_code) entity_type, COUNT(DISTINCT s.id) total"
     items = [dict(row) for row in con.execute(sql + filtered_source + ' GROUP BY 1,2,3,4,5,6 ORDER BY 1,2,3,4', values)]
+    kpi_totals = dict.fromkeys(("total", "active", "unsuccessful", "pending"), 0)
+    for item in items:
+        kpi_totals["total"] += item["total"]
+        if item["status"] in ("active", "unsuccessful", "pending"):
+            kpi_totals[item["status"]] += item["total"]
+    selected = set(decision_statuses or [])
+    if selected:
+        if not selected <= {"active", "unsuccessful", "pending"}:
+            raise ValueError("Невідомий статус рішення")
+        items = [item for item in items if item["status"] in selected]
+        placeholders = ",".join("?" for _ in selected)
+        filtered_source += f" AND {status} IN ({placeholders})"
+        values.extend(sorted(selected))
     dk_names = dict(con.execute("""
         SELECT f.dk_code, MAX(CASE WHEN json_valid(f.raw_json)
             THEN NULLIF(json_extract(f.raw_json,'$.classification.description'),'') END)
@@ -171,6 +185,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
         "items": items,
         "dk_names": dk_names,
         "totals": {"total": totals, **status_totals},
+        "kpi_totals": kpi_totals,
         "trend": trend,
         "diagnostics": diagnostics,
         "filter_options": options,

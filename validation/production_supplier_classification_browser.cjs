@@ -53,10 +53,15 @@ async function jsonResult(page, method, url) {
     const dialog = page.locator('#supplierClassificationDialog');
     const selectType = async type => {
       const filter = page.locator('#applicationEntityTypeFilter');
-      if (!(await filter.isVisible())) await page.locator('.applications-toolbar .advanced-filters > summary').click();
-      const request = page.waitForResponse(response=>response.url().includes('/api/applications?') && response.url().includes('entity_type='+type) && response.ok());
+      const section = page.locator('#applicationFilterPanel [data-application-filter-section="entity_type"]');
+      const panel = page.locator('#applicationFilters');
+      if (!(await panel.evaluate(element => element.open))) await page.locator('#applicationFiltersSummary').click();
+      if (!(await filter.isVisible())) await section.locator('.filter-accordion-toggle').click();
       await filter.selectOption(type);
+      const request = page.waitForResponse(response=>response.url().includes('/api/applications?') && response.url().includes('entity_type='+type) && response.ok());
+      await section.locator('[data-application-filter-apply]').click();
       await request;
+      await page.locator('#applicationFilterClose').click();
     };
     const progress = await jsonResult(page, 'GET', '/api/uo-work-queue?summary=review-progress&group_by=protocol_officer');
     const cohort = progress.items.find(row => row.protocol_card_officer_key === 'name:уо окремо');

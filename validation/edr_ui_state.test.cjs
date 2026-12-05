@@ -5,14 +5,15 @@ const vm=require('node:vm');
 
 const app=fs.readFileSync('app.js','utf8');
 const navigation=fs.readFileSync('navigation.js','utf8');
+const appliedCode=app.slice(app.indexOf('function appliedFilterValue('),app.indexOf('const esc='));
 const paramsCode=app.slice(app.indexOf('function edrMonitoringParams()'),app.indexOf('const edrMonitoringStorageKey='));
 const filterCode=app.slice(app.indexOf("const edrMonitoringStorageKey="),app.indexOf('\nrestoreEdrMonitoringFilters();'));
 
 function filterSession(saved){
-  const controls=Object.fromEntries(['edrMonitoringSearch','edrMonitoringDk','edrMonitoringType','edrMonitoringNames','edrMonitoringFullName','edrMonitoringShortName','edrMonitoringFreshness','edrMonitoringVerifiedFrom','edrMonitoringVerifiedTo','edrMonitoringApplicationFrom','edrMonitoringApplicationTo'].map(id=>['#'+id,{value:''}]));
+  const controls=Object.fromEntries(['edrMonitoringSearch','edrMonitoringDk','edrMonitoringType','edrMonitoringNames','edrMonitoringFullName','edrMonitoringShortName','edrMonitoringFreshness','edrMonitoringVerifiedFrom','edrMonitoringVerifiedTo','edrMonitoringApplicationFrom','edrMonitoringApplicationTo'].map(id=>['#'+id,{value:'',dataset:{}}]));
   const storage=new Map(saved||[]);
-  const context=vm.createContext({Set,JSON,Object,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},$:(selector)=>controls[selector],edrMonitoringStatusSelections:{prozorro_status:new Set(),edr_status:new Set()},edrMonitoringSort:'freshness',edrMonitoringDirection:'asc',edrMonitoringPage:1});
-  vm.runInContext(paramsCode+filterCode,context);
+  const context=vm.createContext({Set,JSON,Object,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},$:(selector)=>controls[selector],edrMonitoringStatusSelections:{prozorro_status:new Set(),edr_status:new Set()},edrMonitoringStatusDrafts:{prozorro_status:new Set(),edr_status:new Set()},edrMonitoringSort:'freshness',edrMonitoringDirection:'asc',edrMonitoringPage:1});
+  vm.runInContext(appliedCode+paramsCode+filterCode,context);
   return {context,controls,storage,run:code=>vm.runInContext(code,context)};
 }
 
@@ -21,7 +22,9 @@ for(const scenario of [
   {name:'ЮО + активний + бракує назви',type:'legal_entity',edr:'',prozorro:'Активний',missing:'missing_any'}
 ])test(`EDR filters survive F5: ${scenario.name}`,()=>{
   const first=filterSession();
-  first.controls['#edrMonitoringType'].value=scenario.type;
+  first.context.setAppliedFilterValue('edrMonitoringType',scenario.type);
+  first.controls['#edrMonitoringType'].value='unknown';
+  assert.equal(first.run('edrMonitoringParams().entity_type'),scenario.type);
   first.controls['#edrMonitoringNames'].value=scenario.missing;
   first.controls['#edrMonitoringSearch'].value='46130719';
   if(scenario.edr)first.context.edrMonitoringStatusSelections.edr_status.add(scenario.edr);
@@ -48,7 +51,8 @@ test('shared topbar keeps the existing Back action separate from PQM and preserv
   const css=fs.readFileSync('styles.css','utf8');
   assert.match(html,/<header class="topbar">[\s\S]*?<div class="brand prod-brand">[\s\S]*?id="environmentBanner"[^>]*>PQM<\/em>/);
   assert.match(navigation,/button\.textContent='← Назад';button\.id='pqmBack'/);
-  assert.match(navigation,/document\.querySelector\('header\.topbar'\);header\?\.insertBefore\(button,header\.querySelector\('#mainNav'\)\)/);
+  assert.match(navigation,/document\.querySelector\('header\.topbar'\);const backSlot=document\.getElementById\('pqmBackSlot'\);\(backSlot\|\|header\)\?\.append\(button\)/);
+  assert.match(html,/<[^>]+id="pqmBackSlot"/);
   assert.match(navigation,/dialogButton=button\.cloneNode\(true\);dialogButton\.id='pqmDialogBack'/);
   assert.match(navigation,/button\.hidden=!canShowBack\(current\);button\.disabled=restoring/);
   assert.match(navigation,/dialogButton\.hidden=!current\?\.previous\|\|dialog\.dataset\.detailWindow==='floating'/);
@@ -109,7 +113,7 @@ test('navbar and supplier-card presentation stay scoped to shared UI',()=>{
 });
 
 test('one exact-code Google action works for PROD/SANDBOX, ЮО/ФОП, modal/floating',async()=>{
-  const start=app.indexOf('function decorateSupplierEdrCard('),end=app.indexOf('\nfunction formatLegacyCardDates(',start);
+  const start=app.indexOf('const supportsNumericSupplierSource='),end=app.indexOf('\nfunction formatLegacyCardDates(',start);
   for(const environment of ['production','sandbox'])for(const [code,tab] of [['46130719','ЮО'],['1234567890','ФОП']])for(const mode of ['modal','floating']){
     const metadataLabels=['Статус у Prozorro','Статус у реєстрі (ЄДР)','Актуальність ЄДР','Дата перевірки','Синхронізовано з Google Sheets'];
     const rows=['Актуальний відомий керівник','ПІБ керівника у snapshot ЄДР','Повна назва з ЄДР','Скорочена назва з ЄДР',...metadataLabels].map(label=>({dt:{textContent:label},dd:{textContent:''},querySelector(selector){return selector==='dt'?this.dt:this.dd}}));
@@ -136,7 +140,7 @@ test('one exact-code Google action works for PROD/SANDBOX, ЮО/ФОП, modal/fl
 });
 
 test('missing exact Google row leaves only the top Clarity action',async()=>{
-  const start=app.indexOf('function decorateSupplierEdrCard('),end=app.indexOf('\nfunction formatLegacyCardDates(',start);
+  const start=app.indexOf('const supportsNumericSupplierSource='),end=app.indexOf('\nfunction formatLegacyCardDates(',start);
   const labels=['Актуальний відомий керівник','ПІБ керівника у snapshot ЄДР','Повна назва з ЄДР','Скорочена назва з ЄДР','Статус у Prozorro','Статус у реєстрі (ЄДР)','Актуальність ЄДР','Дата перевірки','Синхронізовано з Google Sheets'];
   const rows=labels.map(label=>({dt:{textContent:label},dd:{textContent:''},querySelector(selector){return selector==='dt'?this.dt:this.dd}}));
   let actions;

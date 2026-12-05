@@ -73,6 +73,7 @@ function applyProfileSort(){multiSort=structuredClone(profile().sorts||[]);if(mu
 const sortableColumns=new Set(['participant','edrpou','qualificationId','dkCode','receivedDate','documents','protocolNumber','protocolDate','publicationDate','protocolOfficer','protocolRemarks','protocolDecision','marketplaceDecision','complianceStatus','complianceComments','managerName','documentPackage','decision','registryStatus','registryValidUntil','registryStatusDate','notes']);
 let frameworkOptions=[];
 const filterSelections={supplier:new Set(),status:new Set(),marketplace:new Set(),registry:new Set(),framework:new Set(),dk:new Set()};
+const filterDrafts={supplier:new Set(),registry:new Set(),framework:new Set(),dk:new Set()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const sharedFilterSurfaceSelector=[
   '.history-filters','.supplier-filter-field','.frameworks-toolbar',
@@ -83,7 +84,7 @@ const sharedFilterSurfaceSelector=[
 function filterControlHasValue(control){
   if(!control||control.disabled||control.matches('[type="hidden"],[type="file"],.multi-search'))return false;
   if(control.matches('[type="checkbox"],[type="radio"]'))return control.checked;
-  return Boolean(String(control.value||'').trim());
+  return Boolean(String(control.dataset.appliedFilterValue??control.value??'').trim());
 }
 function syncSharedFilterPresentation(scope=document){
   const roots=[];
@@ -103,6 +104,12 @@ function syncSharedFilterPresentation(scope=document){
     const active=[...details.querySelectorAll('input,select')].some(filterControlHasValue)||Boolean(details.querySelector('.multi-filter.filter-active'));
     details.classList.toggle('filter-active',active);
   });
+}
+function appliedFilterValue(id){return $('#'+id).dataset.appliedFilterValue||''}
+function setAppliedFilterValue(id,value){
+  const control=$('#'+id);
+  control.value=value;
+  control.dataset.appliedFilterValue=control.value;
 }
 const esc=(v='')=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const validSupplierName=value=>{const text=String(value??'').trim();return text&&!['-','—'].includes(text)?text:''};
@@ -219,7 +226,7 @@ $('#accountSettingsForm').onsubmit=async event=>{
 };
 void initializeLoginGate();
 function updateMultiSummary(id,placeholder,selection,labelFor=value=>value){const summary=$(`#${id} summary`),values=[...selection];summary.textContent=!values.length?placeholder:values.length===1?labelFor(values[0]):`${placeholder}: ${values.length}`}
-function syncFilterUrl(){const url=new URL(location.href);[['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',officerFilter],['entity_type',$('#applicationEntityTypeFilter').value],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url)}
+function syncFilterUrl(){const url=new URL(location.href);[['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',officerFilter],['entity_type',appliedFilterValue('applicationEntityTypeFilter')],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url)}
 function clearApplicationDeepLinkFilter(){
   deepLinkSubmissionId='';
   const url=new URL(location.href);
@@ -228,17 +235,19 @@ function clearApplicationDeepLinkFilter(){
   history.replaceState(null,'',url);
 }
 function syncPrimaryFilters(){if($('#applicationCategoryFilter'))$('#applicationCategoryFilter').value=categoryFilter;if($('#applicationOfficerFilter'))$('#applicationOfficerFilter').value=officerFilter}
-function saveFilterState(){localStorage.setItem(filterStateKey,JSON.stringify({search:$('#searchInput').value,protocolNumber:$('#protocolNumberFilter').value,dateFrom:$('#dateFromFilter').value,dateTo:$('#dateToFilter').value,protocolDecision:$('#protocolDecisionFilter').value,complianceStatus:$('#complianceStatusFilter').value,officer:officerFilter,category:categoryFilter,entityType:$('#applicationEntityTypeFilter').value,classificationScope:registryClassificationScope,sortKey,sortDirection,selections:Object.fromEntries(Object.entries(filterSelections).map(([key,value])=>[key,[...value]]))}));syncPrimaryFilters();syncFilterUrl()}
+function saveFilterState(){localStorage.setItem(filterStateKey,JSON.stringify({search:$('#searchInput').value,protocolNumber:$('#protocolNumberFilter').value,dateFrom:$('#dateFromFilter').value,dateTo:$('#dateToFilter').value,protocolDecision:$('#protocolDecisionFilter').value,complianceStatus:$('#complianceStatusFilter').value,officer:officerFilter,category:categoryFilter,entityType:appliedFilterValue('applicationEntityTypeFilter'),classificationScope:registryClassificationScope,sortKey,sortDirection,selections:Object.fromEntries(Object.entries(filterSelections).map(([key,value])=>[key,[...value]]))}));syncPrimaryFilters();syncFilterUrl()}
 function restoreFilterState(){try{const state=JSON.parse(localStorage.getItem(filterStateKey)||'null')||{};const query=new URLSearchParams(location.search);$('#searchInput').value=query.get('search')??state.search??'';$('#dateFromFilter').value=query.get('date_from')??state.dateFrom??'';$('#dateToFilter').value=query.get('date_to')??state.dateTo??'';$('#protocolNumberFilter').value=query.get('protocol_number')??state.protocolNumber??'';$('#protocolDecisionFilter').value=state.protocolDecision||'';$('#complianceStatusFilter').value=state.complianceStatus||'';officerFilter=query.get('officer')??state.officer??'';categoryFilter=query.get('category')??state.category??'';
-  $('#applicationEntityTypeFilter').value=query.get('entity_type')??state.entityType??'';
-  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status'].map(key=>[key,query.get(key)??state.classificationScope?.[key]??'']));sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value))});$$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
+  setAppliedFilterValue('applicationEntityTypeFilter',query.get('entity_type')??state.entityType??'');
+  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category'].map(key=>[key,query.get(key)??state.classificationScope?.[key]??'']));sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value));if(filterDrafts[key])filterDrafts[key]=new Set(filterSelections[key])});$$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
 async function loadPrimaryFilterOptions(){try{const data=await request(`${API}/admin/frameworks`),categories=[...new Set((data.items||[]).map(x=>x.category).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare);$('#applicationCategoryFilter').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');$('#applicationOfficerFilter').innerHTML='<option value="">Усі УО протоколу</option><option value="__unassigned__">Не призначено</option>'+protocolOfficers.map(value=>`<option value="${esc(value)}">${esc(formatOfficerName(value))}</option>`).join('');syncPrimaryFilters()}catch(error){console.warn('Primary filters unavailable',error)}}
 function renderDynamicFilter(id,items,selection,valueFor,labelFor,placeholder,onChange=()=>{page=1;loadRows()}){
+  const key={supplierCodeFilter:'supplier',registryStatusFilter:'registry',frameworkFilter:'framework',dkFilter:'dk'}[id];
+  const draft=key?filterDrafts[key]:selection;
   const details=$(`#${id}`),query=details.querySelector('.multi-search').value.trim().toLocaleLowerCase('uk-UA');
   const visible=items.filter(item=>labelFor(item).toLocaleLowerCase('uk-UA').includes(query));
-  details.querySelector('.multi-options').innerHTML=visible.map(item=>{const value=valueFor(item);return `<label><input type="checkbox" value="${esc(value)}" ${selection.has(value)?'checked':''}> <span>${esc(labelFor(item))}</span></label>`}).join('')||'<p class="muted">Нічого не знайдено</p>';
-  details.querySelectorAll('.multi-options input').forEach(input=>input.onchange=()=>{input.checked?selection.add(input.value):selection.delete(input.value);updateMultiSummary(id,placeholder,selection,value=>{const item=items.find(candidate=>valueFor(candidate)===value);return item?labelFor(item):value});onChange()});
-  updateMultiSummary(id,placeholder,selection,value=>{const item=items.find(candidate=>valueFor(candidate)===value);return item?labelFor(item):value});
+  details.querySelector('.multi-options').innerHTML=visible.map(item=>{const value=valueFor(item);return `<label><input type="checkbox" value="${esc(value)}" ${draft.has(value)?'checked':''}> <span>${esc(labelFor(item))}</span></label>`}).join('')||'<p class="muted">Нічого не знайдено</p>';
+  details.querySelectorAll('.multi-options input').forEach(input=>input.onchange=()=>{input.checked?draft.add(input.value):draft.delete(input.value);updateMultiSummary(id,placeholder,draft,value=>{const item=items.find(candidate=>valueFor(candidate)===value);return item?labelFor(item):value});if(key)updateApplicationFilterStyles();else onChange()});
+  updateMultiSummary(id,placeholder,draft,value=>{const item=items.find(candidate=>valueFor(candidate)===value);return item?labelFor(item):value});
 }
 async function loadFrameworks(){
   try {
@@ -251,12 +260,13 @@ async function loadFrameworks(){
     const supplierFramework=$('#supplierRegistryFramework');
     if(supplierFramework){const selected=new Set(Array.from(supplierFramework.selectedOptions,option=>option.value));supplierFramework.innerHTML='<option value="">Усі відбори</option>'+frameworkOptions.map(item=>`<option value="${esc(item.id)}">${esc(item.pretty_id||item.id)} · ${esc(item.title||'')} · ${esc(item.dk_code||'')}</option>`).join('');for(const option of supplierFramework.options)option.selected=selected.has(option.value);}
     renderDynamicFilter('dkFilter',dkOptions,filterSelections.dk,item=>item.code,item=>item.code,'Усі коди ДК');
+    renderEdrMonitoringDkOptions();
     renderSupplierScopeFilters();
   } catch(e) { toast(e.message) }
 }
 async function loadSupplierOptions(){try{const q=new URLSearchParams({search:$('#supplierCodeFilter .multi-search').value});const data=await request(`${API}/supplier-options?${q}`);renderDynamicFilter('supplierCodeFilter',data.items,filterSelections.supplier,item=>item.code,item=>`${item.code} · ${item.name||''} (${item.applications_count})`,'Коди ЄДРПОУ')}catch(e){toast(e.message)}}
 let deepLinkSubmissionId='';
-function currentFilterParams(){return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),protocol_decision:$('#protocolDecisionFilter').value,compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:officerFilter,category:categoryFilter,entity_type:$('#applicationEntityTypeFilter').value,...registryClassificationScope,submission_id:deepLinkSubmissionId}}
+function currentFilterParams(){return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),protocol_decision:$('#protocolDecisionFilter').value,compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:officerFilter,category:categoryFilter,entity_type:appliedFilterValue('applicationEntityTypeFilter'),...registryClassificationScope,submission_id:deepLinkSubmissionId}}
 function updateApplicationFilterStyles(){
   const toggle=(selector,active)=>$(selector)?.classList.toggle('filter-active',Boolean(active));
   toggle('#searchInput',$('#searchInput').value.trim());
@@ -264,7 +274,7 @@ function updateApplicationFilterStyles(){
   toggle('#marketplaceDecisionFilter',filterSelections.marketplace.size);
   toggle('#applicationCategoryFilter',categoryFilter);
   toggle('#applicationOfficerFilter',officerFilter);
-  toggle('#applicationEntityTypeFilter',$('#applicationEntityTypeFilter').value);
+  toggle('#applicationEntityTypeFilter',appliedFilterValue('applicationEntityTypeFilter'));
   toggle('#registryStatusFilter',filterSelections.registry.size);
   toggle('#supplierCodeFilter',filterSelections.supplier.size);
   toggle('#frameworkFilter',filterSelections.framework.size);
@@ -277,10 +287,50 @@ function updateApplicationFilterStyles(){
   toggle('#complianceStatusFilter',$('#complianceStatusFilter').value);
   toggle('#dateFromFilter',$('#dateFromFilter').value);
   toggle('#dateToFilter',$('#dateToFilter').value);
-  const advanced=[$('#protocolNumberFilter').value.trim(),filterSelections.registry.size,filterSelections.supplier.size,filterSelections.framework.size,filterSelections.dk.size,$('#protocolDecisionFilter').value,$('#complianceStatusFilter').value,$('#dateFromFilter').value,$('#dateToFilter').value,$('#applicationEntityTypeFilter').value];
-  const count=advanced.filter(Boolean).length,details=$('.advanced-filters'),summary=details?.querySelector(':scope>summary');
+  const advanced=[officerFilter,appliedFilterValue('applicationEntityTypeFilter'),$('#protocolNumberFilter').value.trim(),filterSelections.registry.size,filterSelections.supplier.size,filterSelections.framework.size,filterSelections.dk.size,$('#protocolDecisionFilter').value,$('#complianceStatusFilter').value,($('#dateFromFilter').value||$('#dateToFilter').value)];
+  const count=advanced.filter(Boolean).length,details=$('#applicationFilters'),summary=$('#applicationFiltersSummary');
   details?.classList.toggle('filter-active',count>0);if(summary)summary.textContent=count?`Фільтри · ${count}`:'Фільтри';
+  const sectionCounts={protocol_officer:officerFilter?1:0,entity_type:appliedFilterValue('applicationEntityTypeFilter')?1:0,supplier_codes:filterSelections.supplier.size,registry_status:filterSelections.registry.size,protocol_number:$('#protocolNumberFilter').value.trim()?1:0,protocol_decision:$('#protocolDecisionFilter').value?1:0,compliance_status:$('#complianceStatusFilter').value?1:0,framework_id:filterSelections.framework.size,dk_code:filterSelections.dk.size,application_date:Number(Boolean($('#dateFromFilter').value))+Number(Boolean($('#dateToFilter').value))};
+  const keyFor={supplier_codes:'supplier',registry_status:'registry',framework_id:'framework',dk_code:'dk'};
+  $$('#applicationFilterPanel [data-application-filter-section]').forEach(section=>{
+    const name=section.dataset.applicationFilterSection,key=keyFor[name],activeCount=Number(sectionCounts[name]||0),badge=section.querySelector('[data-application-filter-count]');
+    const changed=name==='entity_type'?hasTypeFilterDraft('applicationEntityTypeFilter'):
+      key&&[...filterDrafts[key]].sort().join('\0')!==[...filterSelections[key]].sort().join('\0');
+    section.classList.toggle('filter-active',activeCount>0);section.classList.toggle('filter-pending',changed);
+    if(badge){badge.textContent=activeCount?String(activeCount):'';badge.hidden=!activeCount}
+    const apply=section.querySelector('[data-application-filter-apply]');if(apply)apply.hidden=!changed;
+    const clear=section.querySelector('[data-application-filter-reset]');if(clear)clear.hidden=!(activeCount||changed);
+  });
   syncSharedFilterPresentation($('#applicationsView'));
+  window.refreshQueueStatisticsActionSelection?.();
+}
+
+function hasTypeFilterDraft(id){return $('#'+id).value!==appliedFilterValue(id)}
+function applyTypeFilterDraft(id){setAppliedFilterValue(id,$('#'+id).value)}
+
+function applyApplicationFilterDimension(name){
+  const key={supplier_codes:'supplier',registry_status:'registry',framework_id:'framework',dk_code:'dk'}[name];
+  if(name==='entity_type')applyTypeFilterDraft('applicationEntityTypeFilter');
+  else if(key){filterSelections[key].clear();filterDrafts[key].forEach(value=>filterSelections[key].add(value));}
+  else return;
+  const section=$(`#applicationFilterPanel [data-application-filter-section="${name}"]`);section?.querySelector('.filter-accordion-toggle')?.setAttribute('aria-expanded','false');const content=section?.querySelector('.filter-accordion-content');if(content)content.hidden=true;
+  page=1;statsSignature='';updateApplicationFilterStyles();loadRows();
+}
+function resetApplicationFilterDimension(name){
+  const key={supplier_codes:'supplier',registry_status:'registry',framework_id:'framework',dk_code:'dk'}[name];
+  if(key){filterSelections[key].clear();filterDrafts[key].clear();}
+  else if(name==='protocol_officer'){officerFilter='';$('#applicationOfficerFilter').value=''}
+  else if(name==='entity_type')setAppliedFilterValue('applicationEntityTypeFilter','');
+  else if(name==='protocol_number')$('#protocolNumberFilter').value='';
+  else if(name==='protocol_decision')$('#protocolDecisionFilter').value='';
+  else if(name==='compliance_status')$('#complianceStatusFilter').value='';
+  else if(name==='application_date')$('#dateFromFilter').value=$('#dateToFilter').value='';
+  if(name==='registry_status')$$('#registryStatusFilter input[type="checkbox"]').forEach(input=>input.checked=false);
+  if(name==='supplier_codes')loadSupplierOptions();
+  if(name==='framework_id')renderDynamicFilter('frameworkFilter',frameworkOptions,filterDrafts.framework,item=>item.id,item=>`${item.pretty_id} · ${item.title||''} · ${item.applications_count}`,'Усі відбори');
+  if(name==='dk_code'){const items=[...new Set(frameworkOptions.map(item=>item.dk_code).filter(Boolean))].sort().map(code=>({code}));renderDynamicFilter('dkFilter',items,filterDrafts.dk,item=>item.code,item=>item.code,'Усі коди ДК')}
+  if(name==='registry_status')updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterDrafts.registry);
+  page=1;statsSignature='';updateApplicationFilterStyles();loadRows();
 }
 async function loadStats(){const signature=new URLSearchParams(currentFilterParams()).toString();if(statsPending&&statsPending.signature===signature&&statsPending.generation===statsGeneration)return statsPending.promise;const promise=loadStatsData();const pending={signature,generation:statsGeneration,promise};statsPending=pending;try{return await promise}finally{if(statsPending===pending)statsPending=null}}
 async function loadStatsData(){const q=new URLSearchParams(currentFilterParams()),signature=q.toString();if(signature===statsSignature)return true;const generation=++statsGeneration;try{const data=await request(`${API}/stats?${q}`);if(generation!==statsGeneration||signature!==new URLSearchParams(currentFilterParams()).toString())return false;statsSignature=signature;$$('[data-kpi]').forEach(el=>el.textContent=Number(data[el.dataset.kpi]||0).toLocaleString('uk-UA'));$('#officerCards').innerHTML=(data.officers||[]).map(item=>`<button type="button" class="officer-card ${item.officer==='Не визначено'?'unassigned':''} ${item.officer===officerFilter?'active':''}" data-officer="${esc(item.officer)}" title="${esc(formatOfficerName(item.officer))}"><span title="${esc(formatOfficerName(item.officer))}">${esc(globalThis.PqmUi?PqmUi.compactOfficer(formatOfficerName(item.officer)):formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong></button>`).join('');$$('#officerCards [data-officer]').forEach(card=>card.onclick=()=>{officerFilter=officerFilter===card.dataset.officer?'':card.dataset.officer;page=1;statsSignature='';loadRows()});return true}catch(e){if(generation===statsGeneration){statsSignature='';toast(e.message)}return false}}
@@ -340,7 +390,7 @@ async function loadRows(){
   }
   return succeeded;
 }
-function bindStaticMulti(id,selection,placeholder,labelFor=value=>value){const details=$(`#${id}`);details.onchange=e=>{if(!e.target.matches('input[type="checkbox"]'))return;e.target.checked?selection.add(e.target.value):selection.delete(e.target.value);updateMultiSummary(id,placeholder,selection,labelFor);page=1;loadRows()};updateMultiSummary(id,placeholder,selection,labelFor)}
+function bindStaticMulti(id,selection,placeholder,labelFor=value=>value){const details=$(`#${id}`);details.onchange=e=>{if(!e.target.matches('input[type="checkbox"]'))return;e.target.checked?selection.add(e.target.value):selection.delete(e.target.value);updateMultiSummary(id,placeholder,selection,labelFor);if(id==='registryStatusFilter')updateApplicationFilterStyles();else{page=1;loadRows()}};updateMultiSummary(id,placeholder,selection,labelFor)}
 function displayKpiDate(value){return displayDateOnly(value).replace(/(\d{2}\.\d{2}\.)\d{2}(\d{2})$/,'$1$2')}
 function getCols(){return [...profile().columns].filter(c=>c.visible).sort((a,b)=>a.order-b.order).map(c=>({...c,width:c.key==='marketplaceLink'?52:Number(c.width)||120}))}
 function syncTableScroll(){const top=$('#tableScrollTop'),bottom=$('#tableScroll'),spacer=top.firstElementChild;spacer.style.width=`${bottom.scrollWidth}px`;if(top.dataset.bound)return;top.dataset.bound='true';top.onscroll=()=>{if(bottom.scrollLeft!==top.scrollLeft)bottom.scrollLeft=top.scrollLeft};bottom.onscroll=()=>{if(top.scrollLeft!==bottom.scrollLeft)top.scrollLeft=bottom.scrollLeft}}
@@ -738,7 +788,8 @@ function storedModule(){const query=new URLSearchParams(location.search).get('vi
 let activeModule=storedModule(),supplierRegistryTimer,supplierRegistryPage=1,supplierRegistryPages=1,supplierRegistryItems=[],supplierRegistryRisk='',supplierRegistryLoading=false,supplierRiskCountsLoading=false,supplierRegistrySelectedCodes=new Set(),frameworkRequestSequence=0;
 let edrMonitoringPage=1,edrMonitoringPages=1,edrMonitoringItems=[],edrMonitoringTotal=0,edrMonitoringTimer,edrMonitoringSelected=new Set(),edrMonitoringSort='freshness',edrMonitoringDirection='asc';
 let edrMonitoringLoadSequence=0;
-const edrMonitoringStatusSelections={prozorro_status:new Set(),edr_status:new Set()};
+const edrMonitoringStatusSelections={prozorro_status:new Set(),edr_status:new Set(),dk_code:new Set()};
+const edrMonitoringStatusDrafts={prozorro_status:new Set(),edr_status:new Set(),dk_code:new Set()};
 const edrMonitoringTable=document.querySelector('.edr-monitoring-table');
 if(edrMonitoringTable){edrMonitoringTable.dataset.systemTable='edr-monitoring';edrMonitoringTable.dataset.visibilityControl='1';edrMonitoringTable.tHead.rows[0].cells[0].dataset.columnFixed='1'}
 if($('#edrMonitoringColumns'))$('#edrMonitoringColumns').hidden=true;
@@ -929,6 +980,7 @@ function compactSupplierNote(section,note,viewer){
   cancel.onclick=()=>{editor.value=note||'';editor.hidden=true;if(save)save.hidden=true;cancel.hidden=true;preview.hidden=!text;action.hidden=viewer;if(meta)meta.hidden=!text};
   if(meta)meta.hidden=!text;
 }
+const supportsNumericSupplierSource=code=>/^[0-9]+$/.test(code);
 function decorateSupplierEdrCard(body,code,edr,supplierNote){
   const sharedNote=body.querySelector('.supplier-profile-overview > .supplier-shared-note');
   compactSupplierNote(sharedNote,supplierNote.note,role()==='viewer');
@@ -937,7 +989,12 @@ function decorateSupplierEdrCard(body,code,edr,supplierNote){
   const field=label=>fields.find(row=>row.querySelector('dt')?.textContent===label)?.querySelector('dd');
   const status=field('Статус у реєстрі (ЄДР)');if(status)status.textContent=displayEdrStatus(edr.edr_status);
   const actions=document.createElement('div');actions.className='supplier-edr-actions';
-  const clarity=document.createElement('a');clarity.href=`https://clarity-project.info/edr/${encodeURIComponent(code)}`;clarity.target='_blank';clarity.rel='noopener';clarity.textContent='↗ Clarity Project';actions.append(clarity);
+  if(supportsNumericSupplierSource(code)){
+    const clarity=document.createElement('a');clarity.href=`https://clarity-project.info/edr/${encodeURIComponent(code)}`;clarity.target='_blank';clarity.rel='noopener';clarity.textContent='↗ Clarity Project';actions.append(clarity);
+  }else{
+    const unavailable=document.createElement('span');
+    unavailable.textContent='Clarity Project недоступний для цього ідентифікатора';actions.append(unavailable);
+  }
   section.querySelector('h3').after(actions);
   const metadata=document.createElement('dl');metadata.className='supplier-edr-metadata';
   const grid=section.querySelector('.supplier-profile-grid');
@@ -961,11 +1018,15 @@ function formatLegacyCardDates(root,values){
     while(walker.nextNode())walker.currentNode.nodeValue=walker.currentNode.nodeValue.replaceAll(raw,formatted);
   }
 }
+let supplierProfileRequest=0;
 openSupplierProfile=async function(code,context={}){
-  const dialog=$('#supplierProfileDialog'),body=$('#supplierProfileBody');
+  const ticket=++supplierProfileRequest,dialog=$('#supplierProfileDialog'),body=$('#supplierProfileBody');
+  const current=()=>ticket===supplierProfileRequest&&dialog.open;
   $('#supplierProfileTitle').textContent='Картка постачальника';$('#supplierProfileSubtitle').innerHTML=`ЄДРПОУ / РНОКПП: <strong>${esc(code)}</strong>`;body.innerHTML='<p class="muted">Завантаження картки…</p>';if(!dialog.open)dialog.showModal();
   try{
     const data=await request(`${API}/supplier-profile/${encodeURIComponent(code)}`),edr=data.edr_profile||{},edrCanonical=data.edr_canonical||{},supplierNote=data.supplier_note||{},currentManager=data.current_manager||{},summary=data.summary||{},stats=data.bids_summary||{},requestStats=data.violation_summary||{},nazkReview=data.nazk_review||{},nazkRegistry=data.nazk||[],nazkHistory=data.nazk_check_history||[],supplierNazkHistory=data.supplier_nazk_checks||[],supplierNazkWorkflow=data.supplier_nazk_workflow||{},contacts=data.contacts||{},contact=contacts.current||{},applicationGroups=data.application_history_groups||[];
+    if(!current())return;
+    if(String(data.code)!==String(code))throw Error('Картка містить інший ідентифікатор постачальника');
     // A completed submission check is returned in both collections for context.
     // Keep it only in the application history in the presentation layer.
     const submissionNazkCheckIds=new Set(nazkHistory.map(item=>String(item.check_id||'')).filter(Boolean));
@@ -979,10 +1040,13 @@ openSupplierProfile=async function(code,context={}){
     if(!cardSupplierName&&Object.hasOwn(data,'latest_submission_name'))cardSupplierName=validSupplierName(data.latest_submission_name);
     if(!cardSupplierName&&!Object.hasOwn(data,'latest_submission_name')){
       try{
-        const latest=await request('/api/application-history?'+new URLSearchParams({code:String(data.code),size:'1',page:'1',sorts:JSON.stringify([{key:'date',direction:'desc'}])}));
+        const latest=await request('/api/application-history?'+new URLSearchParams({code:String(data.code),code_exact:'1',size:'1',page:'1',sorts:JSON.stringify([{key:'date',direction:'desc'}])}));
         cardSupplierName=validSupplierName(latest.items?.[0]?.supplier_name);
-      }catch{toast('Не вдалося отримати назву постачальника з останньої заявки')}
+      }catch{if(current())toast('Не вдалося отримати назву постачальника з останньої заявки')}
     }
+    if(!current())return;
+    const numericSource=supportsNumericSupplierSource(code);
+    const bidsReady=currentMe?.ui_features?.supplier_bids_ready===true;
     cardSupplierName=cardSupplierName||'—';
     $('#supplierProfileTitle').textContent=cardSupplierName;
     $('#supplierProfileSubtitle').innerHTML=`ЄДРПОУ / РНОКПП: <strong>${esc(data.code)}</strong>`;
@@ -999,7 +1063,7 @@ openSupplierProfile=async function(code,context={}){
     <details class="supplier-nazk-legacy"><summary>Legacy-історія${nazkReview.result?' · є запис':''}</summary>    <section class="supplier-profile-section registry-profile-block ${!nazkReview.is_current_manager&&nazkReview.result?'':nazkReview.result==='підтверджено'?'danger':['спростовано','ні','не актуально','неактуально'].includes(nazkReview.result)?'safe':(nazkReview.result||data.nazk?.length)?'warning':''}"><h3>НАЗК · legacy-історія ${nazkReview.result?(!nazkReview.is_current_manager?'· попередній керівник':`· ${esc(nazkReview.result.toUpperCase())}`):''}</h3>${nazkReview.result?`${!nazkReview.is_current_manager?`<p><strong>Маркер не актуальний:</strong> перевірка стосується попереднього керівника. Поточний керівник — ${esc(edr.manager_name||'не зазначено')}.</p>`:''}<p><strong>${esc(nazkReview.manager_name||'—')}</strong> · ${esc(nazkReview.result)}${nazkReview.case_number?` · справа ${esc(nazkReview.case_number)}`:''}${nazkReview.decision_date?` · ${esc(nazkReview.decision_date)}`:''}</p><p>${esc(nazkReview.comment)||'Без коментаря'}${nazkReview.evidence_url?` · <a href="${esc(nazkReview.evidence_url)}" target="_blank" rel="noopener">документ підтвердження</a>`:''}</p><small>Перевірено: ${esc(nazkReview.checked_at||'—')} · ${esc(nazkReview.officer||'—')} · рядок ${frameworkNumber(nazkReview.source_row)}</small>`:'<p>Legacy-перевірок немає</p>'}</section></details></details>
     </section>
     <section class="supplier-profile-section registry-profile-block ${data.amcu?.length?(Number(summary.active_count||0)>0?'danger':'safe'):''}"><h3>АМКУ · ${frameworkNumber(data.amcu?.length)}</h3>${(data.amcu||[]).map(x=>`<p><strong>${esc(x.decision_no||'—')}</strong> · ${esc(displayDateOnly(x.decision_date))||'—'} · ${esc(x.authority||'—')}${x.court_case_no?` · справа ${esc(x.court_case_no)}`:''}</p>`).join('')||'<p>Записів не знайдено</p>'}</section>
-    <section class="supplier-profile-section"><h3>Статистика</h3><div class="supplier-profile-stats"><div><span>Кваліфікації</span><strong>${frameworkNumber(summary.qualifications_count)}</strong></div><div><span>Активних</span><strong>${frameworkNumber(summary.active_count)}</strong></div><div><span>Неактивних</span><strong>${frameworkNumber(summary.inactive_count)}</strong></div><button type="button" class="supplier-stat-drill" ${currentMe?.ui_features?.supplier_bids_ready===true?'':'hidden'} data-supplier-drill="participations"><span>Участей у закупівлях</span><strong>${frameworkNumber(stats.participations)}</strong><small>Остання участь: ${esc(displayDateOnly(stats.last_participation_date))||'—'}</small><small>Відкрити список →</small></button><button type="button" class="supplier-stat-drill" ${currentMe?.ui_features?.supplier_bids_ready===true?'':'hidden'} data-supplier-drill="wins"><span>Перемог</span><strong>${frameworkNumber(stats.wins)}</strong><small>Відкрити перемоги →</small></button><div class="supplier-request-stat ${(Number(requestStats.current_month||0)>=Number(requestStats.current_month_limit||3)||Number(requestStats.three_calendar_months||0)>=Number(requestStats.three_calendar_months_limit||5))?'threshold-reached':''}" title="${esc(requestStats.thresholds_note||'')}"><span>Звернення</span><p><b>Подано:</b> ${frameworkNumber(requestStats.submitted)}</p><p><b>Задоволено:</b> ${frameworkNumber(requestStats.satisfied)}</p><small>Місяць (${esc(displayKpiDate(requestStats.current_month_from))}–${esc(displayKpiDate(requestStats.calculated_to))}): <b>${frameworkNumber(requestStats.current_month)} / ${frameworkNumber(requestStats.current_month_limit)}</b></small><small>3 місяці (${esc(displayKpiDate(requestStats.three_calendar_months_from))}–${esc(displayKpiDate(requestStats.calculated_to))}): <b>${frameworkNumber(requestStats.three_calendar_months)} / ${frameworkNumber(requestStats.three_calendar_months_limit)}</b></small></div></div></section>
+    <section class="supplier-profile-section"><h3>Статистика</h3><div class="supplier-profile-stats"><div><span>Кваліфікації</span><strong>${frameworkNumber(summary.qualifications_count)}</strong></div><div><span>Активних</span><strong>${frameworkNumber(summary.active_count)}</strong></div><div><span>Неактивних</span><strong>${frameworkNumber(summary.inactive_count)}</strong></div><button type="button" class="supplier-stat-drill" ${bidsReady&&numericSource?'':'hidden'} data-supplier-drill="participations"><span>Участей у закупівлях</span><strong>${frameworkNumber(stats.participations)}</strong><small>Остання участь: ${esc(displayDateOnly(stats.last_participation_date))||'—'}</small><small>Відкрити список →</small></button><button type="button" class="supplier-stat-drill" ${bidsReady&&numericSource?'':'hidden'} data-supplier-drill="wins"><span>Перемог</span><strong>${frameworkNumber(stats.wins)}</strong><small>Відкрити перемоги →</small></button>${bidsReady&&!numericSource?'<div data-supplier-bids-unavailable>Bids недоступний для цього ідентифікатора</div>':''}<div class="supplier-request-stat ${(Number(requestStats.current_month||0)>=Number(requestStats.current_month_limit||3)||Number(requestStats.three_calendar_months||0)>=Number(requestStats.three_calendar_months_limit||5))?'threshold-reached':''}" title="${esc(requestStats.thresholds_note||'')}"><span>Звернення</span><p><b>Подано:</b> ${frameworkNumber(requestStats.submitted)}</p><p><b>Задоволено:</b> ${frameworkNumber(requestStats.satisfied)}</p><small>Місяць (${esc(displayKpiDate(requestStats.current_month_from))}–${esc(displayKpiDate(requestStats.calculated_to))}): <b>${frameworkNumber(requestStats.current_month)} / ${frameworkNumber(requestStats.current_month_limit)}</b></small><small>3 місяці (${esc(displayKpiDate(requestStats.three_calendar_months_from))}–${esc(displayKpiDate(requestStats.calculated_to))}): <b>${frameworkNumber(requestStats.three_calendar_months)} / ${frameworkNumber(requestStats.three_calendar_months_limit)}</b></small></div></div></section>
     <section class="supplier-profile-section"><h3>Кваліфікації за відборами</h3><div class="supplier-profile-table"><table><thead><tr><th>Назва відбору</th><th>Код ДК</th><th>Технічний ID</th><th>Кваліфікація</th><th>Заявки</th></tr></thead><tbody>${applicationGroups.map(group=>{const q=group.current_qualification||{},url=marketplaceApplicationsUrl(group.marketplace_url||q.marketplace_url,data.code);return`<tr><td><strong>${esc(group.framework_title||'—')}</strong></td><td>${esc(group.dk_code||'—')}</td><td><small>${esc(group.framework_pretty_id||'—')}</small></td><td>${q.id?`<span class="supplier-qualification-badge ${q.status==='active'?'active':'inactive'}">${esc(qStatus(q.status))}</span>${q.event_date?`<small>${esc(displayDate(q.event_date))}</small>`:''}`:'—'}</td><td>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Всі заявки на майданчику</a>`:'<small>Посилання не заповнено у довіднику</small>'}</td></tr>`}).join('')||'<tr><td colspan="5">Відборів не знайдено</td></tr>'}</tbody></table></div></section>
     <section class="supplier-profile-section"><h3>Звернення замовників · ${frameworkNumber(data.violation_reports?.length)}</h3><div class="supplier-profile-table"><table><thead><tr><th>Звернення</th><th>Дата</th><th>Підстава</th><th>Статус</th><th>Результат розгляду</th><th>Дата рішення</th></tr></thead><tbody>${(data.violation_reports||[]).map(x=>`<tr><td><strong>${esc(x.report_id||'—')}</strong><small>${esc(x.authority_name||'')}</small></td><td>${esc(displayDate(x.date_published))||'—'}</td><td>${esc(requestLabel(x.reason,requestReasonLabels))}</td><td>${esc(requestLabel(x.status,requestStatusLabels))}</td><td>${esc(requestLabel(x.decision_resolution,requestStatusLabels))}${x.decision_description?`<small>${esc(x.decision_description)}</small>`:''}</td><td>${esc(displayDate(x.decision_date))||'—'}</td></tr>`).join('')||'<tr><td colspan="6">Звернень не знайдено</td></tr>'}</tbody></table></div></section>`;
     const supplierCompletedNazk=[...body.querySelectorAll('.supplier-nazk-completed-history')].find(node=>node.querySelector('summary')?.textContent.includes('supplier-level'));
@@ -1030,17 +1094,24 @@ openSupplierProfile=async function(code,context={}){
     if($('#supplierNazkRequestSent'))$('#supplierNazkRequestSent').onclick=()=>updateSupplierNazk({action:'request_sent',comment:$('#supplierNazkRequestComment').value});
     if($('#supplierNazkComplete'))$('#supplierNazkComplete').onclick=()=>updateSupplierNazk({action:'complete',result:$('#supplierNazkResult').value,evidence_date:$('#supplierNazkEvidenceDate').value,document_url:$('#supplierNazkDocumentUrl').value,comment:$('#supplierNazkCompleteComment').value});
     if($('#supplierProfileNoteSave'))$('#supplierProfileNoteSave').onclick=async()=>{try{await request(`${API}/suppliers/${encodeURIComponent(code)}/note`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:$('#supplierProfileNote').value})});toast('Спільну примітку збережено');await openSupplierProfile(code,context)}catch(error){toast(error.message)}};
-    $$('[data-supplier-drill]').forEach(button=>button.onclick=()=>openSupplierProcurements(code,button.dataset.supplierDrill==='wins'));
-  }catch(error){body.innerHTML=`<p class="error">${esc(error.message)}</p>`}
+    if(bidsReady&&numericSource)body.querySelectorAll('[data-supplier-drill]').forEach(button=>button.onclick=()=>openSupplierProcurements(code,button.dataset.supplierDrill==='wins'));
+  }catch(error){if(current())body.innerHTML=`<p class="error">${esc(error.message)}</p>`}
 };
 let supplierEdrOauth={};
-let supplierProcurementPage=1,supplierProcurementPages=1;
+let supplierProcurementPage=1,supplierProcurementPages=1,supplierProcurementRequest=0;
 async function loadSupplierProcurements(){
-  const code=$('#procurementSupplierCode').value.replace(/\D/g,'');
-  if(!code)return;
-  const body=$('#procurementSupplierBody');body.innerHTML='<tr><td colspan="6">Завантаження…</td></tr>';
+  const ticket=++supplierProcurementRequest;
+  const input=$('#procurementSupplierCode'),code=input.value.trim(),body=$('#procurementSupplierBody');
+  const current=()=>ticket===supplierProcurementRequest&&input.value.trim()===code;
+  if(!supportsNumericSupplierSource(code)){
+    body.innerHTML='<tr><td colspan="6">Bids доступний лише для цифрового ідентифікатора постачальника</td></tr>';
+    for(const id of ['procurementSupplierSummary','procurementTopDk','procurementDkOptions','procurementSupplierInfo'])$('#'+id).replaceChildren();
+    $('#procurementSupplierPrev').disabled=$('#procurementSupplierNext').disabled=true;
+    return;
+  }
+  body.innerHTML='<tr><td colspan="6">Завантаження…</td></tr>';
   const params={page:supplierProcurementPage,size:'50',result:$('#procurementResult').value,dk_code:$('#procurementDkCodes').value,search:$('#procurementSearch').value.trim(),year:$('#procurementYear').value.trim(),date_from:$('#procurementDateFrom').value,date_to:$('#procurementDateTo').value};
-  try{const data=await request(`${API}/supplier-procurements/${encodeURIComponent(code)}?${new URLSearchParams(params)}`);supplierProcurementPage=data.page;supplierProcurementPages=data.pages;const summary=data.summary||{};$('#procurementSupplierSummary').innerHTML=`<button type="button" data-procurement-result=""><span>Участей</span><strong>${frameworkNumber(summary.participations)}</strong></button><button type="button" data-procurement-result="wins"><span>Перемог</span><strong>${frameworkNumber(summary.wins)}</strong></button>`;$('#procurementTopDk').innerHTML=(data.top_dk||[]).map(x=>`<button type="button" data-procurement-dk="${esc(x.dk_code)}" title="${esc(x.dk_name||'')}">${esc(x.dk_code)} · ${frameworkNumber(x.procurements)}</button>`).join('');$('#procurementDkOptions').innerHTML=(data.top_dk||[]).map(x=>`<option value="${esc(x.dk_code)}">${esc(x.dk_name||'')}</option>`).join('');body.innerHTML=(data.items||[]).map(x=>`<tr><td><a href="https://prozorro.gov.ua/uk/tender/${encodeURIComponent(x.tender_id)}" target="_blank" rel="noopener">${esc(x.tender_id)}</a><small>${esc(x.title||'')}</small><small>${esc(x.dk_code||'')} ${esc(x.dk_name||'')}</small></td><td>${esc(displayDate(x.tender_date))||'—'}</td><td>${esc(x.buyer_name||'—')}</td><td>${esc(x.status||'—')}</td><td>${x.won?'<strong class="supplier-win">Перемога</strong>':'Участь'}</td><td>${frameworkNumber(x.amount)} ${esc(x.currency||'')}</td></tr>`).join('')||'<tr><td colspan="6">Записів не знайдено</td></tr>';$('#procurementSupplierInfo').textContent=`${Number(data.total||0).toLocaleString('uk-UA')} записів · сторінка ${data.page} із ${data.pages}`;$('#procurementSupplierPrev').disabled=data.page<=1;$('#procurementSupplierNext').disabled=data.page>=data.pages}catch(error){body.innerHTML=`<tr><td colspan="6">${esc(error.message)}</td></tr>`}
+  try{const data=await request(`${API}/supplier-procurements/${encodeURIComponent(code)}?${new URLSearchParams(params)}`);if(!current())return;supplierProcurementPage=data.page;supplierProcurementPages=data.pages;const summary=data.summary||{};$('#procurementSupplierSummary').innerHTML=`<button type="button" data-procurement-result=""><span>Участей</span><strong>${frameworkNumber(summary.participations)}</strong></button><button type="button" data-procurement-result="wins"><span>Перемог</span><strong>${frameworkNumber(summary.wins)}</strong></button>`;$('#procurementTopDk').innerHTML=(data.top_dk||[]).map(x=>`<button type="button" data-procurement-dk="${esc(x.dk_code)}" title="${esc(x.dk_name||'')}">${esc(x.dk_code)} · ${frameworkNumber(x.procurements)}</button>`).join('');$('#procurementDkOptions').innerHTML=(data.top_dk||[]).map(x=>`<option value="${esc(x.dk_code)}">${esc(x.dk_name||'')}</option>`).join('');body.innerHTML=(data.items||[]).map(x=>`<tr><td><a href="https://prozorro.gov.ua/uk/tender/${encodeURIComponent(x.tender_id)}" target="_blank" rel="noopener">${esc(x.tender_id)}</a><small>${esc(x.title||'')}</small><small>${esc(x.dk_code||'')} ${esc(x.dk_name||'')}</small></td><td>${esc(displayDate(x.tender_date))||'—'}</td><td>${esc(x.buyer_name||'—')}</td><td>${esc(x.status||'—')}</td><td>${x.won?'<strong class="supplier-win">Перемога</strong>':'Участь'}</td><td>${frameworkNumber(x.amount)} ${esc(x.currency||'')}</td></tr>`).join('')||'<tr><td colspan="6">Записів не знайдено</td></tr>';$('#procurementSupplierInfo').textContent=`${Number(data.total||0).toLocaleString('uk-UA')} записів · сторінка ${data.page} із ${data.pages}`;$('#procurementSupplierPrev').disabled=data.page<=1;$('#procurementSupplierNext').disabled=data.page>=data.pages}catch(error){if(current())body.innerHTML=`<tr><td colspan="6">${esc(error.message)}</td></tr>`}
 }
 function openSupplierProcurements(code,winsOnly=false){$('#supplierProfileDialog').close();showModule('procurements');$('#procurementSupplierCode').value=code;$('#procurementResult').value=winsOnly?'wins':'';$('#procurementSearch').value=$('#procurementDkCodes').value=$('#procurementYear').value=$('#procurementDateFrom').value=$('#procurementDateTo').value='';supplierProcurementPage=1;loadSupplierProcurements()}
 
@@ -1225,28 +1296,49 @@ async function startSupplierEdrSync(){
   }catch(error){supplierEdrApplyInFlight=false;$('#supplierEdrPreviewApply').disabled=false;$('#supplierEdrSync').disabled=false;toast(error.message)}
 }
 
-function edrMonitoringParams(){return{search:$('#edrMonitoringSearch').value.trim(),dk_code:$('#edrMonitoringDk').value.trim(),entity_type:$('#edrMonitoringType').value,prozorro_status:[...edrMonitoringStatusSelections.prozorro_status].join(','),edr_status:[...edrMonitoringStatusSelections.edr_status].join(','),edr_names:$('#edrMonitoringNames').value,freshness:$('#edrMonitoringFreshness').value,verification_from:$('#edrMonitoringVerifiedFrom').value,verification_to:$('#edrMonitoringVerifiedTo').value,application_from:$('#edrMonitoringApplicationFrom').value,application_to:$('#edrMonitoringApplicationTo').value,sort:edrMonitoringSort,direction:edrMonitoringDirection,page:String(edrMonitoringPage),size:'100'}}
+function edrMonitoringParams(){return{search:$('#edrMonitoringSearch').value.trim(),dk_code:$('#edrMonitoringDk').value.trim(),entity_type:appliedFilterValue('edrMonitoringType'),prozorro_status:[...edrMonitoringStatusSelections.prozorro_status].join(','),edr_status:[...edrMonitoringStatusSelections.edr_status].join(','),edr_names:$('#edrMonitoringNames').value,freshness:$('#edrMonitoringFreshness').value,verification_from:$('#edrMonitoringVerifiedFrom').value,verification_to:$('#edrMonitoringVerifiedTo').value,application_from:$('#edrMonitoringApplicationFrom').value,application_to:$('#edrMonitoringApplicationTo').value,sort:edrMonitoringSort,direction:edrMonitoringDirection,page:String(edrMonitoringPage),size:'100'}}
 const edrMonitoringBaseParams=edrMonitoringParams;
 edrMonitoringParams=function(){return{...edrMonitoringBaseParams(),edr_full_name:$('#edrMonitoringFullName').value,edr_short_name:$('#edrMonitoringShortName').value}};
 const edrMonitoringStorageKey='pqm.edrMonitoringFilters.v1';
 const edrMonitoringPersistedKeys=['search','dk_code','entity_type','edr_names','edr_full_name','edr_short_name','freshness','verification_from','verification_to','application_from','application_to'];
 const edrMonitoringControls={search:'edrMonitoringSearch',dk_code:'edrMonitoringDk',entity_type:'edrMonitoringType',edr_names:'edrMonitoringNames',edr_full_name:'edrMonitoringFullName',edr_short_name:'edrMonitoringShortName',freshness:'edrMonitoringFreshness',verification_from:'edrMonitoringVerifiedFrom',verification_to:'edrMonitoringVerifiedTo',application_from:'edrMonitoringApplicationFrom',application_to:'edrMonitoringApplicationTo'};
-function saveEdrMonitoringFilters(){try{const values=Object.fromEntries(edrMonitoringPersistedKeys.map(key=>[key,$(`#${edrMonitoringControls[key]}`).value]));localStorage.setItem(edrMonitoringStorageKey,JSON.stringify({...values,prozorro_status:[...edrMonitoringStatusSelections.prozorro_status],edr_status:[...edrMonitoringStatusSelections.edr_status],sort:edrMonitoringSort,direction:edrMonitoringDirection}))}catch{}}
-function restoreEdrMonitoringFilters(){try{const state=JSON.parse(localStorage.getItem(edrMonitoringStorageKey)||'null');if(!state||typeof state!=='object')return;edrMonitoringPersistedKeys.forEach(key=>{const control=$(`#${edrMonitoringControls[key]}`);if(control&&typeof state[key]==='string')control.value=state[key]});for(const key of ['prozorro_status','edr_status'])if(Array.isArray(state[key]))edrMonitoringStatusSelections[key]=new Set(state[key].filter(value=>typeof value==='string'));edrMonitoringSort=state.sort||edrMonitoringSort;edrMonitoringDirection=state.direction==='desc'?'desc':'asc'}catch{try{localStorage.removeItem(edrMonitoringStorageKey)}catch{}}}
+function saveEdrMonitoringFilters(){try{const values=Object.fromEntries(edrMonitoringPersistedKeys.map(key=>[key,key==='entity_type'?appliedFilterValue('edrMonitoringType'):$(`#${edrMonitoringControls[key]}`).value]));localStorage.setItem(edrMonitoringStorageKey,JSON.stringify({...values,prozorro_status:[...edrMonitoringStatusSelections.prozorro_status],edr_status:[...edrMonitoringStatusSelections.edr_status],sort:edrMonitoringSort,direction:edrMonitoringDirection}))}catch{}}
+function restoreEdrMonitoringFilters(){try{const state=JSON.parse(localStorage.getItem(edrMonitoringStorageKey)||'null');if(!state||typeof state!=='object')return;edrMonitoringPersistedKeys.forEach(key=>{const control=$(`#${edrMonitoringControls[key]}`);if(control&&typeof state[key]==='string'){if(key==='entity_type')setAppliedFilterValue('edrMonitoringType',state[key]);else control.value=state[key]}});for(const key of ['prozorro_status','edr_status'])if(Array.isArray(state[key])){edrMonitoringStatusSelections[key]=new Set(state[key].filter(value=>typeof value==='string'));edrMonitoringStatusDrafts[key]=new Set(edrMonitoringStatusSelections[key])}edrMonitoringSort=state.sort||edrMonitoringSort;edrMonitoringDirection=state.direction==='desc'?'desc':'asc'}catch{try{localStorage.removeItem(edrMonitoringStorageKey)}catch{}}}
 restoreEdrMonitoringFilters();
+edrMonitoringStatusSelections.dk_code=new Set($('#edrMonitoringDk').value.split(',').map(value=>value.trim()).filter(Boolean));
+edrMonitoringStatusDrafts.dk_code=new Set(edrMonitoringStatusSelections.dk_code);
 function edrMonitoringExportUrl(){const params=new URLSearchParams({...edrMonitoringParams(),type:'ALL',mode:'filtered',view:'edr_monitoring',csv_version:$('#edrMonitoringCsvVersion')?.value||'2'});params.delete('page');params.delete('size');return`${API}/supplier-edr-export?${params}`}
 const edrMonitoringFilterLabels={search:'Пошук',dk_code:'Код ДК',entity_type:'Тип',prozorro_status:'Статус Prozorro',edr_status:'Статус ЄДР',edr_names:'Назви ЄДР',freshness:'Актуальність',verification_from:'Перевірено від',verification_to:'Перевірено до',application_from:'Остання заявка від',application_to:'Остання заявка до'};
 Object.assign(edrMonitoringFilterLabels,{edr_full_name:'Повна назва з ЄДР',edr_short_name:'Скорочена назва з ЄДР'});
 function updateEdrMonitoringMultiSummary(id,selection){const summary=$(`#${id} summary`);if(!summary)return;summary.textContent=!selection.size?'Усі':selection.size===1?[...selection][0]:`Вибрано: ${selection.size}`}
-function bindEdrMonitoringStatusMulti(id,key){const details=$(`#${id}`),selection=edrMonitoringStatusSelections[key];details.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=selection.has(input.value);input.onchange=()=>{input.checked?selection.add(input.value):selection.delete(input.value);updateEdrMonitoringMultiSummary(id,selection);edrMonitoringPage=1;updateEdrMonitoringFilters();loadEdrMonitoring()}});updateEdrMonitoringMultiSummary(id,selection)}
-function renderEdrMonitoringEdrStatuses(values){const panel=$('#edrMonitoringEdr .multi-panel');panel.innerHTML=(values||[]).map(value=>`<label><input type="checkbox" value="${esc(value)}"> ${esc(displayEdrStatus(value))}</label>`).join('');bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status')}
-function clearEdrMonitoringFilter(key,statusValue=''){if(edrMonitoringStatusSelections[key]){statusValue?edrMonitoringStatusSelections[key].delete(statusValue):edrMonitoringStatusSelections[key].clear();bindEdrMonitoringStatusMulti(key==='prozorro_status'?'edrMonitoringProzorro':'edrMonitoringEdr',key)}else{const controls={search:'#edrMonitoringSearch',dk_code:'#edrMonitoringDk',entity_type:'#edrMonitoringType',edr_names:'#edrMonitoringNames',freshness:'#edrMonitoringFreshness',verification_from:'#edrMonitoringVerifiedFrom',verification_to:'#edrMonitoringVerifiedTo',application_from:'#edrMonitoringApplicationFrom',application_to:'#edrMonitoringApplicationTo'};if(controls[key])$(controls[key]).value=''}edrMonitoringPage=1;updateEdrMonitoringFilters();loadEdrMonitoring()}
+function bindEdrMonitoringStatusMulti(id,key){const details=$(`#${id}`),selection=edrMonitoringStatusDrafts[key];details.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=selection.has(input.value);input.onchange=()=>{input.checked?selection.add(input.value):selection.delete(input.value);updateEdrMonitoringMultiSummary(id,selection);updateEdrMonitoringFilters()}});updateEdrMonitoringMultiSummary(id,selection)}
+function renderEdrMonitoringDkOptions(){
+  const details=$('#edrMonitoringDkFilter');if(!details)return;
+  const values=[...new Set([...frameworkOptions.map(item=>item.dk_code).filter(Boolean),...edrMonitoringStatusSelections.dk_code,...edrMonitoringStatusDrafts.dk_code])].sort();
+  const query=details.querySelector('.multi-search').value.trim();
+  details.querySelector('.multi-options').innerHTML=values.filter(code=>code.includes(query)).map(code=>`<label><input type="checkbox" value="${esc(code)}"><span>${esc(code)}</span></label>`).join('')||'<p class="muted">Кодів ДК за цим пошуком немає</p>';
+  bindEdrMonitoringStatusMulti('edrMonitoringDkFilter','dk_code');
+}
+function renderEdrMonitoringEdrStatuses(values){const panel=$('#edrMonitoringEdr .multi-panel');panel.innerHTML=[...new Set([...(values||[]),...edrMonitoringStatusSelections.edr_status,...edrMonitoringStatusDrafts.edr_status])].map(value=>`<label><input type="checkbox" value="${esc(value)}"> ${esc(displayEdrStatus(value))}</label>`).join('');bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status')}
+function clearEdrMonitoringFilter(key,statusValue=''){if(key==='entity_type')setAppliedFilterValue('edrMonitoringType','');else if(edrMonitoringStatusSelections[key]){if(statusValue){edrMonitoringStatusSelections[key].delete(statusValue);edrMonitoringStatusDrafts[key].delete(statusValue)}else{edrMonitoringStatusSelections[key].clear();edrMonitoringStatusDrafts[key].clear()}bindEdrMonitoringStatusMulti(({prozorro_status:'edrMonitoringProzorro',edr_status:'edrMonitoringEdr',dk_code:'edrMonitoringDkFilter'})[key],key);if(key==='dk_code')$('#edrMonitoringDk').value=[...edrMonitoringStatusSelections.dk_code].join(',')}else{const controls={search:'#edrMonitoringSearch',dk_code:'#edrMonitoringDk',edr_names:'#edrMonitoringNames',edr_full_name:'#edrMonitoringFullName',edr_short_name:'#edrMonitoringShortName',freshness:'#edrMonitoringFreshness',verification_from:'#edrMonitoringVerifiedFrom',verification_to:'#edrMonitoringVerifiedTo',application_from:'#edrMonitoringApplicationFrom',application_to:'#edrMonitoringApplicationTo'};if(controls[key])$(controls[key]).value=''}edrMonitoringPage=1;saveEdrMonitoringFilters();updateEdrMonitoringFilters();loadEdrMonitoring()}
+function applyEdrMonitoringFilter(key){
+  if(key==='entity_type'){
+    const type=$('#edrMonitoringType');
+    if(hasTypeFilterDraft('edrMonitoringType')){
+      applyTypeFilterDraft('edrMonitoringType');
+      applyEdrMonitoringMonoFilter(type);
+    }
+    return;
+  }
+  if(!edrMonitoringStatusSelections[key])return;const changed=[...edrMonitoringStatusSelections[key]].sort().join('\0')!==[...edrMonitoringStatusDrafts[key]].sort().join('\0');edrMonitoringStatusSelections[key]=new Set(edrMonitoringStatusDrafts[key]);if(key==='dk_code')$('#edrMonitoringDk').value=[...edrMonitoringStatusSelections.dk_code].join(',');if(changed){edrMonitoringPage=1;saveEdrMonitoringFilters();updateEdrMonitoringFilters();loadEdrMonitoring()}if(key!=='dk_code')$('#'+({prozorro_status:'edrMonitoringProzorro',edr_status:'edrMonitoringEdr'})[key]).open=false;const section=document.querySelector(`[data-edr-filter-section="${key}"]`);section?.querySelector('.filter-accordion-toggle')?.setAttribute('aria-expanded','false');const content=section?.querySelector('.filter-accordion-content');if(content)content.hidden=true}
 function edrMonitoringFilterDisplay(key,value){const controls={entity_type:'#edrMonitoringType',edr_names:'#edrMonitoringNames',freshness:'#edrMonitoringFreshness'},select=controls[key]?$(controls[key]):null;return select?.selectedOptions?.[0]?.textContent||value}
 const edrMonitoringFilterDisplayBase=edrMonitoringFilterDisplay;
 edrMonitoringFilterDisplay=function(key,value){if(key==='edr_full_name'||key==='edr_short_name'){const control=$(`#${edrMonitoringControls[key]}`);return control.selectedOptions[0]?.textContent||value}return edrMonitoringFilterDisplayBase(key,value)};
-function updateEdrMonitoringFilters(){const params=edrMonitoringParams(),statusKeys=['prozorro_status','edr_status'],baseKeys=Object.keys(edrMonitoringFilterLabels).filter(key=>!statusKeys.includes(key)),baseActive=baseKeys.filter(key=>params[key]),statusChips=statusKeys.flatMap(key=>[...edrMonitoringStatusSelections[key]].map(value=>({key,value}))),advanced=['entity_type','edr_names','freshness','verification_from','verification_to','application_from','application_to'],count=advanced.filter(key=>params[key]).length+statusChips.length,activeCount=baseActive.length+statusChips.length;$('#edrMonitoringFilterSummary').textContent=count?`Фільтри · ${count}`:'Фільтри';$('#edrMonitoringReset').hidden=!activeCount;const chips=$('#edrMonitoringChips');chips.hidden=!activeCount;chips.innerHTML=baseActive.map(key=>`<button type="button" data-edr-filter-remove="${key}"><span>${esc(edrMonitoringFilterLabels[key])}: ${esc(edrMonitoringFilterDisplay(key,params[key]))}</span> ×</button>`).join('')+statusChips.map(({key,value})=>`<button type="button" data-edr-filter-remove="${key}" data-edr-filter-value="${esc(value)}"><span>${esc(edrMonitoringFilterLabels[key])}: ${esc(value)}</span> ×</button>`).join('')+(activeCount?'<button type="button" data-edr-filter-clear="all">Очистити всі</button>':'');chips.querySelectorAll('[data-edr-filter-remove]').forEach(button=>button.onclick=()=>clearEdrMonitoringFilter(button.dataset.edrFilterRemove,button.dataset.edrFilterValue||''));const clear=chips.querySelector('[data-edr-filter-clear]');if(clear)clear.onclick=()=>$('#edrMonitoringReset').click();syncSharedFilterPresentation($('#edrMonitoringView'))}
-const clearEdrMonitoringFilterBase=clearEdrMonitoringFilter;
-clearEdrMonitoringFilter=function(key,statusValue=''){if(key==='edr_full_name'||key==='edr_short_name'){$(`#${edrMonitoringControls[key]}`).value='';edrMonitoringPage=1;updateEdrMonitoringFilters();loadEdrMonitoring();return}return clearEdrMonitoringFilterBase(key,statusValue)};
+function edrMonitoringFilterIsActive(key,params){return edrMonitoringStatusSelections[key]?edrMonitoringStatusSelections[key].size>0:Boolean(params[key])}
+function edrMonitoringFilterCurrent(key,params){if(key==='prozorro_status')return [...edrMonitoringStatusSelections.prozorro_status].join(', ')||'Усі';if(key==='edr_status')return [...edrMonitoringStatusSelections.edr_status].map(displayEdrStatus).join(', ')||'Усі';const control=$(`#${edrMonitoringControls[key]}`),value=params[key];if(!value)return key.includes('_from')||key.includes('_to')?'Усі дати':'Усі';if(control?.tagName==='SELECT')return [...control.options].find(option=>option.value===value)?.textContent||value;if(control?.type==='date'){const [year,month,day]=String(value).split('-');return day&&month&&year?`${day}.${month}.${year}`:value}return value}
+function edrMonitoringFilterValueCount(key,params){return edrMonitoringStatusSelections[key]?edrMonitoringStatusSelections[key].size:(params[key]?1:0)}
+function updateEdrMonitoringFilters(){const params=edrMonitoringParams(),filterKeys=['dk_code','entity_type','prozorro_status','edr_status','edr_names','edr_full_name','edr_short_name','freshness','verification_from','verification_to','application_from','application_to'],count=filterKeys.filter(key=>edrMonitoringFilterIsActive(key,params)).length;$('#edrMonitoringFilterSummary').textContent=count?`Фільтри · ${count}`:'Фільтри';const chips=$('#edrMonitoringChips');if(chips){chips.hidden=true;chips.replaceChildren()}$$('#edrMonitoringAdvanced [data-edr-filter-section]').forEach(section=>{const key=section.dataset.edrFilterSection,active=edrMonitoringFilterIsActive(key,params),multi=Boolean(edrMonitoringStatusSelections[key]),pending=key==='entity_type'?hasTypeFilterDraft('edrMonitoringType'):multi&&[...edrMonitoringStatusDrafts[key]].sort().join('\0')!==[...edrMonitoringStatusSelections[key]].sort().join('\0'),valueCount=edrMonitoringFilterValueCount(key,params),badge=section.querySelector('[data-edr-filter-count]'),clear=section.querySelector('[data-edr-filter-clear]'),apply=section.querySelector('[data-edr-filter-apply]'),current=section.querySelector('[data-edr-filter-current]'),toggle=section.querySelector('.filter-accordion-toggle');const appliedLabel=edrMonitoringFilterCurrent(key,params);if(current)current.textContent=appliedLabel;if(toggle){toggle.title=active?appliedLabel:'';}section.classList.toggle('filter-active',active);section.classList.toggle('filter-pending',pending);if(badge){badge.textContent=active?String(valueCount):'';badge.hidden=!active}if(clear)clear.hidden=!(active||pending);if(apply)apply.hidden=!pending});syncSharedFilterPresentation($('#edrMonitoringView'))}
+$$('#edrMonitoringAdvanced [data-edr-filter-clear]').forEach(button=>button.onclick=()=>clearEdrMonitoringFilter(button.dataset.edrFilterClear));
 function applyEdrMonitoringColumns(){/* handled by the shared table_widths_ui component */}
 const updateEdrMonitoringFiltersBeforeStatusLabels=updateEdrMonitoringFilters;
 updateEdrMonitoringFilters=function(){
@@ -1259,7 +1351,7 @@ updateEdrMonitoringFilters=function(){
   const extra=Number(Boolean($('#edrMonitoringFullName').value))+Number(Boolean($('#edrMonitoringShortName').value));
   if(extra){const count=Number($('#edrMonitoringFilterSummary').textContent.match(/\d+/)?.[0]||0)+extra;$('#edrMonitoringFilterSummary').textContent=`Фільтри · ${count}`}
 };
-function updateEdrMonitoringSelection(){PqmSupplierClassification.updateBulk();const selected=edrMonitoringSelected.size;$('#edrMonitoringCounts').textContent=`Знайдено: ${edrMonitoringTotal.toLocaleString('uk-UA')} · Вибрано: ${selected.toLocaleString('uk-UA')}`;const exportButton=$('#edrMonitoringExport');exportButton.textContent=`Експорт для ClarityChecker · ${(selected||edrMonitoringTotal).toLocaleString('uk-UA')}`;exportButton.href=edrMonitoringExportUrl();const createButton=$('#edrMonitoringCreateTermination');if(createButton){createButton.hidden=!selected;createButton.textContent=`Створити задачі на виключення · ${selected.toLocaleString('uk-UA')}`}const pageCodes=edrMonitoringItems.map(item=>String(item.supplier_code)),onPage=pageCodes.filter(code=>edrMonitoringSelected.has(code)).length,checkbox=$('#edrMonitoringSelectPage');checkbox.checked=Boolean(pageCodes.length)&&onPage===pageCodes.length;checkbox.indeterminate=onPage>0&&onPage<pageCodes.length;updateEdrMonitoringFilters()}
+function updateEdrMonitoringSelection(){PqmSupplierClassification.updateBulk();const selected=edrMonitoringSelected.size;$('#edrMonitoringCounts').textContent=`Знайдено: ${edrMonitoringTotal.toLocaleString('uk-UA')} · Вибрано: ${selected.toLocaleString('uk-UA')}`;const exportButton=$('#edrMonitoringExport');exportButton.textContent=`Експорт для ClarityChecker · ${(selected||edrMonitoringTotal).toLocaleString('uk-UA')}`;exportButton.href=edrMonitoringExportUrl();exportButton.removeAttribute('aria-disabled');const createButton=$('#edrMonitoringCreateTermination');if(createButton){createButton.hidden=!selected;createButton.textContent=`Створити задачі на виключення · ${selected.toLocaleString('uk-UA')}`}const pageCodes=edrMonitoringItems.map(item=>String(item.supplier_code)),onPage=pageCodes.filter(code=>edrMonitoringSelected.has(code)).length,checkbox=$('#edrMonitoringSelectPage');checkbox.checked=Boolean(pageCodes.length)&&onPage===pageCodes.length;checkbox.indeterminate=onPage>0&&onPage<pageCodes.length;updateEdrMonitoringFilters()}
 function decorateEdrMonitoringRows(){
   $$('#edrMonitoringBody td[colspan="12"]').forEach(cell=>cell.colSpan=14);
   const rows=$$('#edrMonitoringBody tr[data-edr-code]');
@@ -1300,7 +1392,7 @@ function formatEdrTerminationDetails(item){const detail=String(item.termination_
 function openGoogleNote(item){$('#googleNoteSubtitle').textContent=`${item.supplier_name||''} · ${item.supplier_code||''}`;$('#googleNoteText').textContent=item.google_note||'';$('#googleNoteDialog').showModal()}
 async function edrMonitoringLatestResponse(){saveEdrMonitoringFilters();const sequence=++edrMonitoringLoadSequence,query=new URLSearchParams(edrMonitoringParams()).toString();try{const data=await request(`${API}/edr-monitoring?${query}`);return sequence===edrMonitoringLoadSequence&&query===new URLSearchParams(edrMonitoringParams()).toString()?data:null}catch(error){if(sequence!==edrMonitoringLoadSequence||query!==new URLSearchParams(edrMonitoringParams()).toString())return null;throw error}}
 async function loadEdrMonitoring(){const body=$('#edrMonitoringBody');body.innerHTML='<tr><td colspan="12">Завантаження…</td></tr>';const started=performance.now();try{const data=await edrMonitoringLatestResponse();if(!data)return;edrMonitoringItems=data.items||[];edrMonitoringTotal=Number(data.total||0);edrMonitoringPages=Math.max(1,Number(data.pages||1));if(edrMonitoringPage>edrMonitoringPages){edrMonitoringPage=edrMonitoringPages;return loadEdrMonitoring()}renderEdrMonitoringEdrStatuses(data.edr_statuses||[]);$$('#edrMonitoringKpis button strong').forEach(target=>target.textContent='0');Object.entries(data.kpis||{}).forEach(([key,value])=>{const target=$(`#edrMonitoringKpis [data-freshness="${key}"] strong`);if(target)target.textContent=Number(value||0).toLocaleString('uk-UA')});$$('#edrMonitoringKpis button').forEach(button=>button.classList.toggle('active',button.dataset.freshness===$('#edrMonitoringFreshness').value));$$('#edrMonitoringView [data-edr-sort]').forEach(header=>{header.classList.toggle('active-sort',header.dataset.edrSort===edrMonitoringSort);header.dataset.direction=header.dataset.edrSort===edrMonitoringSort?edrMonitoringDirection:''});body.innerHTML=edrMonitoringItems.map(item=>{const termination=[item.termination_details,item.termination_record_date,item.termination_record_number].filter(Boolean).join(' · '),note=item.google_note?`<button type="button" class="edr-supplier-note" title="${esc(item.google_note)}" aria-label="Примітка з Google">📝</button>`:'';return`<tr data-edr-code="${esc(item.supplier_code)}"><td data-edr-column="selected"><input class="edr-monitoring-check" type="checkbox" ${edrMonitoringSelected.has(String(item.supplier_code))?'checked':''} aria-label="Вибрати ${esc(item.supplier_code)}"></td><td data-edr-column="freshness"><span class="edr-freshness ${esc(item.freshness)}">${esc(edrFreshnessLabels[item.freshness]||edrFreshnessLabels.not_checked)}</span></td><td data-edr-column="supplier_code">${esc(item.supplier_code)}</td><td data-edr-column="supplier_name"><span class="supplier-name-with-note">${esc(item.supplier_name)||'—'}${note}</span></td><td data-edr-column="manager_name">${esc(item.manager_name)||'—'}</td><td data-edr-column="edr_status">${esc(item.edr_status)||'—'}</td><td data-edr-column="prozorro_status">${esc(item.prozorro_status)}</td><td data-edr-column="termination_details">${esc(termination)||'—'}</td><td data-edr-column="latest_application_date">${esc(displayDateOnly(item.latest_application_date))||'—'}</td><td data-edr-column="verification_date">${esc(displayDate(item.verification_timestamp||item.verification_date))||'—'}</td><td data-edr-column="verification_officer">${esc(item.verification_officer)||'—'}</td><td data-edr-column="google_note"><span class="source-note-text">${esc(item.google_note)||'—'}</span></td></tr>`}).join('')||'<tr><td colspan="12">За вибраними умовами постачальників не знайдено</td></tr>';body.querySelectorAll('.edr-monitoring-check').forEach(input=>input.onchange=event=>{const code=event.target.closest('tr').dataset.edrCode;event.target.checked?edrMonitoringSelected.add(code):edrMonitoringSelected.delete(code);updateEdrMonitoringSelection()});body.querySelectorAll('.edr-supplier-note').forEach(button=>button.onclick=event=>{event.stopPropagation();const item=edrMonitoringItems.find(value=>String(value.supplier_code)===event.target.closest('tr').dataset.edrCode);openGoogleNote(item)});const from=edrMonitoringTotal?(edrMonitoringPage-1)*100+1:0,to=Math.min(edrMonitoringPage*100,edrMonitoringTotal);$('#edrMonitoringPageInfo').textContent=`Показано ${from}–${to} із ${edrMonitoringTotal.toLocaleString('uk-UA')} · сторінка ${edrMonitoringPage} із ${edrMonitoringPages} · ${Number(data.elapsed_ms||performance.now()-started).toLocaleString('uk-UA')} мс`;$('#edrMonitoringPrev').disabled=edrMonitoringPage<=1;$('#edrMonitoringNext').disabled=edrMonitoringPage>=edrMonitoringPages;applyEdrMonitoringColumns();updateEdrMonitoringSelection()}catch(error){body.innerHTML=`<tr><td colspan="12">${esc(error.message)}</td></tr>`}}
-async function exportSelectedEdrMonitoring(){const version=$('#edrMonitoringCsvVersion')?.value||'2',response=await fetch(`${API}/supplier-edr-export`,{method:'POST',headers:{'Content-Type':'application/json','X-PQM-Local-Role':role()},body:JSON.stringify({supplier_codes:[...edrMonitoringSelected].sort(),view:'edr_monitoring',entity_type:$('#edrMonitoringType').value,csv_version:version})});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||`Помилка сервера ${response.status}`)}const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=version==='2'?'ClarityChecker_вибрані_v2.csv':'ClarityChecker_вибрані.csv';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)}
+async function exportSelectedEdrMonitoring(){const version=$('#edrMonitoringCsvVersion')?.value||'2',response=await fetch(`${API}/supplier-edr-export`,{method:'POST',headers:{'Content-Type':'application/json','X-PQM-Local-Role':role()},body:JSON.stringify({supplier_codes:[...edrMonitoringSelected].sort(),view:'edr_monitoring',entity_type:appliedFilterValue('edrMonitoringType'),csv_version:version})});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||`Помилка сервера ${response.status}`)}const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=version==='2'?'ClarityChecker_вибрані_v2.csv':'ClarityChecker_вибрані.csv';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url)}
 let supplierNazkReviewTimer=null;
 async function loadSupplierNazkReviewStatus(){
   try{const data=await request(`${API}/supplier-nazk-review-sync-status?t=${Date.now()}`),state=data.state||{},last=data.last,button=$('#supplierNazkReviewSync');
@@ -1320,7 +1412,34 @@ async function startSupplierNazkReviewSync(){
 }
 $('#searchInput').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;loadRows()},350)};
 restoreFilterState();
-bindStaticMulti('statusFilter',filterSelections.status,'Статус');bindStaticMulti('marketplaceDecisionFilter',filterSelections.marketplace,'Дія на майданчику',value=>marketplaceFilterLabels[value]||value);bindStaticMulti('registryStatusFilter',filterSelections.registry,'Будь-який стан у відборі');
+bindStaticMulti('statusFilter',filterSelections.status,'Статус');bindStaticMulti('marketplaceDecisionFilter',filterSelections.marketplace,'Дія на майданчику',value=>marketplaceFilterLabels[value]||value);bindStaticMulti('registryStatusFilter',filterDrafts.registry,'Будь-який стан у відборі');
+updateApplicationFilterStyles();
+function clearApplicationAdvancedFilters(){
+  $('#protocolNumberFilter').value='';$('#dateFromFilter').value='';$('#dateToFilter').value='';$('#protocolDecisionFilter').value='';$('#complianceStatusFilter').value='';officerFilter='';
+  setAppliedFilterValue('applicationEntityTypeFilter','');
+  filterSelections.registry.clear();filterSelections.supplier.clear();filterSelections.framework.clear();filterSelections.dk.clear();
+  Object.values(filterDrafts).forEach(selection=>selection.clear());
+  $$('#registryStatusFilter input[type="checkbox"]').forEach(input=>input.checked=false);
+  updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterDrafts.registry);
+  renderDynamicFilter('frameworkFilter',frameworkOptions,filterSelections.framework,item=>item.id,item=>`${item.pretty_id} · ${item.title||''} · ${item.applications_count}`,'Усі відбори');
+  const dkOptions=[...new Set(frameworkOptions.map(item=>item.dk_code).filter(Boolean))].sort().map(code=>({code}));renderDynamicFilter('dkFilter',dkOptions,filterSelections.dk,item=>item.code,item=>item.code,'Усі коди ДК');
+  loadSupplierOptions();page=1;statsSignature='';loadRows();
+}
+$('#applicationFilterClear').onclick=clearApplicationAdvancedFilters;
+$('#applicationFilterApply').onclick=()=>{const keys=['supplier','registry','framework','dk'],changed=hasTypeFilterDraft('applicationEntityTypeFilter')||keys.some(key=>[...filterSelections[key]].sort().join('\0')!==[...filterDrafts[key]].sort().join('\0'));applyTypeFilterDraft('applicationEntityTypeFilter');for(const key of keys){filterSelections[key].clear();filterDrafts[key].forEach(value=>filterSelections[key].add(value))}updateApplicationFilterStyles();if(changed){page=1;statsSignature='';loadRows()}$('#applicationFilters').open=false};
+$('#applicationFilterClose').onclick=()=>{$('#applicationFilters').open=false};
+$('#applicationFilterPanel').addEventListener('click',event=>{
+  const apply=event.target.closest('[data-application-filter-apply]');
+  if(apply){event.preventDefault();event.stopPropagation();applyApplicationFilterDimension(apply.dataset.applicationFilterApply);return}
+  const reset=event.target.closest('[data-application-filter-reset]');
+  if(reset){event.preventDefault();event.stopPropagation();resetApplicationFilterDimension(reset.dataset.applicationFilterReset)}
+});
+$('#applicationsView').addEventListener('input',()=>window.refreshQueueStatisticsActionSelection?.());
+$('#applicationsView').addEventListener('change',()=>window.refreshQueueStatisticsActionSelection?.());
+$('#applicationsView').addEventListener('click',()=>window.refreshQueueStatisticsActionSelection?.());
+$('#applicationFilters').addEventListener('toggle',()=>$('#applicationFiltersSummary').setAttribute('aria-expanded',String($('#applicationFilters').open)));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#applicationFilters').open&&$('#applicationFilterPanel').contains(document.activeElement))$('#applicationFilters').open=false});
+document.addEventListener('click',event=>{const drawer=$('#applicationFilters'),panel=$('#applicationFilterPanel'),summary=$('#applicationFiltersSummary');if(drawer.open&&!panel.contains(event.target)&&!summary.contains(event.target))drawer.open=false});
 $('#supplierCodeFilter .multi-search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadSupplierOptions,300)};
 $('#frameworkFilter .multi-search').oninput=()=>renderDynamicFilter('frameworkFilter',frameworkOptions,filterSelections.framework,item=>item.id,item=>`${item.pretty_id} · ${item.title||''} · ${item.applications_count}`,'Усі відбори');
 $('#dkFilter .multi-search').oninput=()=>{const items=[...new Set(frameworkOptions.map(item=>item.dk_code).filter(Boolean))].sort().map(code=>({code}));renderDynamicFilter('dkFilter',items,filterSelections.dk,item=>item.code,item=>item.code,'Усі коди ДК')};
@@ -1332,9 +1451,9 @@ $$('.decision-kpi').forEach(card=>{
   card.onclick=apply;card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();apply()}};
 });
 $('#applicationCategoryFilter').onchange=()=>{categoryFilter=$('#applicationCategoryFilter').value;page=1;statsSignature='';loadRows()};
-$('#applicationEntityTypeFilter').onchange=()=>{page=1;statsSignature='';saveFilterState();updateApplicationFilterStyles();loadRows()};
+$('#applicationEntityTypeFilter').onchange=updateApplicationFilterStyles;
 $('#applicationOfficerFilter').onchange=()=>{officerFilter=$('#applicationOfficerFilter').value;page=1;statsSignature='';loadRows()};
-$('#clearFiltersBtn').onclick=()=>{clearApplicationDeepLinkFilter();resetRegistryClassificationScope();$('#protocolNumberFilter').value='';$('#searchInput').value='';$('#dateFromFilter').value='';$('#dateToFilter').value='';$('#protocolDecisionFilter').value='';$('#complianceStatusFilter').value='';officerFilter='';categoryFilter='';syncPrimaryFilters();Object.values(filterSelections).forEach(selection=>selection.clear());$$('.multi-filter input[type="checkbox"]').forEach(input=>input.checked=false);updateMultiSummary('statusFilter','Статус',filterSelections.status);updateMultiSummary('marketplaceDecisionFilter','Дія на майданчику',filterSelections.marketplace,value=>marketplaceFilterLabels[value]||value);updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterSelections.registry);loadFrameworks();loadSupplierOptions();page=1;loadRows()};
+$('#clearFiltersBtn').onclick=()=>{clearApplicationDeepLinkFilter();resetRegistryClassificationScope();$('#protocolNumberFilter').value='';$('#searchInput').value='';$('#dateFromFilter').value='';$('#dateToFilter').value='';$('#protocolDecisionFilter').value='';$('#complianceStatusFilter').value='';officerFilter='';categoryFilter='';syncPrimaryFilters();Object.values(filterSelections).forEach(selection=>selection.clear());Object.values(filterDrafts).forEach(selection=>selection.clear());$$('.multi-filter input[type="checkbox"]').forEach(input=>input.checked=false);updateMultiSummary('statusFilter','Статус',filterSelections.status);updateMultiSummary('marketplaceDecisionFilter','Дія на майданчику',filterSelections.marketplace,value=>marketplaceFilterLabels[value]||value);updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterSelections.registry);loadFrameworks();loadSupplierOptions();page=1;loadRows()};
 document.addEventListener('click',event=>{if(event.target.closest('#applicationsNav')&&activeModule!=='applications')clearApplicationDeepLinkFilter()},true);
 $('#columnsBtn').onclick=columnsDialog;$('#bulkBtn').onclick=openBulk;$('#applyBulkBtn').onclick=applyBulk;$('#auditBtn').onclick=openAudit;$('#resetBtn').onclick=sync;
 $('#saveProfileBtn').onclick=async()=>{const name=prompt('Назва персонального профілю:','Мій профіль');if(!name)return;try{const data=await request(`${API}/application-profiles`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,columns:profile().columns,kpis:profile().kpis,sorts:multiSort,source_system_profile_id:profile().is_system?profile().id:profile().source_system_profile_id})});activeProfileId=data.id;await loadProfiles();render();toast('Персональний профіль збережено')}catch(error){toast(error.message)}};
@@ -1424,7 +1543,7 @@ async function syncViolationReports(){
   }
 }
 $('#requestsBody').onclick=e=>{const view=e.target.closest('[data-view-justification]');if(view){e.preventDefault();e.stopPropagation();showSavedRequestJustification(view.dataset.viewJustification);return}const row=e.target.closest('.request-row');if(row&&!e.target.closest('a'))openViolationReport(Number(row.dataset.requestIndex))};
-$('#requestAuthorityCards').onclick=e=>{const card=e.target.closest('.request-authority-card');if(!card)return;selectedRequestAuthority=selectedRequestAuthority===card.dataset.authorityCode?'':card.dataset.authorityCode;requestsPage=1;loadViolationReports()};
+$('#requestAuthorityCards').onclick=e=>{const card=e.target.closest('.request-authority-card');if(!card)return;globalThis.PqmUi?.clearRequestCounterFilter?.();selectedRequestAuthority=selectedRequestAuthority===card.dataset.authorityCode?'':card.dataset.authorityCode;requestsPage=1;loadViolationReports()};
 let frameworkPage=1,frameworkPages=1,frameworkSort='cpv_code',frameworkDirection='asc',frameworkTimer;
 const frameworkNumber=value=>Number(value||0).toLocaleString('uk-UA');
 function frameworkStatus(raw){
@@ -1797,8 +1916,20 @@ function renderOperationalTaskTypes(counts){
   const selected=$('#operationalTaskType').value;
   $('#operationalTaskTypes').innerHTML=['nazk_check','amcu_exclusion','warning_block','termination_exclusion'].filter(type=>Number(counts[type])>0).map(type=>`<button type="button" class="operational-type-marker operational-type-kpi${selected===type?' active':''}" data-task-type="${type}" aria-pressed="${selected===type}"><span>${esc(operationalTaskTypeLabels[type])}</span><strong>${Number(counts[type]).toLocaleString('uk-UA')}</strong></button>`).join('');
 }
-$('#operationalTaskTypes').onclick=event=>{const chip=event.target.closest('button[data-task-type]');if(!chip)return;const filter=$('#operationalTaskType');filter.value=filter.value===chip.dataset.taskType?'':chip.dataset.taskType;loadOperationalTasks()};
+$('#operationalTaskTypes').onclick=event=>{const chip=event.target.closest('button[data-task-type]');if(!chip)return;const status=$('#operationalTaskStatus');if(globalThis.PqmUi?.releaseTaskCounterStatus?.()&&status.value==='needs_action')status.value='active';const filter=$('#operationalTaskType');filter.value=filter.value===chip.dataset.taskType?'':chip.dataset.taskType;loadOperationalTasks()};
 function operationalTaskEmptyMessage(){const group=$('#operationalTaskStatus').value||'active',type=$('#operationalTaskType').value;if(type==='amcu_exclusion'&&group==='active')return 'Активних задач АМКУ немає';if(group==='active')return 'Активних операційних задач немає';if(group==='completed')return 'Виконаних задач за вибраними умовами немає';if(group==='cancelled')return 'Скасованих задач за вибраними умовами немає';return 'Задач за вибраними умовами немає'}
+function renderOperationalOfficerFilter(officers){
+  if(!Array.isArray(officers))return;
+  const select=$('#operationalTaskOfficer'),selected=select.value;
+  const choices=new Map([['','Усі УО']]);
+  for(const item of officers){
+    if(item.value)choices.set(item.value,item.full_name+(item.historical_snapshot?' · Історична УО':''));
+  }
+  choices.set('__unassigned__','Не призначено');
+  if(selected&&!choices.has(selected))choices.set(selected,'Вибрану УО не знайдено');
+  select.replaceChildren(...[...choices].map(([value,label])=>new Option(label,value)));
+  select.value=selected;
+}
 let operationalListGeneration=0;
 async function loadOperationalTasks(){
   const body=$('#operationalTasksBody');if(!body)return;
@@ -1811,6 +1942,7 @@ async function loadOperationalTasks(){
     const kpiKeys=['active','needs_action','awaiting_response','ready_for_document','awaiting_sync','completed'];
     $$('#operationalTaskKpis [data-task-kpi]').forEach(card=>{const value=k[card.dataset.taskKpi]||0,target=card.querySelector('strong');if(target)target.textContent=Number(value).toLocaleString('uk-UA');card.classList.toggle('active',card.dataset.taskKpi===(data.status_group||'active'))});
     renderOperationalTaskTypes(data.type_counts||{});
+    renderOperationalOfficerFilter(data.officers);
     $('#operationalActionHeader').hidden=!showAction;
     body.innerHTML=(data.items||[]).map(item=>`<tr data-task-id="${esc(item.id)}" tabindex="0" role="button" aria-label="Відкрити задачу для ${esc(item.supplier_name_snapshot)}"><td>${operationalTaskTypeMarker(item.task_type)}</td><td><strong>${esc(item.supplier_name_snapshot)||'—'}</strong><small>${esc(item.supplier_code)||'—'}</small></td><td>${operationalTriggerHtml(item)}</td><td ${showAction?'':'hidden'}>${esc(operationalListAction(item))}</td><td>${esc(formatOfficerName(item.assigned_officer_name))||'Не призначено'}</td><td>${esc(operationalTaskStatusLabel(item))}</td><td>${esc(displayDate(item.created_at))||'—'}</td><td>${operationalBasisHtml(item)}</td><td>${operationalResultHtml(item)}</td><td>${operationalDecisionHtml(item)}</td></tr>`).join('')||`<tr><td colspan="${showAction?10:9}">${operationalTaskEmptyMessage()}</td></tr>`;
     $('#operationalTasksCount').textContent=`Знайдено задач: ${Number(data.total||0).toLocaleString('uk-UA')}`;
@@ -2157,9 +2289,10 @@ openOperationalTask=async function(taskId){
   });
   return result;
 };
-$('#operationalTaskType').onchange=$('#operationalTaskStatus').onchange=$('#operationalTaskOfficer').onchange=$('#operationalTaskDateFrom').onchange=loadOperationalTasks;
+$('#operationalTaskType').onchange=$('#operationalTaskOfficer').onchange=$('#operationalTaskDateFrom').onchange=loadOperationalTasks;
+$('#operationalTaskStatus').onchange=()=>{globalThis.PqmUi?.releaseTaskCounterStatus?.();loadOperationalTasks()};
 function resetOperationalKpiFilters(){for(const id of ['operationalTaskSearch','operationalTaskType','operationalTaskOfficer','operationalTaskDateFrom'])$('#'+id).value='';$('#operationalTaskStatus').value='active';clearTimeout(operationalTaskTimer)}
-$('#operationalTaskKpis').onclick=event=>{const card=event.target.closest('[data-task-kpi]');if(!card)return;resetOperationalKpiFilters();$('#operationalTaskStatus').value=card.dataset.taskKpi;loadOperationalTasks()};
+$('#operationalTaskKpis').onclick=event=>{const card=event.target.closest('[data-task-kpi]');if(!card)return;if(!globalThis.PqmUi?.preserveTaskFiltersOnCardSelection?.())resetOperationalKpiFilters();$('#operationalTaskStatus').value=card.dataset.taskKpi;loadOperationalTasks()};
 $('#operationalTasksBody').onclick=event=>{const row=event.target.closest('[data-task-id]');if(row&&!event.target.closest('button,a,input,select,textarea,summary,details'))openOperationalTask(row.dataset.taskId)};
 $('#operationalTasksBody').onkeydown=event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-task-id]')){event.preventDefault();openOperationalTask(event.target.dataset.taskId)}};
 $('#operationalTaskBody').addEventListener('click',event=>{
@@ -2197,17 +2330,165 @@ $('#submissionNazkComplete').onclick=async()=>{const selected=$('input[name="naz
 const queueTypeLabels={qualification:'Кваліфікація',submission_nazk:'НАЗК · заявка',violation_report:'Звернення'};
 function queueParams(){const mine=$('#queueMine').value,overdue=$('#workQueueKpis [data-queue-overdue].active');return{search:$('#queueSearch').value.trim(),type:$('#queueType').value,status:$('#queueStatus').value,responsible_user:mine==='unassigned'?'__unassigned__':$('#queueResponsible').value.trim(),officer:$('#queueResponsible').value.trim(),category:$('#queueCategory').value,protocol_from:$('#queueProtocolFrom').value,protocol_to:$('#queueProtocolTo').value,mine:mine==='1'?'1':'',page:String(workQueuePage),size:'50',overdue:overdue?'1':''}}
 function renderQueueChips(){const values=[];if($('#queueType').value)values.push(['type',queueTypeLabels[$('#queueType').value]||$('#queueType').value]);if($('#queueStatus').value)values.push(['status',$('#queueStatus option:checked').textContent]);if($('#queueMine').value)values.push(['mine',$('#queueMine option:checked').textContent]);if($('#queueResponsible').value)values.push(['responsible',`УО протоколу: ${$('#queueResponsible').value}`]);if($('#queueCategory').value)values.push(['category',`Категорія: ${$('#queueCategory').value}`]);if($('#queueSearch').value)values.push(['search',`Пошук: ${$('#queueSearch').value}`]);$('#queueFilterChips').innerHTML=values.map(([key,label])=>`<button data-queue-chip="${key}">${esc(label)} ×</button>`).join('')}
-async function loadWorkQueue(){const body=$('#workQueueBody');body.innerHTML='<tr><td colspan="11">Завантаження…</td></tr>';try{const data=await request(`${API}/uo-work-queue?${new URLSearchParams(queueParams())}`);workQueuePage=data.page;workQueuePages=data.pages;const k=data.kpi||{};[['Total','total'],['Nazk','nazk'],['Violation','violation_report'],['Waiting','waiting_response'],['Overdue','overdue']].forEach(([id,key])=>{$(`#queueKpi${id}`).textContent=Number(k[key]||0).toLocaleString('uk-UA')});const summary=data.qualification_summary||{total:0,officers:[],categories:[],protocol:{},publication_control:{}};const renderOfficer=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer ${item.officer==='Не призначено'?'unassigned':''}" data-${prefix}-officer="${esc(item.officer)}"><span>${esc(formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>${prefix==='protocol'?'у протоколі':'очікує рішення'}</small></button>`,renderCategory=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer qualification-summary-category" data-${prefix}-category="${esc(item.category)}"><span>${esc(item.category)}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>категорія</small></button>`;$('#queueQualificationTotal').textContent=Number(summary.total||0).toLocaleString('uk-UA');$('#queueQualificationCards').innerHTML=(summary.officers||[]).map(item=>renderOfficer(item)).join('')||'<p class="muted">Поточних нерозглянутих заявок немає</p>';$('#queueCategoryCards').innerHTML=(summary.categories||[]).map(item=>renderCategory(item)).join('');const protocol=summary.protocol||{};$('#queueProtocolTotal').textContent=Number(protocol.total||0).toLocaleString('uk-UA');if(!$('#queueProtocolFrom').value)$('#queueProtocolFrom').value=protocol.from||'';if(!$('#queueProtocolTo').value)$('#queueProtocolTo').value=protocol.to||'';$('#queueProtocolOfficerCards').innerHTML=(protocol.officers||[]).map(item=>renderOfficer(item,'protocol')).join('')||'<p class="muted">За вибраний період заявок немає</p>';$('#queueProtocolCategoryCards').innerHTML=(protocol.categories||[]).map(item=>renderCategory(item,'protocol')).join('');const control=summary.publication_control||{};$('#queuePublicationControl').innerHTML=`<button data-publication-state="active"><span>Допущено</span><strong>${Number(control.admitted||0).toLocaleString('uk-UA')}</strong></button><button data-publication-state="unsuccessful"><span>Відхилено</span><strong>${Number(control.rejected||0).toLocaleString('uk-UA')}</strong></button><button class="warning" data-publication-state="pending"><span>Все ще очікує рішення</span><strong>${Number(control.awaiting_sync||0).toLocaleString('uk-UA')}</strong></button>`;const categories=[...new Set([...(summary.categories||[]),...(protocol.categories||[])].map(x=>x.category))],selectedCategory=$('#queueCategory').value;$('#queueCategory').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}" ${value===selectedCategory?'selected':''}>${esc(value)}</option>`).join('');body.innerHTML=(data.items||[]).map(item=>`<tr><td><span class="queue-type queue-${esc(item.task_type)}">${esc(queueTypeLabels[item.task_type]||item.task_type)}</span></td><td><strong>${esc(item.title)}</strong><small>${esc(queueReasonLabel(item.reason))}</small></td><td><strong>${esc(item.subject_name)||'—'}</strong>${item.person_name?`<small>${esc(item.person_name)}</small>`:''}</td><td>${esc(item.subject_code)||'—'}</td><td>${esc(item.customer_name)||'—'}</td><td>${esc(item.object_pretty_id)||'—'}</td><td>${esc(displayDate(item.created_at))||'—'}</td><td class="${item.overdue?'queue-overdue':''}">${esc(displayDateOnly(item.deadline_date))||'—'}</td><td>${esc(item.task_type==='violation_report'?(violationReviewStatusLabels[item.status]||item.status):item.status)}</td><td class="queue-officer-name">${formatQueueOfficer(item.responsible_user)}</td><td><button class="primary queue-open" data-task="${esc(item.task_id)}">Відкрити</button></td></tr>`).join('')||'<tr><td colspan="11">Незавершених дій за вибраними умовами немає</td></tr>';body._items=data.items||[];$('#workQueuePageInfo').textContent=`Показано ${Number(data.total||0).toLocaleString('uk-UA')} · сторінка ${data.page} із ${data.pages}`;$('#workQueuePrev').disabled=data.page<=1;$('#workQueueNext').disabled=data.page>=data.pages;renderQueueChips()}catch(error){body.innerHTML=`<tr><td colspan="11">${esc(error.message)}</td></tr>`}}
+
+function createWorkQueueRequest(){
+  const pending=new Map();
+  let current=null;
+  return {
+    run(url,{start,success,fail}){
+      if(current?.url===url)return current.done;
+      const attempt={url};
+      current=attempt;
+      start();
+      let response=pending.get(url);
+      if(!response){
+        response=request(url);
+        pending.set(url,response);
+        const release=()=>{if(pending.get(url)===response)pending.delete(url);};
+        response.then(release,release);
+      }
+      attempt.done=response.then(data=>{
+        if(current===attempt)success(data);
+      }).catch(error=>{
+        if(current===attempt)fail(error);
+      }).finally(()=>{if(current===attempt)current=null;});
+      return attempt.done;
+    },
+    invalidate(){current=null;pending.clear();}
+  };
+}
+
+function setWorkQueueNotice(id,{message='',retry=false,scope=''}={}){
+  const notice=$('#'+id);
+  const label=notice.querySelector('[role=status]');
+  const button=notice.querySelector('button');
+  const detail=notice.querySelector('.queue-request-scope');
+  label.textContent=message;
+  button.hidden=!retry;
+  detail.textContent=scope;
+  detail.hidden=!scope;
+  notice.hidden=!message;
+}
+
+function workQueueScopeLabel(from,to,filters){
+  const date=value=>value?displayDateOnly(value):'—';
+  const dates=to?'Період '+date(from)+' – '+date(to):'Від '+date(from);
+  return dates+' · '+(filters.filter(Boolean).join(' · ')||'Без фільтрів');
+}
+
+let appliedQualificationCards=null;
+let renderedWorkQueue=null, workQueueUnavailable=false, failedWorkQueueLoad=null;
+const workQueueRequest=createWorkQueueRequest();
+
+function workQueuePreviousScope(){
+  if(!renderedWorkQueue)return '';
+  const {protocolFrom,protocolTo,currentFrom,officer,category,query}=renderedWorkQueue;
+  const filters=[
+    officer&&'УО протоколу: '+officer,category&&'Категорія: '+category,
+    query.search&&'Пошук: '+query.search,query.type&&(queueTypeLabels[query.type]||query.type),
+    query.status&&'Стан задач: '+query.statusLabel,query.mineLabel,query.overdue&&'Лише прострочені'
+  ];
+  return 'Попередні дані. '+workQueueScopeLabel(protocolFrom,protocolTo,filters)+' · Поточні заявки від '+displayDateOnly(currentFrom);
+}
+
+function setWorkQueueLoadState(state){
+  workQueueUnavailable=state!=='ready';
+  const content=$('#queueOperationsContent');
+  const busy=state==='loading';
+  for(const panel of content.querySelectorAll('.qualification-summary-card'))panel.setAttribute('aria-busy',String(busy));
+  const actions=content.querySelectorAll('.qualification-summary-officer button,button.qualification-summary-officer,#queuePublicationControl button');
+  for(const button of [...actions,...$$('#workQueueBody .queue-open'),$('#workQueuePrev'),$('#workQueueNext')]){
+    if(workQueueUnavailable)button.setAttribute('aria-disabled','true');
+    else if(!button.matches('[data-protocol-pending]'))button.removeAttribute('aria-disabled');
+  }
+  const message=busy?'Завантаження оперативних даних…':state==='error'?'Оперативні дані тимчасово недоступні.':'';
+  setWorkQueueNotice('queueOperationsNotice',{message,retry:state==='error',scope:message?workQueuePreviousScope():''});
+}
+
+function loadWorkQueue({useDraftPeriod=false}={}){
+  const query=queueParams();
+  if(appliedQualificationCards&&!useDraftPeriod){
+    query.protocol_from=appliedQualificationCards.protocolFrom;
+    query.protocol_to=appliedQualificationCards.protocolTo;
+  }
+  const labels={
+    statusLabel:query.status?$('#queueStatus option:checked')?.textContent||query.status:'',
+    mineLabel:$('#queueMine').value?$('#queueMine option:checked')?.textContent||'':''
+  };
+  return requestWorkQueue({query,labels,refreshProgress:useDraftPeriod});
+}
+
+function requestWorkQueue(attempt){
+  const {query,labels,refreshProgress}=attempt;
+  return workQueueRequest.run(API+'/uo-work-queue?'+new URLSearchParams(query),{
+    start:()=>{
+      failedWorkQueueLoad=null;
+      setWorkQueueLoadState('loading');
+    },
+    success:data=>{
+      renderWorkQueue(data,query);
+      renderedWorkQueue={...appliedQualificationCards,query:{...query,...labels}};
+      setWorkQueueLoadState('ready');
+      window.refreshQueueProtocolProgress?.({force:refreshProgress});
+    },
+    fail:()=>{
+      failedWorkQueueLoad=attempt;
+      setWorkQueueLoadState('error');
+    }
+  });
+}
+
+$('#queueOperationsNotice button').onclick=()=>{
+  if(failedWorkQueueLoad)requestWorkQueue({...failedWorkQueueLoad,refreshProgress:false});
+};
+
+function openWorkQueueView(){
+  window.refreshQueueApplicationStatistics?.();
+  return loadWorkQueue();
+}
+
+function renderWorkQueue(data,query){
+  const body=$('#workQueueBody');
+  workQueuePage=data.page;
+  workQueuePages=data.pages;
+  const k=data.kpi||{};[['Total','total'],['Nazk','nazk'],['Violation','violation_report'],['Waiting','waiting_response'],['Overdue','overdue']].forEach(([id,key])=>{$(`#queueKpi${id}`).textContent=Number(k[key]||0).toLocaleString('uk-UA')});
+  const summary=data.qualification_summary||{total:0,officers:[],categories:[],protocol:{},publication_control:{}};
+  const renderOfficer=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer ${item.officer==='Не визначено'?'unassigned':''}" data-${prefix}-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span>${esc(formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>${prefix==='protocol'?'у протоколі':'очікує рішення'}</small></button>`;
+  const renderProtocolOfficer=item=>`<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><button type="button" class="protocol-officer-name" data-protocol-main>${esc(formatOfficerName(item.officer))}</button><button type="button" class="protocol-officer-main" data-protocol-main aria-label="${esc(formatOfficerName(item.officer))}: ${Number(item.applications||0).toLocaleString('uk-UA')}"><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong></button><div class="protocol-officer-progress" data-protocol-progress aria-label="Завантаження прогресу"><div class="protocol-progress-track" aria-hidden="true"><span></span></div><div class="protocol-progress-meta"><span data-progress-percent>—</span><button type="button" class="protocol-pending-count" data-protocol-pending disabled>—</button></div></div></article>`;
+  const renderCategory=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer qualification-summary-category" data-${prefix}-category="${esc(item.category)}"><span>${esc(item.category)}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>категорія</small></button>`;
+  $('#queueQualificationTotal').textContent=Number(summary.total||0).toLocaleString('uk-UA');$('#queueQualificationCards').innerHTML=(summary.officers||[]).map(item=>renderOfficer(item)).join('')||'<p class="muted">Поточних нерозглянутих заявок немає</p>';
+  $('#queueCategoryCards').innerHTML=(summary.categories||[]).map(item=>renderCategory(item)).join('');
+  const protocol=summary.protocol||{};
+  appliedQualificationCards={protocolFrom:protocol.from,protocolTo:protocol.to,currentFrom:summary.from,officer:query.officer,category:query.category};
+  $('#queueProtocolTotal').textContent=Number(protocol.total||0).toLocaleString('uk-UA');
+  if(!$('#queueProtocolFrom').value)$('#queueProtocolFrom').value=protocol.from||'';
+  if(!$('#queueProtocolTo').value)$('#queueProtocolTo').value=protocol.to||'';
+  $('#queueProtocolOfficerCards').innerHTML=(protocol.officers||[]).map(renderProtocolOfficer).join('')||'<p class="muted">За вибраний період заявок немає</p>';
+  $('#queueProtocolCategoryCards').innerHTML=(protocol.categories||[]).map(item=>renderCategory(item,'protocol')).join('');
+
+  const control=summary.publication_control||{};
+  $('#queuePublicationControl').innerHTML=`<button type="button" class="publication-kpi publication-kpi--admitted" data-publication-state="active"><span>Допущено</span><strong>${Number(control.admitted||0).toLocaleString('uk-UA')}</strong></button><button type="button" class="publication-kpi publication-kpi--rejected" data-publication-state="unsuccessful"><span>Відхилено</span><strong>${Number(control.rejected||0).toLocaleString('uk-UA')}</strong></button><button type="button" class="publication-kpi publication-kpi--pending" data-publication-state="pending"><span>Все ще очікує рішення</span><strong>${Number(control.awaiting_sync||0).toLocaleString('uk-UA')}</strong></button>`;
+  const categories=[...new Set([...(summary.categories||[]),...(protocol.categories||[])].map(x=>x.category))],selectedCategory=$('#queueCategory').value;
+  $('#queueCategory').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}" ${value===selectedCategory?'selected':''}>${esc(value)}</option>`).join('');
+  body.innerHTML=(data.items||[]).map(item=>`<tr><td><span class="queue-type queue-${esc(item.task_type)}">${esc(queueTypeLabels[item.task_type]||item.task_type)}</span></td><td><strong>${esc(item.title)}</strong><small>${esc(queueReasonLabel(item.reason))}</small></td><td><strong>${esc(item.subject_name)||'—'}</strong>${item.person_name?`<small>${esc(item.person_name)}</small>`:''}</td><td>${esc(item.subject_code)||'—'}</td><td>${esc(item.customer_name)||'—'}</td><td>${esc(item.object_pretty_id)||'—'}</td><td>${esc(displayDate(item.created_at))||'—'}</td><td class="${item.overdue?'queue-overdue':''}">${esc(displayDateOnly(item.deadline_date))||'—'}</td><td>${esc(item.task_type==='violation_report'?(violationReviewStatusLabels[item.status]||item.status):item.status)}</td><td class="queue-officer-name">${esc(formatOfficerName(item.responsible_user))}</td><td><button class="primary queue-open" data-task="${esc(item.task_id)}">Відкрити</button></td></tr>`).join('')||'<tr><td colspan="11">Незавершених дій за вибраними умовами немає</td></tr>';
+  body._items=data.items||[];
+  $('#workQueuePageInfo').textContent=`Показано ${Number(data.total||0).toLocaleString('uk-UA')} · сторінка ${data.page} із ${data.pages}`;
+  $('#workQueuePrev').disabled=data.page<=1;
+  $('#workQueueNext').disabled=data.page>=data.pages;
+  renderQueueChips();
+}
 async function openQueueTask(item){if(!item)return;const params=item.source_params||{},url=new URL(location.href);Object.entries({view:item.source_view,submission_id:params.submission_id,supplier_code:params.supplier_code,nazk_check_id:params.nazk_check_id,report_id:params.report_id,nazk_control:params.nazk_control?'1':''}).forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url);if(item.source_view==='requests'){showModule('requests');return openViolationReportById(params.report_id)}if(item.source_view==='suppliers'){showModule('suppliers');return openSupplierProfile(params.supplier_code)}deepLinkSubmissionId=params.submission_id||'';showModule('applications');page=1;await loadRows();if(params.nazk_control&&rows[0])openSubmissionNazkControl(rows[0])}
-$('#workQueueBody').onclick=e=>{const button=e.target.closest('.queue-open');if(button)openQueueTask(($('#workQueueBody')._items||[]).find(item=>item.task_id===button.dataset.task))};$('#workQueueKpis').onclick=e=>{const button=e.target.closest('button');if(!button)return;$$('#workQueueKpis button').forEach(x=>x.classList.remove('active'));button.classList.add('active');if(button.dataset.queueFilter!==undefined)$('#queueType').value=button.dataset.queueFilter;if(button.dataset.queueStatus)$('#queueStatus').value=button.dataset.queueStatus;workQueuePage=1;loadWorkQueue()};
+$('#workQueueBody').onclick=e=>{const button=e.target.closest('.queue-open');if(button&&!workQueueUnavailable)openQueueTask(($('#workQueueBody')._items||[]).find(item=>item.task_id===button.dataset.task))};$('#workQueueKpis').onclick=e=>{const button=e.target.closest('button');if(!button)return;$$('#workQueueKpis button').forEach(x=>x.classList.remove('active'));button.classList.add('active');if(button.dataset.queueFilter!==undefined)$('#queueType').value=button.dataset.queueFilter;if(button.dataset.queueStatus)$('#queueStatus').value=button.dataset.queueStatus;workQueuePage=1;loadWorkQueue()};
 function resetRegistryClassificationScope(){
-  $('#applicationEntityTypeFilter').value='';
-  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status'].map(key=>[key,'']));
+  setAppliedFilterValue('applicationEntityTypeFilter','');
+  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category'].map(key=>[key,'']));
 }
 function resetApplicationsForExternalKpi(){
+  $('#queueRegistryScope').hidden=true;
   resetRegistryClassificationScope();
   clearApplicationDeepLinkFilter();
   for(const id of ['searchInput','protocolNumberFilter','protocolDecisionFilter','complianceStatusFilter','dateFromFilter','dateToFilter'])$('#'+id).value='';
+  Object.values(filterDrafts).forEach(selection=>selection.clear());
   Object.values(filterSelections).forEach(selection=>selection.clear());
   applicationSelection.clear();
   activeRow=null;officerFilter='';categoryFilter='';
@@ -2227,22 +2508,50 @@ async function loadApplicationsForExternalKpi(){
   // Only the latest external navigation may request the final current scope.
   if(sequence===externalApplicationKpiSequence&&profilesMetadataReady&&!applicationRowsCurrent())return loadRows();
 }
-function openApplicationsFromQueue({officer='',category='',status='Очікує рішення',protocol=false}={}){resetApplicationsForExternalKpi();officerFilter=officer==='Не призначено'?'__unassigned__':officer;categoryFilter=category;if(status)filterSelections.status.add(status);if(protocol){$('#dateFromFilter').value=$('#queueProtocolFrom').value;$('#dateToFilter').value=$('#queueProtocolTo').value}else{$('#dateFromFilter').value=addCalendarDays($('#queueProtocolTo').value,1);$('#dateToFilter').value=''}page=1;statsSignature='';syncPrimaryFilters();saveFilterState();updateMultiSummary('statusFilter','Статус',filterSelections.status);$$('#statusFilter input[type="checkbox"]').forEach(input=>input.checked=filterSelections.status.has(input.value));updateMultiSummary('marketplaceDecisionFilter','Дія на майданчику',filterSelections.marketplace,value=>marketplaceFilterLabels[value]||value);updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterSelections.registry);updateApplicationFilterStyles();showModule('applications');return loadApplicationsForExternalKpi()}
-$('#queueQualificationCards').onclick=e=>{const card=e.target.closest('[data-qualification-officer]');if(card)openApplicationsFromQueue({officer:card.dataset.qualificationOfficer})};
-$('#queueCategoryCards').onclick=e=>{const card=e.target.closest('[data-qualification-category]');if(card)openApplicationsFromQueue({category:card.dataset.qualificationCategory})};
-$('#queueProtocolOfficerCards').onclick=e=>{const card=e.target.closest('[data-protocol-officer]');if(card)openApplicationsFromQueue({officer:card.dataset.protocolOfficer,status:'',protocol:true})};
-$('#queueProtocolCategoryCards').onclick=e=>{const card=e.target.closest('[data-protocol-category]');if(card)openApplicationsFromQueue({category:card.dataset.protocolCategory,status:'',protocol:true})};
-$('#queuePublicationControl').onclick=e=>{const card=e.target.closest('[data-publication-state]');if(!card)return;const labels={active:'Допущено',unsuccessful:'Відхилено',pending:'Очікує рішення'};openApplicationsFromQueue({status:labels[card.dataset.publicationState]||'',protocol:true})};
-$('#queueProtocolApply').onclick=()=>{workQueuePage=1;loadWorkQueue()};
+window.queueQualificationScope=protocol=>{
+  if(!renderedWorkQueue)return null;
+  const {protocolFrom,protocolTo,currentFrom,officer,category}=renderedWorkQueue;
+  return {date_from:protocol?protocolFrom:currentFrom,date_to:protocol?protocolTo:'',
+    queue_officer:officer,queue_category:category,...(protocol?{}:{queue_current:'1'})};
+};
+function openQualificationCard(protocol, filters, status='', label=''){
+  const scope=window.queueQualificationScope(protocol);
+  if(scope&&!workQueueUnavailable)window.openQueueQualificationApplications?.({...scope,...filters},status,label);
+}
+$('#queueQualificationCards').onclick=e=>{
+  const card=e.target.closest('[data-qualification-officer]');
+  if(!card)return;
+  const {qualificationOfficer,protocolCardKey}=card.dataset;
+  openQualificationCard(false,protocolCardKey?{protocol_card_officer_key:protocolCardKey}:
+    {protocol_card_officer:qualificationOfficer},'pending',qualificationOfficer);
+};
+$('#queueCategoryCards').onclick=e=>{
+  const card=e.target.closest('[data-qualification-category]');
+  if(card)openQualificationCard(false,{queue_card_category:card.dataset.qualificationCategory},'pending');
+};
+$('#queueProtocolOfficerCards').onclick=e=>{
+  const action=e.target.closest('[data-protocol-main],[data-protocol-pending]'),card=action?.closest('[data-protocol-officer]');
+  if(card&&!workQueueUnavailable&&action.getAttribute('aria-disabled')!=='true')window.openQueueProtocolApplications?.(card.dataset.protocolOfficer,
+    action.hasAttribute('data-protocol-pending'),card.dataset.protocolCardKey);
+};
+$('#queueProtocolCategoryCards').onclick=e=>{
+  const card=e.target.closest('[data-protocol-category]');
+  if(card)openQualificationCard(true,{queue_card_category:card.dataset.protocolCategory});
+};
+$('#queuePublicationControl').onclick=e=>{
+  const card=e.target.closest('[data-publication-state]');
+  if(card)openQualificationCard(true,{},card.dataset.publicationState);
+};
+$('#queueProtocolApply').onclick=()=>{workQueuePage=1;loadWorkQueue({useDraftPeriod:true})};
 $('#procurementSupplierSummary').onclick=e=>{const card=e.target.closest('[data-procurement-result]');if(!card)return;$('#procurementResult').value=card.dataset.procurementResult;supplierProcurementPage=1;loadSupplierProcurements()};
 $('#procurementTopDk').onclick=e=>{const chip=e.target.closest('[data-procurement-dk]');if(!chip)return;const selected=new Set($('#procurementDkCodes').value.split(',').map(x=>x.trim()).filter(Boolean)),code=chip.dataset.procurementDk;selected.has(code)?selected.delete(code):selected.add(code);$('#procurementDkCodes').value=[...selected].join(', ');supplierProcurementPage=1;loadSupplierProcurements()};
-$('#queueFilterChips').onclick=e=>{const chip=e.target.closest('[data-queue-chip]');if(!chip)return;const key=chip.dataset.queueChip;if(key==='type')$('#queueType').value='';if(key==='status')$('#queueStatus').value='';if(key==='mine')$('#queueMine').value='';if(key==='responsible')$('#queueResponsible').value='';if(key==='category')$('#queueCategory').value='';if(key==='search')$('#queueSearch').value='';workQueuePage=1;loadWorkQueue()};$('#queueSearch').oninput=$('#queueResponsible').oninput=()=>{workQueuePage=1;clearTimeout(workQueueTimer);workQueueTimer=setTimeout(loadWorkQueue,300)};$('#queueType').onchange=$('#queueStatus').onchange=$('#queueMine').onchange=$('#queueCategory').onchange=()=>{workQueuePage=1;loadWorkQueue()};$('#queueReset').onclick=()=>{$('#queueSearch').value=$('#queueType').value=$('#queueStatus').value=$('#queueMine').value=$('#queueResponsible').value=$('#queueCategory').value='';$$('#workQueueKpis button').forEach(x=>x.classList.remove('active'));$('#workQueueKpis button').classList.add('active');workQueuePage=1;loadWorkQueue()};$('#workQueuePrev').onclick=()=>{if(workQueuePage>1){workQueuePage--;loadWorkQueue()}};$('#workQueueNext').onclick=()=>{if(workQueuePage<workQueuePages){workQueuePage++;loadWorkQueue()}};$('#workQueueNav').onclick=()=>{showModule('workQueue');loadWorkQueue()};
+$('#queueFilterChips').onclick=e=>{const chip=e.target.closest('[data-queue-chip]');if(!chip)return;const key=chip.dataset.queueChip;if(key==='type')$('#queueType').value='';if(key==='status')$('#queueStatus').value='';if(key==='mine')$('#queueMine').value='';if(key==='responsible')$('#queueResponsible').value='';if(key==='category')$('#queueCategory').value='';if(key==='search')$('#queueSearch').value='';workQueuePage=1;loadWorkQueue()};$('#queueSearch').oninput=$('#queueResponsible').oninput=()=>{workQueuePage=1;clearTimeout(workQueueTimer);workQueueTimer=setTimeout(loadWorkQueue,300)};$('#queueType').onchange=$('#queueStatus').onchange=$('#queueMine').onchange=$('#queueCategory').onchange=()=>{workQueuePage=1;loadWorkQueue()};$('#queueReset').onclick=()=>{$('#queueSearch').value=$('#queueType').value=$('#queueStatus').value=$('#queueMine').value=$('#queueResponsible').value=$('#queueCategory').value='';$$('#workQueueKpis button').forEach(x=>x.classList.remove('active'));$('#workQueueKpis button').classList.add('active');workQueuePage=1;loadWorkQueue()};$('#workQueuePrev').onclick=()=>{if(!workQueueUnavailable&&workQueuePage>1){workQueuePage--;loadWorkQueue()}};$('#workQueueNext').onclick=()=>{if(!workQueueUnavailable&&workQueuePage<workQueuePages){workQueuePage++;loadWorkQueue()}};$('#workQueueNav').onclick=()=>{showModule('workQueue');openWorkQueueView()};
 $('#frameworksSearch').oninput=$('#frameworksDk').oninput=()=>{frameworkPage=1;clearTimeout(frameworkTimer);frameworkTimer=setTimeout(loadFrameworkAnalytics,300)};
 $('#frameworksStatus').onchange=$('#frameworksDateFrom').onchange=$('#frameworksDateTo').onchange=()=>{frameworkPage=1;loadFrameworkAnalytics()};
 $('#frameworksRefresh').onclick=refreshFrameworksFromProzorro;$('#frameworksPrev').onclick=()=>{if(frameworkPage>1){frameworkPage--;loadFrameworkAnalytics()}};$('#frameworksNext').onclick=()=>{if(frameworkPage<frameworkPages){frameworkPage++;loadFrameworkAnalytics()}};
 $$('[data-framework-sort]').forEach(th=>th.onclick=()=>{const next=th.dataset.frameworkSort;if(frameworkSort===next)frameworkDirection=frameworkDirection==='asc'?'desc':'asc';else{frameworkSort=next;frameworkDirection='asc'}frameworkPage=1;loadFrameworkAnalytics()});
 $('#requestsSearch').oninput=()=>{requestsPage=1;clearTimeout(requestsTimer);requestsTimer=setTimeout(loadViolationReports,300)};$('#requestsStatus').onchange=$('#requestsReason').onchange=$('#requestsDateFrom').onchange=$('#requestsDateTo').onchange=()=>{requestsPage=1;loadViolationReports()};$('#requestsRefresh').onclick=syncViolationReports;
-$('#requestQuickFilters').onclick=e=>{const button=e.target.closest('[data-status]');if(!button)return;$('#requestsStatus').value=$('#requestsStatus').value===button.dataset.status?'':button.dataset.status;requestsPage=1;loadViolationReports()};
+$('#requestQuickFilters').onclick=e=>{const button=e.target.closest('[data-status]');if(!button)return;globalThis.PqmUi?.clearRequestCounterFilter?.();$('#requestsStatus').value=$('#requestsStatus').value===button.dataset.status?'':button.dataset.status;requestsPage=1;loadViolationReports()};
 $('#requestsPrev').onclick=()=>{if(requestsPage>1){requestsPage--;loadViolationReports()}};
 $('#requestsNext').onclick=()=>{if(requestsPage<requestsPages){requestsPage++;loadViolationReports()}};
 $('#supplierRegistrySearch').oninput=$('#supplierRegistryDk').oninput=()=>{updateSupplierFilterAppearance();supplierRegistryPage=1;clearTimeout(supplierRegistryTimer);supplierRegistryTimer=setTimeout(loadQualifiedSuppliersFiltered,300)};$('#supplierRegistryType').onchange=$('#supplierRegistryStatus').onchange=$('#supplierRegistryEdrStatus').onchange=$('#supplierRegistryFreshness').onchange=$('#supplierRegistryVerifiedFrom').onchange=$('#supplierRegistryVerifiedTo').onchange=$('#supplierRegistryAdmittedFrom').onchange=$('#supplierRegistryAdmittedTo').onchange=()=>{supplierRegistryPage=1;loadQualifiedSuppliersFiltered()};$('#supplierRegistryRefresh').onclick=refreshSupplierRegistry;
@@ -2254,17 +2563,29 @@ $('#supplierNazkReviewSync').onclick=()=>supplierEdrOauth.authorized?startSuppli
 $('#suppliersNav').addEventListener('click',loadSupplierNazkReviewStatus);
 $('#suppliersNav').addEventListener('click',loadSupplierRiskCounts);
 $('#edrMonitoringNav').onclick=()=>{showModule('edrMonitoring');loadEdrMonitoring();loadSupplierEdrStatus()};
-$('#edrMonitoringSearch').oninput=$('#edrMonitoringDk').oninput=()=>{edrMonitoringPage=1;saveEdrMonitoringFilters();clearTimeout(edrMonitoringTimer);edrMonitoringTimer=setTimeout(loadEdrMonitoring,250)};
+let edrMonitoringTimerPending=false;
+function scheduleEdrMonitoringSearch(){edrMonitoringPage=1;saveEdrMonitoringFilters();updateEdrMonitoringFilters();clearTimeout(edrMonitoringTimer);edrMonitoringTimerPending=true;edrMonitoringTimer=setTimeout(()=>{edrMonitoringTimerPending=false;loadEdrMonitoring()},250)}
+function applyEdrMonitoringMonoFilter(control,collapse=true){edrMonitoringPage=1;saveEdrMonitoringFilters();updateEdrMonitoringFilters();loadEdrMonitoring();if(collapse)window.PqmFilterAccordion?.collapseControl(control)}
+$('#edrMonitoringSearch').oninput=scheduleEdrMonitoringSearch;
+$('#edrMonitoringDkFilter .multi-search').oninput=renderEdrMonitoringDkOptions;
+$('#edrMonitoringDk').onchange=()=>{if(edrMonitoringTimerPending){clearTimeout(edrMonitoringTimer);edrMonitoringTimerPending=false;loadEdrMonitoring()}window.PqmFilterAccordion?.collapseControl($('#edrMonitoringDk'))};
 bindEdrMonitoringStatusMulti('edrMonitoringProzorro','prozorro_status');
-$('#edrMonitoringType').onchange=$('#edrMonitoringNames').onchange=$('#edrMonitoringFreshness').onchange=$('#edrMonitoringVerifiedFrom').onchange=$('#edrMonitoringVerifiedTo').onchange=$('#edrMonitoringApplicationFrom').onchange=$('#edrMonitoringApplicationTo').onchange=()=>{edrMonitoringPage=1;loadEdrMonitoring()};
-$('#edrMonitoringFullName').onchange=$('#edrMonitoringShortName').onchange=()=>{edrMonitoringPage=1;loadEdrMonitoring()};
-$('#edrMonitoringKpis').onclick=event=>{const button=event.target.closest('[data-freshness]');if(!button)return;$('#edrMonitoringFreshness').value=$('#edrMonitoringFreshness').value===button.dataset.freshness?'':button.dataset.freshness;edrMonitoringPage=1;loadEdrMonitoring()};
-$('#edrMonitoringReset').onclick=()=>{$('#edrMonitoringSearch').value=$('#edrMonitoringDk').value=$('#edrMonitoringType').value=$('#edrMonitoringNames').value=$('#edrMonitoringFreshness').value=$('#edrMonitoringVerifiedFrom').value=$('#edrMonitoringVerifiedTo').value=$('#edrMonitoringApplicationFrom').value=$('#edrMonitoringApplicationTo').value='';Object.values(edrMonitoringStatusSelections).forEach(selection=>selection.clear());bindEdrMonitoringStatusMulti('edrMonitoringProzorro','prozorro_status');bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status');edrMonitoringPage=1;edrMonitoringSelected.clear();updateEdrMonitoringFilters();loadEdrMonitoring()};
+$('#edrMonitoringType').onchange=updateEdrMonitoringFilters;
+['edrMonitoringNames','edrMonitoringFreshness','edrMonitoringFullName','edrMonitoringShortName'].forEach(id=>$('#'+id).onchange=function(){applyEdrMonitoringMonoFilter(this)});
+$('#edrMonitoringVerifiedFrom').onchange=$('#edrMonitoringVerifiedTo').onchange=function(){const from=$('#edrMonitoringVerifiedFrom').value,to=$('#edrMonitoringVerifiedTo').value;applyEdrMonitoringMonoFilter(this,Boolean(from&&to))};
+$('#edrMonitoringApplicationFrom').onchange=$('#edrMonitoringApplicationTo').onchange=function(){const from=$('#edrMonitoringApplicationFrom').value,to=$('#edrMonitoringApplicationTo').value;applyEdrMonitoringMonoFilter(this,Boolean(from&&to))};
+$('#edrMonitoringKpis').onclick=event=>{const button=event.target.closest('[data-freshness]');if(!button)return;$('#edrMonitoringFreshness').value=$('#edrMonitoringFreshness').value===button.dataset.freshness?'':button.dataset.freshness;edrMonitoringPage=1;saveEdrMonitoringFilters();updateEdrMonitoringFilters();loadEdrMonitoring()};
+$('#edrMonitoringReset').onclick=()=>{setAppliedFilterValue('edrMonitoringType','');$('#edrMonitoringSearch').value=$('#edrMonitoringDk').value=$('#edrMonitoringNames').value=$('#edrMonitoringFreshness').value=$('#edrMonitoringVerifiedFrom').value=$('#edrMonitoringVerifiedTo').value=$('#edrMonitoringApplicationFrom').value=$('#edrMonitoringApplicationTo').value='';Object.values(edrMonitoringStatusSelections).forEach(selection=>selection.clear());Object.values(edrMonitoringStatusDrafts).forEach(selection=>selection.clear());bindEdrMonitoringStatusMulti('edrMonitoringProzorro','prozorro_status');bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status');renderEdrMonitoringDkOptions();edrMonitoringPage=1;edrMonitoringSelected.clear();updateEdrMonitoringFilters();loadEdrMonitoring()};
 const resetEdrMonitoringBase=$('#edrMonitoringReset').onclick;
 $('#edrMonitoringReset').onclick=()=>{$('#edrMonitoringFullName').value=$('#edrMonitoringShortName').value='';try{localStorage.removeItem(edrMonitoringStorageKey)}catch{}resetEdrMonitoringBase()};
+$('#edrMonitoringApply').onclick=()=>{const changed=hasTypeFilterDraft('edrMonitoringType')||Object.keys(edrMonitoringStatusSelections).some(key=>[...edrMonitoringStatusSelections[key]].sort().join('\0')!==[...edrMonitoringStatusDrafts[key]].sort().join('\0'));applyTypeFilterDraft('edrMonitoringType');Object.keys(edrMonitoringStatusSelections).forEach(key=>edrMonitoringStatusSelections[key]=new Set(edrMonitoringStatusDrafts[key]));$('#edrMonitoringDk').value=[...edrMonitoringStatusSelections.dk_code].join(',');if(changed){saveEdrMonitoringFilters();edrMonitoringPage=1;updateEdrMonitoringFilters();loadEdrMonitoring()}$('#edrMonitoringAdvanced').open=false};
+$('#edrMonitoringFilterPanel').addEventListener('click',event=>{const apply=event.target.closest('[data-edr-filter-apply]');if(apply){event.preventDefault();event.stopPropagation();applyEdrMonitoringFilter(apply.dataset.edrFilterApply)}});
+$('#edrMonitoringClose').onclick=()=>{$('#edrMonitoringAdvanced').open=false};
+$('#edrMonitoringAdvanced').addEventListener('toggle',()=>$('#edrMonitoringFilterSummary').setAttribute('aria-expanded',String($('#edrMonitoringAdvanced').open)));
+document.addEventListener('click',event=>{const drawer=$('#edrMonitoringAdvanced'),panel=$('#edrMonitoringFilterPanel'),summary=$('#edrMonitoringFilterSummary');if(drawer.open&&!panel.contains(event.target)&&!summary.contains(event.target))drawer.open=false});
 $('#edrMonitoringSelectPage').onchange=event=>{edrMonitoringItems.forEach(item=>{const code=String(item.supplier_code);event.target.checked?edrMonitoringSelected.add(code):edrMonitoringSelected.delete(code)});$$('#edrMonitoringBody .edr-monitoring-check').forEach(input=>input.checked=event.target.checked);updateEdrMonitoringSelection()};
 $('#edrMonitoringPrev').onclick=()=>{if(edrMonitoringPage>1){edrMonitoringPage--;loadEdrMonitoring()}};$('#edrMonitoringNext').onclick=()=>{if(edrMonitoringPage<edrMonitoringPages){edrMonitoringPage++;loadEdrMonitoring()}};
-$('#edrMonitoringExport').onclick=async event=>{if(!edrMonitoringSelected.size)return;event.preventDefault();const button=event.currentTarget;button.setAttribute('aria-disabled','true');try{await exportSelectedEdrMonitoring()}catch(error){toast(error.message,'error')}finally{button.removeAttribute('aria-disabled')}};
+$('#edrMonitoringExport').onclick=async event=>{const button=event.currentTarget;if(button.getAttribute('aria-disabled')==='true'){event.preventDefault();return}if(!edrMonitoringSelected.size)return;event.preventDefault();button.setAttribute('aria-disabled','true');try{await exportSelectedEdrMonitoring()}catch(error){toast(error.message,'error')}finally{button.removeAttribute('aria-disabled')}};
 $('#edrMonitoringCreateTermination').onclick=previewTerminationExclusions;
 $('#edrMonitoringSync').onclick=()=>supplierEdrOauth.authorized&&!supplierEdrReconnectRequired?previewSupplierEdrSync():connectSupplierGoogle();
 $$('#edrMonitoringView [data-edr-sort]').forEach(header=>header.onclick=()=>{const key=header.dataset.edrSort;if(edrMonitoringSort===key)edrMonitoringDirection=edrMonitoringDirection==='asc'?'desc':'asc';else{edrMonitoringSort=key;edrMonitoringDirection='asc'}edrMonitoringPage=1;loadEdrMonitoring()});
@@ -2405,7 +2726,7 @@ document.addEventListener('change',event=>{
 syncSharedFilterPresentation();
 void loadRuntimeFeatures();
 showModule(activeModule);
-if(activeModule==='workQueue')loadWorkQueue();
+if(activeModule==='workQueue')openWorkQueueView();
 else if(activeModule==='suppliers'){loadQualifiedSuppliersFiltered();loadSupplierRiskCounts();loadSupplierEdrStatus();loadSupplierNazkReviewStatus()}
 else if(activeModule==='edrMonitoring'){loadEdrMonitoring();loadSupplierEdrStatus()}
 else if(activeModule==='frameworks')loadFrameworkAnalytics();

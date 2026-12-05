@@ -244,7 +244,8 @@ def public_fields(result):
       'subject_nature_evidence_conflict':'Суперечливі дані про природу суб’єкта',
       'source_identifier_conflict':'Ідентифікатор не збігається з первинними даними',
       'identifier_text_conflict':'Відмінні текстові ідентифікатори не можна автоматично об’єднати',
-      'nonresident_append_blocked':'Нерезидент: автоматичне додавання поки вимкнено',
-      'unrecognized_explicit_legal_form':'Юридична форма потребує перевірки'}
+      'nonresident_append_blocked':'Реєстраційні дані вказують на іноземну країну',
+      'unrecognized_explicit_legal_form':'Організаційно-правову форму в заявці не вдалося розпізнати',
+      'identifier_not_literal_text':'У заявці немає ідентифікатора в точному текстовому форматі'}
     return {**{k:v for k,v in result.items() if k!='supplier_code'},
             'classification_reason_label':labels.get(result['classification_reason'],'Потрібна перевірка типу постачальника')}

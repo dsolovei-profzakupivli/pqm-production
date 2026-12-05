@@ -18,7 +18,7 @@ const HEADERS = ['Код ЄДРПОУ', 'Стара Назва', 'Старий �
 const PYTHON = process.env.PQM_PYTHON || 'python3';
 const FIXTURE = path.join(__dirname, 'edr_classification_browser_fixture.py');
 
-async function withFixture(browser, root, directory, mode, run) {
+async function withFixture(browser, root, directory, mode, run, options = {}) {
   const memory = process.env.PQM_EDR_IN_MEMORY === '1';
   if (memory) assert.equal(process.platform, 'win32', 'Linux classification acceptance requires real loopback TCP');
   const child = spawn(PYTHON, ['-B', '-u', FIXTURE, directory, mode],
@@ -33,7 +33,7 @@ async function withFixture(browser, root, directory, mode, run) {
     if (memory) assert.equal(config.origin, 'https://127.0.0.1');
     else assert.match(config.origin, /^http:\/\/127\.0\.0\.1:\d+$/);
     console.log(`EDR_HTTP_TRANSPORT=${memory ? 'ISOLATED_HANDLER' : 'REAL_LOOPBACK_TCP'}`);
-    context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options.context });
     let serial = Promise.resolve();
     await context.route('**/*', route => {
       const requ = route.request(), url = new URL(requ.url());
@@ -51,15 +51,18 @@ async function withFixture(browser, root, directory, mode, run) {
       return next;
     });
     const page = await context.newPage();
+    if (options.now) await page.clock.setFixedTime(new Date(options.now));
     await page.goto(config.origin);
     await page.locator('#loginUsername').fill('fixture-admin');
     await page.locator('#loginPassword').fill(config.password);
     await page.locator('#loginForm button[type=submit]').click();
     await page.locator('#applicationShell').waitFor();
-    const monitoring = page.waitForResponse(response => response.url().includes('/api/edr-monitoring?') && response.ok());
-    await page.locator('#edrMonitoringNav').click();
-    await monitoring;
-    await page.locator('#edrMonitoringFilterSummary').click();
+    if (!options.startModule) {
+      const monitoring = page.waitForResponse(response => response.url().includes('/api/edr-monitoring?') && response.ok());
+      await page.locator('#edrMonitoringNav').click();
+      await monitoring;
+      await page.locator('#edrMonitoringFilterSummary').click();
+    }
     await run(page, 'Basic ' + Buffer.from(`fixture-officer:${config.password}`).toString('base64'), config.sandbox);
   } finally {
     if (context) await context.close();
@@ -116,14 +119,24 @@ async function runEdrClassification(browser, options = {}) {
       const url = new URL(response.url());
       return url.pathname === '/api/edr-monitoring' && url.searchParams.get('entity_type') === type && response.ok();
     });
-    const current = await control.inputValue();
-    if (current === type) await control.dispatchEvent('change');
-    else await control.selectOption(type);
+    const applied = await control.getAttribute('data-applied-filter-value');
+    if (applied === null) {
+      if (await control.inputValue() === type) await control.dispatchEvent('change');
+      else await control.selectOption(type);
+    } else {
+      await control.selectOption(type);
+      if (applied === type) await page.evaluate(() => loadEdrMonitoring());
+      else await page.locator('[data-edr-filter-apply="entity_type"]').click();
+    }
     const data = await (await result).json();
     await page.locator('#edrMonitoringBody tr').first().waitFor();
     await page.waitForFunction(expected => JSON.stringify([...document.querySelectorAll('#edrMonitoringBody tr[data-edr-code]')]
       .map(row => row.dataset.edrCode).sort()) === JSON.stringify(expected), data.items.map(row => row.supplier_code).sort());
-    if (await panel.evaluate(element => element.open)) await page.locator('#edrMonitoringFilterSummary').click();
+    if (await panel.evaluate(element => element.open)) {
+      const close = page.locator('#edrMonitoringClose');
+      await (await close.isVisible() ? close : page.locator('#edrMonitoringFilterSummary')).click();
+      assert.equal(await panel.evaluate(element => element.open), false);
+    }
     return data;
   }
 
@@ -311,6 +324,7 @@ async function runEdrClassification(browser, options = {}) {
 }
 
 module.exports = runEdrClassification;
+module.exports.withFixture = withFixture;
 
 if (require.main === module) {
   const { chromium } = require('playwright');

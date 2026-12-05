@@ -199,7 +199,7 @@ def detail(automatic: dict, manual_row: dict | None) -> dict:
             "subject_nature": effective["automatic_subject_nature"],
             "status": effective["automatic_classification_status"],
             "reason": effective["automatic_classification_reason"],
-            "reason_label": effective.get("classification_reason_label", ""),
+            "reason_label": supplier_classification.public_fields(automatic)["classification_reason_label"],
             "residency": effective["automatic_registration_country"] or "unknown",
         },
         "manual": manual,

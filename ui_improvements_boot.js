@@ -55,9 +55,38 @@
   });
   const expired=document.createElement('button');expired.type='button';expired.id='requestsExpiredFilter';
   expired.textContent='Строк відповіді сплив';expired.setAttribute('aria-pressed','false');
-  expired.onclick=()=>{PqmUi.responseExpired=!PqmUi.responseExpired;expired.classList.toggle('active',PqmUi.responseExpired);expired.setAttribute('aria-pressed',String(PqmUi.responseExpired));requestsPage=1;loadViolationReports()};
+  expired.onclick=()=>{
+    const next=!PqmUi.responseExpired;
+    PqmUi.clearRequestCounterFilter();
+    PqmUi.responseExpired=next;
+    updateExpiredControl();
+    requestsPage=1;loadViolationReports();
+  };
   document.querySelector('#requestQuickFilters').append(expired);
   const counts=new Map();let refreshing=false;
+  const expiredResponseAuthority='40996564';
+  let requestCounterActive=false,taskCounterOrigin=null;
+  function updateExpiredControl(){
+    expired.classList.toggle('active',Boolean(PqmUi.responseExpired));
+    expired.setAttribute('aria-pressed',String(Boolean(PqmUi.responseExpired)));
+  }
+  PqmUi.clearRequestCounterFilter=()=>{
+    if(!requestCounterActive)return;
+    requestCounterActive=false;
+    PqmUi.responseExpired=false;
+    if(selectedRequestAuthority===expiredResponseAuthority)selectedRequestAuthority='';
+    updateExpiredControl();
+    clearTimeout(requestsTimer);
+  };
+  PqmUi.releaseTaskCounterStatus=()=>{
+    if(taskCounterOrigin!=='counter')return false;
+    taskCounterOrigin='manual';
+    return true;
+  };
+  PqmUi.preserveTaskFiltersOnCardSelection=()=>{
+    PqmUi.releaseTaskCounterStatus();
+    return taskCounterOrigin!==null;
+  };
   function badge(id,count){
     const target=document.getElementById(id);if(!target)return;
     let node=target.querySelector('.action-count-badge');
@@ -88,16 +117,24 @@
   document.getElementById('mainNav').addEventListener('click',event=>{
     const target=event.target.closest('#operationalTasksNav,#requestsNav');
     const permission=target?.id==='operationalTasksNav'?'tasks.read':'appeals.read';
-    if(target&&counts.get(target.id)>0&&currentMe?.permissions?.[permission]){
+    if(target&&currentMe?.permissions?.[permission]){
+      const fromCounter=counts.get(target.id)>0&&Boolean(event.target.closest('.action-count-badge:not([hidden])'));
       if(target.id==='operationalTasksNav'){
-        resetOperationalKpiFilters();document.getElementById('operationalTaskStatus').value='needs_action';
-      }else{
+        const status=document.getElementById('operationalTaskStatus');
+        if(fromCounter){
+          resetOperationalKpiFilters();status.value='needs_action';clearState();
+        }else if(taskCounterOrigin==='counter'&&status.value==='needs_action'){
+          clearTimeout(operationalTaskTimer);status.value='active';
+        }
+        taskCounterOrigin=fromCounter?'counter':null;
+      }else if(fromCounter){
         clearTimeout(requestsTimer);
         for(const id of ['requestsSearch','requestsStatus','requestsReason','requestsDateFrom','requestsDateTo'])document.getElementById(id).value='';
-        selectedRequestAuthority='40996564';requestsPage=1;PqmUi.responseExpired=true;
-        expired.classList.add('active');expired.setAttribute('aria-pressed','true');
+        selectedRequestAuthority=expiredResponseAuthority;requestsPage=1;PqmUi.responseExpired=true;
+        requestCounterActive=true;updateExpiredControl();clearState();
+      }else if(requestCounterActive){
+        PqmUi.clearRequestCounterFilter();requestsPage=1;
       }
-      clearState();
     }
     // The existing tab callback performs navigation and exactly one list load.
     refresh();

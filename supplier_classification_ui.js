@@ -69,11 +69,16 @@ const PqmSupplierClassification = (() => {
       const events = history.map(event => `<li>№${event.revision} · ${esc({set:'Встановлено',change:'Змінено',cancel:'Скасовано'}[event.action])}
         · ${esc(historyLabel(event.old_value))} → ${esc(historyLabel(event.new_value))}
         · ${esc(event.changed_officer_name)} · ${esc(displayDate(event.changed_at))}</li>`).join('');
-      body.innerHTML = `<dl class="operational-facts">
-        <div><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))} · ${esc(automatic.reason_label || automatic.reason)}</dd></div>
-        <div><dt>Ручне рішення</dt><dd>${manual ? `${esc(historyLabel(manual))} · ${esc(manual.changed_officer_name)}` : 'Немає'}</dd></div>
+      const manualLabel = manual ? [historyLabel(manual), manual.changed_officer_name,
+        displayDate(manual.changed_at)].filter(Boolean).join(' · ') : 'Немає';
+      body.innerHTML = `<dl class="operational-facts supplier-classification-facts">
+        <div><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))}</dd></div>
+        <div><dt>Ручне рішення</dt><dd>${esc(manualLabel)}</dd></div>
         <div><dt>Ефективний тип</dt><dd>${esc(historyLabel(effective))}</dd></div>
+        <div><dt>Підсумкова група</dt><dd>${esc(effective.google_group_label)}</dd></div>
+        <div><dt>Цільовий аркуш</dt><dd>${esc(effective.target_sheet || 'Не визначено')}</dd></div>
         <div><dt>Ревізія</dt><dd>${Number(effective.revision)}</dd></div></dl>
+        <p class="supplier-classification-reason"><strong>Причина автоматичної класифікації</strong><br>${esc(automatic.reason_label || 'Потрібна перевірка типу постачальника')}</p>
         ${allowed('classification') ? fields(effective.subject_type, effective.residency) : ''}
         ${events ? `<details><summary>Історія рішень · ${history.length}</summary><ul>${events}</ul></details>` : ''}`;
       save.textContent = 'Зберегти';
