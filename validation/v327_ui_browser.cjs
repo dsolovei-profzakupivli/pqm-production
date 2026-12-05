@@ -14,9 +14,20 @@ async function verifyV327Ui(page, theme, evidenceDir) {
   const initialViewport=page.viewportSize();
   await page.locator('#accountSettingsBtn').click();
   await preference.check();
-  await page.locator('#accountSettingsClose').click();
+  const closeState=await page.locator('#accountSettingsDialog').evaluateHandle(dialog=>{
+    const state={fired:false};
+    dialog.addEventListener('close',()=>{state.fired=true;},{once:true});
+    return state;
+  });
+  try {
+    await page.locator('#accountSettingsClose').click();
+    await page.waitForFunction(state=>state.fired,closeState);
+  } finally {
+    await closeState.dispose();
+  }
   await page.waitForFunction(()=>document.documentElement.dataset.pqmWinter==='on');
   await page.evaluate(value=>PqmThemeUI.apply(value),theme);
+  assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
 
   for(const module of ['applications','history','suppliers','edrMonitoring','frameworks','procurements',
     'references','requests','operationalTasks','messages','administration','workQueue']){
