@@ -36,7 +36,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint python pqm-ci:tested \
+          current_test="$RUNNER_TEMP/pqm-current-supplier-ux.cjs"
+          python3 ci/pqm-v328/adapt-container-gate.py validation/production_documents_supplier_ux.cjs "$current_test"
+          docker run --rm --network none --entrypoint python \
+            -v "$current_test:/app/validation/production_documents_supplier_ux.cjs:ro" pqm-ci:tested \
             -B validation/docker_release_gate.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Production documents browser acceptance
         shell: bash
