@@ -5,13 +5,13 @@ html[data-pqm-winter=on] #applicationShell > #winter-landscape{
   display:block;overflow:hidden;pointer-events:none;
 }
 html[data-pqm-winter=on]{
-  --winter-landscape-image:url("assets/winter/day.jpg");
+  --winter-landscape-image:url("/assets/winter/day.jpg?sha256=fef0188feb5103b962a9400739d95ef00389737c9e12bf027798e778bac9af0b");
   --winter-landscape-wash:rgb(248 250 252 / 60%);
   --winter-text:#142030;
   --winter-text-halo:#f8fafc;
 }
 html[data-pqm-winter=on][data-theme=dark]{
-  --winter-landscape-image:url("assets/winter/night.jpg");
+  --winter-landscape-image:url("/assets/winter/night.jpg?sha256=c7925d26f88bdfe358b2389c377e054cc59180c84699c6514eac53fe534f9aa2");
   --winter-landscape-wash:rgb(12 17 24 / 60%);
   --winter-text:#f3f7fb;
   --winter-text-halo:#111923;
@@ -107,11 +107,11 @@ html[data-theme=light] #winter-snowman img {
 html[data-theme=light] #winter-nav-cap {
   filter:drop-shadow(0 1px 0 rgb(50 65 83 / 70%)) drop-shadow(0 1px 2px rgb(29 49 69 / 32%));
 }
-html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav) .action-count-badge:not([hidden]) {
+html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-bauble-ready] .action-count-badge:not([hidden]) {
    position:relative;isolation:isolate;background:transparent!important;
    border-color:transparent!important;color:#fff!important;text-shadow:0 1px 2px #14141b;
 }
-html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav) .action-count-badge:not([hidden])::before {
+html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-bauble-ready] .action-count-badge:not([hidden])::before {
    content:"";position:absolute;z-index:-1;pointer-events:none;
    left:50%;top:50%;width:34px;height:37px;transform:translate(-50%,-57%);
    background:var(--winter-bauble) center / contain no-repeat;
@@ -129,3 +129,5 @@ html[data-pqm-cat=off] .winter-cat-hat {display:none}
 }
 #winter-snowman[hidden],#winter-nav-star[hidden],#winter-nav-cap[hidden]{display:none}
 @media(max-width:1199px){html[data-pqm-winter=on] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
+
+#winter-sleigh[hidden]{display:none}

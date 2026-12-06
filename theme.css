@@ -258,3 +258,7 @@ html[data-theme="dark"] .topbar #mainNav .main-nav-icon:disabled,
 html[data-theme="dark"] .topbar #mainNav .main-nav-icon:disabled,
 html[data-theme="dark"] .topbar .service-nav .service-nav-button:disabled{background-color:#132840!important;color:#8193a8!important;border-color:#344b63!important;box-shadow:none}
 }
+
+.pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
+.pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
+.pqm-appearance-preferences .halloween-preference {padding:4px 0}

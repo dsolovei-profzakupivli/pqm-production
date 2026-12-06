@@ -34,6 +34,7 @@ import mimetypes
 import os
 import re
 import secrets
+import unicodedata
 import shutil
 import socket
 import sqlite3
@@ -298,11 +299,26 @@ EDITABLE_FIELDS = {
 }
 
 
+def pqm_tcp_backlog():
+    configured = os.environ.get("PQM_TCP_BACKLOG")
+    if configured is None:
+        return ThreadingHTTPServer.request_queue_size
+    try:
+        size = int(configured)
+    except ValueError as error:
+        raise ValueError("PQM_TCP_BACKLOG must be an integer in 1..512") from error
+    if not 1 <= size <= 512:
+        raise ValueError("PQM_TCP_BACKLOG must be an integer in 1..512")
+    return size
+
+
 class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
     """Prevent two PQM processes from sharing port 8080 on Windows."""
     # Render/POSIX restarts must be able to bind after a previous connection
     # enters TIME_WAIT. Windows keeps its exclusive socket binding behavior.
     allow_reuse_address = IS_WEB_ENV and os.name != "nt"
+
+    request_queue_size = pqm_tcp_backlog()
 
     def server_bind(self):
         exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
@@ -594,6 +610,26 @@ def valid_active_officer(value: str) -> bool:
         return bool(con.execute(
             "SELECT 1 FROM authorized_officers WHERE UPPER(full_name)=? AND active=1", (normalized,)
         ).fetchone())
+
+
+def resolve_protocol_officer_assignment(con, value: str | None) -> str | None:
+    """Resolve a name to one active roster entry. An empty value clears the assignment."""
+    if value is not None and not isinstance(value, str):
+        return None
+
+    def name_key(name: str) -> str:
+        return normalized_officer_name(unicodedata.normalize("NFC", name))
+
+    key = name_key(value or "")
+    if not key:
+        return ""
+    if key == name_key(application_officers.UNDEFINED_OFFICER):
+        return None
+    matches = [row for row in con.execute("SELECT full_name, active FROM authorized_officers")
+               if name_key(row["full_name"]) == key]
+    if len(matches) != 1 or not matches[0]["active"]:
+        return None
+    return formatted_officer_name(matches[0]["full_name"])
 
 
 def canonical_officer_identity(con, username: str, officer_id=None) -> str:
@@ -5741,9 +5777,10 @@ def list_qualified_suppliers(params: dict) -> dict:
     source_args = [*scope_args, *scope_args]
     query_args = source_args + args
     with db() as con:
+        effective = None
         if entity_type:
             require_supplier_classification_schema(con)
-            supplier_manual_classification.register_effective_entity_type_sql(con)
+            effective = supplier_manual_classification.register_effective_entity_type_sql(con)
         canonical_states = (edr_sync_v2.canonical_supplier_edr_states(con)
                             if freshness or verification_from or verification_to
                             or admission_from or admission_to else {})
@@ -5791,6 +5828,16 @@ def list_qualified_suppliers(params: dict) -> dict:
             "SELECT DISTINCT full_name FROM nazk_registry WHERE full_name<>''"
         )}
         supplier_codes = [row["code"] for row in rows]
+        effective_labels = {}
+        if supplier_codes and not include_codes:
+            if effective is None:
+                effective = supplier_manual_classification.register_effective_entity_type_sql(con)
+            for supplier_code in supplier_codes:
+                classification = effective(supplier_code)
+                effective_labels[supplier_code] = {
+                    "subject": classification["effective_subject_type_label"],
+                    "residency": classification["residency_label"],
+                }
         page_application_stats = {}
         if supplier_codes:
             placeholders = ",".join("?" for _ in supplier_codes)
@@ -5928,7 +5975,9 @@ def list_qualified_suppliers(params: dict) -> dict:
             item["dk_codes"] = application_stats.get("application_dk_codes") or item.get("dk_codes") or ""
     for item in items:
         code = re.sub(r"\D", "", item.get("code") or "")
-        profile = edr_profiles.get(code) or edr_profiles.get(item.get("code")) or {}
+        profile = edr_profiles.get(item["code"], {})
+        if item["code"] in effective_labels:
+            item["effective_type_labels"] = effective_labels[item["code"]]
         canonical_state = canonical_states.get(code, {})
         verification = canonical_state.get("verification_event")
         if verification:
@@ -11008,7 +11057,12 @@ def launch_document_check_job(job_id: str, submission_id: str, selection=None, *
     return True
 
 
-class Handler(BaseHTTPRequestHandler):
+import pqm_static
+from pqm_http_diagnostics import HttpExperiment
+import pqm_startup
+
+
+class Handler(HttpExperiment, BaseHTTPRequestHandler):
     server_version = "PQM/0.1"
 
     def end_headers(self):
@@ -11280,7 +11334,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(exc), "code": "bids_unavailable", "available": False}, 503)
         except json.JSONDecodeError:
             self.send_json({"error": "Некоректний JSON у запиті", "status": 400}, 400)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError) as error:
+            self.note_pqm_disconnect(error)
             return
         except Exception as exc:
             path = urllib.parse.urlparse(self.path).path
@@ -11303,6 +11358,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/.pqm-static-revision":
+            body = (pqm_static.revision() + "\n").encode("ascii")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=ascii")
+            self.send_header("Cache-Control", pqm_static.NO_STORE)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path in {'/api/operational-tasks/summary', '/api/violation-reports/summary'}:
             result = ui_action_summary.summary(DB_PATH,
                 'tasks' if parsed.path.startswith('/api/operational-tasks/') else 'appeals',
@@ -12069,12 +12133,22 @@ class Handler(BaseHTTPRequestHandler):
                 or not (path in {"index.html"} or (target.parent == ROOT and target.suffix in {".js", ".css"})
                         or (ROOT / "assets") in target.parents)):
             return self.send_error(404)
-        raw = target.read_bytes()
-        if SANDBOX_MODE and path == "index.html":
-            raw = sandbox_runtime.decorate_html(raw)
+        raw = pqm_static.read_public(target)
+        if path == "index.html":
+            if SANDBOX_MODE:
+                raw = sandbox_runtime.decorate_html(raw)
+            raw = pqm_startup.guard(pqm_static.version_html(raw))
+            cache = pqm_static.NO_STORE
+        else:
+            cache = pqm_static.cache_control(path, parsed.query, raw)
+            if cache is None:
+                self.send_response(404)
+                self.send_header("Cache-Control", pqm_static.NO_STORE)
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
         self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream")
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.send_header("Cache-Control", cache)
         self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
 
     def _do_POST(self):
@@ -13437,8 +13511,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'error': 'Некоректні очікувані значення'}, 400)
         role = self.auth_role
         user = self.auth_user
-        if "protocol_officer" in payload and not valid_active_officer(payload["protocol_officer"]):
-            return self.send_json({"error": "Невідома відповідальна особа протоколу"}, 400)
         if "protocol_decision" in payload and payload["protocol_decision"] not in PROTOCOL_DECISIONS:
             return self.send_json({"error": "Невідоме рішення до протоколу"}, 400)
         if "marketplace_decision" in payload and payload["marketplace_decision"] not in MARKETPLACE_DECISIONS:
@@ -13459,6 +13531,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({'error': 'БД зайнята; потрібна звірка збереження',
                                            'code': 'bulk_database_busy'}, 503)
                 raise
+            if "protocol_officer" in payload:
+                officer = resolve_protocol_officer_assignment(con, payload["protocol_officer"])
+                if officer is None:
+                    return self.send_json({"error": "Невідома або неоднозначна відповідальна особа протоколу"}, 400)
+                payload["protocol_officer"] = officer
             try: formed_protocols.guard_edit(con,submission_id,payload)
             except ValueError as exc: return self.send_json({'error':str(exc)},409)
             if expected_values is not None:

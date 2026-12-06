@@ -114,6 +114,7 @@ const PqmSupplierClassification = (() => {
     statsSignature = '';
     invalidateRegistryStats();
     if (!$('#applicationsView').hidden) void loadRows();
+    if ($('#suppliersView')?.hidden === false) void loadQualifiedSuppliersFiltered();
   }
 
   function changeSingle(operation) {
@@ -199,14 +200,20 @@ const PqmSupplierClassification = (() => {
     }), 'Масове уточнення збережено');
   }
 
-  function addAction(container, code, { profile = false, selectable = false } = {}) {
+  function addAction(container, code, { profile = false, selectionSlot = null, compact = false } = {}) {
     if (!container || !code || !allowed('read') || container.querySelector('.supplier-classification-action')) return;
     const action = document.createElement('button');
     action.type = 'button';
     action.className = 'ghost supplier-classification-action';
-    action.textContent = 'Тип постачальника';
+    const canEdit = allowed('classification');
+    const label = compact && !canEdit ? 'Переглянути класифікацію' : 'Тип постачальника';
+    action.textContent = compact ? (canEdit ? '✎' : 'ⓘ') : label;
+    if (compact) {
+      action.title = label;
+      action.setAttribute('aria-label', label);
+    }
     action.onclick = event => { event.stopPropagation(); void openSingle(code); };
-    if (selectable && allowed('classification')) {
+    if (selectionSlot && canEdit) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.className = 'supplier-registry-check';
@@ -217,7 +224,7 @@ const PqmSupplierClassification = (() => {
         else supplierRegistrySelectedCodes.delete(code);
         updateSupplierRegistrySelection();
       };
-      container.prepend(checkbox);
+      selectionSlot.prepend(checkbox);
     }
     if (profile) container.prepend(action);
     else container.append(action);
@@ -228,7 +235,9 @@ const PqmSupplierClassification = (() => {
   }
 
   function updateRegistrySelection() {
-    registryActions.hidden = !allowed('classification');
+    const selectable = allowed('read') && allowed('classification');
+    registryActions.hidden = !selectable;
+    document.getElementById('supplierRegistrySelectPage').hidden = !selectable;
     registryBulk.disabled = !supplierRegistrySelectedCodes.size;
   }
 

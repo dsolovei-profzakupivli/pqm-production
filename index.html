@@ -20,8 +20,8 @@
   <link id="personalThemeStyles" rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="uo_work_page.css">
   <link rel="stylesheet" href="filter_panels.css">
-  <link rel="stylesheet" href="halloween.css">
-  <link rel="stylesheet" href="halloween_motion.css">
+  <link rel="stylesheet" href="halloween.css" data-pqm-optional>
+  <link rel="stylesheet" href="halloween_motion.css" data-pqm-optional>
   <script src="theme_ui.js"></script>
   <script src="registry_popovers.js" defer></script>
   <link rel="stylesheet" href="application_documents_ui.css">
@@ -258,6 +258,11 @@
           <header class="application-filter-header filter-panel-header"><h3>Фільтри заявок</h3><div class="filter-panel-header-actions"><button id="applicationFilterClear" type="button" class="ghost" title="Очистити всі додаткові фільтри" aria-label="Очистити всі додаткові фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M7 5l1 15h8l1-15M9 5V3h6v2"/></svg></button><button id="applicationFilterApply" type="button" class="primary" title="Застосувати фільтри" aria-label="Застосувати фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button id="applicationFilterClose" type="button" class="ghost" title="Закрити панель" aria-label="Закрити панель фільтрів">×</button></div></header>
           <div class="application-filter-fields">
             <section class="application-filter-section"><label for="applicationOfficerFilter">УО протоколу</label><select id="applicationOfficerFilter" aria-label="УО протоколу"><option value="">Усі УО протоколу</option></select></section>
+                        <section class="application-filter-section" data-application-filter-section="scope_category" hidden><span class="application-filter-label">Категорія</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="review_officer" hidden><span class="application-filter-label">УО розгляду</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="queue_officer" hidden><span class="application-filter-label">УО · обмеження з «Роботи УО»</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="actual_status" hidden><span class="application-filter-label">Статус заявок</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="queue_current" hidden><span class="application-filter-label">Період поточних заявок</span><output data-registry-scope-value></output></section>
             <section class="application-filter-section"><label for="applicationEntityTypeFilter">Тип постачальника</label><select id="applicationEntityTypeFilter" data-applied-filter-value="" aria-label="Тип постачальника"><option value="">Усі типи постачальника</option><option value="individual_entrepreneur">ФОП</option><option value="legal_entity">ЮО та інші</option><option value="foreign_legal_entity">Нерезидент</option><option value="unknown">Потребує перевірки</option></select></section>
             <section class="application-filter-section"><span class="application-filter-label">Коди ЄДРПОУ</span><details id="supplierCodeFilter" class="multi-filter"><summary>Коди ЄДРПОУ</summary><div class="multi-panel"><input class="multi-search" placeholder="Код або назва…" aria-label="Пошук кодів ЄДРПОУ"><div class="multi-options"></div></div></details></section>
             <section class="application-filter-section"><span class="application-filter-label">Стан у відборі</span><details id="registryStatusFilter" class="multi-filter"><summary>Будь-який стан у відборі</summary><div class="multi-panel"><label><input type="checkbox" value="Активний"><span>Активний</span></label><label><input type="checkbox" value="Неактивний"><span>Неактивний</span></label><label><input type="checkbox" value="Призупинений"><span>Призупинений</span></label></div></details></section>
@@ -272,7 +277,7 @@
       </details>
       <select id="profileSelect" aria-label="Профіль"></select>
       <button id="saveProfileBtn" class="ghost toolbar-save-profile">Зберегти</button>
-      <button id="clearFiltersBtn" class="icon-btn toolbar-icon-action pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button><span id="queueRegistryScope" class="muted" hidden></span>
+      <button id="clearFiltersBtn" class="icon-btn toolbar-icon-action pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button>
       <details class="toolbar-settings"><summary class="icon-btn" title="Налаштування" aria-label="Налаштування">⚙</summary><div class="toolbar-settings-panel"><button id="renameProfileBtn" class="ghost">Перейменувати профіль</button><button id="deleteProfileBtn" class="ghost">Видалити профіль</button><button id="restoreProfileBtn" class="ghost">Відновити системний</button><button id="createSystemProfileBtn" class="ghost">+ Системний профіль</button><button id="cardsBtn" class="ghost">KPI-картки</button><button id="columnsBtn" class="ghost">Колонки</button></div></details>
       <span id="saveState" class="save-state"><i></i> Усі зміни збережено</span>
     </section>
@@ -333,12 +338,30 @@
       </div>
     </section>
     <span hidden><span id="supplierEdrSyncStatus"></span><span id="supplierNazkReviewSyncStatus"></span></span>
-    <div id="supplierRegistryClassificationActions" class="supplier-classification-selection" hidden>
-      <label><input id="supplierRegistrySelectPage" type="checkbox"> Вибрати на сторінці</label>
-      <span id="supplierRegistrySelectionInfo" aria-live="polite"></span>
-      <button id="supplierRegistryClassificationBulkOpen" type="button" class="ghost" disabled>Тип вибраних постачальників</button>
-    </div>
-    <section class="supplier-table-card card"><div class="supplier-table-scroll"><table class="supplier-table"><thead><tr><th>Постачальник</th><th>ЄДРПОУ / РНОКПП</th><th>Статус</th><th>Заявок</th><th>Кваліфікацій</th><th>Активні</th><th>Неактивні</th><th>Коди ДК</th><th>Остання подія</th></tr></thead><tbody id="supplierRegistryBody"></tbody></table></div><footer id="supplierRegistryFooter" class="supplier-pagination"><span id="supplierRegistryPageInfo"></span><div><button id="supplierRegistryPrev" type="button" class="ghost" aria-label="Попередня сторінка">←</button><button id="supplierRegistryNext" type="button" class="ghost" aria-label="Наступна сторінка">→</button></div></footer></section>
+    <section class="supplier-table-card card">
+      <div id="supplierRegistryClassificationActions" class="supplier-classification-selection" hidden>
+        <span id="supplierRegistrySelectionInfo" aria-live="polite"></span>
+        <button id="supplierRegistryClassificationBulkOpen" type="button" class="ghost" disabled>✎ Класифікувати вибраних</button>
+      </div>
+      <div class="supplier-table-scroll" tabindex="0" role="region" aria-label="Таблиця постачальників">
+        <table class="supplier-table">
+          <thead><tr>
+            <th data-column-key="постачальник" scope="col"><div class="supplier-name-heading"><input id="supplierRegistrySelectPage" type="checkbox" aria-label="Вибрати всіх постачальників на поточній сторінці" hidden>Постачальник</div></th>
+            <th data-column-key="єдрпоу-рнокпп" scope="col">ЄДРПОУ / РНОКПП</th>
+            <th data-column-key="фактичний-тип" scope="col">Фактичний тип</th>
+            <th data-column-key="статус" scope="col">Статус</th>
+            <th data-column-key="заявок" scope="col">Заявок</th>
+            <th data-column-key="кваліфікацій" scope="col" title="Кваліфікацій">Кваліф.</th>
+            <th data-column-key="активні" scope="col">Активні</th>
+            <th data-column-key="неактивні" scope="col" title="Неактивні">Неакт.</th>
+            <th data-column-key="коди-дк" scope="col">Коди ДК</th>
+            <th data-column-key="остання-подія" scope="col">Остання подія</th>
+          </tr></thead>
+          <tbody id="supplierRegistryBody"></tbody>
+        </table>
+      </div>
+      <footer id="supplierRegistryFooter" class="supplier-pagination"><span id="supplierRegistryPageInfo"></span><div><button id="supplierRegistryPrev" type="button" class="ghost" aria-label="Попередня сторінка">←</button><button id="supplierRegistryNext" type="button" class="ghost" aria-label="Наступна сторінка">→</button></div></footer>
+    </section>
   </main>
 
   <main id="edrMonitoringView" class="module-view data-module-shell" hidden>
@@ -561,9 +584,6 @@
   <script src="ui_improvements_boot.js"></script>
   <script src="ui_final.js"></script>
   <script src="ui_tz2.js"></script>
-  <script src="halloween_season.js"></script>
-  <script src="halloween.js"></script>
-  <script src="halloween_motion.js"></script>
-  <script src="pqm_winter.js"></script>
+  <script src="pqm_decorations.js" defer data-pqm-optional></script>
   </div>
 </body>

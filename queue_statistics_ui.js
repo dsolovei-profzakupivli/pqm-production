@@ -205,20 +205,14 @@
       const entry=statuses.find(([value])=>value===code);
       if(entry)filterSelections.status.add(entry[1]);
     }
+    if(cardLabel&&filters.protocol_card_officer_key){
+      registryProtocolScopeLabel={value:filters.protocol_card_officer_key,label:cardLabel};
+    }
     page=1;
     syncPrimaryFilters();
     updateMultiSummary('dkFilter','Усі коди ДК',filterSelections.dk);
     updateMultiSummary('statusFilter','Статус',filterSelections.status);
     $$('#statusFilter input[type="checkbox"]').forEach(input=>input.checked=filterSelections.status.has(input.value));
-    const scope=$('#queueRegistryScope');
-    const labels={review_officer:'УО розгляду',protocol_officer:'УО протоколу',protocol_card_officer:'УО протоколу',entity_type:'Тип постачальника'};
-    const typeLabels={individual_entrepreneur:'ФОП',legal_entity:'ЮО та інші',foreign_legal_entity:'Нерезидент',unknown:'Потребує перевірки'};
-    const labelsShown=Object.entries({...registryClassificationScope,entity_type:entityType}).filter(([key,value])=>value&&labels[key])
-      .map(([key,value])=>`${labels[key]} · ${key==='entity_type'?typeLabels[value]||value:officerName(value===unassigned?'':value)}`);
-    if(cardLabel&&filters.protocol_card_officer_key)labelsShown.push(`УО протоколу · ${cardLabel}`);
-    if(filters.queue_card_category)labelsShown.push(`Категорія · ${filters.queue_card_category}`);
-    scope.textContent=labelsShown.join(' · ');
-    scope.hidden=!labelsShown.length;
     saveFilterState();
     updateApplicationFilterStyles();
     showModule('applications');
@@ -647,13 +641,16 @@
     }).join('')||'<p class="muted">Заявок за цими умовами немає</p>';
   }
 
-  document.addEventListener('pqm:applications-synchronized',()=>{
+  window.invalidateQueueApplicationStatistics=()=>{
     dataDirty=true;
     statisticsRequest.invalidate();
     progressRequest.invalidate();
     statisticsStale=true;
     setStatisticsLoading(false);
     progressKey='';
+  };
+  document.addEventListener('pqm:applications-synchronized',()=>{
+    window.invalidateQueueApplicationStatistics();
     if(typeof activeModule!=='undefined'&&activeModule==='workQueue'){
       window.refreshQueueApplicationStatistics();
       loadProgress({force:true});
@@ -846,5 +843,4 @@
     renderFilterPresentation();
     loadStatistics();
   };
-  $('#clearFiltersBtn').addEventListener('click',()=>{$('#queueRegistryScope').hidden=true;},true);
 })();

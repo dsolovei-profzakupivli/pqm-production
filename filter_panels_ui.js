@@ -45,7 +45,7 @@
       const title=source?.textContent.trim()||`Фільтр ${index+1}`;
       if(source)source.classList.add('filter-field-caption');
       const button=buildToggle(title,'data-application-filter-count');
-      section.dataset.applicationFilterSection=({
+      section.dataset.applicationFilterSection||=({
         applicationOfficerFilter:'protocol_officer',applicationEntityTypeFilter:'entity_type',supplierCodeFilter:'supplier_codes',
         registryStatusFilter:'registry_status',protocolNumberFilter:'protocol_number',protocolDecisionFilter:'protocol_decision',
         complianceStatusFilter:'compliance_status',frameworkFilter:'framework_id',dkFilter:'dk_code',dateFromFilter:'application_date',dateToFilter:'application_date'

@@ -16,7 +16,7 @@
   button.style.cssText='margin:4px 0;flex:0 0 auto';const header=document.querySelector('header.topbar');const backSlot=document.getElementById('pqmBackSlot');(backSlot||header)?.append(button);
   if(!button.isConnected)document.body.prepend(button);
   const dialog=document.getElementById('supplierProfileDialog'),dialogButton=button.cloneNode(true);dialogButton.id='pqmDialogBack';dialog.prepend(dialogButton);
-  function canShowBack(entry){return Boolean(entry?.previous)&&(entry.route.module!=='applications'||Boolean(entry.route.chatApplication))}
+  function canShowBack(entry){return Boolean(entry?.previous)&&(entry.route.module!=='applications'||Boolean(entry.route.chatApplication||entry.route.protocolCard))}
   function update(){button.hidden=!canShowBack(current);button.disabled=restoring;
     // The sibling Back button is not part of a floating form or a nested task card.
     dialogButton.hidden=!current?.previous||dialog.dataset.detailWindow==='floating'||Boolean(document.getElementById('operationalTaskDialog')?.open);
@@ -30,16 +30,15 @@
     applications:{
       get:()=>({page,sortKey,sortDirection,multiSort,officerFilter,categoryFilter,activeProfileId,activeRow,
         selected:[...selected],layout:profile().columns,kpis:profile().kpis,deepLinkSubmissionId,
-        scope:registryClassificationScope,scopeLabel:document.getElementById('queueRegistryScope').textContent,
-        scopeHidden:document.getElementById('queueRegistryScope').hidden,
+        scope:registryClassificationScope,protocolScopeLabel:registryProtocolScopeLabel,protocolOfficerDraft:registryProtocolOfficerDraft,
         selections:captureSets(filterSelections),drafts:captureSets(filterDrafts)}),
       set:s=>{
         ({page,sortKey,sortDirection,multiSort,officerFilter,categoryFilter,activeProfileId,activeRow,deepLinkSubmissionId}=s);
         selected.clear();(s.selected||[]).forEach(x=>selected.add(x));
         profile().columns=s.layout;profile().kpis=s.kpis;
         registryClassificationScope=s.scope;
-        const scope=document.getElementById('queueRegistryScope');
-        scope.textContent=s.scopeLabel;scope.hidden=s.scopeHidden;
+        registryProtocolScopeLabel=s.protocolScopeLabel??null;
+        registryProtocolOfficerDraft=s.protocolOfficerDraft??null;
         restoreSets(filterSelections,s.selections);
         restoreSets(filterDrafts,s.drafts);
         syncPrimaryFilters();renderProfiles();
@@ -105,7 +104,8 @@
   window.pqmNavigateChatApplication=async function(prepare){enter({module:'applications',chatApplication:true});originalModule('applications');return prepare()};
   const requestDialog=document.getElementById('requestDetailsDialog');
   const originalModule=showModule,originalTab=setAdminTab,originalSupplier=openSupplierProfile,originalReference=setReferenceTab,originalRequestById=openViolationReportById,originalRequestByIndex=openViolationReport;
-  showModule=function(name){if(!moduleNames.includes(name))name='applications';enter({module:name,tab:name==='administration'?tab:null,...(name==='references'?{reference:referenceTab}:{})});if(dialog.open)dialog.close();if(requestDialog?.open)requestDialog.close();return originalModule(name)};
+  showModule=function(name){if(!moduleNames.includes(name))name='applications';const protocolCard=name==='applications'&&activeModule==='workQueue'&&Boolean(registryClassificationScope.protocol_card_officer_key);
+    enter({module:name,tab:name==='administration'?tab:null,...(name==='references'?{reference:referenceTab}:{}),...(protocolCard?{protocolCard}:{})});if(dialog.open)dialog.close();if(requestDialog?.open)requestDialog.close();return originalModule(name)};
   setAdminTab=function(name){if(activeModule==='administration')enter({module:'administration',tab:name});tab=name;return originalTab(name)};
   setReferenceTab=function(name){if(activeModule==='references')enter({module:'references',tab:null,reference:name});return originalReference(name)};
   openSupplierProfile=async function(code,context={}){enter({module:activeModule,tab:activeModule==='administration'?tab:null,supplier:String(code),context});const result=await originalSupplier(code,context);update();return result};

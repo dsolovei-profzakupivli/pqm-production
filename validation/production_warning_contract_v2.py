@@ -23,6 +23,9 @@ DELIVERED_LEGACY_PATHS=frozenset((
  'validation/ui_improvements_unit.cjs',
  'validation/ui_tz3_unit.cjs',
 ))
+V328_STATIC_PARENT='production_warning_v328_static_parent.zip'
+V328_STATIC_PARENT_PIN='23e391f69ed1062805f5e083ccd8b6691bfab68f5313afd96019e1482e08f4e2'
+V328_STATIC_PARENT_PATHS=frozenset(('chat_ui.js', 'halloween.css', 'halloween.js', 'halloween_motion.css', 'halloween_motion.js', 'theme_ui.js'))
 WARNING_RELEASE_FILES={'server.py': 'de78f4b4fae378a4ee4d3b8fcd21d4a0e42b390e', 'validation/local_release_20260911/test_p49_2_warning_manual_docx.py': '92ac50d747e064befda722fd5e1405a1d44b9c9f', 'validation/local_release_20260911/test_production_warning_integrity_v2.py': 'f3575028f188027a57bd45b15777abb040bcccb9', 'validation/local_release_20260911/test_violation_reports.py': '61d247e9f7bb0bac77fb6c1afe8f609e287143d1', 'validation/production_warning_contract_v2.py': '68ceae35de3a9429bffadc84005e79a9b9c92fff', 'validation/production_warning_release_v2.json': '9934e627da9a3c7b376b52b4176d9240a5d3b914', 'validation/run_local_release.py': 'd3b25e35f651148f0a85fb5f4b45ce86a7977688', 'validation/run_production_documents.py': '8b3737c245ce2a47ece101c08de6120f4a0f112d'}
 WARNING_RELEASE_TEST = "test_production_warning_integrity_v2"
 _TEMPS=[]
@@ -64,13 +67,25 @@ def open_delivered_legacy(source):
   raise AssertionError('Unexpected Production delivered legacy fixture members')
  return archive
 
+def open_v328_static_parent(source):
+ path=source/'validation/fixtures'/V328_STATIC_PARENT
+ if hashlib.sha256(path.read_bytes()).hexdigest()!=V328_STATIC_PARENT_PIN:
+  raise AssertionError('Production V32.8 static parent fixture changed')
+ archive=zipfile.ZipFile(path)
+ expected={'files/'+name for name in V328_STATIC_PARENT_PATHS}
+ if len(archive.namelist())!=len(expected) or set(archive.namelist())!=expected:
+  archive.close()
+  raise AssertionError('Unexpected Production V32.8 static parent members')
+ return archive
+
 def baseline_root(source):
  source=Path(source).resolve();raw=(source/ARCHIVE).read_bytes()
  if hashlib.sha256(raw).hexdigest()!=PIN:raise AssertionError('Production baseline archive changed')
  if source not in _CACHE:
   with (zipfile.ZipFile(source/ARCHIVE) as z, open_classification_addendum() as extra,
         open_v328_parent_remainder(source) as v328_parent,
-        open_delivered_legacy(source) as delivered_legacy):
+        open_delivered_legacy(source) as delivered_legacy,
+        open_v328_static_parent(source) as static_parent):
    index=json.loads(z.read('INDEX.json'))
    if z.comment.decode()!=BASE or index['sha']!=BASE:raise AssertionError('Wrong Production baseline SHA')
    if len(z.namelist()) != len(index['overrides']) + 1 or set(z.namelist())!={'INDEX.json',*('files/'+n for n in index['overrides'])}:raise AssertionError('Unexpected baseline members')
@@ -79,7 +94,9 @@ def baseline_root(source):
        or not V328_PARENT_PATHS.issubset(index['files'])
        or V328_PARENT_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES)
        or not DELIVERED_LEGACY_PATHS.issubset(index['files'])
-       or DELIVERED_LEGACY_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS)):
+       or DELIVERED_LEGACY_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS)
+       or not V328_STATIC_PARENT_PATHS.issubset(index['files'])
+       or V328_STATIC_PARENT_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS | DELIVERED_LEGACY_PATHS)):
     raise AssertionError('Unexpected Production classification history members')
    tmp=tempfile.TemporaryDirectory(prefix='pqm-production-documents-parent-');_TEMPS.append(tmp);root=Path(tmp.name)
    for name,metadata in index['files'].items():
@@ -88,8 +105,11 @@ def baseline_root(source):
     elif name in CLASSIFICATION_FILES:content=extra.read('files/'+name)
     elif name in V328_PARENT_PATHS:content=v328_parent.read('files/'+name)
     elif name in DELIVERED_LEGACY_PATHS:content=delivered_legacy.read('files/'+name)
+    elif name in V328_STATIC_PARENT_PATHS:content=static_parent.read('files/'+name)
     elif name=='validation/production_csv_versions_browser.cjs':
      content=(source/'validation/fixtures/production_csv_versions_browser_da5cb5c.cjs').read_bytes()
+    elif name=='table_widths_ui.js':
+     content=(source/'validation/fixtures/table_widths_ui_da5cb5c.js').read_bytes()
     else:content=(source/name).read_bytes()
     if blob(content)!=metadata['oid']:content=content.replace(b'\r\n',b'\n')
     if blob(content)!=metadata['oid']:raise AssertionError('Baseline Git blob changed: '+name)

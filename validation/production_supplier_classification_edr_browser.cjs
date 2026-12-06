@@ -18,6 +18,23 @@ const HEADERS = ['Код ЄДРПОУ', 'Стара Назва', 'Старий �
 const PYTHON = process.env.PQM_PYTHON || 'python3';
 const FIXTURE = path.join(__dirname, 'edr_classification_browser_fixture.py');
 
+async function openEdrFilterPanel(page) {
+  const panel = page.locator('#edrMonitoringAdvanced');
+  if (await panel.evaluate(element => element.open)) return;
+  await panel.evaluate(element => {
+    delete element.dataset.edrOpenSettled;
+    function onToggle(event) {
+      if (event.target !== element || !element.open) return;
+      element.removeEventListener('toggle', onToggle);
+      element.dataset.edrOpenSettled = 'true';
+    }
+    element.addEventListener('toggle', onToggle);
+  });
+  await page.locator('#edrMonitoringFilterSummary').click();
+  // Opening the drawer collapses its sections in the asynchronous toggle handler.
+  await page.locator('#edrMonitoringAdvanced[open][data-edr-open-settled]').waitFor();
+}
+
 async function withFixture(browser, root, directory, mode, run, options = {}) {
   const memory = process.env.PQM_EDR_IN_MEMORY === '1';
   if (memory) assert.equal(process.platform, 'win32', 'Linux classification acceptance requires real loopback TCP');
@@ -61,7 +78,7 @@ async function withFixture(browser, root, directory, mode, run, options = {}) {
       const monitoring = page.waitForResponse(response => response.url().includes('/api/edr-monitoring?') && response.ok());
       await page.locator('#edrMonitoringNav').click();
       await monitoring;
-      await page.locator('#edrMonitoringFilterSummary').click();
+      await openEdrFilterPanel(page);
     }
     await run(page, 'Basic ' + Buffer.from(`fixture-officer:${config.password}`).toString('base64'), config.sandbox);
   } finally {
@@ -111,24 +128,34 @@ async function runEdrClassification(browser, options = {}) {
   async function select(page, type) {
     const control = page.locator('#edrMonitoringType');
     const panel = page.locator('#edrMonitoringAdvanced');
-    if (!await panel.evaluate(element => element.open)) await page.locator('#edrMonitoringFilterSummary').click();
-    if (!await control.isVisible()) {
-      await page.locator('[data-edr-filter-section="entity_type"] .filter-accordion-toggle').click();
+    await openEdrFilterPanel(page);
+    const toggle = '[data-edr-filter-section="entity_type"] .filter-accordion-toggle';
+    const sectionToggle = page.locator(toggle);
+    if (await sectionToggle.count()) {
+      if (await sectionToggle.getAttribute('aria-expanded') !== 'true') await sectionToggle.click();
+      await page.locator(toggle + '[aria-expanded="true"]').waitFor();
     }
-    const result = page.waitForResponse(response => {
-      const url = new URL(response.url());
-      return url.pathname === '/api/edr-monitoring' && url.searchParams.get('entity_type') === type && response.ok();
-    });
+    await control.waitFor({ state: 'visible' });
+
     const applied = await control.getAttribute('data-applied-filter-value');
+    let apply;
     if (applied === null) {
-      if (await control.inputValue() === type) await control.dispatchEvent('change');
-      else await control.selectOption(type);
+      const unchanged = await control.inputValue() === type;
+      apply = unchanged ? () => control.dispatchEvent('change') : () => control.selectOption(type);
     } else {
       await control.selectOption(type);
-      if (applied === type) await page.evaluate(() => loadEdrMonitoring());
-      else await page.locator('[data-edr-filter-apply="entity_type"]').click();
+      apply = applied === type ? () => page.evaluate(() => loadEdrMonitoring())
+        : () => page.locator('[data-edr-filter-apply="entity_type"]').click();
     }
-    const data = await (await result).json();
+    const [response] = await Promise.all([
+      page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return response.request().method() === 'GET' && url.pathname === '/api/edr-monitoring'
+          && url.searchParams.get('entity_type') === type && response.ok();
+      }),
+      apply(),
+    ]);
+    const data = await response.json();
     await page.locator('#edrMonitoringBody tr').first().waitFor();
     await page.waitForFunction(expected => JSON.stringify([...document.querySelectorAll('#edrMonitoringBody tr[data-edr-code]')]
       .map(row => row.dataset.edrCode).sort()) === JSON.stringify(expected), data.items.map(row => row.supplier_code).sort());
