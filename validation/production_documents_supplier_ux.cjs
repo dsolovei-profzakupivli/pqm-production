@@ -72,7 +72,7 @@ for(const [environment,expected] of [
     request:url=>{requests.push(url);return{then(callback){callback();return{catch(){}}}}},
     API:'/api',encodeURIComponent,
   });
-  vm.runInContext(section(app,'function decorateSupplierEdrCard(','function formatLegacyCardDates('),routeContext);
+  vm.runInContext(section(app,'const supportsNumericSupplierSource=','function formatLegacyCardDates('),routeContext);
   routeContext.decorateSupplierEdrCard(body,'46130719',{edr_status:'Зареєстровано'},{note:''});
   assert.deepEqual(requests,[expected],`${environment} must request its own Google-row route`);
   assert.equal(links.find(link=>link.textContent==='↗ Google ЄДР')?.href,`${expected}?open=1`,`${environment} must open its own Google-row route`);

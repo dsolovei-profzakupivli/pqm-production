@@ -279,7 +279,11 @@ class EdrMonitoringTests(unittest.TestCase):
         self.assertIn('id="edrMonitoringShortName"', html)
         self.assertNotIn('id="edrMonitoringMissingNames"', html)
         self.assertIn('<option value="missing_any">Потребують заповнення</option>', html)
-        self.assertLess(html.index('id="edrMonitoringNames"'), html.index('id="edrMonitoringReset"'))
+        panel = html.split('id="edrMonitoringFilterPanel"', 1)[1].split('</aside>', 1)[0]
+        header, fields = panel.split('</header>', 1)
+        self.assertIn('id="edrMonitoringReset"', header)
+        self.assertRegex(fields, r'<section[^>]*data-edr-filter-section="edr_names"[^>]*>[^\n]*id="edrMonitoringNames"')
+        self.assertEqual(html.count('id="edrMonitoringExport"'), 1)
         self.assertLess(html.index('data-edr-column="supplier_name" data-edr-sort="supplier_name"'),
                         html.index('data-edr-column="edr_full_name" data-edr-sort="edr_full_name"'))
         self.assertLess(html.index('data-edr-column="edr_short_name" data-edr-sort="edr_short_name"'),

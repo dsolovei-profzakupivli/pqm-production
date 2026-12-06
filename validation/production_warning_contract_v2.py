@@ -8,8 +8,21 @@ CLASSIFICATION_ADDENDUM='production_warning_classification_addendum_v1.zip'
 CLASSIFICATION_ADDENDUM_PIN='67282037aaf3ae6f86ae123649b11e27819db301e9c8c8b6d22d2367cc30b7c1'
 CLASSIFICATION_FILES=frozenset(('.github/workflows/release-checks.yml', 'app.js', 'auth_access.py', 'index.html', 'migrations/additive.py', 'styles.css', 'validation/external_kpi_filters.cjs', 'validation/local_release_20260911/test_registry_profile_loading.py'))
 V328_PARENT_REMAINDER='production_warning_v328_parent_remainder.zip'
-V328_PARENT_REMAINDER_PIN='7457edf884bf966add5c6648cce6fe003c8528305537c97bf756f777dc423cad'
-V328_PARENT_PATHS=frozenset(('history_columns.js', 'history_ui.js', 'navigation.js', 'nazk_workflow.py', 'operational_tasks.py', 'registry_popovers.js', 'supplier_contacts.py', 'theme.css', 'ui_final.css', 'ui_improvements_boot.js', 'uo_work_queue.py', 'validation/edr_ui_state.test.cjs'))
+V328_PARENT_REMAINDER_PIN='99b3afd56bfc5a226bf16ddeff24618bd3436f5d6b8deabe5348d400043b4283'
+V328_PARENT_PATHS=frozenset(('history_columns.js', 'history_ui.js', 'navigation.js', 'nazk_workflow.py', 'operational_tasks.py', 'registry_popovers.js', 'supplier_contacts.py', 'theme.css', 'ui_final.css', 'ui_improvements_boot.js', 'uo_work_queue.py', 'validation/edr_ui_state.test.cjs', 'validation/production_documents_supplier_ux.cjs'))
+DELIVERED_LEGACY='production_warning_v328_delivered_legacy.zip'
+DELIVERED_LEGACY_PIN='c2f5323a1a52eae768ad69e1094c9c34359db6f1613a05dfee7029b458c3ea31'
+DELIVERED_LEGACY_PATHS=frozenset((
+ 'test_consolidated_ui_contract.py',
+ 'test_personal_theme.py',
+ 'validation/local_release_20260911/test_edr_monitoring.py',
+ 'validation/local_release_20260911/test_registry_ux_cleanup.py',
+ 'validation/local_release_20260911/test_supplier_edr_filter.py',
+ 'validation/local_release_20260911/test_supplier_history_navigation.py',
+ 'validation/local_release_20260911/test_uo_work_queue.py',
+ 'validation/ui_improvements_unit.cjs',
+ 'validation/ui_tz3_unit.cjs',
+))
 WARNING_RELEASE_FILES={'server.py': 'de78f4b4fae378a4ee4d3b8fcd21d4a0e42b390e', 'validation/local_release_20260911/test_p49_2_warning_manual_docx.py': '92ac50d747e064befda722fd5e1405a1d44b9c9f', 'validation/local_release_20260911/test_production_warning_integrity_v2.py': 'f3575028f188027a57bd45b15777abb040bcccb9', 'validation/local_release_20260911/test_violation_reports.py': '61d247e9f7bb0bac77fb6c1afe8f609e287143d1', 'validation/production_warning_contract_v2.py': '68ceae35de3a9429bffadc84005e79a9b9c92fff', 'validation/production_warning_release_v2.json': '9934e627da9a3c7b376b52b4176d9240a5d3b914', 'validation/run_local_release.py': 'd3b25e35f651148f0a85fb5f4b45ce86a7977688', 'validation/run_production_documents.py': '8b3737c245ce2a47ece101c08de6120f4a0f112d'}
 WARNING_RELEASE_TEST = "test_production_warning_integrity_v2"
 _TEMPS=[]
@@ -40,19 +53,33 @@ def open_v328_parent_remainder(source):
   raise AssertionError('Unexpected Production V32.8 parent fixture members')
  return archive
 
+def open_delivered_legacy(source):
+ path=source/'validation/fixtures'/DELIVERED_LEGACY
+ if hashlib.sha256(path.read_bytes()).hexdigest()!=DELIVERED_LEGACY_PIN:
+  raise AssertionError('Production delivered legacy fixture changed')
+ archive=zipfile.ZipFile(path)
+ expected={'files/'+name for name in DELIVERED_LEGACY_PATHS}
+ if len(archive.namelist())!=len(expected) or set(archive.namelist())!=expected:
+  archive.close()
+  raise AssertionError('Unexpected Production delivered legacy fixture members')
+ return archive
+
 def baseline_root(source):
  source=Path(source).resolve();raw=(source/ARCHIVE).read_bytes()
  if hashlib.sha256(raw).hexdigest()!=PIN:raise AssertionError('Production baseline archive changed')
  if source not in _CACHE:
   with (zipfile.ZipFile(source/ARCHIVE) as z, open_classification_addendum() as extra,
-        open_v328_parent_remainder(source) as v328_parent):
+        open_v328_parent_remainder(source) as v328_parent,
+        open_delivered_legacy(source) as delivered_legacy):
    index=json.loads(z.read('INDEX.json'))
    if z.comment.decode()!=BASE or index['sha']!=BASE:raise AssertionError('Wrong Production baseline SHA')
    if len(z.namelist()) != len(index['overrides']) + 1 or set(z.namelist())!={'INDEX.json',*('files/'+n for n in index['overrides'])}:raise AssertionError('Unexpected baseline members')
    if (not CLASSIFICATION_FILES.issubset(index['files'])
        or CLASSIFICATION_FILES.intersection(index['overrides'])
        or not V328_PARENT_PATHS.issubset(index['files'])
-       or V328_PARENT_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES)):
+       or V328_PARENT_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES)
+       or not DELIVERED_LEGACY_PATHS.issubset(index['files'])
+       or DELIVERED_LEGACY_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS)):
     raise AssertionError('Unexpected Production classification history members')
    tmp=tempfile.TemporaryDirectory(prefix='pqm-production-documents-parent-');_TEMPS.append(tmp);root=Path(tmp.name)
    for name,metadata in index['files'].items():
@@ -60,6 +87,7 @@ def baseline_root(source):
     if name in index['overrides']:content=z.read('files/'+name)
     elif name in CLASSIFICATION_FILES:content=extra.read('files/'+name)
     elif name in V328_PARENT_PATHS:content=v328_parent.read('files/'+name)
+    elif name in DELIVERED_LEGACY_PATHS:content=delivered_legacy.read('files/'+name)
     elif name=='validation/production_csv_versions_browser.cjs':
      content=(source/'validation/fixtures/production_csv_versions_browser_da5cb5c.cjs').read_bytes()
     else:content=(source/name).read_bytes()
@@ -86,7 +114,12 @@ def warning_release_root(source):
   _CACHE[key]=root
  return _CACHE[key]
 
-LEGACY = 'test_production_documents_integrity'
+LEGACY_INTEGRITY_MODULES = {
+ 'test_production_documents_integrity',
+ 'test_production_edr_display_toasts_integrity',
+ 'test_production_edr_google_nazk_integrity',
+ WARNING_RELEASE_TEST,
+}
 LEGACY_EDR = 'test_missing_names_filter_combines_with_existing_filters_and_exact_export_codes'
 
 def run_historical(source, name):
@@ -100,7 +133,7 @@ def run_historical(source, name):
 def route_suite(suite, source):
  for node in suite:
   if isinstance(node,unittest.TestSuite):route_suite(node,source)
-  elif (node.__class__.__module__.rsplit('.',1)[-1] in {LEGACY,WARNING_RELEASE_TEST}
+  elif (node.__class__.__module__.rsplit('.',1)[-1] in LEGACY_INTEGRITY_MODULES
         or (node.__class__.__module__.rsplit('.',1)[-1] == 'test_edr_monitoring'
             and node._testMethodName == LEGACY_EDR)):
    def run(result=None,node=node):

@@ -1,5 +1,7 @@
 import json
+from contextlib import closing
 import sqlite3
+import subprocess
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -42,6 +44,12 @@ class UoWorkQueueTests(unittest.TestCase):
           CREATE TABLE violation_reports(id TEXT PRIMARY KEY,report_id TEXT,date_published TEXT,defendant_period_end TEXT,author_name TEXT,author_code TEXT,defendant_name TEXT,defendant_code TEXT,reason TEXT,raw_json TEXT,authority_code TEXT);
           CREATE TABLE violation_report_reviews(report_id TEXT PRIMARY KEY,review_status TEXT,assigned_officer TEXT);
         """)
+        with closing(sqlite3.connect("file:data/pqm.sqlite3?mode=ro", uri=True)) as seed:
+            for name in ("authorized_officers", "framework_service_directory"):
+                ddl, = seed.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (name,)
+                ).fetchone()
+                self.con.execute(ddl)
         end_year = date.today().year + 1
         self.con.execute("INSERT INTO frameworks VALUES ('f1','UA-F-1','12340000-0','active',?)", (json.dumps({"qualificationPeriod": {"endDate": f"{end_year}-12-31T00:00:00"}}),))
         self.con.execute("INSERT INTO framework_officers VALUES ('f1','Світлана НАМЯСЕНКО','ЇЖА')")
@@ -80,7 +88,11 @@ class UoWorkQueueTests(unittest.TestCase):
     def test_current_pending_qualification_is_grouped_by_officer(self):
         summary = get_current_qualification_summary(self.con)
         self.assertEqual(summary["total"], 1)
-        self.assertEqual(summary["officers"], [{"officer": "Світлана НАМЯСЕНКО", "applications": 1}])
+        self.assertEqual(summary["officers"], [{
+            "officer": "Світлана НАМЯСЕНКО",
+            "protocol_card_officer_key": "name:світлана намясенко",
+            "applications": 1,
+        }])
         self.assertEqual(summary["categories"], [{"category": "ЇЖА", "applications": 1}])
 
     def test_officer_and_category_filters_are_independent_and_composable(self):
@@ -132,20 +144,26 @@ class UoWorkQueueTests(unittest.TestCase):
         self.con.execute("INSERT INTO submissions VALUES ('s-case','f1','ТОВ Регістр','77777777',?,'q-pending')", (f"{self.today}T12:00:00",))
         self.con.execute("INSERT INTO application_fields(submission_id,protocol_officer) VALUES ('s-case','ДМИТРО САВВА')")
         self.con.execute("UPDATE application_fields SET protocol_officer='Дмитро САВВА' WHERE submission_id='s1'")
+        self.con.execute(
+            "INSERT INTO authorized_officers(id,full_name,created_at,updated_at) VALUES (42,'Дмитро САВВА','fixture','fixture')"
+        )
+        self.con.execute(
+            "INSERT INTO framework_service_directory(pretty_id,framework_id,responsible_officer,source,synced_at) "
+            "VALUES ('UA-F-1','f1','ДМИТРО САВВА','PQM','fixture')"
+        )
+        self.con.execute("UPDATE application_fields SET protocol_officer='' WHERE submission_id='s-case'")
         summary = get_current_qualification_summary(self.con)
         self.assertEqual(summary["total"], 2)
-        self.assertEqual(summary["officers"], [{"officer": "Дмитро САВВА", "applications": 2}])
+        self.assertEqual(summary["officers"], [{
+            "officer": "Дмитро САВВА",
+            "protocol_card_officer_key": "id:42",
+            "applications": 2,
+        }])
         self.assertEqual(sum(item["applications"] for item in summary["officers"]), summary["total"])
 
     def test_queue_drilldown_preserves_the_matching_time_cohort(self):
-        source = Path("app.js").read_text(encoding="utf-8")
-        start = source.index("function openApplicationsFromQueue")
-        drilldown = source[start:source.index("$('#queueQualificationCards')", start)]
-        self.assertIn("addCalendarDays($('#queueProtocolTo').value,1)", drilldown)
-        self.assertIn("$('#dateToFilter').value=''", drilldown)
-        self.assertIn("$('#dateFromFilter').value=$('#queueProtocolFrom').value", drilldown)
-        self.assertIn("$('#dateToFilter').value=$('#queueProtocolTo').value", drilldown)
-        self.assertNotIn("localIsoDate", drilldown)
+        # Run the same committed UI functions with a rendered snapshot.
+        subprocess.run(["node", "validation/v328_queue_scope_unit.cjs"], check=True)
 
     def test_registry_refresh_keeps_drilldown_filters(self):
         source = Path("app.js").read_text(encoding="utf-8")

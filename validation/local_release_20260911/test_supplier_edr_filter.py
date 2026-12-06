@@ -5,6 +5,7 @@ from datetime import date
 from unittest.mock import patch
 import server
 import edr_sync_v2
+import supplier_manual_classification
 
 
 class SupplierEdrFilterTests(unittest.TestCase):
@@ -22,8 +23,21 @@ class SupplierEdrFilterTests(unittest.TestCase):
             self.add_current_contract(code)
             self.con.execute("INSERT INTO supplier_registry_summary(supplier_code,supplier_name,active_count,qualifications_count,refreshed_at) VALUES(?,?,1,1,'fixture')",(code,'Fixture '+code))
             self.con.execute("INSERT INTO supplier_edr_profiles(supplier_code,edr_status,edr_checked_at,synced_at) VALUES(?,'✅ Зареєстровано','03.09.2026','2026-09-09T19:58:00Z')",(code,))
+        supplier_manual_classification.ensure_schema(self.con)
+        self.con.execute(
+            "INSERT INTO authorized_officers(id,full_name,created_at,updated_at) VALUES (999,'EDR test officer','fixture','fixture')"
+        )
+        self.classify("3038301896", "individual_entrepreneur")
+        self.classify("30067771", "legal_entity")
         self.con.commit()
         self.mock=patch.object(server,'db',return_value=self.con);self.mock.start();self.addCleanup(self.mock.stop)
+    def classify(self, code, subject_type):
+        supplier_manual_classification.save_many(
+            self.con,
+            [{"supplier_code": code, "subject_type": subject_type, "residency": "UA", "expected_revision": 0}],
+            actor="edr-fixture", officer_id=999, officer_name="EDR test officer",
+        )
+
     def add_current_contract(self,code):
         self.con.execute("INSERT OR IGNORE INTO frameworks(id,pretty_id,status,raw_json,synced_at) VALUES('current-filter-fixture','current-filter-fixture','active','{}','fixture')")
         self.con.execute("INSERT INTO registry_contracts(id,framework_id,supplier_code,status,raw_json,synced_at) VALUES(?,'current-filter-fixture',?,'active','{}','fixture')",('rc-'+code,code))
@@ -127,13 +141,20 @@ class SupplierEdrFilterTests(unittest.TestCase):
         self.assertEqual(self.listing(entity_type='legal_entity',search='3038301896')['total'],0)
         self.con.execute("INSERT INTO supplier_registry_summary(supplier_code,supplier_name,active_count,refreshed_at) VALUES('303-830-1896','Formatted',1,'fixture')")
         self.add_current_contract('303-830-1896')
-        self.assertEqual(self.listing(entity_type='individual_entrepreneur')['total'],2)
+        self.assertEqual(self.listing(entity_type='individual_entrepreneur')['total'],1)
+        unresolved = self.listing(entity_type='unknown', search='303-830-1896')
+        self.assertEqual([row['code'] for row in unresolved['items']], ['303-830-1896'])
+        self.classify('303-830-1896', 'individual_entrepreneur')
+        result = self.listing(entity_type='individual_entrepreneur')
+        self.assertEqual({row['code'] for row in result['items']}, {'3038301896', '303-830-1896'})
+        self.assertEqual(result['total'],2)
         with self.assertRaises(ValueError):self.listing(entity_type='invalid')
 
     def test_entity_type_pagination_and_cpv(self):
         for i in range(15):
             self.add_current_contract(str(80000000+i))
             self.con.execute("INSERT INTO supplier_registry_summary(supplier_code,supplier_name,active_count,refreshed_at) VALUES(?,'Type fixture',1,'fixture')",(str(80000000+i),))
+            self.classify(str(80000000+i), 'legal_entity')
         result=self.listing(entity_type='legal_entity',size=10,page=2)
         self.assertEqual((result['total'],result['pages'],len(result['items'])),(16,2,6))
         self.test_cpv_positive_intersection()

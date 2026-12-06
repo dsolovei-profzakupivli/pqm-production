@@ -133,8 +133,24 @@ class PersonalThemeAccountTests(unittest.TestCase):
 class PersonalThemeSourceTests(unittest.TestCase):
     def test_dark_css_has_no_geometry_or_icon_overrides(self):
         css=Path('theme.css').read_text(encoding='utf-8')
-        for forbidden in ['width:', 'height:', 'padding:', 'margin:', 'display:', 'position:', 'opacity:', 'font-size:', 'fill:', 'stroke:', 'filter:', 'url(', 'data-pqm-environment', 'halloween']:
-            self.assertNotIn(forbidden,css)
+        rules = re.findall(r'([^{}]+)\{([^{}]*)\}', re.sub(r'/\*.*?\*/', '', css, flags=re.S))
+        dark_rules = [(selector, body) for selector, body in rules if re.search(r'\[data-theme\s*=\s*["\x27]?dark\b', selector)]
+        self.assertTrue(dark_rules)
+        forbidden = {
+            'width','height','padding','margin','display','position','opacity',
+            'font-size','fill','stroke','filter',
+        }
+        for selector, body in dark_rules:
+            declarations = dict(re.findall(r'(?:^|;)\s*([\w-]+)\s*:\s*([^;]*)', body))
+            for name in declarations:
+                with self.subTest(selector=selector.strip(), property=name):
+                    self.assertFalse(any(
+                        name == prop or name.startswith(prop + '-') or name.endswith('-' + prop)
+                        for prop in forbidden
+                    ))
+            self.assertNotRegex(body, r'\burl\s*\(')
+        for forbidden_selector in ('data-pqm-environment', 'halloween'):
+            self.assertNotIn(forbidden_selector, css)
         self.assertIn('@media screen',css)
         self.assertIn('html[data-theme="dark"]',css)
 
