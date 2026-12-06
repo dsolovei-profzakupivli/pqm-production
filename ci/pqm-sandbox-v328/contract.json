@@ -1,0 +1,72 @@
+{
+  "repository": "dsolovei-profzakupivli/pqm-production",
+  "candidate_branch": "codex/sandbox-v328-candidate-474fc19ce49f",
+  "ci_branch": "codex/sandbox-v328-linux-ci-474fc19ce49f",
+  "candidate_commit_input": "candidate_sha",
+  "candidate_tree": "01d242ceb92fe90b054190ddea4a7d57049e2a7f",
+  "previous_sandbox_tree": "037b9c3f7aca4c41b6d1630086e2cb539dcd9553",
+  "base_commit": "215427412fb5c6309e2e1667c7bb48b7b34dca58",
+  "base_tree": "6d71cd0e25e7bb73dd255da25035f90b9bebfa68",
+  "production_reference_tree": "5c369043e14c2ae8547a271b8e0b235254e5e652",
+  "public_assets": 126,
+  "playwright": "1.62.1",
+  "chromium": "151.0.7922.34",
+  "playwright_image_sha256": "dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e",
+  "sandbox_backlog": {
+    "server_cpu": 1,
+    "server_memory_bytes": 2147483648,
+    "server_swap_bytes": 0,
+    "tcp_backlog": 64,
+    "waves": [
+      6,
+      24,
+      48,
+      96
+    ],
+    "repetitions": 3,
+    "requests": 522,
+    "deadline_ms": 1500
+  },
+  "evidence": {
+    "protocol_groups": 7,
+    "protocol_links": 14,
+    "reassignments": 3,
+    "officer_tests": 6,
+    "edr_groups": 4,
+    "queue_resilience": 11,
+    "geometry_cases": 4,
+    "reloads": 4,
+    "keyboard_theme_role_repeats": 18
+  },
+  "ci_paths": [
+    ".github/workflows/release-checks.yml",
+    "ci/pqm-sandbox-v328/Dockerfile.playwright",
+    "ci/pqm-sandbox-v328/backlog-client.py",
+    "ci/pqm-sandbox-v328/backlog-metrics.py",
+    "ci/pqm-sandbox-v328/browser-contract.cjs",
+    "ci/pqm-sandbox-v328/check-evidence.py",
+    "ci/pqm-sandbox-v328/contract.json",
+    "ci/pqm-sandbox-v328/core-check.cjs",
+    "ci/pqm-sandbox-v328/officer-check.py",
+    "ci/pqm-sandbox-v328/queue-check.cjs",
+    "ci/pqm-sandbox-v328/run-backlog.py",
+    "ci/pqm-sandbox-v328/run-linux.sh",
+    "ci/pqm-sandbox-v328/sandbox-fixture.py",
+    "ci/pqm-sandbox-v328/verify-linux-source.py"
+  ],
+  "ci_file_sha256": {
+    ".github/workflows/release-checks.yml": "66929fe55d99804f4e6f152407e05b1d22956cba7826d1573d0619cccb64fb36",
+    "ci/pqm-sandbox-v328/backlog-client.py": "970888ba87ba8fdb50bfae8d83ff73b0add4613e0cc390ffaa45c2b90ed3395d",
+    "ci/pqm-sandbox-v328/backlog-metrics.py": "9de5fbd88353abc5d3e71f28dcf61a7e031a6767dba0b1779ba196f65e3bb156",
+    "ci/pqm-sandbox-v328/browser-contract.cjs": "d843b06cc7110d79597a0b76db5d3b973473f8112f2b66c7a395e72ea8a2739f",
+    "ci/pqm-sandbox-v328/check-evidence.py": "74c661139335c6f1029a7519be000ddc0ce06697b2cbfb5fe5ee85926dc58aef",
+    "ci/pqm-sandbox-v328/core-check.cjs": "9b078ce1c49ca33559473b7b63b540465ab9c74278a7c2b85b477c15ce30e0e8",
+    "ci/pqm-sandbox-v328/Dockerfile.playwright": "3222271180c20a6ca0dae22024cfd02bf8202417e3a005f8ecd39d9b193ee1cf",
+    "ci/pqm-sandbox-v328/officer-check.py": "2e3bfc308b34c9210795326d8a7e10c7894ab192cc5c8548fc2439dc4ba7d64d",
+    "ci/pqm-sandbox-v328/queue-check.cjs": "1a98beb5a87709fce442157dd3f2aafc052c07128eb82021c24f00c52ea4612a",
+    "ci/pqm-sandbox-v328/run-backlog.py": "2fab6c04539aec90625f7e6fbd2b72d5e689a7c60fe6ba80fb3881a8abf0c031",
+    "ci/pqm-sandbox-v328/run-linux.sh": "27c81dbe4caf56ac56819860642164d0ad1782dd113c4e9ad087b263531f2bde",
+    "ci/pqm-sandbox-v328/sandbox-fixture.py": "049469a8387d5262b951441e5935bf992f38662aa8b3ede665b4fe9b81c9268f",
+    "ci/pqm-sandbox-v328/verify-linux-source.py": "efdfab3f16323c15194aad23749f3f40f523e819bd0809c9d298143ce8295f8c"
+  }
+}
