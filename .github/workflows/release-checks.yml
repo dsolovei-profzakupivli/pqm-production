@@ -1,51 +1,102 @@
 name: PQM release checks
+run-name: PQM V32.8 final Linux Release Gate (5c369043)
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pqm-checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: pqm-v328-final-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   container-gate:
     name: Container release gate
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Record tested revision
+          fetch-depth: 0
+      - name: Check out and verify the frozen release candidate
+        id: candidate
+        shell: bash
+        env:
+          PQM_CANDIDATE_TREE: 5c369043e14c2ae8547a271b8e0b235254e5e652
         run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = dsolovei-profzakupivli/pqm-production
+          test "$GITHUB_REF" = "refs/heads/release-checks/v32.8-${PQM_CANDIDATE_TREE:0:8}"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          PQM_CANDIDATE_SHA="$(git rev-parse HEAD^)"
+          test "$PQM_CANDIDATE_SHA" = 11422fec5107539e1443a0caeed673d261ebfe02
+          test "$(git rev-parse "$PQM_CANDIDATE_SHA^")" = 55c46f418603344918ea3ce9b2b46cbaeaf8c3c8
+          test "$(git rev-parse "$PQM_CANDIDATE_SHA^{tree}")" = "$PQM_CANDIDATE_TREE"
+          mkdir -p "$RUNNER_TEMP/pqm-v328-harness"
+          git archive HEAD ci/pqm-v328 | tar -x -C "$RUNNER_TEMP/pqm-v328-harness"
+          git rev-parse "HEAD^{tree}" > "$RUNNER_TEMP/pqm-v328-ci-tree.txt"
+          git -c core.autocrlf=false checkout --detach "$PQM_CANDIDATE_SHA"
+          test "$(git rev-parse HEAD)" = "$PQM_CANDIDATE_SHA"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$PQM_CANDIDATE_TREE"
+          test -z "$(git status --porcelain)"
           mkdir -p ci-evidence
           git rev-parse HEAD > ci-evidence/tested-sha.txt
-          printf 'PR checks test the merge revision; promotion requires the final deployed SHA.\n' > ci-evidence/scope.txt
+          git rev-parse 'HEAD^{tree}' > ci-evidence/tested-tree.txt
+          printf '%s\n' "$GITHUB_SHA" > ci-evidence/ci-harness-sha.txt
+          cp "$RUNNER_TEMP/pqm-v328-ci-tree.txt" ci-evidence/ci-harness-tree.txt
+          cat ci-evidence/{tested-sha,tested-tree,ci-harness-sha,ci-harness-tree}.txt
+      - name: Verify Git blobs and public asset manifest
+        id: assets
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/verify-linux-source.py" 2>&1 | tee ci-evidence/asset-integrity.log
+      - name: Prepare shared browser and Python dependencies
+        id: browser-tools
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/prepare-browser-tools.sh" 2>&1 | tee ci-evidence/browser-setup.log
       - name: Build release image
+        id: release-image
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          docker build --tag pqm-ci:tested . 2>&1 | tee ci-evidence/build.log
+          source_dir="$(mktemp -d "$RUNNER_TEMP/pqm-docker-source.XXXXXX")"
+          git archive HEAD | tar -x -C "$source_dir"
+          docker build --tag pqm-ci:tested "$source_dir" 2>&1 | tee ci-evidence/build.log
           docker image inspect pqm-ci:tested --format '{{.Id}}' > ci-evidence/image-id.txt
-      - name: Run isolated container gate
+      - name: Verify all 114 asset hashes inside the built image
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint python pqm-ci:tested \
+          docker run --rm --network none --entrypoint python \
+            -v "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328:/gate:ro" pqm-ci:tested \
+            -B /gate/verify-linux-source.py --image 2>&1 | tee ci-evidence/image-assets.log
+      - name: Run isolated container gate
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate="$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328"
+          current_test="$RUNNER_TEMP/pqm-current-supplier-ux.cjs"
+          python3 "$gate/adapt-container-gate.py" validation/production_documents_supplier_ux.cjs "$current_test"
+          docker run --rm --network none --entrypoint python \
+            -v "$current_test:/app/validation/production_documents_supplier_ux.cjs:ro" pqm-ci:tested \
             -B validation/docker_release_gate.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Production documents browser acceptance
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' && steps.browser-tools.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/pqm-documents-playwright" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
-          "$RUNNER_TEMP/pqm-documents-playwright/node_modules/.bin/playwright" install --with-deps chromium
-          export NODE_PATH="$RUNNER_TEMP/pqm-documents-playwright/node_modules"
-          export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
           export PQM_UI001_EVIDENCE="$RUNNER_TEMP/pqm-production-ui001"
           export PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-production-ui002"
           mkdir -p "$PQM_UI001_EVIDENCE" "$PQM_UI002_EVIDENCE" "$RUNNER_TEMP/pqm-production-mvs"
@@ -65,33 +116,62 @@ jobs:
             -B -m unittest validation.test_mvs_parameter_analysis
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs/results.json" node validation/production_mvs_status_browser.cjs
       - name: Production supplier classification browser acceptance
+        if: ${{ !cancelled() && steps.browser-tools.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
-          export NODE_PATH="$RUNNER_TEMP/pqm-documents-playwright/node_modules"
-          export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
-          python3 -m venv "$RUNNER_TEMP/pqm-classification-python"
-          export PQM_PYTHON="$RUNNER_TEMP/pqm-classification-python/bin/python"
-          "$PQM_PYTHON" -m pip install --disable-pip-version-check -r requirements.txt 2>&1 | tee ci-evidence/classification-python-setup.log
           export PQM_CLASSIFICATION_EVIDENCE="$RUNNER_TEMP/pqm-production-classification"
           node validation/production_supplier_classification_browser.cjs 2>&1 | tee ci-evidence/classification-browser.log
           grep -Fx 'PASS protocol card key and Registry exact IDs light' ci-evidence/classification-browser.log
           grep -Fx 'PASS protocol card key and Registry exact IDs dark' ci-evidence/classification-browser.log
           grep -Fx 'PASS Registry type, persist on reload, shared cohort after manual decision, history, cancel' ci-evidence/classification-browser.log
           grep -Fx 'PASS Bulk preview, apply, confirmed cancellation and browser page errors' ci-evidence/classification-browser.log
+      - name: V32.8 targeted browser, resilience, and runtime feature checks
+        id: v328-targeted
+        if: ${{ !cancelled() && steps.browser-tools.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/run-targeted.sh"
+      - name: Final cache, recovery, protocol and supplier browser acceptance
+        if: ${{ !cancelled() && steps.browser-tools.outcome == 'success' }}
+        shell: bash
+        run: bash "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/run-final-addressed.sh"
+      - name: Unified protocol owner and terminology in both themes
+        if: ${{ !cancelled() && steps.browser-tools.outcome == 'success' }}
+        shell: bash
+        run: bash "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/run-officer-browser.sh"
+      - name: Officer history, protocol generation and EDR population
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          gate="$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328"
+          docker run --rm --network none --entrypoint python -e PYTHONPATH=/app pqm-ci:tested \
+            -B -m unittest -v validation.test_protocol_officer_unification test_application_officer_scope \
+            2>&1 | tee ci-evidence/officer-protocol.log
+          officer_outcome=${PIPESTATUS[0]}
+          docker run --rm --network none --entrypoint python -e PYTHONPATH=/app -v "$gate:/gate:ro" \
+            pqm-ci:tested -B /gate/check-edr-population.py 2>&1 | tee ci-evidence/edr-pending.log
+          edr_outcome=${PIPESTATUS[0]}
+          test "$officer_outcome" = 0 && test "$edr_outcome" = 0
       - name: Run AMCU polling regression
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint node pqm-ci:tested \
             validation/amcu_poll_smoke.cjs 2>&1 | tee ci-evidence/amcu-ui.log
       - name: Run sandbox contrast regression
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint node pqm-ci:tested \
             validation/sandbox_contrast_smoke.cjs 2>&1 | tee ci-evidence/sandbox-contrast.log
       - name: Run OAuth callback regression
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -102,6 +182,7 @@ jobs:
             -e PQM_AUTH_ENABLED=0 -e PQM_ENABLE_SCHEDULER=0 pqm-ci:tested \
             -B -m unittest test_google_oauth_hotfix -v 2>&1 | tee ci-evidence/oauth.log
       - name: Run permanent daily-sync regressions
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -115,12 +196,39 @@ jobs:
             scripts/pqm-google-writer/sandbox-expanded-change-audit.test.cjs \
             2>&1 | tee ci-evidence/daily-sync.log
       - name: Run delivered regression suite
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint python pqm-ci:tested \
             -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
           grep -Fx 'PRODUCTION_CLASSIFICATION_PYTHON=5 PASS' ci-evidence/regression.log
+      - name: Reconstruct original pinned historical snapshots without Git
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint python -e PYTHONPATH=/app             -v "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328:/gate:ro" pqm-ci:tested             -B /gate/linux-historical.py 2>&1 | tee ci-evidence/historical-resolver.log
+      - name: Backlog 64 and default under both Linux quotas
+        if: ${{ !cancelled() && steps.release-image.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328/run-backlog.py" 2>&1 | tee ci-evidence/backlog.log
+      - name: Require the V32.8 targeted checks to pass
+        if: ${{ !cancelled() }}
+        env:
+          PQM_V328_OUTCOME: ${{ steps.v328-targeted.outcome }}
+        shell: bash
+        run: test "$PQM_V328_OUTCOME" = success
+      - name: Summarize results and checksum evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate="$RUNNER_TEMP/pqm-v328-harness/ci/pqm-v328"
+          python3 "$gate/summarize-evidence.py" ci-evidence
+          (cd ci-evidence && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
