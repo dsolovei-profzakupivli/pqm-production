@@ -55,7 +55,9 @@
       content.hidden=true;
       const apply=actionButton({className:'filter-row-apply',text:'✓',label:`Застосувати фільтр «${title}»`,attribute:'data-application-filter-apply'});
       apply.dataset.applicationFilterApply=section.dataset.applicationFilterSection;
-      const clear=actionButton({className:'filter-row-clear',text:'×',label:`Скинути фільтр «${title}»`,attribute:'data-application-filter-reset'});
+      const clearLabel=section.dataset.applicationFilterSection==='protocol_officer'
+        ?'Скинути фільтр актуальної УО протоколу':`Скинути фільтр «${title}»`;
+      const clear=actionButton({className:'filter-row-clear',text:'×',label:clearLabel,attribute:'data-application-filter-reset'});
       clear.dataset.applicationFilterReset=section.dataset.applicationFilterSection;
       const heading=document.createElement('div');heading.className='filter-section-heading';
       heading.append(button,actionSlot(apply,clear));

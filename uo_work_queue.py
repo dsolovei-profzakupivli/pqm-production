@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 import math
 
-from application_officers import PROTOCOL_OFFICER_SQL, UNDEFINED_OFFICER, protocol_card_keys
+from application_officers import (PROTOCOL_OFFICER_SQL, protocol_card_keys, protocol_filter, register_protocol_card_scope)
 
 
 def _text(value) -> str:
@@ -57,20 +57,10 @@ def _latest_nazk_dates(con) -> dict[str, str]:
     }
 
 
-def _officer_label(value) -> str:
-    parts = " ".join(_text(value).split()).split()
-    if not parts:
-        return UNDEFINED_OFFICER
-    if " ".join(parts).casefold() in {"не визначено", "не призначено"}:
-        return UNDEFINED_OFFICER
-    return " ".join([*[part.lower().capitalize() for part in parts[:-1]], parts[-1].upper()])
-
-
-def _add_officer_count(target: dict, value, count: int, officer_key) -> None:
-    label = _officer_label(value)
+def _add_officer_count(target: dict, value, count: int, officer_key, officer_name) -> None:
     key = officer_key(value)
     if key not in target:
-        target[key] = {"officer": label, "protocol_card_officer_key": key, "applications": 0}
+        target[key] = {"officer": officer_name(value), "protocol_card_officer_key": key, "applications": 0}
     target[key]["applications"] += int(count or 0)
 
 
@@ -110,8 +100,9 @@ QUALIFICATION_CATEGORY_SQL = "COALESCE(NULLIF(fo.category,''),'Без катег
 def qualification_card_context(officer, category):
     clauses, args = [], []
     if officer:
-        clauses.append(f"CASEFOLD({PROTOCOL_OFFICER_SQL})=CASEFOLD(?)")
-        args.append(UNDEFINED_OFFICER if officer == "__unassigned__" else officer)
+        clause, values = protocol_filter({"queue_officer": [officer]})
+        clauses.append(clause)
+        args.extend(values)
     if category:
         clauses.append("COALESCE(fo.category,'')=?")
         args.append(category)
@@ -134,7 +125,9 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
     selected_category = _text(filters.get("category"))
     extra, filter_args = qualification_card_context(selected_officer, selected_category)
     suffix = (" AND " + " AND ".join(extra)) if extra else ""
+    register_protocol_card_scope(con, {"queue_officer": [selected_officer]})
     officer_key = protocol_card_keys(con)
+    officer_name = protocol_card_keys(con, label=True)
     rows = con.execute(
         f"""SELECT {PROTOCOL_OFFICER_SQL} officer,
           {QUALIFICATION_CATEGORY_SQL} category,COUNT(*) applications
@@ -150,7 +143,7 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
     ).fetchall()
     officers, categories = {}, {}
     for row in rows:
-        _add_officer_count(officers, row["officer"], row["applications"], officer_key)
+        _add_officer_count(officers, row["officer"], row["applications"], officer_key, officer_name)
         categories[row["category"]] = categories.get(row["category"], 0) + int(row["applications"] or 0)
     protocol_rows = con.execute(
         f"""SELECT {PROTOCOL_OFFICER_SQL} officer,
@@ -164,7 +157,7 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
           ORDER BY applications DESC,officer""", [protocol_from, protocol_to, *filter_args]).fetchall()
     protocol_officers, protocol_categories = {}, {}
     for row in protocol_rows:
-        _add_officer_count(protocol_officers, row["officer"], row["applications"], officer_key)
+        _add_officer_count(protocol_officers, row["officer"], row["applications"], officer_key, officer_name)
         protocol_categories[row["category"]] = protocol_categories.get(row["category"], 0) + int(row["applications"] or 0)
     control = dict(con.execute(
         f"""SELECT

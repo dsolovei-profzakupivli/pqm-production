@@ -35,7 +35,8 @@ const columns = [
   {key:'receivedDate',label:'Дата надходження',width:155},{key:'documents',label:'Документи',width:95},
   {key:'protocolNumber',label:'№ протоколу',width:120},{key:'protocolDate',label:'Дата протоколу',width:130},
   {key:'publicationDate',label:'Дата публікації рішення',width:150},{key:'protocolOfficer',label:'УО протоколу',width:165},
-  {key:'reviewOfficer',label:'УО (розгляд)',width:165},
+  {key:'effectiveProtocolOfficer',label:'Актуальна УО протоколу',width:175},
+  {key:'reviewOfficer',label:'УО розгляду',width:165},
   {key:'protocolRemarks',label:'Зауваження до протоколу',width:280},
   {key:'protocolDecision',label:'Рішення УО',width:135},
   {key:'marketplaceDecision',label:'Дія на майданчику',width:175},
@@ -66,22 +67,25 @@ function invalidateRegistryStats(){statsSignature='';statsGeneration++}
 let officerFilter='';
 let registryClassificationScope={};
 let registryProtocolScopeLabel=null, registryProtocolOfficerDraft=null;
+let registryOfficerGroups=[], registryActiveOfficerKey='';
 const inheritedProtocolOption='__pqm_protocol_card_scope__';
-const protocolScopeKeys=['protocol_card_officer_key','protocol_card_officer','protocol_officer'];
+const protocolScopeKeys=['protocol_card_officer_key','protocol_card_officer','protocol_officer','queue_officer'];
 const inheritedApplicationSections={
   scope_category:{keys:['queue_category','queue_card_category'],label:'Категорія'},
   review_officer:{keys:['review_officer'],label:'УО розгляду'},
-  queue_officer:{keys:['queue_officer'],label:'УО · обмеження з «Роботи УО»'},
+  reviewed_only:{keys:['reviewed_only'],label:'Факт розгляду',text:'Розглянуті заявки'},
   actual_status:{keys:['actual_status'],label:'Статус заявок',text:'Усі чинні статуси'},
   queue_current:{keys:['queue_current'],label:'Період поточних заявок',text:'Поточні заявки'},
 };
 function inheritedProtocolScope(){
   const field=protocolScopeKeys.find(key=>registryClassificationScope[key]);
-  const value=registryClassificationScope[field];
+  const value=registryClassificationScope[field]||officerFilter;
   if(!value)return null;
   const label=registryProtocolScopeLabel;
-  if(field!=='protocol_card_officer_key')return {value,label:value==='__unassigned__'?'Не призначено':formatOfficerName(value)};
-  if(value==='unassigned')return {value,label:'Не призначено'};
+  if(field!=='protocol_card_officer_key')return {value,label:value==='__unassigned__'?'Не визначено':formatOfficerName(value)};
+  if(value==='unassigned')return {value,label:'Не визначено'};
+  const group=registryOfficerGroups.find(item=>item.protocol_card_officer_key===value);
+  if(group)return {value,label:group.officer};
   if(label?.value===value&&label.label)return label;
   if(value.startsWith('id:')){
     const id=value.slice(3), name=authorizedOfficerItems.find(item=>String(item.id)===id)?.full_name;
@@ -91,27 +95,24 @@ function inheritedProtocolScope(){
 }
 function clearInheritedProtocolScope(){
   protocolScopeKeys.forEach(key=>registryClassificationScope[key]='');
+  officerFilter='';
   registryProtocolScopeLabel=null;
   registryProtocolOfficerDraft=null;
+  registryActiveOfficerKey='';
 }
 function syncRegistryProtocolOfficer(){
   const control=$('#applicationOfficerFilter');
   if(!control)return;
   const scope=inheritedProtocolScope();
   const current=control.querySelector('[data-inherited-protocol-option]');
-  const isInherited=Boolean(scope);
-  for(const option of control.options){
-    if(option.value&&!option.dataset.protocolCardChoice&&option!==current){
-      option.hidden=isInherited;
-      option.disabled=isInherited;
-    }
-  }
-  const roster=isInherited?authorizedOfficerItems.filter(item=>item.active):[];
-  const choices=isInherited?[['unassigned','Не призначено'],...roster.map(item=>['id:'+item.id,formatOfficerName(item.full_name)])]:[];
-  const fingerprint=JSON.stringify(choices);
-  if(control.dataset.protocolCardChoices!==fingerprint||control.querySelectorAll('[data-protocol-card-choice]').length!==choices.length){
+  const choices=new Map([['unassigned','Не визначено']]);
+  for(const item of authorizedOfficerItems)choices.set('id:'+item.id,formatOfficerName(item.full_name));
+  for(const item of registryOfficerGroups)choices.set(item.protocol_card_officer_key,item.officer);
+  const options=[...choices];
+  const fingerprint=JSON.stringify(options);
+  if(control.dataset.protocolCardChoices!==fingerprint||control.querySelectorAll('[data-protocol-card-choice]').length!==options.length){
     control.querySelectorAll('[data-protocol-card-choice]').forEach(option=>option.remove());
-    for(const [value,label] of choices){
+    for(const [value,label] of options){
       const option=new Option(label,value);
       option.dataset.protocolCardChoice='true';
       control.add(option);
@@ -127,23 +128,23 @@ function syncRegistryProtocolOfficer(){
     }
     option.textContent=scope.label;
     for(const choice of control.querySelectorAll('[data-protocol-card-choice]')){
-      choice.hidden=choice.disabled=choice.value===scope.value;
+      choice.hidden=choice.disabled=choice.value===(registryClassificationScope.protocol_card_officer_key||registryActiveOfficerKey);
     }
-  }else option?.remove();
+  }else{option?.remove();for(const choice of control.querySelectorAll('[data-protocol-card-choice]'))choice.hidden=choice.disabled=false}
   control.dataset.appliedFilterValue=scope?inheritedProtocolOption:officerFilter;
-  control.value=scope?(registryProtocolOfficerDraft??inheritedProtocolOption):officerFilter;
+  control.value=registryProtocolOfficerDraft??(scope?inheritedProtocolOption:'');
 }
-function applyRegistryProtocolOfficerDraft(){
-  if(registryProtocolOfficerDraft===null)return false;
-  const value=registryProtocolOfficerDraft;
-  const label=$('#applicationOfficerFilter').selectedOptions[0]?.textContent||'';
+function selectRegistryProtocolOfficer(value,label){
   clearInheritedProtocolScope();
-  officerFilter='';
   if(value){
     registryClassificationScope.protocol_card_officer_key=value;
     registryProtocolScopeLabel={value,label};
   }
   syncRegistryProtocolOfficer();
+}
+function applyRegistryProtocolOfficerDraft(){
+  if(registryProtocolOfficerDraft===null)return false;
+  selectRegistryProtocolOfficer(registryProtocolOfficerDraft,$('#applicationOfficerFilter').selectedOptions[0]?.textContent||'');
   return true;
 }
 function inheritedApplicationLabels(name){
@@ -158,7 +159,7 @@ let sortKey='receivedDate',sortDirection='desc';
 let multiSort=[];
 function sortIndicator(key){const i=multiSort.findIndex(x=>x.key===key);return i<0?(multiSort.length?'':sortKey===key?(sortDirection==='asc'?' ↑':' ↓'):''):` ${multiSort[i].direction==='asc'?'↑':'↓'}${String(i+1).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).join('')}`}
 function applyProfileSort(){multiSort=structuredClone(profile().sorts||[]);if(multiSort.length){sortKey=multiSort[0].key;sortDirection=multiSort[0].direction}}
-const sortableColumns=new Set(['participant','edrpou','qualificationId','dkCode','receivedDate','documents','protocolNumber','protocolDate','publicationDate','protocolOfficer','protocolRemarks','protocolDecision','marketplaceDecision','complianceStatus','complianceComments','managerName','documentPackage','decision','registryStatus','registryValidUntil','registryStatusDate','notes']);
+const sortableColumns=new Set(['participant','edrpou','qualificationId','dkCode','receivedDate','documents','protocolNumber','protocolDate','publicationDate','protocolOfficer','effectiveProtocolOfficer','protocolRemarks','protocolDecision','marketplaceDecision','complianceStatus','complianceComments','managerName','documentPackage','decision','registryStatus','registryValidUntil','registryStatusDate','notes']);
 let frameworkOptions=[];
 const filterSelections={supplier:new Set(),status:new Set(),marketplace:new Set(),registry:new Set(),framework:new Set(),dk:new Set()};
 const filterDrafts={supplier:new Set(),registry:new Set(),framework:new Set(),dk:new Set()};
@@ -203,7 +204,7 @@ const esc=(v='')=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'
 const validSupplierName=value=>{const text=String(value??'').trim();return text&&!['-','—'].includes(text)?text:''};
 const supplierDisplayName=(edr={},fallback='')=>validSupplierName(edr.short_name)||validSupplierName(edr.full_name)||validSupplierName(fallback)||'—';
 const titleCaseWord=value=>{const text=String(value||'').toLocaleLowerCase('uk-UA');return text?text[0].toLocaleUpperCase('uk-UA')+text.slice(1):''};
-const formatOfficerName=value=>{const parts=String(value||'').trim().split(/\s+/).filter(Boolean);if(parts.length<2)return parts.map(titleCaseWord).join(' ');return `${parts.slice(0,-1).map(titleCaseWord).join(' ')} ${parts.at(-1).toLocaleUpperCase('uk-UA')}`};
+const formatOfficerName=value=>{if(String(value||'').trim().toLocaleLowerCase('uk-UA')==='не визначено')return 'Не визначено';const parts=String(value||'').trim().split(/\s+/).filter(Boolean);if(parts.length<2)return parts.map(titleCaseWord).join(' ');return `${parts.slice(0,-1).map(titleCaseWord).join(' ')} ${parts.at(-1).toLocaleUpperCase('uk-UA')}`};
 const formatQueueOfficer=value=>{const formatted=formatOfficerName(value);if(!formatted)return'Не призначено';const parts=formatted.split(/\s+/);if(parts.length<2)return esc(formatted);return `<span>${esc(parts.slice(0,-1).join(' '))}</span><span>${esc(parts.at(-1))}</span>`};
 const role=()=>$('#roleSelect').value;
 let currentAuthUser='';
@@ -273,7 +274,7 @@ function displayDateOnly(value){if(!value)return '';const text=String(value).tri
 const edrStatusPresentation=Object.freeze({'Зареєстровано':'✅ Зареєстровано','Неактуально':'⚪ Неактуально','Немає інформації':'⚪ Немає інформації','В стані припинення':'🟡 В стані припинення','Порушено справу про банкрутство':'🟡 Порушено справу про банкрутство','Припинено':'🔴 Припинено','Банкрут':'🔴 Банкрут'});
 function displayEdrStatus(value){return edrStatusPresentation[String(value||'').trim()]||value||'—'}
 function addCalendarDays(value,days=1){const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return'';const result=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])+days));return result.toISOString().slice(0,10)}
-function mapRow(x){const supplierDocuments=x.documents||[],decisionDocuments=x.decision_documents||[];return {id:x.id,participant:x.supplier_name||'',edrpou:x.supplier_code||'',supplierNote:x.supplier_note||'',supplierNoteUpdatedAt:x.supplier_note_updated_at||'',supplierNoteUpdatedBy:x.supplier_note_updated_by||'',qualificationId:x.pretty_id||'',frameworkTitle:x.framework_title||'',dkCode:x.dk_code||'',experienceSearch:(x.document_check_categories||{}).experience||'neutral',category:x.category||'',marketplaceLink:x.marketplace_url||'',prozorroLink:x.pretty_id&&x.supplier_code?`https://prozorro.gov.ua/uk/framework/${encodeURIComponent(x.pretty_id)}/submissions?framework_tenderer=${encodeURIComponent(x.supplier_code)}`:'',receivedDate:displayDate(x.date_published),supplierDocuments,decisionDocuments,documents:[...supplierDocuments,...decisionDocuments],protocolNumber:x.protocol_number||'',protocolDate:x.protocol_date||'',publicationDate:x.publication_date||'',protocolOfficer:x.protocol_officer||'',reviewOfficer:x.review_officer||'',protocolRemarks:x.protocol_remarks||'',protocolDecision:x.protocol_decision||'',marketplaceDecision:x.marketplace_decision||'',complianceStatus:x.compliance_status||'',complianceComments:x.compliance_comments||'',managerName:x.manager_name||x.manager_name_display||'',managerNameDisplay:x.manager_name_display||x.manager_name||'',managerNameDisplaySource:x.manager_name_display_source||'',managerNameDisplaySourceDate:x.manager_name_display_source_date||'',managerNameSource:x.manager_name_source||'',managerNameSourceSubmissionId:x.manager_name_source_submission_id||'',documentPackage:x.document_package||'',contractDetails:x.contract_details||'',documentCheckStatus:x.document_check_status||'',documentCheckSummary:x.document_check_summary||'',documentCheckCategories:x.document_check_categories||{},documentCheckedAt:displayDate(x.document_checked_at),formedProtocolId:x.formed_protocol_id||'',legacyProtocol:!!x.legacy_protocol,generatedProtocolNumber:x.generated_protocol_number||'',generatedProtocolDate:x.generated_protocol_date||'',generatedProtocolDecision:x.generated_protocol_decision||'',protocolGeneratedAt:x.protocol_generated_at||'',authorityReview:x.authority_review||'',mvsSealReview:x.mvs_seal_review||'',decision:x.decision||'Очікує рішення',registryStatus:x.registry_status||'',registryValidUntil:displayDateOnly(x.registry_valid_until),registryStatusDate:displayDateOnly(x.registry_status_date),registryDocuments:x.registry_documents||[],amcuMatch:Boolean(x.amcu_match),nazkMatch:Boolean(x.nazk_match),nazkReviewResult:x.nazk_review_result||'',nazkCertificateRequired:Boolean(x.nazk_certificate_required),nazkCertificateChecked:Boolean(x.nazk_certificate_checked),nazkControlId:x.nazk_control_id||null,nazkState:x.nazk_state||'not_required',nazkPresentationState:x.nazk_presentation_state??x.nazk_state??'',nazkCanApprove:x.nazk_can_approve!==false,nazkStateReason:x.nazk_state_reason||'',notes:x.notes||''}}
+function mapRow(x){const supplierDocuments=x.documents||[],decisionDocuments=x.decision_documents||[];return {id:x.id,participant:x.supplier_name||'',edrpou:x.supplier_code||'',supplierNote:x.supplier_note||'',supplierNoteUpdatedAt:x.supplier_note_updated_at||'',supplierNoteUpdatedBy:x.supplier_note_updated_by||'',qualificationId:x.pretty_id||'',frameworkTitle:x.framework_title||'',dkCode:x.dk_code||'',experienceSearch:(x.document_check_categories||{}).experience||'neutral',category:x.category||'',marketplaceLink:x.marketplace_url||'',prozorroLink:x.pretty_id&&x.supplier_code?`https://prozorro.gov.ua/uk/framework/${encodeURIComponent(x.pretty_id)}/submissions?framework_tenderer=${encodeURIComponent(x.supplier_code)}`:'',receivedDate:displayDate(x.date_published),supplierDocuments,decisionDocuments,documents:[...supplierDocuments,...decisionDocuments],protocolNumber:x.protocol_number||'',protocolDate:x.protocol_date||'',publicationDate:x.publication_date||'',protocolOfficer:x.protocol_officer||'',effectiveProtocolOfficer:x.effective_protocol_officer||'',protocolOfficerSource:x.protocol_officer_source,protocolPending:x.protocol_assignment_editable!==false,reviewOfficer:x.review_officer||(['admit','reject'].includes(x.protocol_decision)?'Не визначено':''),protocolRemarks:x.protocol_remarks||'',protocolDecision:x.protocol_decision||'',marketplaceDecision:x.marketplace_decision||'',complianceStatus:x.compliance_status||'',complianceComments:x.compliance_comments||'',managerName:x.manager_name||x.manager_name_display||'',managerNameDisplay:x.manager_name_display||x.manager_name||'',managerNameDisplaySource:x.manager_name_display_source||'',managerNameDisplaySourceDate:x.manager_name_display_source_date||'',managerNameSource:x.manager_name_source||'',managerNameSourceSubmissionId:x.manager_name_source_submission_id||'',documentPackage:x.document_package||'',contractDetails:x.contract_details||'',documentCheckStatus:x.document_check_status||'',documentCheckSummary:x.document_check_summary||'',documentCheckCategories:x.document_check_categories||{},documentCheckedAt:displayDate(x.document_checked_at),formedProtocolId:x.formed_protocol_id||'',legacyProtocol:!!x.legacy_protocol,generatedProtocolNumber:x.generated_protocol_number||'',generatedProtocolDate:x.generated_protocol_date||'',generatedProtocolDecision:x.generated_protocol_decision||'',protocolGeneratedAt:x.protocol_generated_at||'',authorityReview:x.authority_review||'',mvsSealReview:x.mvs_seal_review||'',decision:x.decision||'Очікує рішення',registryStatus:x.registry_status||'',registryValidUntil:displayDateOnly(x.registry_valid_until),registryStatusDate:displayDateOnly(x.registry_status_date),registryDocuments:x.registry_documents||[],amcuMatch:Boolean(x.amcu_match),nazkMatch:Boolean(x.nazk_match),nazkReviewResult:x.nazk_review_result||'',nazkCertificateRequired:Boolean(x.nazk_certificate_required),nazkCertificateChecked:Boolean(x.nazk_certificate_checked),nazkControlId:x.nazk_control_id||null,nazkState:x.nazk_state||'not_required',nazkPresentationState:x.nazk_presentation_state??x.nazk_state??'',nazkCanApprove:x.nazk_can_approve!==false,nazkStateReason:x.nazk_state_reason||'',notes:x.notes||''}}
 async function request(url,options={}){
   const finish=(!options.method||options.method==='GET')?window.PqmBoot?.trackRead():undefined;
   try{return await requestData(url,options)}finally{finish?.()}
@@ -318,7 +319,7 @@ $('#accountSettingsForm').onsubmit=async event=>{
 };
 void initializeLoginGate();
 function updateMultiSummary(id,placeholder,selection,labelFor=value=>value){const summary=$(`#${id} summary`),values=[...selection];summary.textContent=!values.length?placeholder:values.length===1?labelFor(values[0]):`${placeholder}: ${values.length}`}
-function syncFilterUrl(){const url=new URL(location.href);[['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',inheritedProtocolScope()?'':officerFilter],['entity_type',appliedFilterValue('applicationEntityTypeFilter')],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url)}
+function syncFilterUrl(){const url=new URL(location.href);[['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter],['entity_type',appliedFilterValue('applicationEntityTypeFilter')],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url)}
 function clearApplicationDeepLinkFilter(){
   deepLinkSubmissionId='';
   const url=new URL(location.href);
@@ -330,8 +331,8 @@ function syncPrimaryFilters(){if($('#applicationCategoryFilter'))$('#application
 function saveFilterState(){localStorage.setItem(filterStateKey,JSON.stringify({search:$('#searchInput').value,protocolNumber:$('#protocolNumberFilter').value,dateFrom:$('#dateFromFilter').value,dateTo:$('#dateToFilter').value,protocolDecision:$('#protocolDecisionFilter').value,complianceStatus:$('#complianceStatusFilter').value,officer:officerFilter,category:categoryFilter,entityType:appliedFilterValue('applicationEntityTypeFilter'),classificationScope:registryClassificationScope,protocolScopeLabel:registryProtocolScopeLabel,sortKey,sortDirection,selections:Object.fromEntries(Object.entries(filterSelections).map(([key,value])=>[key,[...value]]))}));syncPrimaryFilters();syncFilterUrl()}
 function restoreFilterState(){try{const state=JSON.parse(localStorage.getItem(filterStateKey)||'null')||{};const query=new URLSearchParams(location.search);$('#searchInput').value=query.get('search')??state.search??'';$('#dateFromFilter').value=query.get('date_from')??state.dateFrom??'';$('#dateToFilter').value=query.get('date_to')??state.dateTo??'';$('#protocolNumberFilter').value=query.get('protocol_number')??state.protocolNumber??'';$('#protocolDecisionFilter').value=state.protocolDecision||'';$('#complianceStatusFilter').value=state.complianceStatus||'';officerFilter=query.get('officer')??state.officer??'';categoryFilter=query.get('category')??state.category??'';
   setAppliedFilterValue('applicationEntityTypeFilter',query.get('entity_type')??state.entityType??'');
-  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category'].map(key=>[key,query.get(key)??state.classificationScope?.[key]??'']));registryProtocolScopeLabel=state.protocolScopeLabel||null;sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value));if(filterDrafts[key])filterDrafts[key]=new Set(filterSelections[key])});$$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
-async function loadPrimaryFilterOptions(){try{const data=await request(`${API}/admin/frameworks`),categories=[...new Set((data.items||[]).map(x=>x.category).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare);$('#applicationCategoryFilter').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');$('#applicationOfficerFilter').innerHTML='<option value="">Усі УО протоколу</option><option value="__unassigned__">Не призначено</option>'+protocolOfficers.map(value=>`<option value="${esc(value)}">${esc(formatOfficerName(value))}</option>`).join('');syncPrimaryFilters()}catch(error){console.warn('Primary filters unavailable',error)}}
+  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only'].map(key=>[key,query.get(key)??state.classificationScope?.[key]??'']));registryProtocolScopeLabel=state.protocolScopeLabel||null;sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value));if(filterDrafts[key])filterDrafts[key]=new Set(filterSelections[key])});$$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
+async function loadPrimaryFilterOptions(){try{const data=await request(`${API}/admin/frameworks`),categories=[...new Set((data.items||[]).map(x=>x.category).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare);$('#applicationCategoryFilter').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');syncPrimaryFilters()}catch(error){console.warn('Primary filters unavailable',error)}}
 function renderDynamicFilter(id,items,selection,valueFor,labelFor,placeholder,onChange=()=>{page=1;loadRows()}){
   const key={supplierCodeFilter:'supplier',registryStatusFilter:'registry',frameworkFilter:'framework',dkFilter:'dk'}[id];
   const draft=key?filterDrafts[key]:selection;
@@ -358,7 +359,7 @@ async function loadFrameworks(){
 }
 async function loadSupplierOptions(){try{const q=new URLSearchParams({search:$('#supplierCodeFilter .multi-search').value});const data=await request(`${API}/supplier-options?${q}`);renderDynamicFilter('supplierCodeFilter',data.items,filterSelections.supplier,item=>item.code,item=>`${item.code} · ${item.name||''} (${item.applications_count})`,'Коди ЄДРПОУ')}catch(e){toast(e.message)}}
 let deepLinkSubmissionId='';
-function currentFilterParams(){return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),protocol_decision:$('#protocolDecisionFilter').value,compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:inheritedProtocolScope()?'':officerFilter,category:categoryFilter,entity_type:appliedFilterValue('applicationEntityTypeFilter'),...registryClassificationScope,submission_id:deepLinkSubmissionId}}
+function currentFilterParams(){return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),protocol_decision:$('#protocolDecisionFilter').value,compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter,category:categoryFilter,entity_type:appliedFilterValue('applicationEntityTypeFilter'),...registryClassificationScope,submission_id:deepLinkSubmissionId}}
 function updateApplicationFilterStyles(){
   const toggle=(selector,active)=>$(selector)?.classList.toggle('filter-active',Boolean(active));
   toggle('#searchInput',$('#searchInput').value.trim());
@@ -368,6 +369,12 @@ function updateApplicationFilterStyles(){
   const protocolScope=inheritedProtocolScope();
   syncRegistryProtocolOfficer();
   toggle('#applicationOfficerFilter',protocolScope||officerFilter);
+  const activeOfficerKey=registryClassificationScope.protocol_card_officer_key||registryActiveOfficerKey;
+  $$('#officerCards [data-protocol-card-key]').forEach(card=>{
+    const active=card.dataset.protocolCardKey===activeOfficerKey;
+    card.classList.toggle('active',active);
+    card.setAttribute('aria-pressed',String(active));
+  });
   toggle('#applicationEntityTypeFilter',appliedFilterValue('applicationEntityTypeFilter'));
   toggle('#registryStatusFilter',filterSelections.registry.size);
   toggle('#supplierCodeFilter',filterSelections.supplier.size);
@@ -391,7 +398,10 @@ function updateApplicationFilterStyles(){
     const name=section.dataset.applicationFilterSection,key=keyFor[name],activeCount=scopeLabels[name]?.length||Number(sectionCounts[name]||0),badge=section.querySelector('[data-application-filter-count]');
     const inheritedValues=scopeLabels[name];
     const heading=section.querySelector('.filter-accordion-title');
-    if(name==='protocol_officer'&&heading)heading.textContent=protocolScope?'УО протоколу · '+protocolScope.label:'УО протоколу';
+    if(name==='protocol_officer'&&heading){
+      const title=$('#applicationOfficerFilter').getAttribute('aria-label');
+      heading.textContent=protocolScope?title+' · '+protocolScope.label:title;
+    }
     if(inheritedValues){
       section.hidden=!inheritedValues.length;
       section.querySelector('[data-registry-scope-value]').textContent=inheritedValues.join(' · ');
@@ -446,18 +456,36 @@ function resetApplicationFilterDimension(name){
   page=1;statsSignature='';updateApplicationFilterStyles();loadRows();
 }
 async function loadStats(){const signature=new URLSearchParams(currentFilterParams()).toString();if(statsPending&&statsPending.signature===signature&&statsPending.generation===statsGeneration)return statsPending.promise;const promise=loadStatsData();const pending={signature,generation:statsGeneration,promise};statsPending=pending;try{return await promise}finally{if(statsPending===pending)statsPending=null}}
-async function loadStatsData(){const q=new URLSearchParams(currentFilterParams()),signature=q.toString();if(signature===statsSignature)return true;const generation=++statsGeneration;try{const data=await request(`${API}/stats?${q}`);if(generation!==statsGeneration||signature!==new URLSearchParams(currentFilterParams()).toString())return false;statsSignature=signature;$$('[data-kpi]').forEach(el=>el.textContent=Number(data[el.dataset.kpi]||0).toLocaleString('uk-UA'));$('#officerCards').innerHTML=(data.officers||[]).map(item=>`<button type="button" class="officer-card ${item.officer==='Не визначено'?'unassigned':''} ${item.officer===officerFilter?'active':''}" data-officer="${esc(item.officer)}" title="${esc(formatOfficerName(item.officer))}"><span title="${esc(formatOfficerName(item.officer))}">${esc(globalThis.PqmUi?PqmUi.compactOfficer(formatOfficerName(item.officer)):formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong></button>`).join('');$$('#officerCards [data-officer]').forEach(card=>card.onclick=()=>{
-    if(inheritedProtocolScope()){
-      const name=card.dataset.officer;
-      const match=authorizedOfficerItems.find(item=>item.active&&item.full_name===name);
-      const value=name==='Не визначено'?'unassigned':match?'id:'+match.id:'';
-      if(value&&value!==inheritedProtocolScope().value)registryProtocolOfficerDraft=value;
-      $('#applicationFilters').open=true;
-      updateApplicationFilterStyles();
-      return;
-    }
-    officerFilter=officerFilter===card.dataset.officer?'':card.dataset.officer;page=1;statsSignature='';loadRows();
-  });return true}catch(e){if(generation===statsGeneration){statsSignature='';toast(e.message)}return false}}
+async function loadStatsData(){
+  const q=new URLSearchParams(currentFilterParams()),signature=q.toString();
+  if(signature===statsSignature)return true;
+  const generation=++statsGeneration;
+  try{
+    const data=await request(API+'/stats?'+q);
+    if(generation!==statsGeneration||signature!==new URLSearchParams(currentFilterParams()).toString())return false;
+    statsSignature=signature;
+    registryOfficerGroups=data.officers||[];
+    registryActiveOfficerKey=data.active_protocol_card_officer_key||'';
+    $$('[data-kpi]').forEach(el=>el.textContent=Number(data[el.dataset.kpi]||0).toLocaleString('uk-UA'));
+    $('#officerCards').innerHTML=registryOfficerGroups.map(item=>{
+      const key=item.protocol_card_officer_key;
+      const active=key===registryActiveOfficerKey;
+      const name=globalThis.PqmUi?PqmUi.compactOfficer(item.officer):item.officer;
+      return '<button type="button" class="officer-card '+(key==='unassigned'?'unassigned ':'')+
+        (active?'active':'')+'" aria-pressed="'+active+'" data-officer="'+esc(item.officer)+
+        '" data-protocol-card-key="'+esc(key)+'" title="'+esc(item.officer)+'"><span>'+esc(name)+
+        '</span><strong>'+Number(item.applications||0).toLocaleString('uk-UA')+'</strong></button>';
+    }).join('');
+    $$('#officerCards [data-protocol-card-key]').forEach(card=>card.onclick=()=>{
+      const key=card.dataset.protocolCardKey;
+      const activeKey=registryClassificationScope.protocol_card_officer_key||registryActiveOfficerKey;
+      selectRegistryProtocolOfficer(key===activeKey?'':key,card.dataset.officer);
+      page=1;loadRows();
+    });
+    updateApplicationFilterStyles();
+    return true;
+  }catch(e){if(generation===statsGeneration){statsSignature='';toast(e.message)}return false}
+}
 function syncApplicationSelection(){
   const cleared=applicationSelection.sync(currentFilterParams());
   if(cleared)toast(`Фільтри змінено: попередній вибір ${cleared} заявок очищено. Виберіть потрібні результати знову.`);
@@ -523,7 +551,7 @@ const mapRowWithHistoricalState=mapRow;
 mapRow=function(x){const row=mapRowWithHistoricalState(x);row.historicalReadOnly=Boolean(x.historical_read_only);row.historicalSource=x.historical_source||{};row.reviewCompleted=Boolean(x.review_completed);return row};
 function historicalApplicationMarker(row){return row?.historicalReadOnly?'<span class="historical-application-marker" title="Історичні дані з MedData" aria-label="Історичні дані з MedData">ⓘ</span>':''}
 function historicalApplicationBadge(row){return row?.historicalReadOnly?'<span class="historical-application-badge" title="Історичні дані з MedData">Історичні дані з MedData</span>':''}
-function locked(row,key){return Boolean(row.historicalReadOnly)||role()==='viewer'||['Допущено','Відхилено'].includes(row.decision)||(Boolean(row.marketplaceDecision)&&role()!=='admin')}
+function locked(row,key){return (key==='protocolOfficer'&&row.protocolPending===false)||Boolean(row.historicalReadOnly)||role()==='viewer'||['Допущено','Відхилено'].includes(row.decision)||(Boolean(row.marketplaceDecision)&&role()!=='admin')}
 function applicationNazkMarker(row){
   const state=row.nazkPresentationState;
   if(state==='needs_check'){
@@ -555,6 +583,11 @@ function cell(row,col,n,left){const attrs=(extra='')=>`class="${[col.pin==='left
   if(col.key==='protocolDecision'){const label=protocolDecisions.find(([value])=>value===row.protocolDecision)?.[1]||'Не визначено',c=row.protocolDecision==='admit'?'admit':row.protocolDecision==='reject'?'reject':'wait',actionLocked=Boolean(row.marketplaceDecision),isLocked=locked(row,col.key)||actionLocked,title=actionLocked?'Щоб змінити Рішення УО, спочатку скиньте дію на майданчику':'';return `<td ${attrs(isLocked?'locked':'cell-editable')} data-key="${isLocked?'':'protocolDecision'}" title="${title}"><span class="status ${c}">${label}</span></td>`}
   if(col.key==='marketplaceDecision'){const label=marketplaceDecisions.find(([value])=>value===row.marketplaceDecision)?.[1]||'Не виконано',c=row.marketplaceDecision==='admit'?'admit':row.marketplaceDecision==='reject'?'reject':'wait',rowLocked=locked(row,col.key),missing=[];if(!row.protocolDecision)missing.push('Рішення УО');if(!row.managerName)missing.push('ПІБ керівника');if(!row.protocolNumber)missing.push('№ протоколу');if(!row.protocolDate)missing.push('дату протоколу');if(row.complianceStatus==='rejected'&&!row.complianceComments)missing.push('коментар комплаєнс');const formed=Boolean(row.protocolGeneratedAt)&&row.generatedProtocolNumber===row.protocolNumber&&row.generatedProtocolDate===row.protocolDate&&row.generatedProtocolDecision===row.protocolDecision;if(!formed)missing.push('сформований протокол із поточними даними');const isLocked=rowLocked||missing.length>0,title=rowLocked&&row.marketplaceDecision?'Рядок заблоковано виконаною дією на майданчику':missing.length?`Недоступно: ${missing.join(', ')}`:'';return `<td ${attrs(isLocked?'locked':'cell-editable')} data-key="${isLocked?'':'marketplaceDecision'}" title="${title}"><span class="status ${c}">${label}</span></td>`}
   if(col.key==='complianceStatus'){const label=complianceStatuses.find(([value])=>value===row.complianceStatus)?.[1]||'Не визначено',c=row.complianceStatus==='approved'?'admit':row.complianceStatus==='rejected'?'reject':'wait',decisionLocked=Boolean(row.protocolDecision),isLocked=locked(row,col.key)||decisionLocked,title=decisionLocked?'Щоб змінити комплаєнс, спочатку встановіть Рішення УО «Не визначено»':!row.nazkCanApprove?'Погодження Комплаєнс недоступне. Спочатку перевірте довідку НАЗК у складі цієї заявки та зафіксуйте результат «Спростовано».':'';return `<td ${attrs(isLocked?'locked':'cell-editable')} data-key="${isLocked?'':'complianceStatus'}" title="${title}"><span class="status ${c}">${label}</span>${!row.nazkCanApprove&&!decisionLocked?'<small>Спочатку перевірте довідку НАЗК</small>':''}</td>`}
+  if(col.key==='effectiveProtocolOfficer'){
+    const source={framework:'За відбором',manual:'Ручне призначення',fixed:'Зафіксоване призначення',
+      stored:'Раніше записане призначення з невідомим походженням'}[row.protocolOfficerSource]||'';
+    return '<td '+attrs()+' title="'+esc(source)+'">'+esc(row.effectiveProtocolOfficer)+'</td>';
+  }
   const edit=fieldMap[col.key],isLocked=edit&&locked(row,col.key),displayValue=['protocolOfficer','reviewOfficer'].includes(col.key)?formatOfficerName(row[col.key]):row[col.key];return `<td ${attrs(`${edit&&!isLocked?'cell-editable':''} ${isLocked?'locked':''}`.trim())} data-key="${edit?col.key:''}">${esc(displayValue)||'<span class="muted">—</span>'}</td>`}
 function render(){const cols=getCols(),left=offsets(cols),shown=rows,table=$('#applicationsTable'),tableWidth=cols.reduce((sum,c)=>sum+c.width,0);table.style.width=`${tableWidth}px`;table.style.minWidth=`${tableWidth}px`;$('#applicationsTable thead').innerHTML=`<tr>${cols.map(c=>{const sortable=sortableColumns.has(c.key),arrow=sortKey===c.key?(sortDirection==='asc'?' ↑':' ↓'):'',heading=c.key==='marketplaceLink'?'<img class="marketplace-header-mark" src="/assets/zakupivli-pro-mark.svg?sha256=074d470d98f4549dedb869d54c2bd0736f30ed61d463ba481dea05b72e2690c6" alt="" aria-hidden="true">':`${c.label}<span class="sort-arrow">${arrow}</span>`;return `<th class="${c.pin==='left'?'sticky':''} ${sortable?'sortable':''} ${c.key==='marketplaceLink'?'marketplace-header':''}" data-column-key="${c.key}" data-sort="${sortable?c.key:''}" title="${c.key==='marketplaceLink'?'Майданчик Zakupivli.Pro':''}" style="width:${c.width}px;min-width:${c.width}px;max-width:${c.width}px;${c.pin==='left'?`left:${left[c.key]}px`:''}">${c.key==='select'?'<input id="selectAll" type="checkbox">':heading}</th>`}).join('')}</tr>`;
   $('#applicationsTable tbody').innerHTML=loading?`<tr><td colspan="${cols.length}">Завантаження…</td></tr>`:shown.map((r,i)=>{const pending=r.decision==='Очікує рішення',applicationNazk=r.nazkPresentationState,submissionNazk=pending&&applicationNazk==='needs_check',risk=pending&&r.amcuMatch?'registry-risk-amcu':submissionNazk?'registry-risk-nazk':pending&&applicationNazk==='confirmed'?'registry-risk-amcu':pending&&applicationNazk==='possible'?'registry-risk-nazk':'',rowTitle=pending&&r.amcuMatch?'Постачальник є у чинному реєстрі АМКУ — рішення «Так» заблоковано; доступне лише «Ні»':submissionNazk?'НАЗК · перевірити довідку цієї заявки':risk==='registry-risk-amcu'?'Наявність у реєстрі НАЗК підтверджено перевіркою цієї заявки':risk==='registry-risk-nazk'?'Знайдено збіг ПІБ керівника з реєстром НАЗК — потрібна ручна перевірка':'';return `<tr data-id="${r.id}" class="${activeRow===r.id?'active':''} ${risk} ${r.reviewCompleted?'application-review-completed':''} ${r.historicalReadOnly?'historical-read-only':''}" title="${rowTitle}">${cols.map(c=>cell(r,c,i+1,left[c.key])).join('')}</tr>`}).join('');
@@ -1299,7 +1332,7 @@ function renderAdminFrameworks(){
   $('#adminFrameworkCount').textContent=`Показано ${items.length} із ${adminFrameworkItems.length}`;
   $$('#adminFrameworksPanel [data-admin-sort]').forEach(th=>{th.classList.toggle('active-sort',th.dataset.adminSort===adminFrameworkSort);th.dataset.direction=th.dataset.adminSort===adminFrameworkSort?adminFrameworkDirection:''});
   $('#adminFrameworksBody').innerHTML=items.map(x=>`<tr data-directory-id="${esc(x.directory_id)}"><td><strong>${esc(x.pretty_id)}</strong><small>${esc(x.title||'')}</small></td><td>${esc(x.dk_code||'—')}</td><td><input data-admin-field="category" list="adminFrameworkCategoryOptions" value="${esc(x.category||'')}"></td><td><input data-admin-field="marketplace_url" value="${esc(x.marketplace_url||'')}"></td><td><select data-admin-field="responsible_officer">${officerOptions(x.responsible_officer)}</select></td><td><strong>${esc(x.status||'—')}</strong><small>${x.valid_until?`до ${esc(displayDateOnly(x.valid_until))}`:(x.missing_end_date?'немає кінцевої дати':'немає актуальних даних Prozorro')}</small></td><td>${x.pretty_id?`<a href="https://prozorro.gov.ua/uk/framework/${encodeURIComponent(x.pretty_id)}" target="_blank" rel="noopener">Відкрити</a>`:'—'}</td><td><button class="primary admin-framework-save">Зберегти</button></td></tr>`).join('')||'<tr><td colspan="8">За вибраними умовами відборів немає</td></tr>';
-  $$('.admin-framework-save').forEach(button=>button.onclick=async()=>{const row=button.closest('tr'),payload={};row.querySelectorAll('[data-admin-field]').forEach(input=>payload[input.dataset.adminField]=input.value.trim());try{await request(`${API}/admin/frameworks/${encodeURIComponent(row.dataset.directoryId)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast('Службові дані відбору збережено');await loadAdminFrameworks();if(activeModule==='workQueue')await loadWorkQueue()}catch(error){toast(error.message)}});
+  $$('.admin-framework-save').forEach(button=>button.onclick=async()=>{const row=button.closest('tr'),payload={};row.querySelectorAll('[data-admin-field]').forEach(input=>payload[input.dataset.adminField]=input.value.trim());try{await request(`${API}/admin/frameworks/${encodeURIComponent(row.dataset.directoryId)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});toast('Службові дані відбору збережено');refreshProtocolOfficerViews();await loadAdminFrameworks()}catch(error){toast(error.message)}});
 }
 async function loadAdminFrameworks(){const body=$('#adminFrameworksBody');body.innerHTML='<tr><td colspan="8">Завантаження…</td></tr>';try{if(!protocolOfficers.length)await loadAuthorizedOfficers();const data=await request(`${API}/admin/frameworks`);adminFrameworkItems=data.items||[];const categories=[...new Set(adminFrameworkItems.map(x=>x.category).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare),officers=[...new Set(adminFrameworkItems.map(x=>x.responsible_officer).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare);const selectedCategory=$('#adminFrameworkCategory').value,selectedOfficer=$('#adminFrameworkOfficer').value;$('#adminFrameworkCategory').innerHTML='<option value="">Усі категорії</option>'+categories.map(v=>`<option ${v===selectedCategory?'selected':''}>${esc(v)}</option>`).join('');$('#adminFrameworkOfficer').innerHTML='<option value="">Усі УО</option><option value="__unassigned__">Не призначено</option>'+officers.map(v=>`<option ${v===selectedOfficer?'selected':''}>${esc(v)}</option>`).join('');$('#adminFrameworkCategoryOptions').innerHTML=categories.map(v=>`<option value="${esc(v)}">`).join('');renderAdminFrameworks()}catch(error){body.innerHTML=`<tr><td colspan="8">${esc(error.message)}</td></tr>`}}
 async function addAdminFramework(){
@@ -1631,12 +1664,8 @@ $('#applicationCategoryFilter').onchange=()=>{categoryFilter=$('#applicationCate
 $('#applicationEntityTypeFilter').onchange=updateApplicationFilterStyles;
 $('#applicationOfficerFilter').onchange=()=>{
   const value=$('#applicationOfficerFilter').value;
-  if(inheritedProtocolScope()){
-    registryProtocolOfficerDraft=value===inheritedProtocolOption?null:value;
-    updateApplicationFilterStyles();
-    return;
-  }
-  officerFilter=value;page=1;statsSignature='';loadRows();
+  registryProtocolOfficerDraft=value===inheritedProtocolOption||(!value&&!inheritedProtocolScope())?null:value;
+  updateApplicationFilterStyles();
 };
 $('#clearFiltersBtn').onclick=()=>{clearApplicationDeepLinkFilter();resetRegistryClassificationScope();$('#protocolNumberFilter').value='';$('#searchInput').value='';$('#dateFromFilter').value='';$('#dateToFilter').value='';$('#protocolDecisionFilter').value='';$('#complianceStatusFilter').value='';officerFilter='';categoryFilter='';syncPrimaryFilters();Object.values(filterSelections).forEach(selection=>selection.clear());Object.values(filterDrafts).forEach(selection=>selection.clear());$$('.multi-filter input[type="checkbox"]').forEach(input=>input.checked=false);updateMultiSummary('statusFilter','Статус',filterSelections.status);updateMultiSummary('marketplaceDecisionFilter','Дія на майданчику',filterSelections.marketplace,value=>marketplaceFilterLabels[value]||value);updateMultiSummary('registryStatusFilter','Будь-який стан у відборі',filterSelections.registry);loadFrameworks();loadSupplierOptions();page=1;loadRows()};
 document.addEventListener('click',event=>{if(event.target.closest('#applicationsNav')&&activeModule!=='applications')clearApplicationDeepLinkFilter()},true);
@@ -2569,7 +2598,7 @@ function workQueuePreviousScope(){
   if(!renderedWorkQueue)return '';
   const {protocolFrom,protocolTo,currentFrom,officer,category,query}=renderedWorkQueue;
   const filters=[
-    officer&&'УО протоколу: '+officer,category&&'Категорія: '+category,
+    officer&&'Актуальна УО протоколу: '+officer,category&&'Категорія: '+category,
     query.search&&'Пошук: '+query.search,query.type&&(queueTypeLabels[query.type]||query.type),
     query.status&&'Стан задач: '+query.statusLabel,query.mineLabel,query.overdue&&'Лише прострочені'
   ];
@@ -2677,7 +2706,7 @@ function resetRegistryClassificationScope(){
   registryProtocolScopeLabel=null;
   registryProtocolOfficerDraft=null;
   setAppliedFilterValue('applicationEntityTypeFilter','');
-  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category'].map(key=>[key,'']));
+  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only'].map(key=>[key,'']));
 }
 function resetApplicationsForExternalKpi(){
   resetRegistryClassificationScope();

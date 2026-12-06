@@ -99,7 +99,7 @@
           <strong id="queueProtocolTotal" class="queue-summary-total">—</strong>
         </div>
         <h3>За категоріями</h3><div id="queueProtocolCategoryCards" class="qualification-summary-cards category-summary-cards"></div>
-        <h3>За УО протоколу</h3><div id="queueProtocolOfficerCards" class="qualification-summary-cards queue-protocol-officers"></div>
+          <h3>За актуальною УО протоколу</h3><div id="queueProtocolOfficerCards" class="qualification-summary-cards queue-protocol-officers"></div>
         <section class="queue-publication-control">
           <h3>Контроль після синхронізації публікації рішень</h3><div id="queuePublicationControl" class="publication-control-cards"></div>
         </section>
@@ -110,7 +110,7 @@
           <strong id="queueQualificationTotal" class="queue-summary-total">—</strong>
         </div>
         <h3>За категоріями</h3><div id="queueCategoryCards" class="qualification-summary-cards category-summary-cards"></div>
-        <h3>За УО протоколу</h3><div id="queueQualificationCards" class="qualification-summary-cards"></div>
+          <h3>За актуальною УО протоколу</h3><div id="queueQualificationCards" class="qualification-summary-cards"></div>
       </article>
       </div>
       <article id="queueStatisticsCard" class="card qualification-summary-card queue-statistics-card">
@@ -162,7 +162,7 @@
               <section class="queue-statistics-officers" aria-labelledby="queueStatisticsOfficersTitle">
                 <div class="queue-statistics-officers-heading">
                   <h3 id="queueStatisticsOfficersTitle" class="queue-statistics-analysis-heading">Розподіл за УО</h3>
-                  <div id="queueStatisticsGroupField" class="queue-statistics-group"><select id="queueStatisticsGroup" aria-label="Групування за УО"><option value="protocol_officer">УО протоколу</option><option value="review_officer">УО розгляду</option></select></div>
+                  <div id="queueStatisticsGroupField" class="queue-statistics-group"><select id="queueStatisticsGroup" aria-label="Групування за УО"><option value="protocol_officer">Актуальна УО протоколу</option><option value="review_officer">УО розгляду</option></select></div>
                 </div>
                 <div class="queue-statistics-table"><table><thead></thead><tbody id="queueStatisticsRows"></tbody><tfoot></tfoot></table></div>
               </section>
@@ -171,7 +171,7 @@
                 <label>Групування <select id="queueDistributionGroup">
                   <option value="category">Категорія</option><option value="dk_code">Код ДК</option>
                   <option value="entity_type">Тип контрагента</option><option value="review_officer">УО розгляду</option>
-                  <option value="protocol_officer">УО протоколу</option>
+                  <option value="protocol_officer">Актуальна УО протоколу</option>
                 </select></label>
                 <div id="queueDistributionRows" class="queue-distribution-rows"></div>
               </section></div>
@@ -201,8 +201,8 @@
                   <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="review_officer"></select></div>
                 </section>
                 <section class="queue-statistics-filter-section" data-statistics-filter-section="protocol_officer">
-                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>УО протоколу</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="protocol_officer" aria-label="Скинути фільтр УО протоколу" title="Скинути цей фільтр" hidden>×</button></div>
-                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="protocol_officer"></select></div>
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Актуальна УО протоколу</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="protocol_officer" aria-label="Скинути фільтр актуальної УО протоколу" title="Скинути фільтр актуальної УО протоколу" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="protocol_officer" aria-label="Актуальна УО протоколу"></select></div>
                 </section>
               </div>
             </aside>
@@ -257,7 +257,7 @@
         <aside id="applicationFilterPanel" class="application-filter-panel" aria-label="Фільтри заявок">
           <header class="application-filter-header filter-panel-header"><h3>Фільтри заявок</h3><div class="filter-panel-header-actions"><button id="applicationFilterClear" type="button" class="ghost" title="Очистити всі додаткові фільтри" aria-label="Очистити всі додаткові фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M7 5l1 15h8l1-15M9 5V3h6v2"/></svg></button><button id="applicationFilterApply" type="button" class="primary" title="Застосувати фільтри" aria-label="Застосувати фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button id="applicationFilterClose" type="button" class="ghost" title="Закрити панель" aria-label="Закрити панель фільтрів">×</button></div></header>
           <div class="application-filter-fields">
-            <section class="application-filter-section"><label for="applicationOfficerFilter">УО протоколу</label><select id="applicationOfficerFilter" aria-label="УО протоколу"><option value="">Усі УО протоколу</option></select></section>
+            <section class="application-filter-section"><label for="applicationOfficerFilter">Актуальна УО протоколу</label><select id="applicationOfficerFilter" aria-label="Актуальна УО протоколу"><option value="">Усі УО</option></select></section>
                         <section class="application-filter-section" data-application-filter-section="scope_category" hidden><span class="application-filter-label">Категорія</span><output data-registry-scope-value></output></section>
             <section class="application-filter-section" data-application-filter-section="review_officer" hidden><span class="application-filter-label">УО розгляду</span><output data-registry-scope-value></output></section>
             <section class="application-filter-section" data-application-filter-section="queue_officer" hidden><span class="application-filter-label">УО · обмеження з «Роботи УО»</span><output data-registry-scope-value></output></section>

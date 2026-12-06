@@ -1,4 +1,4 @@
-"""Full filtered-set protocol-officer KPIs, never page or review-officer counts."""
+"""Registry totals use the full filter; officer cards omit only the owner filter."""
 from contextlib import contextmanager, nullcontext
 import unittest
 from unittest.mock import patch
@@ -40,13 +40,18 @@ class OfficerScopeTests(unittest.TestCase):
             return server.application_stats({k:[v] for k,v in query.items()})
     def test_search_1531_only_two_yeriomina(self):
         result=self.stats(search='1531');self.assertEqual(result['applications'],2)
-        self.assertEqual(result['officers'],[{'officer':'Олена ЄРЬОМІНА','applications':2}])
+        self.assertEqual(result['officers'],[{'officer':'Олена ЄРЬОМІНА','applications':2,
+                                              'protocol_card_officer_key':'name:олена єрьоміна'}])
     def test_active_officer_filter_has_only_its_26_rows(self):
         result=self.stats(officer='Тетяна ФЕДЧЕНКО',page='2',size='10')
         self.assertEqual(result['applications'],26)
-        self.assertEqual(result['officers'],[{'officer':'Тетяна ФЕДЧЕНКО','applications':26}])
+        self.assertEqual(result['active_protocol_card_officer_key'],'name:тетяна федченко')
+        self.assertEqual({card['officer']:card['applications'] for card in result['officers']},
+                         {'Олена ЄРЬОМІНА':2,'Тетяна ФЕДЧЕНКО':26,'Дмитро САВВА':55})
     def test_empty_and_other_filters_combine(self):
-        self.assertEqual(self.stats(search='1531',officer='Дмитро САВВА')['officers'],[])
+        result=self.stats(search='1531',officer='Дмитро САВВА')
+        self.assertEqual(result['applications'],0)
+        self.assertEqual([card['applications'] for card in result['officers']],[2])
         self.assertEqual(self.stats(search='never-exists')['applications'],0)
         self.assertEqual(self.stats(status='Очікує рішення')['officers'],[])
         self.assertEqual(sum(item['applications'] for item in self.stats()['officers']),83)

@@ -603,13 +603,8 @@ def officer_usage_count(officer_id: int, full_name: str) -> int:
 
 
 def valid_active_officer(value: str) -> bool:
-    normalized = normalized_officer_name(value)
-    if not normalized:
-        return True
     with db() as con:
-        return bool(con.execute(
-            "SELECT 1 FROM authorized_officers WHERE UPPER(full_name)=? AND active=1", (normalized,)
-        ).fetchone())
+        return resolve_protocol_officer_assignment(con, value) is not None
 
 
 def resolve_protocol_officer_assignment(con, value: str | None) -> str | None:
@@ -617,13 +612,11 @@ def resolve_protocol_officer_assignment(con, value: str | None) -> str | None:
     if value is not None and not isinstance(value, str):
         return None
 
-    def name_key(name: str) -> str:
-        return normalized_officer_name(unicodedata.normalize("NFC", name))
-
+    name_key = application_officers.normalized_officer_name
     key = name_key(value or "")
     if not key:
         return ""
-    if key == name_key(application_officers.UNDEFINED_OFFICER):
+    if key in {"не визначено", "не призначено", "__unassigned__"}:
         return None
     matches = [row for row in con.execute("SELECT full_name, active FROM authorized_officers")
                if name_key(row["full_name"]) == key]
@@ -716,17 +709,6 @@ DEFAULT_REMARKS = [
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def effective_officer_sql(q_alias: str = "q", af_alias: str = "af", fo_alias: str = "fo",
-                          undefined: str = "") -> str:
-    """Single business definition used by application lists, cards and filters."""
-    fallback = str(undefined).replace("'", "''")
-    return (f"CASE WHEN COALESCE({q_alias}.status,'pending')='pending' "
-            f"THEN COALESCE(NULLIF({af_alias}.protocol_officer,''),NULLIF({fo_alias}.officer,''),'{fallback}') "
-            f"WHEN {q_alias}.status IN ('active','unsuccessful') "
-            f"THEN COALESCE(NULLIF({af_alias}.protocol_officer,''),'{fallback}') "
-            f"ELSE '{fallback}' END")
 
 
 def legal_reference_sort_key(item: dict) -> tuple:
@@ -960,7 +942,7 @@ def _validated_profile_kpis(value) -> list[str]:
 
 def validated_application_sorts(value) -> list[dict]:
     keys = {'participant','edrpou','qualificationId','dkCode','receivedDate','documents',
-            'protocolNumber','protocolDate','publicationDate','protocolOfficer','protocolRemarks',
+            'protocolNumber','protocolDate','publicationDate','protocolOfficer','effectiveProtocolOfficer','protocolRemarks',
             'protocolDecision','marketplaceDecision','complianceStatus','complianceComments',
             'managerName','documentPackage','contractDetails','decision','registryStatus',
             'registryValidUntil','registryStatusDate','notes'}
@@ -1937,6 +1919,23 @@ def refresh_framework_metadata_worker() -> None:
                           duration_seconds=round((datetime.now(timezone.utc) - started).total_seconds(), 1))
 
 
+def freeze_protocol_officer(con, submission_id, qualification_id):
+    """Store a known owner on departure from pending within the status transaction."""
+    row = con.execute(f"""SELECT {PROTOCOL_OFFICER_SQL}
+      FROM submissions s LEFT JOIN qualifications q ON q.id=s.qualification_id
+      JOIN application_fields af ON af.submission_id=s.id
+      WHERE s.id=? AND s.qualification_id=? AND {application_officers.PROTOCOL_STATUS_SQL}='pending'
+        AND {application_officers.STORED_PROTOCOL_OFFICER_SQL} IS NULL""",
+        (submission_id, qualification_id)).fetchone()
+    if row is None:
+        return
+    formed = formed_protocols.active(con, submission_id)
+    value = formed["officer"] if formed else row[0]
+    if application_officers.normalized_officer_name(value) not in {"", "не визначено", "не призначено", "__unassigned__"}:
+        con.execute("UPDATE application_fields SET protocol_officer=? WHERE submission_id=?",
+                    (value, submission_id))
+
+
 def sync_one_framework(framework_id: str, framework: dict | None = None, incremental: bool = False) -> dict:
     framework = framework or api_get(f"{API_ROOT}/frameworks/{framework_id}")["data"]
     if not save_framework(framework):
@@ -1946,6 +1945,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
     newly_active_qualification_ids = set()
     with db() as con:
         submissions_cursor = resource_cursor(framework_id, "submissions") if incremental else None
+        new_application_ids = set()
         for batch in scoped_pages(framework_id, "submissions", submissions_cursor):
             for item in batch:
                 tenderer = (item.get("tenderers") or [{}])[0]
@@ -1964,13 +1964,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                     "INSERT OR IGNORE INTO application_fields(submission_id) VALUES (?)", (item["id"],)
                 )
                 if application_cursor.rowcount:
-                    assignment = con.execute("""SELECT responsible_officer FROM framework_service_directory
-                      WHERE framework_id=? AND COALESCE(responsible_officer,'')<>'' LIMIT 1""",
-                      (framework_id,)).fetchone()
-                    if assignment:
-                        con.execute("""UPDATE application_fields SET protocol_officer=?,updated_at=?,updated_by=?
-                          WHERE submission_id=? AND COALESCE(protocol_officer,'')=''""",
-                          (assignment[0], now_iso(), "PQM default from framework", item["id"]))
+                    new_application_ids.add(item["id"])
                 previous_manager = con.execute("""SELECT af.manager_name,s.id
                   FROM submissions s JOIN application_fields af ON af.submission_id=s.id
                   WHERE s.supplier_code=? AND s.id<>? AND COALESCE(af.manager_name,'')<>''
@@ -2028,6 +2022,12 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
             for item in batch:
                 previous_qualification = con.execute(
                     "SELECT status FROM qualifications WHERE id=?", (item["id"],)).fetchone()
+                submission_id = item.get("submissionID", "")
+                if (item.get("status") not in (None, "pending")
+                        and (previous_qualification is None or previous_qualification[0] in (None, "pending"))
+                        and submission_id not in new_application_ids
+                        and not historical_applications.is_read_only(submission_id)):
+                    freeze_protocol_officer(con, submission_id, item["id"])
                 con.execute("""INSERT INTO qualifications
                   (id,framework_id,submission_id,status,decision_date,documents_json,raw_json,synced_at)
                   VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
@@ -2769,7 +2769,6 @@ def application_filter(params: dict) -> tuple[str, list]:
     dk_codes = multi_param(params, "dk_code")
     date_from = params.get("date_from", [""])[0].strip()
     date_to = params.get("date_to", [""])[0].strip()
-    officer = params.get("officer", [""])[0].strip()
     category = params.get("category", [""])[0].strip()
     submission_id = params.get("submission_id", [""])[0].strip()
     protocol_decision = params.get("protocol_decision", [""])[0].strip()
@@ -2823,22 +2822,17 @@ def application_filter(params: dict) -> tuple[str, list]:
     if date_to:
         where.append("SUBSTR(s.date_published,1,10)<=?")
         args.append(date_to)
-    protocol_card_officer = params.get('protocol_card_officer', [''])[0].strip()
-    protocol_card_officer_key = params.get('protocol_card_officer_key', [''])[0]
-    for key, column in (('review_officer', REVIEW_OFFICER_SQL),
-                        ('protocol_officer', PROTOCOL_OFFICER_SQL)):
-        value = params.get(key, [''])[0]
-        if value:
-            where.append(f"{column}=?")
-            args.append(application_officers.UNDEFINED_OFFICER if value == '__unassigned__' else value)
-    if protocol_card_officer_key:
-        where.append(f"PROTOCOL_CARD_KEY({PROTOCOL_OFFICER_SQL})=?")
-        args.append(protocol_card_officer_key)
-    elif protocol_card_officer:
-        where.append(f"PROTOCOL_CARD_KEY({PROTOCOL_OFFICER_SQL})=PROTOCOL_CARD_LABEL_KEY(?)")
-        args.append(protocol_card_officer)
-    scoped_where, scoped_args = qualification_card_context(
-        params.get("queue_officer", [""])[0], params.get("queue_category", [""])[0])
+    review_officer = params.get("review_officer", [""])[0]
+    if review_officer or params.get("reviewed_only") == ["1"]:
+        where.append("af.protocol_decision IN ('admit','reject')")
+    if review_officer:
+        where.append(f"{REVIEW_OFFICER_SQL}=?")
+        args.append(application_officers.UNDEFINED_OFFICER if review_officer == "__unassigned__" else review_officer)
+    owner_clause, owner_args = application_officers.protocol_filter(params)
+    if owner_clause:
+        where.append(owner_clause)
+        args.extend(owner_args)
+    scoped_where, scoped_args = qualification_card_context("", params.get("queue_category", [""])[0])
     where.extend(scoped_where)
     args.extend(scoped_args)
     if params.get("queue_current") == ["1"]:
@@ -2850,12 +2844,6 @@ def application_filter(params: dict) -> tuple[str, list]:
         args.append(card_category)
     if params.get('actual_status') == ['1']:
         where.append(f"{WORK_QUEUE_STATUS_SQL} IN ('active','unsuccessful','pending')")
-    assigned_officer = effective_officer_sql()
-    if officer == "__unassigned__":
-        where.append(f"{assigned_officer}=''")
-    elif officer:
-        where.append(f"{assigned_officer}=?")
-        args.append(officer)
     if category:
         where.append("COALESCE(fo.category,'')=?")
         args.append("" if category == "__missing__" else category)
@@ -2874,8 +2862,9 @@ def application_filter(params: dict) -> tuple[str, list]:
 
 def application_stats(params: dict) -> dict:
     clause, args = application_filter(params)
-    # Officer cards describe the same complete filtered set as the application count.
-    officer_clause, officer_args = clause, args
+    other_filters = {key: value for key, value in params.items()
+                     if key not in application_officers.PROTOCOL_FILTER_PARAMETERS}
+    officer_clause, officer_args = application_filter(other_filters)
     with db() as con:
         if application_entity_type(params):
             con.execute("BEGIN")
@@ -2896,15 +2885,27 @@ def application_stats(params: dict) -> dict:
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}""", args).fetchone()
-        officer_expr = effective_officer_sql(undefined="Не визначено")
-        officers = con.execute(f"""SELECT {officer_expr} officer, COUNT(*) applications
+        officers = con.execute(f"""SELECT {PROTOCOL_OFFICER_SQL} officer, COUNT(*) applications
           FROM submissions s JOIN frameworks f ON f.id=s.framework_id
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {officer_clause}
-          GROUP BY {officer_expr} ORDER BY applications DESC""", officer_args).fetchall()
+          GROUP BY 1""", officer_args).fetchall()
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        groups = {}
+        for name, count in officers:
+            key = key_for(name)
+            group = groups.setdefault(key, {"officer": label_for(name),
+                                             "protocol_card_officer_key": key, "applications": 0})
+            group["applications"] += count
+        active_key = next((params[name][0] if name == "protocol_card_officer_key"
+                           else key_for(params[name][0], legacy_label=True)
+                           for name in application_officers.PROTOCOL_FILTER_PARAMETERS
+                           if params.get(name, [""])[0]), "")
     result = {key: (value or 0) for key, value in dict(row).items()}
-    result["officers"] = [dict(item) for item in officers]
+    result["officers"] = sorted(groups.values(), key=lambda group: (-group["applications"], group["officer"]))
+    result["active_protocol_card_officer_key"] = active_key
     return result
 
 
@@ -2924,11 +2925,13 @@ def work_queue_application_statistics(con, params: dict, *, review_progress: boo
 
 
 def work_queue_statistics_payload(con, params: dict) -> dict:
-    clause, args = work_queue_scope(con, params)
+    scope = {name: value for name, value in params.items() if name != "protocol_card_officer_key"}
+    clause, args = work_queue_scope(con, scope)
     filters = {
         "category": params.get("category", [""])[0],
         "review_officer": params.get("review_officer", [""])[0],
         "protocol_officer": params.get("protocol_officer", [""])[0],
+        "protocol_card_officer_key": params.get("protocol_card_officer_key", [""])[0],
         "dk_code": multi_param(params, "dk_code"),
     }
     return _work_queue_statistics_payload(con, clause, args,
@@ -2984,7 +2987,8 @@ def list_applications(params: dict) -> dict:
         "protocolNumber": "af.protocol_number",
         "protocolDate": "af.protocol_date",
         "publicationDate": "af.publication_date",
-        "protocolOfficer": f"CASEFOLD({effective_officer_sql()})",
+        "protocolOfficer": "CASEFOLD(af.protocol_officer)",
+        "effectiveProtocolOfficer": f"CASEFOLD({PROTOCOL_OFFICER_SQL})",
         "protocolRemarks": "CASEFOLD(af.protocol_remarks)",
         "protocolDecision": "CASE af.protocol_decision WHEN '' THEN 1 WHEN 'admit' THEN 2 WHEN 'reject' THEN 3 ELSE 4 END",
         "marketplaceDecision": "CASE af.marketplace_decision WHEN '' THEN 1 WHEN 'admit' THEN 2 WHEN 'reject' THEN 3 ELSE 4 END",
@@ -3018,7 +3022,9 @@ def list_applications(params: dict) -> dict:
           (SELECT rc.status FROM registry_contracts rc WHERE rc.qualification_id=q.id ORDER BY rc.synced_at DESC LIMIT 1) registry_status,
           (SELECT rc.milestones_json FROM registry_contracts rc WHERE rc.qualification_id=q.id ORDER BY rc.synced_at DESC LIMIT 1) registry_milestones,
            af.protocol_number,af.protocol_date,af.publication_date,
-           {effective_officer_sql()} protocol_officer,
+           af.protocol_officer,
+            {PROTOCOL_OFFICER_SQL} effective_protocol_officer,
+            {application_officers.PROTOCOL_OFFICER_SOURCE_SQL} protocol_officer_source,
            af.review_officer,
           af.protocol_remarks,af.protocol_decision,af.marketplace_decision,af.compliance_status,af.compliance_comments,
           af.generated_protocol_number,af.generated_protocol_date,af.generated_protocol_decision,af.protocol_generated_at,
@@ -3034,6 +3040,22 @@ def list_applications(params: dict) -> dict:
           LEFT JOIN submission_nazk_controls snc ON snc.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}
           ORDER BY {order_sql}, s.id ASC LIMIT ? OFFSET ?""", (*args, size, (page - 1) * size)).fetchall()]
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        stored_ids = [record["id"] for record in records if record["protocol_officer_source"] == "stored"]
+        audited = {}
+        if stored_ids:
+            placeholders = ",".join("?" for _ in stored_ids)
+            audit_rows = con.execute(f"""SELECT submission_id, new_value FROM audit_log
+              WHERE field_name='protocol_officer' AND submission_id IN ({placeholders})
+              ORDER BY id""", stored_ids)
+            audited = dict(audit_rows)
+        for record in records:
+            value = record["effective_protocol_officer"]
+            record["protocol_card_officer_key"] = key_for(value)
+            record["effective_protocol_officer"] = label_for(value)
+            if record["protocol_officer_source"] == "stored" and audited.get(record["id"]) == record["protocol_officer"]:
+                record["protocol_officer_source"] = "manual"
         formed_protocols.enrich(con, records)
         supplier_codes = sorted({re.sub(r"\D", "", row.get("supplier_code") or "") for row in records
                                  if re.sub(r"\D", "", row.get("supplier_code") or "")})
@@ -3076,6 +3098,7 @@ def list_applications(params: dict) -> dict:
     for row in records:
         item = dict(row)
         decision_status = item.pop("decision_status")
+        item["protocol_assignment_editable"] = decision_status == "pending"
         item["decision"] = decision_label(decision_status)
         item["review_completed"] = decision_status in {"active", "unsuccessful"} or item.get("protocol_decision") in {"admit", "reject"}
         meddata = historical_applications.provenance(item["id"])
@@ -3277,7 +3300,8 @@ def protocol_readiness(payload: dict) -> dict:
           COALESCE(af.compliance_comments,'') compliance_comments,
           COALESCE(af.document_package,'') document_package,
           COALESCE(af.protocol_remarks,'') protocol_remarks,
-          COALESCE(af.protocol_officer,'') protocol_officer,
+          COALESCE(af.protocol_officer,'') stored_protocol_officer,
+          {PROTOCOL_OFFICER_SQL} protocol_officer,
           COALESCE(af.manager_name,'') manager_name,
           COALESCE(af.protocol_date,'') protocol_date,
           COALESCE(q.status,'pending') source_status
@@ -3286,6 +3310,8 @@ def protocol_readiness(payload: dict) -> dict:
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
           WHERE ({filter_clause}) AND ({' AND '.join(scope)}) ORDER BY s.date_published,s.id""", (*filter_args, *args)).fetchall()
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
         availability_errors = {}
         for raw in rows:
             try:
@@ -3297,6 +3323,12 @@ def protocol_readiness(payload: dict) -> dict:
     items, admitted, rejected, unresolved = [], 0, 0, 0
     for raw in rows:
         row, errors, warnings = dict(raw), [], []
+        row["protocol_card_officer_key"] = key_for(row["protocol_officer"])
+        row["protocol_officer"] = label_for(row["protocol_officer"])
+        if row["protocol_card_officer_key"] == "unassigned":
+            errors.append("Не визначено УО протоколу")
+        elif row["protocol_card_officer_key"].startswith("ambiguous:"):
+            errors.append("Неоднозначна УО протоколу")
         if historical_applications.is_read_only(row["id"]):
             errors.append("Історична заявка MedData доступна лише для перегляду")
         if row['id'] in availability_errors:
@@ -3368,12 +3400,13 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
     items = sorted_protocol_items(result["items"])
     numbers = {str(item.get("protocol_number") or "").strip() for item in items}
     dates = {str(item.get("protocol_date") or "").strip() for item in items}
-    officers = {str(item.get("protocol_officer") or "").strip() for item in items}
+    officer_keys = {item["protocol_card_officer_key"] for item in items}
+    officers = {item["protocol_officer"] for item in items}
     if len(numbers) != 1 or "" in numbers:
         raise ValueError("У заявках мають збігатися номери протоколу")
     if len(dates) != 1 or "" in dates:
         raise ValueError("У заявках мають збігатися дати протоколу")
-    if len(officers) != 1 or "" in officers:
+    if len(officer_keys) != 1 or len(officers) != 1:
         raise ValueError("У заявках має бути визначена одна УО протоколу")
     protocol_number = next(iter(numbers))
     protocol_date = next(iter(dates))
@@ -3387,6 +3420,13 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
     with db() as con:
         con.execute('BEGIN IMMEDIATE')
         assert_protocol_scope(con,[item['id'] for item in items],role,officer_id)
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        for item in items:
+            effective = application_officers.effective_officer(con, item["id"])
+            if (key_for(effective) != item["protocol_card_officer_key"]
+                    or label_for(effective) != item["protocol_officer"]):
+                raise ValueError("УО протоколу змінилася. Повторіть перевірку готовності протоколу.")
         return formed_protocols.create(con,items,document_payload,PROTOCOLS_DIR,build_protocol_docx,user)
 
 
@@ -13535,6 +13575,12 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 officer = resolve_protocol_officer_assignment(con, payload["protocol_officer"])
                 if officer is None:
                     return self.send_json({"error": "Невідома або неоднозначна відповідальна особа протоколу"}, 400)
+                status = con.execute(f"""SELECT {application_officers.PROTOCOL_STATUS_SQL} FROM submissions s
+                  LEFT JOIN qualifications q ON q.id=s.qualification_id WHERE s.id=?""", (submission_id,)).fetchone()[0]
+                current_officer = con.execute("SELECT protocol_officer FROM application_fields WHERE submission_id=?",
+                                              (submission_id,)).fetchone()
+                if status != "pending" and (not current_officer or (current_officer[0] or "") != officer):
+                    return self.send_json({"error": "Призначення УО завершеної заявки зафіксовано"}, 409)
                 payload["protocol_officer"] = officer
             try: formed_protocols.guard_edit(con,submission_id,payload)
             except ValueError as exc: return self.send_json({'error':str(exc)},409)

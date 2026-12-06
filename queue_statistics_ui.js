@@ -181,7 +181,9 @@
 
   group.value = 'review_officer';
   const periodParams = (start, end) => ({date_from:start.value, date_to:end.value});
-  const officerName = name => name ? formatOfficerName(name) : 'Не призначено';
+  const officerName = name => !name||['unassigned','__unassigned__','Не визначено'].includes(name)?'Не визначено':formatOfficerName(name);
+  const protocolKey = value => value==='unassigned'||/^(id|name|ambiguous):/.test(value||'');
+  const protocolLabel = value => statisticsPayload?.filter_options?.protocol_officer_choices?.find(item=>item.protocol_card_officer_key===value)?.protocol_officer||officerName(value);
   const number = n => Number(n || 0).toLocaleString('uk-UA');
   const percent = (count,total) => total ? Math.round(count*100/total) : 0;
 
@@ -197,13 +199,20 @@
     const entityType=filters.entity_type||filters.supplier_type||'';
     setAppliedFilterValue('applicationEntityTypeFilter',entityType);
     for (const key of ['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key',
-                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category']) {
+                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only']) {
       if (filters[key]) registryClassificationScope[key]=filters[key];
     }
     const registerStatuses=status?[status]:filters.decision_status||[];
     for(const code of registerStatuses){
       const entry=statuses.find(([value])=>value===code);
       if(entry)filterSelections.status.add(entry[1]);
+    }
+    if(protocolKey(filters.protocol_officer)){
+      registryClassificationScope.protocol_card_officer_key=filters.protocol_officer;
+      registryClassificationScope.protocol_officer='';
+    }
+    if(registryClassificationScope.protocol_card_officer_key){
+      registryClassificationScope.queue_officer='';
     }
     if(cardLabel&&filters.protocol_card_officer_key){
       registryProtocolScopeLabel={value:filters.protocol_card_officer_key,label:cardLabel};
@@ -274,7 +283,7 @@
       },
       success:data=>{
         const filters=[
-          dates.queue_officer&&'УО протоколу: '+dates.queue_officer,
+          dates.queue_officer&&'Актуальна УО протоколу: '+dates.queue_officer,
           dates.queue_category&&'Категорія: '+dates.queue_category
         ];
         progressSnapshot={key,items:Array.isArray(data.items)?data.items:[],
@@ -318,8 +327,8 @@
   }
 
   function emptyCounts() { return {active:0,unsuccessful:0,pending:0,total:0}; }
-  function addCounts(counts,row) {
-    const count=Number(row.total||0);
+  function addCounts(counts,row,reviewOnly=false) {
+    const count=Number((reviewOnly?row.reviewed??row.total:row.total)||0);
     counts.total+=count;
     if (statuses.some(([code])=>code===row.status)) counts[row.status]+=count;
   }
@@ -344,8 +353,10 @@
       const previous=control.value;
       const source=Array.isArray(options[key])?options[key]:[];
       const values=[...new Set(source.map(value=>String(value??'')))];
-      const optionValues=values.map(value=>({value:value||(key==='category'?'__missing__':unassigned),label:key.endsWith('_officer')?officerName(value):value||'Не визначено'}));
-      if(previous&&!optionValues.some(item=>item.value===previous))optionValues.push({value:previous,label:previous===unassigned?'Не призначено':previous==='__missing__'?'Не визначено':key.endsWith('_officer')?officerName(previous):previous});
+      const optionValues=key==='protocol_officer'&&Array.isArray(options.protocol_officer_choices)
+        ?options.protocol_officer_choices.map(item=>({value:item.protocol_card_officer_key,label:item.protocol_officer}))
+        :values.map(value=>({value:value||(key==='category'?'__missing__':unassigned),label:key.endsWith('_officer')?officerName(value):value||'Не визначено'}));
+      if(previous&&!optionValues.some(item=>item.value===previous))optionValues.push({value:previous,label:previous===unassigned||previous==='__missing__'?'Не визначено':key==='protocol_officer'?protocolLabel(previous):key.endsWith('_officer')?officerName(previous):previous});
       optionValues.sort((a,b)=>a.label.localeCompare(b.label,'uk'));
       control.replaceChildren(new Option('Усі',''),...optionValues.map(item=>new Option(item.label,item.value)));
       control.value=optionValues.some(item=>item.value===previous)?previous:'';
@@ -520,7 +531,7 @@
   function requestStatistics(dates,filters){
     const query=new URLSearchParams({summary:'application-statistics',...dates});
     for(const [key,value] of Object.entries(filters)){
-      for(const option of [].concat(value))query.append(key,option);
+      for(const option of [].concat(value))query.append(key==='protocol_officer'&&protocolKey(option)?'protocol_card_officer_key':key,option);
     }
     return statisticsRequest.run(API+'/uo-work-queue?'+query,{
       start:()=>{
@@ -551,7 +562,7 @@
         statisticsScope=workQueueScopeLabel(dates.date_from,dates.date_to,[
           entity_type&&'Тип: '+([...type.options].find(option=>option.value===entity_type)?.textContent||entity_type),
           category&&'Категорія: '+category,review_officer&&'УО розгляду: '+review_officer,
-          protocol_officer&&'УО протоколу: '+protocol_officer,dk_code&&'ДК: '+dk_code.join(', '),
+          protocol_officer&&'Актуальна УО протоколу: '+protocolLabel(protocol_officer),dk_code&&'ДК: '+dk_code.join(', '),
           decision_status&&'Статус: '+decision_status.map(code=>statuses.find(([value])=>value===code)?.[1]||code).join(', ')
         ]);
         setStatisticsLoading(false);
@@ -578,20 +589,26 @@
   function renderStatistics() {
     if(!period)return;
     const key=group.value,totals=statisticsPayload?.totals||emptyCounts(),groups=new Map();
+    const reviewOnly=key==='review_officer';
+    const officerLabel=reviewOnly?officerName:protocolLabel;
+    const tableTotals=reviewOnly?emptyCounts():totals;
     for(const row of statistics){
-      const name=String(row[key]||'');
+      const name=String((reviewOnly?row[key]:row.protocol_card_officer_key||row[key])||'');
+      if(reviewOnly&&Number(row.reviewed??row.total)===0)continue;
       if(!groups.has(name))groups.set(name,emptyCounts());
-      addCounts(groups.get(name),row);
+      addCounts(groups.get(name),row,reviewOnly);
+      if(reviewOnly)addCounts(tableTotals,row,true);
     }
     actions=[];
     const filters=renderedFilters;
+    const tableFilters=reviewOnly?{...filters,reviewed_only:'1'}:filters;
     const kpiTotals=statisticsPayload?.kpi_totals||totals;
     kpis.innerHTML=[['','Надійшло','submitted'],...statuses].map(([code,label,tone])=>
       '<button type="button" class="ghost publication-kpi '+tone+'" data-decision-kpi="'+code+
       '" aria-pressed="false"><span>'+label+'</span><strong>'+number(kpiTotals[code||'total'])+'</strong></button>').join('');
     const columns=[['name','УО'],['total','Надійшло'],...statuses.filter(([code])=>code!=='pending'||totals.pending>0).map(([code,label])=>[code,code==='pending'?'Очікує':label])];
     const sorted=[...groups].sort(([a,ac],[b,bc])=>{
-      const names=officerName(a).localeCompare(officerName(b),'uk');
+      const names=officerLabel(a).localeCompare(officerLabel(b),'uk');
       return sortBy==='name'?sortDirection*names:sortDirection*(ac[sortBy]-bc[sortBy])||names;
     });
     tableWrap.querySelector('thead').innerHTML='<tr>'+columns.map(([field,label])=>
@@ -599,8 +616,8 @@
     const cells=(counts,scope,label)=>columns.slice(1).map(([field,heading])=>
       `<td>${countButton(counts[field]||0,scope,field==='total'?'':field,`${label} · ${heading}`)}</td>`).join('');
     table.innerHTML=sorted.map(([name,counts])=>
-      `<tr><th scope="row">${nameButton(key,name||unassigned,officerName(name))}</th>${cells(counts,{...filters,[key]:name||unassigned},officerName(name))}</tr>`).join('');
-    tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(totals,filters,'Усього')}</tr>`;
+      `<tr><th scope="row">${nameButton(key,name||unassigned,officerLabel(name))}</th>${cells(counts,{...tableFilters,[key]:name||unassigned},officerLabel(name))}</tr>`).join('');
+    tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(tableTotals,tableFilters,'Усього')}</tr>`;
     renderDistribution(totals,filters);
     syncAnalyticsSelection();
     tableWrap.dataset.rowCount=String(sorted.length);
@@ -623,17 +640,20 @@
   function renderDistribution(totals,filters){
     const field=distributionGroup.value, groups=new Map();
     const entities={individual_entrepreneur:'ФОП',legal_entity:'ЮО та інші',foreign_legal_entity:'Нерезидент',unknown:'Не визначено'};
+    const reviewOnly=field==='review_officer';
     for(const row of statistics){
-      const key=String(row[field]||'');
-      groups.set(key,(groups.get(key)||0)+Number(row.total||0));
+      const key=String((field==='protocol_officer'?row.protocol_card_officer_key||row[field]:row[field])||'');
+      const count=Number((reviewOnly?row.reviewed??row.total:row.total)||0);
+      if(count)groups.set(key,(groups.get(key)||0)+count);
     }
+    const denominator=reviewOnly?[...groups.values()].reduce((sum,value)=>sum+value,0):totals.total;
     const isOfficer=field==='review_officer'||field==='protocol_officer';
-    const label=key=>isOfficer?officerName(key):field==='entity_type'?(entities[key]||'Не визначено'):key||'Не визначено';
+    const label=key=>field==='protocol_officer'?protocolLabel(key):isOfficer?officerName(key):field==='entity_type'?(entities[key]||'Не визначено'):key||'Не визначено';
     const ranked=[...groups].sort(([a,ac],[b,bc])=>bc-ac||label(a).localeCompare(label(b),'uk')||a.localeCompare(b,'uk'));
     distribution.innerHTML=ranked.map(([key,count])=>{
       const value=key||(isOfficer?unassigned:field==='entity_type'?'unknown':'__missing__');
       const scope={...filters,[field]:field==='dk_code'?[value]:value};
-      const share=totals.total?count/totals.total*100:0;
+      const share=denominator?count/denominator*100:0;
       const name=label(key), title=field==='dk_code'?statisticsPayload.dk_names?.[key]:null;
       const figure=number(count)+' · '+share.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
       return '<div class="queue-distribution-row">'+nameButton(field==='entity_type'?'supplier_type':field,value,name,title)+

@@ -88,8 +88,10 @@ def prepare_database(server):
             if status:
                 con.execute('INSERT INTO qualifications(id,framework_id,submission_id,status,raw_json,synced_at) VALUES(?,?,?,?,?,?)',
                             (sid, fid, sid, status, '{}', date))
-            con.execute('INSERT INTO application_fields(submission_id,protocol_officer,review_officer,protocol_number) VALUES(?,?,?,?)',
-                        (sid, protocol, review, '100' if sid == 'legal' else ''))
+            con.execute('''INSERT INTO application_fields(submission_id,protocol_officer,review_officer,
+                protocol_number,protocol_decision) VALUES(?,?,?,?,?)''',
+                        (sid, protocol, review, '100' if sid == 'legal' else '',
+                         {'legal':'admit','unknown':'reject'}.get(sid,'')))
 
 
 def configure(temp):
@@ -235,9 +237,10 @@ class ProductionSupplierClassification(unittest.TestCase):
         self.parity({'legal','fop','unknown','old-status'})
         self.parity({'legal','fop','unknown'}, actual_status='1')
         self.parity({'fop'}, protocol_officer='УО V32',status='pending')
-        self.parity({'fop'}, officer='УО Production',status='Очікує рішення')
+        self.parity({'fop'}, officer='уо v32',status='Очікує рішення')
+        self.parity(set(), officer='УО Production',status='Очікує рішення')
         self.parity({'legal'}, protocol_card_officer='уо окремо',status='active',actual_status='1')
-        self.parity({'legal','fop'}, review_officer='УО розгляду',category='Категорія А',dk_code='12345678-9')
+        self.parity({'legal'}, review_officer='УО розгляду',category='Категорія А',dk_code='12345678-9')
         self.parity({'unknown'}, review_officer='__unassigned__',status='unsuccessful')
         for params, expected in [
             ({'entity_type':'legal_entity','status':'active'}, {'legal'}),
