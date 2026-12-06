@@ -14,6 +14,7 @@ class FinalLocalStabilizationTests(unittest.TestCase):
         self.old_db = server.DB_PATH
         server.DB_PATH = Path(self.temp.name) / "test.sqlite3"
         server.init_db()
+        server.init_reference_tables(server.DB_PATH)
 
     def tearDown(self):
         server.DB_PATH = self.old_db
@@ -25,8 +26,11 @@ class FinalLocalStabilizationTests(unittest.TestCase):
             qualification = f"q-{submission_id}"
             con.execute("INSERT INTO frameworks(id,pretty_id,status,raw_json,synced_at) VALUES (?,?,?,'{}',?)",
                         (framework, framework, "active", server.now_iso()))
+            con.execute("""INSERT INTO framework_service_directory
+                        (pretty_id,framework_id,responsible_officer,source,synced_at) VALUES (?,?,?,'PQM',?)""",
+                        (framework, framework, framework_officer, server.now_iso()))
             con.execute("INSERT INTO framework_officers(framework_id,officer,synced_at) VALUES (?,?,?)",
-                        (framework, framework_officer, server.now_iso()))
+                        (framework, "Legacy officer", server.now_iso()))
             con.execute("""INSERT INTO submissions(id,framework_id,qualification_id,supplier_code,supplier_name,
                          date_published,documents_json,raw_json,synced_at) VALUES (?,?,?,?,?,?,'[]','{}',?)""",
                         (submission_id, framework, qualification, submission_id, "Supplier",
@@ -38,28 +42,30 @@ class FinalLocalStabilizationTests(unittest.TestCase):
                         (submission_id, protocol_officer))
 
     def effective_officers(self):
-        with server.db() as con:
-            return {row["id"]: row["officer"] for row in con.execute(f"""SELECT s.id,
-              {server.effective_officer_sql()} officer FROM submissions s
-              LEFT JOIN qualifications q ON q.id=s.qualification_id
-              LEFT JOIN application_fields af ON af.submission_id=s.id
-              LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id""")}
+        return {row["id"]: row for row in server.list_applications({})["items"]}
 
     def test_effective_officer_pending_tracks_framework_completed_is_frozen(self):
         self.seed_application("pending", "pending", "Officer A")
         self.seed_application("completed", "active", "Officer A", "Officer B")
         first = self.effective_officers()
-        self.assertEqual(first["pending"], "Officer A")
-        self.assertEqual(first["completed"], "Officer B")
+        self.assertEqual(first["pending"]["effective_protocol_officer"], "Officer A")
+        self.assertEqual(first["pending"]["protocol_officer_source"], "framework")
+        self.assertEqual(first["completed"]["effective_protocol_officer"], "Officer B")
+        self.assertEqual(first["completed"]["protocol_officer_source"], "fixed")
         with server.db() as con:
-            con.execute("UPDATE framework_officers SET officer='Officer C'")
+            con.execute("UPDATE framework_service_directory SET responsible_officer='Officer C'")
         second = self.effective_officers()
-        self.assertEqual(second["pending"], "Officer C")
-        self.assertEqual(second["completed"], "Officer B")
+        self.assertEqual(second["pending"]["effective_protocol_officer"], "Officer C")
+        self.assertEqual(second["pending"]["protocol_officer"], "")
+        self.assertEqual(second["completed"]["effective_protocol_officer"], "Officer B")
+        self.assertEqual(second["completed"]["protocol_officer"], "Officer B")
 
     def test_completed_without_protocol_officer_is_unassigned(self):
         self.seed_application("completed", "unsuccessful", "Officer A")
-        self.assertEqual(self.effective_officers()["completed"], "")
+        row = self.effective_officers()["completed"]
+        self.assertEqual(row["effective_protocol_officer"], "Не визначено")
+        self.assertEqual(row["protocol_card_officer_key"], "unassigned")
+        self.assertEqual(row["protocol_officer_source"], "undefined")
 
     def test_legal_reference_natural_sort(self):
         items = [{"id": index, "point": point, "category": ""} for index, point in enumerate(

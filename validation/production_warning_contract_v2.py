@@ -29,6 +29,17 @@ V328_STATIC_PARENT_PATHS=frozenset(('chat_ui.js', 'halloween.css', 'halloween.js
 V328_OFFICER_PARENT='production_warning_v328_officer_parent.zip'
 V328_OFFICER_PARENT_PIN='cc1f84e21e0513459570a8fc93fd21375d5f8122599f4def81370f4302173baa'
 V328_OFFICER_PARENT_PATHS=frozenset(('formed_protocols.py', 'test_application_officer_scope.py'))
+V328_GATE_TEST_PARENT = 'production_warning_v328_gate_test_parent.zip'
+V328_GATE_TEST_PARENT_PIN = '766ef4aa51e5d7623074c4cd8337bdd4da99de3f1d9ecd859f4f660ac9671bc2'
+V328_GATE_TEST_PARENT_PATHS = frozenset((
+ 'test_production_ui_release_integrity.py',
+ 'validation/declension_loader_result.cjs',
+ 'validation/local_release_20260911/test_final_local_stabilization.py',
+ 'validation/local_release_20260911/test_nazk_workflow.py',
+ 'validation/local_release_20260911/test_test_web_runtime.py',
+ 'validation/test_sandbox_theme.py',
+ 'validation/web_smoke.py',
+))
 WARNING_RELEASE_FILES={'server.py': 'de78f4b4fae378a4ee4d3b8fcd21d4a0e42b390e', 'validation/local_release_20260911/test_p49_2_warning_manual_docx.py': '92ac50d747e064befda722fd5e1405a1d44b9c9f', 'validation/local_release_20260911/test_production_warning_integrity_v2.py': 'f3575028f188027a57bd45b15777abb040bcccb9', 'validation/local_release_20260911/test_violation_reports.py': '61d247e9f7bb0bac77fb6c1afe8f609e287143d1', 'validation/production_warning_contract_v2.py': '68ceae35de3a9429bffadc84005e79a9b9c92fff', 'validation/production_warning_release_v2.json': '9934e627da9a3c7b376b52b4176d9240a5d3b914', 'validation/run_local_release.py': 'd3b25e35f651148f0a85fb5f4b45ce86a7977688', 'validation/run_production_documents.py': '8b3737c245ce2a47ece101c08de6120f4a0f112d'}
 WARNING_RELEASE_TEST = "test_production_warning_integrity_v2"
 _TEMPS=[]
@@ -92,6 +103,17 @@ def open_v328_officer_parent(source):
   raise AssertionError('Unexpected Production V32.8 officer parent members')
  return archive
 
+def open_v328_gate_test_parent(source):
+ path=source/'validation/fixtures'/V328_GATE_TEST_PARENT
+ if hashlib.sha256(path.read_bytes()).hexdigest()!=V328_GATE_TEST_PARENT_PIN:
+  raise AssertionError('Production V32.8 gate test parent fixture changed')
+ archive=zipfile.ZipFile(path)
+ expected={'files/'+name for name in V328_GATE_TEST_PARENT_PATHS}
+ if archive.comment != BASE.encode() or len(archive.namelist())!=len(expected) or set(archive.namelist())!=expected:
+  archive.close()
+  raise AssertionError('Unexpected Production V32.8 gate test parent members')
+ return archive
+
 def baseline_root(source):
  source=Path(source).resolve();raw=(source/ARCHIVE).read_bytes()
  if hashlib.sha256(raw).hexdigest()!=PIN:raise AssertionError('Production baseline archive changed')
@@ -100,7 +122,8 @@ def baseline_root(source):
         open_v328_parent_remainder(source) as v328_parent,
         open_delivered_legacy(source) as delivered_legacy,
         open_v328_static_parent(source) as static_parent,
-        open_v328_officer_parent(source) as officer_parent):
+        open_v328_officer_parent(source) as officer_parent,
+        open_v328_gate_test_parent(source) as gate_test_parent):
    index=json.loads(z.read('INDEX.json'))
    if z.comment.decode()!=BASE or index['sha']!=BASE:raise AssertionError('Wrong Production baseline SHA')
    if len(z.namelist()) != len(index['overrides']) + 1 or set(z.namelist())!={'INDEX.json',*('files/'+n for n in index['overrides'])}:raise AssertionError('Unexpected baseline members')
@@ -113,6 +136,10 @@ def baseline_root(source):
        or not V328_STATIC_PARENT_PATHS.issubset(index['files'])
        or V328_STATIC_PARENT_PATHS.intersection(set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS | DELIVERED_LEGACY_PATHS)):
     raise AssertionError('Unexpected Production classification history members')
+   already_attested = (set(index['overrides']) | CLASSIFICATION_FILES | V328_PARENT_PATHS |
+                       DELIVERED_LEGACY_PATHS | V328_STATIC_PARENT_PATHS | V328_OFFICER_PARENT_PATHS)
+   if not V328_GATE_TEST_PARENT_PATHS.issubset(index['files']) or V328_GATE_TEST_PARENT_PATHS & already_attested:
+    raise AssertionError('Unexpected Production V32.8 gate test parent paths')
    tmp=tempfile.TemporaryDirectory(prefix='pqm-production-documents-parent-');_TEMPS.append(tmp);root=Path(tmp.name)
    for name,metadata in index['files'].items():
     target=root/name;target.resolve().relative_to(root.resolve())
@@ -122,6 +149,7 @@ def baseline_root(source):
     elif name in DELIVERED_LEGACY_PATHS:content=delivered_legacy.read('files/'+name)
     elif name in V328_STATIC_PARENT_PATHS:content=static_parent.read('files/'+name)
     elif name in V328_OFFICER_PARENT_PATHS:content=officer_parent.read('files/'+name)
+    elif name in V328_GATE_TEST_PARENT_PATHS:content=gate_test_parent.read('files/'+name)
     elif name=='validation/production_csv_versions_browser.cjs':
      content=(source/'validation/fixtures/production_csv_versions_browser_da5cb5c.cjs').read_bytes()
     elif name=='table_widths_ui.js':

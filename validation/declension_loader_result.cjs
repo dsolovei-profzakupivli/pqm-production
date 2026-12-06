@@ -8,7 +8,7 @@ const cardEnd = source.indexOf('function violationCardDeclensionButton(', start)
 const editorStart = source.indexOf('function openDeclensionEditor(', cardEnd);
 const editorEnd = source.indexOf('async function returnToDeclensionReport(', editorStart);
 const requestStart = source.indexOf('async function request(');
-const requestEnd = source.indexOf('\n', requestStart);
+const requestEnd = source.indexOf('async function initializeLoginGate(', requestStart);
 assert(start >= 0 && cardEnd > start && editorStart > cardEnd && editorEnd > editorStart);
 assert(requestStart >= 0 && requestEnd > requestStart);
 
@@ -26,6 +26,7 @@ function createContext(status) {
   };
   const context = {
     API: '/api',
+    window: {},
     currentMe: {role: 'admin', permissions: {'declension.read': true, 'declension.manage': true}},
     declensionTypeLabels: {legal_entity: 'Юридична особа'},
     declensionItems: [], editingDeclensionId: null, declensionReturnContext: null, declensionOpenSequence: 0,

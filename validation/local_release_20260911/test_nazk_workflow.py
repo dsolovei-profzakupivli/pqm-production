@@ -1187,8 +1187,22 @@ class NazkWorkflowTests(unittest.TestCase):
         self.assertIn("review_officer TEXT DEFAULT ''", source)
         self.assertIn('if field == "protocol_decision"', source)
         self.assertIn("UPDATE application_fields SET review_officer=?", source)
-        self.assertIn("{effective_officer_sql()} protocol_officer", source)
-        self.assertNotIn("review_officer,''),NULLIF(fo.officer", source)
+        self.seed_submission()
+        with server.db() as con:
+            con.execute("""INSERT INTO framework_service_directory
+                        (pretty_id,framework_id,responsible_officer,source,synced_at)
+                        VALUES ('UA-F-TEST','framework-1','Officer Default','PQM','test')""")
+            con.execute("UPDATE application_fields SET review_officer='Officer Reviewer'")
+        row = server.list_applications({"submission_id": ["submission-1"]})["items"][0]
+        self.assertEqual(row["review_officer"], "Officer Reviewer")
+        self.assertEqual(row["effective_protocol_officer"], "Officer DEFAULT")
+        self.assertFalse(row["protocol_officer"])
+        with server.db() as con:
+            con.execute("UPDATE application_fields SET protocol_officer='Officer Assigned'")
+        row = server.list_applications({"submission_id": ["submission-1"]})["items"][0]
+        self.assertEqual(row["review_officer"], "Officer Reviewer")
+        self.assertEqual(row["effective_protocol_officer"], "Officer ASSIGNED")
+        self.assertEqual(row["protocol_officer"], "Officer Assigned")
 
     def test_supplier_list_completed_submission_nazk_result_has_presentation_precedence(self):
         source = Path("app.js").read_text(encoding="utf-8")

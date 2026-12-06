@@ -187,7 +187,12 @@ class RegistryUxCleanupTests(unittest.TestCase):
         navigation = (ROOT / "navigation.js").read_text(encoding="utf-8")
         self.assertNotIn("supplierProfile=", self.app)
         self.assertNotIn("openSupplierProfile(new URLSearchParams", self.app)
-        self.assertIn("installSupplierCodeAction(cell,()=>openSupplierProfile(row.dataset.supplierCode))", self.app)
+        self.assertRegex(self.app, r"for\(const row of body\.querySelectorAll\('tr\[data-supplier-code\]'\)\)\{"
+                                   r"\s+const code=row\.dataset\.supplierCode;[\s\S]*?"
+                                   r"if\(currentMe\?\.permissions\?\.\['suppliers\.read'\]\)\{\s+"
+                                   r"installSupplierCodeAction\(row\.querySelector\('\.supplier-code-cell'\),"
+                                   r"\(\)=>openSupplierProfile\(code\)\);")
+        self.assertIn("installSupplierCodeAction(cell,()=>openSupplierProfile(String(item.supplier_code)))", self.app)
         code_action = self.app.split("function installSupplierCodeAction(cell,open){", 1)[1].split(
             "function supplierEdrDatesHtml", 1
         )[0]

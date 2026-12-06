@@ -149,8 +149,9 @@ class PersonalThemeSourceTests(unittest.TestCase):
                         for prop in forbidden
                     ))
             self.assertNotRegex(body, r'\burl\s*\(')
-        for forbidden_selector in ('data-pqm-environment', 'halloween'):
-            self.assertNotIn(forbidden_selector, css)
+        self.assertNotIn('data-pqm-environment', css)
+        seasonal_selectors = [selector.strip() for selector, _ in rules if 'halloween' in selector.lower()]
+        self.assertEqual(seasonal_selectors, ['.pqm-appearance-preferences .halloween-preference'])
         self.assertIn('@media screen',css)
         self.assertIn('html[data-theme="dark"]',css)
 
@@ -167,10 +168,14 @@ class PersonalThemeSourceTests(unittest.TestCase):
         self.assertCountEqual(resources,[
             'halloween.css',
             'halloween_motion.css',
-            'halloween_season.js',
-            'halloween.js',
-            'halloween_motion.js',
         ])
+        self.assertRegex(html, r'<script src="pqm_decorations\.js" defer data-pqm-optional>')
+        loader = Path('pqm_decorations.js').read_text(encoding='utf-8')
+        self.assertIn('if(!await window.PqmBoot?.afterForeground())return;', loader)
+        self.assertEqual(re.findall(r'"(/[^"?]+\.js)\?sha256=[0-9a-f]{64}"', loader),
+                         ['/halloween_season.js', '/halloween.js', '/halloween_motion.js', '/pqm_winter.js'])
+        self.assertIn('script.src=url', loader)
+        self.assertIn("script.dataset.pqmOptional=''", loader)
         for forbidden in ['sandbox_runtime','sandbox_theme','sandbox_contrast','data-pqm-environment="sandbox"','pqm_disable_background_jobs']:
             self.assertNotIn(forbidden,html)
         self.assertIn('theme.css',html)
@@ -202,7 +207,10 @@ class PersonalThemeSourceTests(unittest.TestCase):
         self.assertIn("current.available?'Керує Halloween-оформленням і котиком':'Керує видимістю котика PQM'",halloween)
         self.assertIn('if(input){input.checked=preferred;',halloween)
         self.assertIn("input.addEventListener('change',()=>{",halloween)
-        self.assertIn("const source=current.available?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png'",halloween)
+        self.assertRegex(halloween, r"if\(!preferred\)catImage\.removeAttribute\('src'\);else\{"
+                                    r"const source=enabled\?'/assets/halloween-witch-cat\.webp\?sha256=[0-9a-f]{64}'"
+                                    r":'/assets/pqm-seasonal/pqm-cat-no-hat\.webp\?sha256=[0-9a-f]{64}'")
+        self.assertIn("if(catImage.getAttribute('src')!==source)catImage.src=source", halloween)
         self.assertIn("window.addEventListener('focus',synchronize)",halloween)
         self.assertNotIn('input.disabled=',halloween)
 

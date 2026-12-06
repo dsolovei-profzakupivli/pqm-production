@@ -225,7 +225,14 @@ class ProductionUiReleaseIntegrityTests(unittest.TestCase):
     def test_nazk_punishment_variant_binds_api_and_browser_regressions(self):
         self.assertFalse(variant_matches(ROOT,NAZK_CARD_VARIANT['files'],variant=NAZK_CARD_VARIANT),
                          'The historical punishment-only manifest must remain unchanged')
-        api_test=(ROOT/'validation/local_release_20260911/test_nazk_workflow.py').read_bytes().replace(b'\r\n',b'\n')
+        api_path = 'validation/local_release_20260911/test_nazk_workflow.py'
+        from validation.production_warning_contract_v2 import V328_GATE_TEST_PARENT, open_v328_gate_test_parent
+        if (ROOT / 'validation/fixtures' / V328_GATE_TEST_PARENT).is_file():
+            with open_v328_gate_test_parent(ROOT) as fixture:
+                api_test = fixture.read('files/' + api_path)
+        else:
+            api_test = (ROOT / api_path).read_bytes()
+        api_test = api_test.replace(b'\r\n', b'\n')
         browser_test=(ROOT/'validation/nazk_punishment_display.cjs').read_bytes().replace(b'\r\n',b'\n')
         self.assertEqual(hashlib.sha256(api_test).hexdigest(),NAZK_CARD_VARIANT['nazk_api_test_sha256'])
         self.assertEqual(hashlib.sha256(browser_test).hexdigest(),NAZK_CARD_VARIANT['nazk_browser_test_sha256'])
