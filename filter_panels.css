@@ -20,6 +20,8 @@ html[data-theme="dark"]{--filter-heading:#1b3048;--filter-active:#243e5a;--filte
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel .pqm-filter-heading::after{right:7px;color:var(--filter-ink)}
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel .filter-row-actions{display:grid;grid-template-columns:27px 27px;gap:2px;justify-content:end;width:58px;height:32px}
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel .filter-row-actions>button{position:static;box-sizing:border-box;width:27px;height:27px;min-height:27px;transform:none;outline:none}
+.pqm-filter-panel .filter-row-actions { pointer-events: none; }
+.pqm-filter-panel .filter-row-actions > button:not([hidden]) { pointer-events: auto; }
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel :is(.filter-pending,.filter-active) :is(select,input,.multi-filter,summary){outline:none;box-shadow:none}
 :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel :focus-visible{outline:2px solid #1265d6!important;outline-offset:1px}
 html[data-theme="dark"] :is(#applicationFilterPanel,#edrMonitoringFilterPanel,#queueStatisticsFilterPanel).pqm-filter-panel :focus-visible{outline-color:#ffdc8a!important}

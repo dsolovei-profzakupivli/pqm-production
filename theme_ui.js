@@ -9,7 +9,7 @@
     document.documentElement.dataset.theme=theme;
     if(document.body)document.body.dataset.theme=theme;
     for(const logo of document.querySelectorAll('img.prod-brand-initials,img.sandbox-brand-initials')){
-      const source=theme==='dark'?'/assets/pqm-brand-mark-prod-dark.svg':'/assets/pqm-brand-mark-prod.svg';
+      const source=theme==='dark'?'/assets/pqm-brand-mark-prod-dark.svg?sha256=253796aa5217f902f5601409693321e39aa82e9163f4b25070c313edb23dbdfa':'/assets/pqm-brand-mark-prod.svg?sha256=6ccda68d10975de087aefdce0eb599e34c00564da1f236fa5ce99cd6a7552c3f';
       if(logo.getAttribute('src')!==source){
         const image=new Image();
         image.onload=()=>{if(document.documentElement.dataset.theme===theme)logo.setAttribute('src',source)};

@@ -593,22 +593,24 @@ def get_submission_nazk_presentation_state(
 
 
 def get_supplier_application_nazk_state(con: sqlite3.Connection, supplier_code: str,
-                                        registry_names: set[str] | None = None) -> dict:
+                                        registry_names: set[str] | None = None, *,
+                                        exact_code: bool = False) -> dict:
     """Return the newest *currently actionable* application-level NАЗК state.
 
     A registry name match alone is supplier history, not an operational task.
     Presentation state ``needs_check`` is therefore possible only for an
     existing submission control in a still-current framework/application.
     """
+    code_predicate = "s.supplier_code=?" if exact_code else "DIGITS(s.supplier_code)=DIGITS(?)"
     rows = con.execute(
-        """SELECT s.id,s.date_published,COALESCE(af.manager_name,'') manager_name,
+        f"""SELECT s.id,s.date_published,COALESCE(af.manager_name,'') manager_name,
                   COALESCE(ctrl.nazk_certificate_required,0) control_required
            FROM submissions s
            LEFT JOIN qualifications q ON q.id=s.qualification_id
            JOIN frameworks f ON f.id=s.framework_id
            LEFT JOIN application_fields af ON af.submission_id=s.id
            LEFT JOIN submission_nazk_controls ctrl ON ctrl.submission_id=s.id
-           WHERE DIGITS(s.supplier_code)=DIGITS(?)
+           WHERE {code_predicate}
              AND ctrl.id IS NOT NULL
              AND ctrl.nazk_certificate_required=1
              AND LOWER(COALESCE(f.status,'')) IN ('active','active.tendering','active.enquiries')

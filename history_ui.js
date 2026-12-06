@@ -37,6 +37,7 @@ async function loadApplicationHistory(){
   await ensureHistoryColumns();
   q.set('sorts',JSON.stringify(historySorts));
   document.querySelectorAll('[data-history]').forEach(el=>q.set(el.dataset.history,el.value.trim()));
+  if(q.get('code'))q.set('code_exact','1');
   [...historyReviewOfficerSelection].forEach(value=>q.append('review_officer',value));
   try{
     const data=await request(`/api/application-history?${q}`);if(ticket!==historyRequest)return;
@@ -56,9 +57,11 @@ function resetHistoryReviewOfficers(){
   renderHistoryReviewOfficers();
 }
 function openSupplierHistory(code){
+  clearTimeout(historyTimer);
+  showModule('history');
   resetHistoryReviewOfficers();
-  $('#supplierProfileDialog').close();document.querySelectorAll('[data-history]').forEach(el=>el.value='');
-  document.querySelector('[data-history="code"]').value=String(code||'').trim();historyPage=1;syncHistorySupplierCardButton();showModule('history');loadApplicationHistory();
+  document.querySelectorAll('[data-history]').forEach(el=>el.value='');
+  document.querySelector('[data-history="code"]').value=String(code||'');historyPage=1;syncHistorySupplierCardButton();loadApplicationHistory();
 }
 document.querySelector('#historyHeadingActions').insertAdjacentHTML('afterbegin','<button type="button" id="historySupplierCard" disabled>Картка постачальника</button>');
 document.querySelector('#historySupplierCard').onclick=()=>{const code=historySupplierCode();if(code)openSupplierProfile(code)};

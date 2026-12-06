@@ -31,6 +31,6 @@ html[data-halloween="on"] .topbar #mainNav .action-count-badge[hidden]::before{c
 html[data-halloween="on"] .topbar #mainNav .halloween-count-number{display:inline-block;transform:scale(1.18);transform-origin:center;pointer-events:none;-webkit-text-stroke:.3px #592600;paint-order:stroke fill;text-shadow:0 1px 1px #592600,-.3px 0 #592600,.3px 0 #592600}
 /* Explicitly selected workspaces only. Never stretch paint with table height. */
 html[data-halloween="on"] .halloween-workspace:not([hidden]){position:relative;isolation:isolate}
-html[data-halloween="on"] .halloween-workspace:not([hidden])::before{content:"";position:absolute;inset:0 0 auto;height:var(--halloween-workspace-height,0px);z-index:-1;pointer-events:none;background-image:url("assets/halloween-workqueue-light.webp");background-size:cover;background-position:right bottom;background-repeat:no-repeat}
-html[data-halloween="on"][data-theme="dark"] .halloween-workspace:not([hidden])::before{background-image:url("assets/halloween-workqueue-dark.webp")}
+html[data-halloween="on"] .halloween-workspace:not([hidden])::before{content:"";position:absolute;inset:0 0 auto;height:var(--halloween-workspace-height,0px);z-index:-1;pointer-events:none;background-image:url("/assets/halloween-workqueue-light.webp?sha256=f11bb9e7b4f042fde5f24f2e55ea9b0895275823d0196e1780cef734f3747302");background-size:cover;background-position:right bottom;background-repeat:no-repeat}
+html[data-halloween="on"][data-theme="dark"] .halloween-workspace:not([hidden])::before{background-image:url("/assets/halloween-workqueue-dark.webp?sha256=54201419649b53a1d41f3dc33abe38b25fe3a7d26707c7446831df233d364377")}
 @media(max-width:900px){html[data-halloween="on"] .halloween-workspace:not([hidden])::before{background-size:contain}}

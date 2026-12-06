@@ -135,7 +135,7 @@ def create(con,items,document_payload,directory,builder,user):
     # Never allow a concurrent PATCH between readiness and the locked snapshot.
     for item in items:
         row=con.execute('SELECT * FROM application_fields WHERE submission_id=?',(item['id'],)).fetchone()
-        if not row or any(str(row[k] or '')!=str(item.get(k) or '') for k in PROTECTED):
+        if not row or any(str(row[k] or '')!=str(item.get("stored_protocol_officer" if k == "protocol_officer" and "stored_protocol_officer" in item else k) or '') for k in PROTECTED):
             raise ValueError('Дані заявки змінилися. Повторіть перевірку готовності протоколу.')
     number=document_payload['protocol_number'];date=document_payload['protocol_date'];officer=document_payload['officer']
     try:
