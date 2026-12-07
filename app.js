@@ -73,7 +73,6 @@ const protocolScopeKeys=['protocol_card_officer_key','protocol_card_officer','pr
 const inheritedApplicationSections={
   scope_category:{keys:['queue_category','queue_card_category'],label:'Категорія'},
   review_officer:{keys:['review_officer'],label:'УО розгляду'},
-  reviewed_only:{keys:['reviewed_only'],label:'Факт розгляду',text:'Розглянуті заявки'},
   actual_status:{keys:['actual_status'],label:'Статус заявок',text:'Усі чинні статуси'},
   queue_current:{keys:['queue_current'],label:'Період поточних заявок',text:'Поточні заявки'},
 };
@@ -319,7 +318,30 @@ $('#accountSettingsForm').onsubmit=async event=>{
 };
 void initializeLoginGate();
 function updateMultiSummary(id,placeholder,selection,labelFor=value=>value){const summary=$(`#${id} summary`),values=[...selection];summary.textContent=!values.length?placeholder:values.length===1?labelFor(values[0]):`${placeholder}: ${values.length}`}
-function syncFilterUrl(){const url=new URL(location.href);[['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter],['entity_type',appliedFilterValue('applicationEntityTypeFilter')],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));history.replaceState(null,'',url)}
+function protocolDecisionParams(){
+  const value=$('#protocolDecisionFilter').value;
+  return {
+    protocol_decision:value==='__reviewed__'?'':value,
+    ...(!registryClassificationScope.review_officer&&(value==='__reviewed__'||registryClassificationScope.reviewed_only==='1')
+      ?{reviewed_only:'1'}:{})
+  };
+}
+function restoreProtocolDecisionFilter(value,reviewedOnly){
+  const decision=$('#protocolDecisionFilter');
+  decision.value=value||'';
+  if(reviewedOnly==='1'&&!decision.value)decision.value='__reviewed__';
+  // Preserve the empty intersection in legacy links and allow an explicit choice to clear it.
+  registryClassificationScope.reviewed_only=reviewedOnly==='1'&&value==='__empty__'?'1':'';
+}
+function syncFilterUrl(){const url=new URL(location.href),decision=protocolDecisionParams();
+  url.searchParams.set('protocol_decision',decision.protocol_decision);
+  url.searchParams.set('status',[...filterSelections.status].join(','));
+  url.searchParams.set('dk_code',[...filterSelections.dk].join(','));
+  [['protocol_number',$('#protocolNumberFilter').value.trim()],['search',$('#searchInput').value],['category',categoryFilter],['officer',protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter],['entity_type',appliedFilterValue('applicationEntityTypeFilter')],...Object.entries(registryClassificationScope),['date_from',$('#dateFromFilter').value],['date_to',$('#dateToFilter').value]].forEach(([key,value])=>value?url.searchParams.set(key,value):url.searchParams.delete(key));
+  if($('#protocolDecisionFilter').value==='__reviewed__'||registryClassificationScope.reviewed_only==='1')url.searchParams.set('reviewed_only','1');
+  else url.searchParams.delete('reviewed_only');
+  history.replaceState(null,'',url)
+}
 function clearApplicationDeepLinkFilter(){
   deepLinkSubmissionId='';
   const url=new URL(location.href);
@@ -329,9 +351,27 @@ function clearApplicationDeepLinkFilter(){
 }
 function syncPrimaryFilters(){if($('#applicationCategoryFilter'))$('#applicationCategoryFilter').value=categoryFilter;syncRegistryProtocolOfficer()}
 function saveFilterState(){localStorage.setItem(filterStateKey,JSON.stringify({search:$('#searchInput').value,protocolNumber:$('#protocolNumberFilter').value,dateFrom:$('#dateFromFilter').value,dateTo:$('#dateToFilter').value,protocolDecision:$('#protocolDecisionFilter').value,complianceStatus:$('#complianceStatusFilter').value,officer:officerFilter,category:categoryFilter,entityType:appliedFilterValue('applicationEntityTypeFilter'),classificationScope:registryClassificationScope,protocolScopeLabel:registryProtocolScopeLabel,sortKey,sortDirection,selections:Object.fromEntries(Object.entries(filterSelections).map(([key,value])=>[key,[...value]]))}));syncPrimaryFilters();syncFilterUrl()}
-function restoreFilterState(){try{const state=JSON.parse(localStorage.getItem(filterStateKey)||'null')||{};const query=new URLSearchParams(location.search);$('#searchInput').value=query.get('search')??state.search??'';$('#dateFromFilter').value=query.get('date_from')??state.dateFrom??'';$('#dateToFilter').value=query.get('date_to')??state.dateTo??'';$('#protocolNumberFilter').value=query.get('protocol_number')??state.protocolNumber??'';$('#protocolDecisionFilter').value=state.protocolDecision||'';$('#complianceStatusFilter').value=state.complianceStatus||'';officerFilter=query.get('officer')??state.officer??'';categoryFilter=query.get('category')??state.category??'';
-  setAppliedFilterValue('applicationEntityTypeFilter',query.get('entity_type')??state.entityType??'');
-  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only'].map(key=>[key,query.get(key)??state.classificationScope?.[key]??'']));registryProtocolScopeLabel=state.protocolScopeLabel||null;sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value));if(filterDrafts[key])filterDrafts[key]=new Set(filterSelections[key])});$$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
+function restoreFilterState(){try{const state=JSON.parse(localStorage.getItem(filterStateKey)||'null')||{};const query=new URLSearchParams(location.search),hasDecision=query.has('protocol_decision')||query.has('reviewed_only');
+  const read=(key,fallback)=>query.get(key)??(hasDecision?'':fallback??'');
+  $('#searchInput').value=read('search',state.search);$('#dateFromFilter').value=read('date_from',state.dateFrom);$('#dateToFilter').value=read('date_to',state.dateTo);$('#protocolNumberFilter').value=read('protocol_number',state.protocolNumber);$('#complianceStatusFilter').value=state.complianceStatus||'';officerFilter=read('officer',state.officer);categoryFilter=read('category',state.category);
+  setAppliedFilterValue('applicationEntityTypeFilter',read('entity_type',state.entityType));
+  registryClassificationScope=Object.fromEntries(['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key','actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only'].map(key=>[key,read(key,state.classificationScope?.[key])]));
+  // Match Python's str.strip() and recognize only decisions supported by the GET predicate.
+  const urlDecision=query.getAll('protocol_decision').find(Boolean)?.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu,'');
+  const decisionFromUrl=['__empty__','admit','reject'].includes(urlDecision)?urlDecision:'';
+  restoreProtocolDecisionFilter(hasDecision?decisionFromUrl:state.protocolDecision,registryClassificationScope.reviewed_only);
+  registryProtocolScopeLabel=state.protocolScopeLabel||null;sortKey=state.sortKey||'receivedDate';sortDirection=state.sortDirection==='asc'?'asc':'desc';Object.entries(state.selections||{}).forEach(([key,values])=>{if(!filterSelections[key]||!Array.isArray(values))return;filterSelections[key].clear();values.forEach(value=>filterSelections[key].add(value));if(filterDrafts[key])filterDrafts[key]=new Set(filterSelections[key])});
+  for(const [key,param] of [['status','status'],['dk','dk_code']]){
+    if(!query.has(param)&&!hasDecision)continue;
+    const selection=filterSelections[key],draft=filterDrafts[key];
+    selection.clear();
+    draft?.clear();
+    for(const value of query.getAll(param).flatMap(value=>value.split(',')).filter(Boolean)){
+      selection.add(value);
+      draft?.add(value);
+    }
+  }
+  $$('.multi-filter input[type="checkbox"]').forEach(input=>{input.checked=Object.values(filterSelections).some(selection=>selection.has(input.value))});syncPrimaryFilters()}catch{localStorage.removeItem(filterStateKey)}}
 async function loadPrimaryFilterOptions(){try{const data=await request(`${API}/admin/frameworks`),categories=[...new Set((data.items||[]).map(x=>x.category).filter(Boolean))].sort(new Intl.Collator('uk-UA').compare);$('#applicationCategoryFilter').innerHTML='<option value="">Усі категорії</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');syncPrimaryFilters()}catch(error){console.warn('Primary filters unavailable',error)}}
 function renderDynamicFilter(id,items,selection,valueFor,labelFor,placeholder,onChange=()=>{page=1;loadRows()}){
   const key={supplierCodeFilter:'supplier',registryStatusFilter:'registry',frameworkFilter:'framework',dkFilter:'dk'}[id];
@@ -359,7 +399,7 @@ async function loadFrameworks(){
 }
 async function loadSupplierOptions(){try{const q=new URLSearchParams({search:$('#supplierCodeFilter .multi-search').value});const data=await request(`${API}/supplier-options?${q}`);renderDynamicFilter('supplierCodeFilter',data.items,filterSelections.supplier,item=>item.code,item=>`${item.code} · ${item.name||''} (${item.applications_count})`,'Коди ЄДРПОУ')}catch(e){toast(e.message)}}
 let deepLinkSubmissionId='';
-function currentFilterParams(){return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),protocol_decision:$('#protocolDecisionFilter').value,compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter,category:categoryFilter,entity_type:appliedFilterValue('applicationEntityTypeFilter'),...registryClassificationScope,submission_id:deepLinkSubmissionId}}
+function currentFilterParams(){const {reviewed_only,...scope}=registryClassificationScope;return {search:$('#searchInput').value,status:[...filterSelections.status].join(','),marketplace_decision:[...filterSelections.marketplace].join(','),registry_status:[...filterSelections.registry].join(','),supplier_codes:[...filterSelections.supplier].join(','),framework_id:[...filterSelections.framework].join(','),dk_code:[...filterSelections.dk].join(','),protocol_number:$('#protocolNumberFilter').value.trim(),compliance_status:$('#complianceStatusFilter').value,date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value,officer:protocolScopeKeys.some(key=>registryClassificationScope[key])?'':officerFilter,category:categoryFilter,entity_type:appliedFilterValue('applicationEntityTypeFilter'),...scope,...protocolDecisionParams(),submission_id:deepLinkSubmissionId}}
 function updateApplicationFilterStyles(){
   const toggle=(selector,active)=>$(selector)?.classList.toggle('filter-active',Boolean(active));
   toggle('#searchInput',$('#searchInput').value.trim());
@@ -383,6 +423,7 @@ function updateApplicationFilterStyles(){
   toggle('#protocolNumberFilter',$('#protocolNumberFilter').value.trim());
   toggle('#protocolDecisionFilter',$('#protocolDecisionFilter').value);
   const decisionValue=$('#protocolDecisionFilter').value;
+  const decisionConflict=decisionValue==='__empty__'&&Boolean(registryClassificationScope.review_officer||registryClassificationScope.reviewed_only==='1');
   const decisionKeys={admit:'decision_yes',reject:'decision_no',__empty__:'decision_undefined'};
   $$('.decision-kpi').forEach(card=>card.classList.toggle('active',decisionKeys[decisionValue]===card.dataset.kpiCard));
   toggle('#complianceStatusFilter',$('#complianceStatusFilter').value);
@@ -401,6 +442,9 @@ function updateApplicationFilterStyles(){
     if(name==='protocol_officer'&&heading){
       const title=$('#applicationOfficerFilter').getAttribute('aria-label');
       heading.textContent=protocolScope?title+' · '+protocolScope.label:title;
+    }
+    if(name==='protocol_decision'&&heading){
+      heading.textContent=decisionConflict?'Рішення УО · несумісні умови':'Рішення УО';
     }
     if(inheritedValues){
       section.hidden=!inheritedValues.length;
@@ -445,7 +489,7 @@ function resetApplicationFilterDimension(name){
   }
   else if(name==='entity_type')setAppliedFilterValue('applicationEntityTypeFilter','');
   else if(name==='protocol_number')$('#protocolNumberFilter').value='';
-  else if(name==='protocol_decision')$('#protocolDecisionFilter').value='';
+  else if(name==='protocol_decision')restoreProtocolDecisionFilter('','');
   else if(name==='compliance_status')$('#complianceStatusFilter').value='';
   else if(name==='application_date')$('#dateFromFilter').value=$('#dateToFilter').value='';
   if(name==='registry_status')$$('#registryStatusFilter input[type="checkbox"]').forEach(input=>input.checked=false);
@@ -1654,10 +1698,10 @@ $('#supplierCodeFilter .multi-search').oninput=()=>{clearTimeout(searchTimer);se
 $('#frameworkFilter .multi-search').oninput=()=>renderDynamicFilter('frameworkFilter',frameworkOptions,filterSelections.framework,item=>item.id,item=>`${item.pretty_id} · ${item.title||''} · ${item.applications_count}`,'Усі відбори');
 $('#dkFilter .multi-search').oninput=()=>{const items=[...new Set(frameworkOptions.map(item=>item.dk_code).filter(Boolean))].sort().map(code=>({code}));renderDynamicFilter('dkFilter',items,filterSelections.dk,item=>item.code,item=>item.code,'Усі коди ДК')};
 $('#dateFromFilter').onchange=$('#dateToFilter').onchange=()=>{page=1;loadRows()};
-$('#protocolNumberFilter').onchange=$('#protocolDecisionFilter').onchange=$('#complianceStatusFilter').onchange=()=>{page=1;statsSignature='';loadRows()};
+$('#protocolNumberFilter').onchange=$('#protocolDecisionFilter').onchange=$('#complianceStatusFilter').onchange=event=>{if(event.currentTarget.id==='protocolDecisionFilter')registryClassificationScope.reviewed_only='';page=1;statsSignature='';loadRows()};
 const decisionKpiValues={decision_yes:'admit',decision_no:'reject',decision_undefined:'__empty__'};
 $$('.decision-kpi').forEach(card=>{
-  const apply=()=>{const next=decisionKpiValues[card.dataset.kpiCard]||'';$('#protocolDecisionFilter').value=$('#protocolDecisionFilter').value===next?'':next;page=1;statsSignature='';loadRows()};
+  const apply=()=>{const next=decisionKpiValues[card.dataset.kpiCard]||'';restoreProtocolDecisionFilter($('#protocolDecisionFilter').value===next?'':next,'');page=1;statsSignature='';loadRows()};
   card.onclick=apply;card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();apply()}};
 });
 $('#applicationCategoryFilter').onchange=()=>{categoryFilter=$('#applicationCategoryFilter').value;page=1;statsSignature='';loadRows()};

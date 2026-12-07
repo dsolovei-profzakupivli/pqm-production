@@ -191,7 +191,7 @@
     resetApplicationsForExternalKpi();
     $('#dateFromFilter').value=filters.date_from||'';
     $('#dateToFilter').value=filters.date_to||'';
-    $('#protocolDecisionFilter').value=review?'__empty__':'';
+    $('#protocolDecisionFilter').value=review?'__empty__':filters.reviewed_only==='1'&&!filters.review_officer?'__reviewed__':'';
     const dkCodes=Array.isArray(filters.dk_code)?filters.dk_code:filters.dk_code?[filters.dk_code]:[];
     dkCodes.forEach(value=>{filterSelections.dk.add(value);filterDrafts.dk.add(value)});
     $$('#dkFilter input[type="checkbox"]').forEach(input=>input.checked=filterDrafts.dk.has(input.value));
@@ -199,7 +199,7 @@
     const entityType=filters.entity_type||filters.supplier_type||'';
     setAppliedFilterValue('applicationEntityTypeFilter',entityType);
     for (const key of ['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key',
-                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category','reviewed_only']) {
+                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category']) {
       if (filters[key]) registryClassificationScope[key]=filters[key];
     }
     const registerStatuses=status?[status]:filters.decision_status||[];
@@ -601,7 +601,7 @@
     }
     actions=[];
     const filters=renderedFilters;
-    const tableFilters=reviewOnly?{...filters,reviewed_only:'1'}:filters;
+    const totalFilters=reviewOnly&&!filters.review_officer?{...filters,reviewed_only:'1'}:filters;
     const kpiTotals=statisticsPayload?.kpi_totals||totals;
     kpis.innerHTML=[['','Надійшло','submitted'],...statuses].map(([code,label,tone])=>
       '<button type="button" class="ghost publication-kpi '+tone+'" data-decision-kpi="'+code+
@@ -616,8 +616,8 @@
     const cells=(counts,scope,label)=>columns.slice(1).map(([field,heading])=>
       `<td>${countButton(counts[field]||0,scope,field==='total'?'':field,`${label} · ${heading}`)}</td>`).join('');
     table.innerHTML=sorted.map(([name,counts])=>
-      `<tr><th scope="row">${nameButton(key,name||unassigned,officerLabel(name))}</th>${cells(counts,{...tableFilters,[key]:name||unassigned},officerLabel(name))}</tr>`).join('');
-    tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(tableTotals,tableFilters,'Усього')}</tr>`;
+      `<tr><th scope="row">${nameButton(key,name||unassigned,officerLabel(name))}</th>${cells(counts,{...filters,[key]:name||unassigned},officerLabel(name))}</tr>`).join('');
+    tableWrap.querySelector('tfoot').innerHTML=`<tr><th scope="row">Усього</th>${cells(tableTotals,totalFilters,'Усього')}</tr>`;
     renderDistribution(totals,filters);
     syncAnalyticsSelection();
     tableWrap.dataset.rowCount=String(sorted.length);

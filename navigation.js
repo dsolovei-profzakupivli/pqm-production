@@ -117,6 +117,7 @@
     if(entry.route.tab){tab=entry.route.tab;await originalTab(tab)}
     restoreValues(entry.controls);if(entry.model&&models[entry.route.module])models[entry.route.module].set(clone(entry.model));
     if(entry.route.module==='applications'){
+      if(!entry.controls)restoreFilterState();
       const filters={supplier:['supplierCodeFilter','Коди ЄДРПОУ'],status:['statusFilter','Усі статуси'],marketplace:['marketplaceDecisionFilter','Дія на майданчику'],registry:['registryStatusFilter','Будь-який стан у відборі'],framework:['frameworkFilter','Усі відбори'],dk:['dkFilter','Усі коди ДК']};
       for(const [key,[id,label]]of Object.entries(filters)){const el=document.getElementById(id);if(!el)continue;const visibleSelection=filterDrafts[key]||filterSelections[key];for(const input of el.querySelectorAll('input[type=checkbox]'))input.checked=visibleSelection.has(input.value);updateMultiSummary(id,label,visibleSelection,value=>key==='marketplace'?(marketplaceFilterLabels[value]||value):value)}
     }
