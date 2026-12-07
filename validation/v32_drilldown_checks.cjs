@@ -13,7 +13,6 @@ const ids = items => items.map(row=>row.id).sort();
 const params = response => new URL(response.url()).searchParams;
 const isRegistry = response => new URL(response.url()).pathname==='/api/applications'&&response.ok();
 const isStats = response => params(response).get('summary')==='application-statistics'&&response.ok();
-const dimensionValue = value => value==='Не визначено'?'__unassigned__':value;
 
 async function get(page,path,query) {
   return page.evaluate(async url=>{
@@ -49,15 +48,32 @@ async function verifyDrilldowns(page, theme, roster) {
   await Promise.all([page.waitForResponse(response=>response.url().includes('/api/uo-work-queue?')&&!params(response).has('summary')&&response.ok()),
     page.locator('#queueProtocolApply').click()]);
   const firstKey='id:'+roster['Олена  Тест'], secondKey='id:'+roster['Олена Тест'];
+  // Independent fixture identities: known active/inactive roster entries, two
+  // unresolved spellings of one normalized name, a former owner, and no owner.
+  const fixtureProtocolKeys={
+    legal:firstKey,manual:firstKey,fop:secondKey,unknown:'ambiguous:оЛена тест',
+    foreign:'name:віра архів','old-status':'unassigned',
+  };
+  function checkDimension(cohort,field,key,query){
+    assert.ok(key,'the clicked group has an explicit fixture identity');
+    assert.equal(query.get(field==='protocol_officer'?'protocol_card_officer_key':field),key);
+    if(field==='protocol_officer')assert.ok(!query.get(field),'the exact key must not be diluted by a name');
+    if(field==='review_officer')assert.ok(!query.has('reviewed_only'),'the selected officer already scopes the registry to reviewed rows');
+    const selected=cohort.filter(row=>(field==='protocol_officer'?fixtureProtocolKeys[row.id]:row[field])===key);
+    assert.notEqual(selected.length,0,'the clicked dimension must correspond to the independent fixture');
+    return ids(selected);
+  }
   const protocol = key => page.locator(`#queueProtocolOfficerCards [data-protocol-card-key="${key}"]`);
   await protocol(firstKey).locator('[data-progress-percent]').getByText('50%',{exact:true}).waitFor();
   await page.locator('#queueProtocolTo').fill('2026-11-28');
-  await open(()=>protocol(firstKey).locator('[data-protocol-main]').click(),['legal','manual'],'protocol card, applied period',
+  await open(()=>protocol(firstKey).locator('button.protocol-officer-main[data-protocol-main]').click(),['legal','manual'],'protocol card, applied period',
     query=>assert.equal(query.get('date_to'),end));
+  await open(()=>protocol(firstKey).locator('button.protocol-officer-name[data-protocol-main]').click(),
+    ['legal','manual'],'protocol name, exact applied scope',query=>assert.equal(query.get('protocol_card_officer_key'),firstKey));
   await open(()=>protocol(firstKey).locator('[data-protocol-pending]').click(),['legal'],'protocol card, unreviewed',
     query=>assert.equal(query.get('protocol_decision'),'__empty__'));
-  await open(()=>protocol(secondKey).locator('[data-protocol-main]').click(),['fop'],'protocol card, inactive roster entry');
-  await open(()=>protocol('ambiguous:оЛена тест').locator('[data-protocol-main]').click(),['unknown'],'protocol card, unresolved ambiguity');
+  await open(()=>protocol(secondKey).locator('button.protocol-officer-main[data-protocol-main]').click(),['fop'],'protocol card, inactive roster entry');
+  await open(()=>protocol('ambiguous:оЛена тест').locator('button.protocol-officer-main[data-protocol-main]').click(),['unknown'],'protocol card, unresolved ambiguity');
   await open(()=>page.locator(`#queueQualificationCards [data-protocol-card-key="${firstKey}"]`).click(),['current'],
     'current officer card',query=>assert.equal(query.get('queue_current'),'1'));
   await open(()=>page.locator('#queueCategoryCards [data-qualification-category="Паритет А"]').click(),['current'],'current category card');
@@ -66,48 +82,61 @@ async function verifyDrilldowns(page, theme, roster) {
   await page.locator('#queueStatisticsTo').fill(end);
   await Promise.all([page.waitForResponse(response=>isStats(response)&&params(response).get('date_from')===start),
     page.locator('#queueStatisticsSearch').click()]);
-  const kpis=page.locator('#queueStatisticsKpis button[data-statistics-action]');
-  const statuses=['','active','unsuccessful','pending'];
-  for(const [index,status] of statuses.entries()){
-    await open(()=>kpis.nth(index).click(),ids(status?rows.filter(row=>row.status===status):rows),'KPI '+(status||'all'));
+  const kpis=page.locator('#queueStatisticsKpis button[data-decision-kpi]');
+  const tableTotals=page.locator('.queue-statistics-table tfoot');
+  async function chooseStatus(status, expected){
+    const [response]=await Promise.all([page.waitForResponse(isStats),page.locator('#queueStatisticsKpis button[data-decision-kpi="'+status+'"]').click()]);
+    assert.deepEqual(params(response).getAll('decision_status'),expected);
+    assert.equal(await page.locator('#workQueueView').isVisible(),true,'decision KPI filters analysis without navigating');
+    return response.json();
   }
-
+  assert.equal(await kpis.count(),4);
+  for(const status of ['active','unsuccessful','pending']){
+    const payload=await chooseStatus(status,[status]);
+    assert.equal(payload.totals.total,rows.filter(row=>row.status===status).length,status+' filtered cohort');
+    await chooseStatus(status,[]);
+  }
   const group=page.locator('#queueStatisticsGroup');
   for(const field of ['review_officer','protocol_officer']){
     await group.selectOption(field);
     const table=page.locator('#queueStatisticsRows tr');
     const count=await table.count();
-    assert.equal(count,new Set(rows.map(row=>row[field])).size);
+    const cohort=field==='review_officer'?rows.filter(row=>['active','unsuccessful'].includes(row.status)):rows;
+    assert.equal(count,new Set(cohort.map(row=>row[field])).size);
     for(let index=0;index<count;index++){
-      await open(()=>table.nth(index).locator('td').first().getByRole('button').click(),query=>{
-        const key=dimensionValue(query.get(field));
-        assert(key);
-        return ids(rows.filter(row=>row[field]===key));
-      },'officer table '+field+' '+index);
+      const row = table.nth(index);
+      const expectedOfficer = await row.locator('th button').getAttribute('data-dimension-value');
+      await open(()=>row.locator('td').first().getByRole('button').click(),
+        query=>checkDimension(cohort,field,expectedOfficer,query),'officer table '+field+' '+index);
+    }
+    if(field==='review_officer'){
+      await open(()=>tableTotals.locator('td').first().getByRole('button').click(),ids(cohort),'reviewed total, all officers',query=>{
+        assert.equal(query.get('review_officer')||'','','the aggregate is not scoped to any officer');
+        assert.equal(query.get('reviewed_only'),'1','without an officer the aggregate must keep the reviewed filter');
+      });
     }
   }
   for(const field of ['category','dk_code','entity_type','review_officer','protocol_officer']){
     await page.locator('#queueDistributionGroup').selectOption(field);
-    const buttons=page.locator('#queueDistributionRows button');
-    const count=await buttons.count();
-    assert.equal(count,new Set(rows.map(row=>row[field])).size);
+    const groups=page.locator('#queueDistributionRows .queue-distribution-row');
+    const count=await groups.count();
+    const cohort=field==='review_officer'?rows.filter(row=>['active','unsuccessful'].includes(row.status)):rows;
+    assert.equal(count,new Set(cohort.map(row=>row[field])).size);
     for(let index=0;index<count;index++){
-      await open(()=>buttons.nth(index).click(),query=>{
-        const key=dimensionValue(query.get(field));
-        assert(key);
-        return ids(rows.filter(row=>row[field]===key));
-      },'distribution '+field+' '+index);
+      const item=groups.nth(index);
+      const key=await item.locator('[data-statistics-dimension]').getAttribute('data-dimension-value');
+      await open(()=>item.locator('button[data-statistics-action]').click(),
+        query=>checkDimension(cohort,field,key,query),'distribution '+field+' '+index);
     }
   }
 
   const chart=page.locator('#queueStatisticsTrendSvg');
   for(const granularity of ['day','week','month','year']){
     await page.locator(`[data-trend-granularity="${granularity}"]`).click();
-    await open(()=>chart.press('Enter'),ids(granularity==='day'?rows.filter(row=>row.date===start):rows),
-      'chart '+granularity,query=>{
-        assert.equal(query.get('date_from'),start);
-        assert.equal(query.get('date_to'),granularity==='day'?start:end);
-      });
+    await chart.press('ArrowRight');
+    await page.locator('#queueStatisticsTrendTooltip').waitFor({state:'visible'});
+    await chart.press('Enter');
+    assert.equal(await page.locator('#workQueueView').isVisible(),true,granularity+' chart drilldown stays in the analysis');
   }
   await page.locator('[data-trend-granularity="day"]').click();
   for(const field of ['submitted','unsuccessful']){
@@ -118,8 +147,9 @@ async function verifyDrilldowns(page, theme, roster) {
   const box=await chart.boundingBox();
   await page.mouse.move(box.x+box.width*874/900,box.y+box.height/2);
   const point=await chart.locator('[data-trend-point-series="active"]').boundingBox();
-  await open(()=>page.mouse.click(point.x+point.width/2,point.y+point.height/2),['foreign'],'chart active series',
-    query=>assert.equal(query.get('status'),'Допущено'));
+  assert.ok(point,'the active trace remains interactive');
+  await page.mouse.click(point.x+point.width/2,point.y+point.height/2);
+  assert.equal(await page.locator('#workQueueView').isVisible(),true,'clicking a plotted point does not route to Registry');
 
   const panel=page.locator('#queueStatisticsFilterPanel');
   await page.locator('#queueStatisticsFilterToggle').click();
@@ -127,14 +157,17 @@ async function verifyDrilldowns(page, theme, roster) {
   await typeSection.locator('.queue-statistics-section-toggle').click();
   await typeSection.locator('select').selectOption('individual_entrepreneur');
   await page.locator('#queueStatisticsFilterClose').click();
-  await open(()=>kpis.first().click(),ids(rows),'draft type excluded from drill-down',query=>assert(!query.get('entity_type')));
+  await group.selectOption('protocol_officer');
+  await open(()=>tableTotals.locator('[data-statistics-action]').first().click(),ids(rows),
+    'draft type excluded from numeric drill-down',query=>assert(!query.get('entity_type')));
   await page.locator('#queueStatisticsFilterToggle').click();
   const catSection=panel.locator('[data-statistics-filter-section="category"]');
   await catSection.locator('.queue-statistics-section-toggle').click();
   await catSection.locator('select').selectOption('Паритет А');
   await Promise.all([page.waitForResponse(response=>isStats(response)&&params(response).get('entity_type')==='individual_entrepreneur'
     &&params(response).get('category')==='Паритет А'),page.locator('#queueStatisticsFilterApply').click()]);
-  await open(()=>kpis.nth(1).click(),['manual'],'combined applied category, effective type and active status',query=>{
+  await chooseStatus('active',['active']);
+  await open(()=>tableTotals.locator('[data-statistics-action]').first().click(),['manual'],'combined applied category, effective type and active status',query=>{
     assert.equal(query.get('category'),'Паритет А');
     assert.equal(query.get('entity_type'),'individual_entrepreneur');
     assert.equal(query.get('status'),'Допущено');

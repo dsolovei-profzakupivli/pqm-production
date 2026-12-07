@@ -7,8 +7,9 @@ const {chromium}=require('playwright');
 const ROOT=path.resolve(__dirname,'..');
 const OUT=process.env.PQM_UO_EVIDENCE_DIR||path.join(os.tmpdir(),'pqm-uo-work-layout-evidence');
 const read=name=>fs.readFileSync(path.join(ROOT,name),'utf8');
-const statisticsActionMatcher=read('app.js').match(/window\.pqmStatisticsActionMatchesCurrentFilters=\(\{[\s\S]*?\n\};/)?.[0];
-assert.ok(statisticsActionMatcher,'the browser scenario uses the production registry-scope matcher');
+const app=read('app.js');
+const queueFixtureHelpers=app.slice(app.indexOf('function createWorkQueueRequest(){'),app.indexOf('let appliedQualificationCards='));
+assert.ok(queueFixtureHelpers.includes('function setWorkQueueNotice'),'the fixture uses production request and notice helpers');
 const fitTableViewport=read('queue_statistics_ui.js').match(/  function fitTableViewport\(\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(fitTableViewport,'the fixture uses the production table viewport fitting');
 const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi,'');
@@ -52,6 +53,7 @@ async function makePage(browser,theme='light',width=1920,height=1080){
     document.querySelector('#loginGate').hidden=true;
     document.querySelector('#applicationShell').hidden=false;
     document.querySelectorAll('main').forEach(main=>{main.hidden=main.id!=='workQueueView';});
+    document.querySelector('#workQueueView').dataset.pqmWinter='on';
     const set=(selector,value)=>{const node=document.querySelector(selector);if(node)node.innerHTML=value;};
     document.querySelector('#queueProtocolFrom').value='2026-10-01';
     document.querySelector('#queueProtocolTo').value='2026-10-31';
@@ -121,50 +123,71 @@ async function makeAuxPage(browser,theme,viewId,width,height){
   return page;
 }
 
-async function verifyRealStatisticsSelection(browser,theme){
-  const page=await makeAuxPage(browser,theme,'workQueueView',1280,800);
-  await page.evaluate(matcher=>{
+async function setupStatisticsPage(page){
+  await page.evaluate(()=>{
     window.API='/api';window.$=selector=>document.querySelector(selector);window.$$=selector=>[...document.querySelectorAll(selector)];
-    window.esc=value=>String(value??'');window.formatOfficerName=value=>String(value||'Не призначено');
-    window.filterSelections={dk:new Set(),status:new Set(),supplier:new Set(),registry:new Set(),framework:new Set(),marketplace:new Set()};
-    window.filterDrafts={dk:new Set(),registry:new Set(),supplier:new Set(),framework:new Set()};window.queueRegistryFilters={};window.categoryFilter='';window.officerFilter='';window.deepLinkSubmissionId='';window.page=1;
-    window.resetApplicationsForExternalKpi=()=>{Object.values(window.filterSelections).forEach(set=>set.clear());window.queueRegistryFilters={};window.categoryFilter='';window.officerFilter='';window.deepLinkSubmissionId='';};
-    window.syncPrimaryFilters=()=>{};window.updateMultiSummary=()=>{};window.saveFilterState=()=>{};window.showModule=()=>{};window.loadApplicationsForExternalKpi=async()=>{};
-    window.updateApplicationFilterStyles=()=>window.refreshQueueStatisticsActionSelection?.();
-    window.pqmStatisticsActionMatchesCurrentFilters=Function(`return (${matcher.replace(/^window\.pqmStatisticsActionMatchesCurrentFilters=/,'').replace(/;$/,'')})`)();
+    window.esc=value=>String(value??'');window.formatOfficerName=value=>String(value||'Не визначено');
+    window.displayDateOnly=value=>value;
+    window.filterSelections={dk:new Set(),status:new Set()};window.filterDrafts={dk:new Set()};
+    window.registryClassificationScope={};window.categoryFilter='';window.page=1;
+    window.setAppliedFilterValue=(id,value)=>{document.getElementById(id).value=value;};
+    window.resetApplicationsForExternalKpi=()=>{Object.values(window.filterSelections).forEach(set=>set.clear());window.registryClassificationScope={};};
+    window.syncPrimaryFilters=()=>{};window.updateMultiSummary=()=>{};window.saveFilterState=()=>{};
+    window.updateApplicationFilterStyles=()=>{};window.showModule=()=>{};
+    window.registryVisits=[];
+    window.loadApplicationsForExternalKpi=async()=>{window.registryVisits.push({
+      ...window.registryClassificationScope,status:[...window.filterSelections.status],
+      protocol_decision:$('#protocolDecisionFilter').value,
+      date_from:$('#dateFromFilter').value,date_to:$('#dateToFilter').value
+    });};
     window.request=async url=>{
       const query=new URL(url,'https://pqm.test').searchParams;
       if(query.get('summary')==='review-progress')return{items:[]};
-      return{totals:{total:1,active:1,unsuccessful:0,pending:0},items:[{review_officer:'ДМИТРО САВВА',protocol_officer:'',status:'active',total:1,date:'2026-10-01'}],trend:[{date:'2026-10-01',submitted:1,active:1,unsuccessful:0,pending:0}],filter_options:{category:[],dk_code:[],review_officer:['ДМИТРО САВВА'],protocol_officer:[]},diagnostics:{}};
+      return{totals:{total:2,active:1,unsuccessful:1,pending:0},items:[
+        {review_officer:'ДМИТРО САВВА',protocol_officer:'',status:'active',total:1,date:'2026-10-01'},
+        {review_officer:'ДМИТРО САВВА',protocol_officer:'',status:'unsuccessful',total:1,date:'2026-10-01'}],
+        trend:[{date:'2026-10-01',submitted:2,active:1,unsuccessful:1,pending:0}],
+        filter_options:{category:['Їжа','Пальне'],dk_code:['02100000-6','03000000-1','45000000-7'],review_officer:['ДМИТРО САВВА'],protocol_officer:[]},diagnostics:{}};
     };
     window.currentAuthUser='work-queue-browser-fixture';
     localStorage.setItem('pqm.workQueue.statistics.v1:'+window.currentAuthUser,JSON.stringify({filters:{period:{date_from:'2026-10-01',date_to:'2026-10-03'}}}));
-  },statisticsActionMatcher);
+  });
+  await page.addScriptTag({content:queueFixtureHelpers});
   await page.addScriptTag({path:path.join(ROOT,'queue_statistics_ui.js')});
   await page.evaluate(()=>window.refreshQueueApplicationStatistics());
-  await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows button[data-statistics-action]')!==null);
-  const selected=page.locator('#queueStatisticsRows').getByRole('button',{name:/Допущено/});
-  assert.equal(await selected.getAttribute('aria-pressed'),'false','a number is initially unselected without the matching registry scope');
-  const unselectedStyle=await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth}));
-  await selected.click();
-  assert.equal(await selected.getAttribute('aria-pressed'),'true',`real click applies the matching registry filter in ${theme} theme`);
-  assert.equal(await selected.evaluate(node=>node.classList.contains('is-selected')),true,'the selected visual state comes from the applied-scope matcher');
-  await waitForNumberBorder(page,selected,{hovered:true,visible:true},'applied number finishes its selected border transition');
-  const selectedStyle=await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth}));
-  assert.deepEqual(await page.evaluate(()=>({status:[...filterSelections.status],review_officer:queueRegistryFilters.review_officer,date_from:document.querySelector('#dateFromFilter').value,date_to:document.querySelector('#dateToFilter').value})),{status:['Допущено'],review_officer:'ДМИТРО САВВА',date_from:'2026-10-01',date_to:'2026-10-03'},'the selected style corresponds to the actual registry status, officer, and dates');
-  const otherNumber=page.locator('#queueStatisticsRows').getByRole('button',{name:/Відхилено/});
-  await otherNumber.hover();
-  await waitForNumberBorder(page,selected,{hovered:false,visible:true},'applied number retains its border after hover moves');
-  await waitForNumberBorder(page,otherNumber,{hovered:true,visible:true},'the newly hovered number receives its temporary border');
-  assert.equal(await selected.getAttribute('aria-pressed'),'true','the applied number stays selected while another number is hovered');
-  assert.equal(await selected.evaluate(node=>node.classList.contains('is-selected')),true,'the applied number keeps its selected class while the pointer moves');
-  assert.deepEqual(await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth})),selectedStyle,'the applied number keeps its visual highlight while the pointer moves');
-  await page.evaluate(()=>{filterSelections.status.clear();queueRegistryFilters={};window.refreshQueueStatisticsActionSelection();});
-  assert.equal(await selected.getAttribute('aria-pressed'),'false','removing the actual registry filter clears selected styling');
-  assert.equal(await selected.evaluate(node=>node.classList.contains('is-selected')),false,'the cleared action is no longer selected');
-  await waitForNumberBorder(page,selected,{hovered:false,visible:false},'reset selected number finishes transition to transparent border');
-  assert.deepEqual(await selected.evaluate(node=>({background:getComputedStyle(node).backgroundColor,borderStyle:getComputedStyle(node).borderTopStyle,borderWidth:getComputedStyle(node).borderTopWidth})),{...unselectedStyle,background:theme==='light'?'rgb(217, 233, 251)':unselectedStyle.background},'clearing the applied filter removes selected styling while retaining row hover');
-  await page.close();
+  await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows [data-statistics-action]')!==null);
+}
+
+async function verifyRealStatisticsSelection(browser,theme){
+  const page=await makeAuxPage(browser,theme,'workQueueView',1280,800);
+  try{
+    await setupStatisticsPage(page);
+    const row=page.locator('#queueStatisticsRows tr').first();
+    const officer=row.locator('th button');
+    const approved=row.getByRole('button',{name:/Допущено/});
+    const rejected=row.getByRole('button',{name:/Відхилено/});
+    await officer.click();
+    await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows th button').getAttribute('aria-pressed')==='true');
+    assert.equal(await page.evaluate(()=>registryVisits.length),0,'officer name filters the analysis');
+    await approved.hover();
+    await waitForNumberBorder(page,approved,{hovered:true,visible:true},'hovered number displays its border');
+    await approved.click();
+    assert.deepEqual(await page.evaluate(()=>registryVisits),[{
+      review_officer:'ДМИТРО САВВА',protocol_decision:'',status:['Допущено'],date_from:'2026-10-01',date_to:'2026-10-03'
+    }],'numeric action opens the exact officer, decision and dates');
+    await rejected.hover();
+    await waitForNumberBorder(page,approved,{hovered:false,visible:false},'moving pointer clears the prior numeric hover');
+    await waitForNumberBorder(page,rejected,{hovered:true,visible:true},'the next number gets its own hover');
+    assert.equal(await officer.getAttribute('aria-pressed'),'true','numeric navigation keeps the applied analysis scope');
+    await officer.click();
+    await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows th button').getAttribute('aria-pressed')==='false');
+    assert.equal(await page.evaluate(()=>registryVisits.length),1,'clearing the analysis scope does not navigate');
+    const total=page.locator('.queue-statistics-table tfoot td').first().getByRole('button');
+    await total.click();
+    assert.deepEqual(await page.evaluate(()=>registryVisits.slice(1)),[{
+      status:[],protocol_decision:'__reviewed__',date_from:'2026-10-01',date_to:'2026-10-03'
+    }],'the total opens the reviewed decision filter without fixing an officer');
+  }finally{await page.close();}
 }
 
 async function verifyEdrHeaderGeometry(page,theme,width,failures){
@@ -272,10 +295,13 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       assert.ok(Math.abs(emptyTrack-officerRows.current[0].width-6)<=2,'three current officer cards leave one compact grid track free');
       for(const selector of ['#queueProtocolOfficerCards>.protocol-officer-card','#queueQualificationCards>.qualification-summary-officer']){
         const names=page.locator(selector);
-        const cards=await names.evaluateAll(nodes=>nodes.map(card=>{const name=card.querySelector('span'),main=card.querySelector('.protocol-officer-main'),progress=card.querySelector('.protocol-officer-progress');return{height:card.getBoundingClientRect().height,name:{clientWidth:name.clientWidth,scrollWidth:name.scrollWidth,clientHeight:name.clientHeight,scrollHeight:name.scrollHeight,text:name.textContent},mainBottom:main?.getBoundingClientRect().bottom,progressTop:progress?.getBoundingClientRect().top};}));
+        const cards=await names.evaluateAll(nodes=>nodes.map(card=>{const name=card.querySelector('span'),main=card.querySelector('.protocol-officer-main'),progress=card.querySelector('.protocol-officer-progress');return{height:card.getBoundingClientRect().height,name:{clientWidth:name.clientWidth,scrollWidth:name.scrollWidth,clientHeight:name.clientHeight,scrollHeight:name.scrollHeight,text:name.textContent},main:main?.getBoundingClientRect().toJSON(),progress:progress?.getBoundingClientRect().toJSON()};}));
         assert.ok(cards.every(card=>card.height===cards[0].height),`${selector} cards keep a consistent height with a long name`);
         assert.ok(cards.every(card=>card.name.scrollWidth<=card.name.clientWidth+1&&card.name.scrollHeight<=card.name.clientHeight+1),`${selector} long names wrap without clipping: ${JSON.stringify(cards)}`);
-        assert.ok(cards.filter(card=>card.mainBottom!==undefined).every(card=>card.mainBottom<=card.progressTop+1),'officer name/count never overlap progress');
+        if(selector.includes('protocol-officer-card')){
+          assert.ok(cards.every(card=>card.main&&card.progress),'every protocol officer card exposes its count and progress');
+          assert.ok(cards.every(({main,progress})=>main.right<=progress.left+1||progress.right<=main.left+1||main.bottom<=progress.top+1||progress.bottom<=main.top+1),'officer name/count never overlap progress');
+        }
       }
       const rows=await page.locator('#queueStatisticsRows tr').count();assert.equal(rows,8);
       const table=await page.locator('.queue-statistics-table').evaluate(el=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
@@ -289,11 +315,11 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       assert.deepEqual(typeOptions,[['','Усі'],['individual_entrepreneur','ФОП'],['legal_entity','ЮО та інші'],['foreign_legal_entity','Нерезидент'],['unknown','Потребує перевірки']]);
       const firstFilterLabel=await page.locator('.queue-statistics-filter-section-heading').first().textContent();
       assert.match(firstFilterLabel,/Тип/,'supplier type is the first filter in the side panel');
-      const filterStates=await page.locator('[data-statistics-filter-section]').evaluateAll(nodes=>nodes.map(node=>({active:node.classList.contains('filter-active'),pending:node.classList.contains('filter-pending'),resetHidden:node.querySelector('[data-statistics-filter-reset]').hidden,background:getComputedStyle(node.querySelector('.queue-statistics-filter-section-heading')).backgroundColor})).slice(0,3));
-      assert.equal(filterStates[0].active,true,'applied filters remain visibly active in their section heading');
-      assert.equal(filterStates[0].resetHidden,false,'each applied filter exposes its own reset control');
-      assert.equal(filterStates[1].pending,true,'unapplied edits are shown separately from applied filters');
-      assert.equal(filterStates[0].background,theme==='dark'?'rgb(36, 62, 90)':'rgb(228, 239, 255)','active filter headings use the approved readable theme highlight');
+      const filterStates=await page.locator('[data-statistics-filter-section]').evaluateAll(nodes=>Object.fromEntries(nodes.map(node=>[node.dataset.statisticsFilterSection,{active:node.classList.contains('filter-active'),pending:node.classList.contains('filter-pending'),resetHidden:node.querySelector('[data-statistics-filter-reset]').hidden,background:getComputedStyle(node.querySelector('.queue-statistics-filter-section-heading')).backgroundColor}])));
+      assert.equal(filterStates.supplier_type.active,true,'applied filters remain visibly active in their section heading');
+      assert.equal(filterStates.supplier_type.resetHidden,false,'each applied filter exposes its own reset control');
+      assert.equal(filterStates.category.pending,true,'unapplied edits are shown separately from applied filters');
+      assert.equal(filterStates.supplier_type.background,theme==='dark'?'rgb(36, 62, 90)':'rgb(228, 239, 255)','active filter headings use the approved readable theme highlight');
       const cardPalette=await page.locator('.queue-statistics-card').evaluate(el=>({background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopColor}));
       if(theme==='light')assert.deepEqual(cardPalette,{background:'rgb(240, 246, 255)',border:'rgb(141, 180, 229)'},'light statistics card has the approved blue tint');
       else assert.deepEqual(cardPalette,{background:'rgb(32, 54, 80)',border:'rgb(100, 136, 181)'},'dark statistics card has the approved blue tint');
@@ -360,12 +386,14 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const panel=page.locator('#queueStatisticsFilterPanel');
       const resultsBefore=await page.locator('.queue-statistics-results').boundingBox();
       await panel.evaluate(node=>node.hidden=false);
-      assert.equal(await page.locator('.queue-statistics-section-toggle[aria-expanded="false"]').count(),5,'all statistics filter rows start collapsed');
-      assert.equal(await page.locator('.queue-statistics-filter-section-content[hidden]').count(),5,'all statistics filter controls start hidden');
+      const dimensions=['supplier_type','decision_status','category','dk_code','review_officer','protocol_officer'];
+      assert.deepEqual(await panel.locator('[data-statistics-filter-section]').evaluateAll(sections=>sections.map(section=>section.dataset.statisticsFilterSection)),dimensions);
+      assert.equal(await page.locator('.queue-statistics-section-toggle[aria-expanded="false"]').count(),dimensions.length,'all statistics filter rows start collapsed');
+      assert.equal(await page.locator('.queue-statistics-filter-section-content[hidden]').count(),dimensions.length,'all statistics filter controls start hidden');
       const filterControlHeights=await page.locator('.queue-statistics-filter-header-actions button').evaluateAll(nodes=>nodes.map(node=>({id:node.id,height:node.getBoundingClientRect().height,width:node.getBoundingClientRect().width,borderRadius:getComputedStyle(node).borderRadius})));
       assert.ok(filterControlHeights.every(control=>control.height===36&&control.width===36&&control.borderRadius==='7px'),`filter panel icon actions use the same compact size: ${JSON.stringify(filterControlHeights)}`);
       const expandedHeights=[];
-      for(const key of ['supplier_type','category','dk_code','review_officer','protocol_officer']){
+      for(const key of dimensions){
         await page.locator(`[data-statistics-filter-section="${key}"] .queue-statistics-section-toggle`).click();
         const heights=await page.locator(`[data-statistics-filter-section="${key}"] .queue-statistics-filter-section-content select,[data-statistics-filter-section="${key}"] .queue-statistics-filter-section-content input:not([type="checkbox"])`).evaluateAll(nodes=>nodes.map(node=>({id:node.id||node.dataset.statisticsFilter,height:node.getBoundingClientRect().height,borderRadius:getComputedStyle(node).borderRadius})));
         expandedHeights.push(...heights);
@@ -375,7 +403,7 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       await page.locator('[data-statistics-filter-section="dk_code"] .queue-statistics-section-toggle').click();
       assert.deepEqual(await page.locator('[data-statistics-filter-section="dk_code"] .queue-statistics-filter-section-heading').evaluate(node=>{const style=getComputedStyle(node,'::after');return{content:style.content,right:style.right}}),{content:'"⌃"',right:'7px'},'expanded statistics filter points upward from the shared right slot');
       const actionSlots=await page.locator('#queueStatisticsFilterPanel .filter-row-actions').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect(),buttons=[...node.querySelectorAll('button')];return{left:r.left,width:r.width,buttons:buttons.map(button=>({text:button.textContent.trim(),background:getComputedStyle(button).backgroundColor,hidden:button.hidden}))}}));
-      assert.equal(actionSlots.length,5,'all filter dimensions reserve the same row action slot');
+      assert.equal(actionSlots.length,dimensions.length,'all filter dimensions reserve the same row action slot');
       assert.ok(actionSlots.every(item=>item.width===58&&Math.abs(item.left-actionSlots[0].left)<1),'apply and reset actions keep a fixed horizontal axis');
       const applyAction=page.locator('#queueStatisticsFilterPanel [data-statistics-filter-apply="supplier_type"]');
       await applyAction.evaluate(node=>node.hidden=false);
@@ -427,12 +455,32 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const page=await makeAuxPage(browser,theme,'historyView',width,1080);
       const historyRows=await page.evaluate(()=>['.history-filter-primary','.history-filter-secondary'].map(selector=>{
         const row=document.querySelector(selector),children=[...row.children],tops=children.map(node=>Math.round(node.getBoundingClientRect().top));
-        return{selector,count:children.length,tops:[...new Set(tops)],width:row.clientWidth,scroll:row.scrollWidth,fields:children.map(node=>({field:node.querySelector('[data-history]')?.dataset.history||node.dataset.history||node.id||node.className,rect:(r=>({x:r.x,y:r.y,width:r.width,right:r.right}))(node.getBoundingClientRect())}))};
+        const bounds=row.getBoundingClientRect();
+        return{selector,count:children.length,tops:[...new Set(tops)],width:row.clientWidth,scroll:row.scrollWidth,
+          left:bounds.left,right:bounds.right,fields:children.map(node=>({field:node.querySelector('[data-history]')?.dataset.history||node.dataset.history||node.id||node.className,rect:node.getBoundingClientRect().toJSON()}))};
       }));
       assert.equal(historyRows[0].count,7,'history search row retains all seven agreed fields');
       assert.equal(historyRows[1].count,7,'history status row retains all seven agreed fields');
-      const allowedResponsiveRows=width>1120?1:width>760?3:4;
-      assert.ok(historyRows.every(row=>row.tops.length<=allowedResponsiveRows+1&&row.scroll<=row.width+1),`history filters wrap without overlap or horizontal overflow after search-clear wrappers are installed: ${JSON.stringify(historyRows)}`);
+      const [primary,secondary]=historyRows;
+      assert.ok(primary.tops.length<=(width>1120?2:width>760?4:5),'primary search remains compact across breakpoints');
+      if(width<=750){
+        // At this breakpoint the secondary group is a wrapping flex row.
+        assert.equal(secondary.tops.length,secondary.count,'each secondary filter stays on its own line on narrow screens');
+        assert.ok(secondary.fields.every(({rect},i)=>i===0||rect.top>=secondary.fields[i-1].rect.bottom-1),'secondary controls retain their DOM order when stacked');
+      }else{
+        assert.ok(secondary.tops.length<=(width>1120?2:4),'secondary filters remain compact above the narrow breakpoint');
+      }
+      for(const row of historyRows){
+        assert.ok(row.scroll<=row.width+1,`${row.selector} does not scroll horizontally`);
+        for(const [i,{field,rect}] of row.fields.entries()){
+          assert.ok(rect.width>0&&rect.height>0&&rect.left>=row.left-1&&rect.right<=row.right+1,`${field} remains visible inside ${row.selector}`);
+          for(const {field:other,rect:r} of row.fields.slice(i+1)){
+            const horizontal=Math.min(rect.right,r.right)-Math.max(rect.left,r.left);
+            const vertical=Math.min(rect.bottom,r.bottom)-Math.max(rect.top,r.top);
+            assert.ok(horizontal<=1||vertical<=1,`${field} and ${other} do not overlap in ${row.selector}`);
+          }
+        }
+      }
       const controls=await page.evaluate(()=>{
         const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{x:r.x,right:r.right,width:r.width,height:r.height}};
         return{protocol:rect('[data-history="officer"]'),review:rect('#historyReviewOfficerSearch'),remarks:rect('[data-history="remarks"]'),status:rect('[data-history="status"]'),from:rect('[data-history="from"]'),to:rect('[data-history="to"]'),reset:rect('#historyReset'),viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,optionsHidden:document.querySelector('#historyReviewOfficerOptions').hidden};

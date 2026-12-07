@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('../ui_improvements.js');
 const buttons=new Map();let syncCalls=0;
 for(const id of [...ui.resetIds,...ui.prozorroIds])buttons.set('#'+id,{textContent:ui.resetIds.includes(id)?'↺':'Оновити з Prozorro',title:'',disabled:true,closest(){return null},onclick:()=>syncCalls++,classList:{add(){}},setAttribute(key,value){this[key]=value}});
@@ -36,5 +36,23 @@ assert(css.includes('#applicationsView #officerCards,#applicationsView #kpiCards
 assert(css.includes('overflow-x:auto;overflow-y:auto'));
 assert(!css.includes('>[data-kpi-card]:not('));
 assert(css.includes('.pqm-clear-wrap>input{box-sizing:border-box;width:100%;min-width:0!important;max-width:100%;'));
-assert(app.includes("ui_features?.supplier_bids_ready===true?''"));
+// Execute the actual profile gating expressions without loading external data.
+const profileSetup=['supportsNumericSupplierSource','numericSource','bidsReady'].map(name=>{
+  const lines=app.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.startsWith('const '+name+'='));
+  assert.equal(lines.length,1,'exactly one profile binding for '+name);
+  return lines[0];
+});
+const drillAttributes=['participations','wins'].map(kind=>{
+  const expression=app.match(new RegExp('\\$\\{([^{}\\r\\n]+)\\}\\s+data-supplier-drill="'+kind+'"'))?.[1];
+  assert.ok(expression,'profile includes the '+kind+' visibility expression');
+  return expression;
+});
+const visibility=new vm.Script(profileSetup.join('\n')+'\n;['+drillAttributes.join(',')+']');
+for(const [code,flag,expected] of [
+  ['01234567',true,''],['01234567',false,'hidden'],['01234567',undefined,'hidden'],
+  ['01234567','true','hidden'],['АА000001',true,'hidden'],
+]){
+  assert.deepEqual(Array.from(visibility.runInNewContext({code,currentMe:{ui_features:{supplier_bids_ready:flag}}})),
+    [expected,expected], 'only numeric suppliers with an explicit true flag expose Bids drill-downs');
+}
 console.log('UI helper/contracts PASS');

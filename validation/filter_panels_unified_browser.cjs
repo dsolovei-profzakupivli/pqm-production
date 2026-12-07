@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
+const {extractFunction}=require('./function_test_source.cjs');
 const ROOT=path.resolve(__dirname,'..'),OUT=process.env.PQM_UNIFIED_EVIDENCE_DIR;
 assert.ok(OUT,'PQM_UNIFIED_EVIDENCE_DIR must name an isolated evidence directory');
 const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
@@ -19,7 +20,18 @@ const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.
 for(const theme of ['light','dark'])for(const width of [1920,1280,800,390])for(const [kind,view,id] of panels){
  const page=kind==='officer'?await fixtures.makePage(browser,theme,width,1080):await fixtures.makeAuxPage(browser,theme,view,width,1080);
  await page.addScriptTag({path:path.join(ROOT,'registry_popovers.js')});
- if(kind==='registry'){await page.locator('#applicationFiltersSummary').click();}
+ if(kind==='registry'){
+   await page.locator('#applicationFiltersSummary').click();
+   // These rows only appear after scoped navigation. Supply all five scopes
+   // for the geometry fixture, and verify the unscoped drawer hides only them.
+   const scoped=['scope_category','review_officer','queue_officer','actual_status','queue_current'];
+   const hidden=await page.locator('#applicationFilterPanel section[hidden]').evaluateAll(
+     sections=>sections.map(section=>section.dataset.applicationFilterSection).sort());
+   check(JSON.stringify(hidden)===JSON.stringify([...scoped].sort()),'only inherited registry scopes start hidden',{theme,width,kind,hidden});
+   await page.locator('#applicationFilterPanel').evaluate((panel,keys)=>{
+     for(const key of keys)panel.querySelector('[data-application-filter-section="'+key+'"]').hidden=false;
+   },scoped);
+ }
  else if(kind==='edr'){await page.locator('#edrMonitoringFilterSummary').click();}
  else {await page.locator('#'+id).evaluate(n=>n.hidden=false);}
  const headActions=await page.locator('#'+id+' .filter-panel-header-actions button').evaluateAll(ns=>ns.map(n=>{const s=getComputedStyle(n),r=n.getBoundingClientRect();return{id:n.id,width:r.width,height:r.height,left:r.left,color:s.color,background:s.backgroundColor,svg:n.querySelector('path')?.getAttribute('d')||'',label:n.getAttribute('aria-label')};}));
@@ -61,10 +73,31 @@ for(const theme of ['light','dark'])for(const width of [1920,1280,800,390])for(c
 // Real EDR draft/apply/reset logic with synthetic sets and inert data loading.
 for(const theme of ['light','dark']){
  const p=await fixtures.makeAuxPage(browser,theme,'edrMonitoringView',1920,1080);await p.addScriptTag({path:path.join(ROOT,'registry_popovers.js')});
- await p.evaluate(()=>{window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.edrMonitoringStatusSelections={edr_status:new Set(),prozorro_status:new Set()};window.edrMonitoringStatusDrafts={edr_status:new Set(),prozorro_status:new Set()};window.edrMonitoringSort='freshness';window.edrMonitoringDirection='asc';window.edrMonitoringPage=1;window.syncSharedFilterPresentation=()=>{};window.saveEdrMonitoringFilters=()=>{};window.loadEdrMonitoring=()=>{};document.querySelector('#edrMonitoringEdr .multi-panel').innerHTML='<label><input type="checkbox" value="a"> Чинний</label><label><input type="checkbox" value="b"> Припинено</label>';});
- const names=['edrMonitoringParams','edrMonitoringFilterIsActive','edrMonitoringFilterValueCount','updateEdrMonitoringMultiSummary','bindEdrMonitoringStatusMulti','updateEdrMonitoringFilters','applyEdrMonitoringFilter','clearEdrMonitoringFilter'];const app=read('app.js');await p.addScriptTag({content:names.map(name=>app.split('\n').find(l=>l.startsWith('function '+name+'('))).join('\n')});
+ await p.evaluate(()=>{window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.edrMonitoringStatusSelections={edr_status:new Set(),prozorro_status:new Set(),dk_code:new Set()};window.edrMonitoringStatusDrafts={edr_status:new Set(),prozorro_status:new Set(),dk_code:new Set()};window.edrMonitoringSort='freshness';window.edrMonitoringDirection='asc';window.edrMonitoringPage=1;window.syncSharedFilterPresentation=()=>{};window.saveEdrMonitoringFilters=()=>{};window.edrLoads=[];window.loadEdrMonitoring=()=>edrLoads.push(edrMonitoringParams());document.querySelector('#edrMonitoringEdr .multi-panel').innerHTML='<label><input type="checkbox" value="a"> Чинний</label><label><input type="checkbox" value="b"> Припинено</label>';});
+ const app=read('app.js');
+ const names=['appliedFilterValue','hasTypeFilterDraft','setAppliedFilterValue','applyTypeFilterDraft',
+   'edrMonitoringFilterIsActive','edrMonitoringFilterValueCount','edrMonitoringFilterCurrent',
+   'updateEdrMonitoringMultiSummary','bindEdrMonitoringStatusMulti','updateEdrMonitoringFilters',
+   'applyEdrMonitoringFilter','clearEdrMonitoringFilter','displayEdrStatus'];
+ const block=(begin,end)=>{
+   const first=app.indexOf(begin),last=app.indexOf(end,first);
+   assert.ok(first>=0&&last>first,begin+' fixture dependency');
+   return app.slice(first,last);
+ };
+ await p.addScriptTag({content:[
+   ...names.map(name=>extractFunction(app,name)),
+   block('const edrStatusPresentation=','function displayEdrStatus('),
+   block('function edrMonitoringParams(){','function saveEdrMonitoringFilters('),
+ ].join('\n')});
  await p.evaluate(()=>{bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status');updateEdrMonitoringFilters();});await p.locator('#edrMonitoringFilterSummary').click();const section=p.locator('[data-edr-filter-section="edr_status"]');await section.locator('.pqm-filter-toggle').click();await p.locator('#edrMonitoringEdr summary').click();await p.locator('#edrMonitoringEdr input').nth(0).check();await p.locator('#edrMonitoringEdr input').nth(1).check();
- check(await section.locator('.pqm-filter-count').textContent()==='','no draft count in EDR header',{theme});check(await p.evaluate(()=>edrMonitoringParams().edr_status)==='','draft is absent from API parameters',{theme});await p.evaluate(()=>applyEdrMonitoringFilter('edr_status'));check(await section.locator('.pqm-filter-count').textContent()==='2','applied EDR count is two',{theme});await p.evaluate(()=>clearEdrMonitoringFilter('edr_status'));check(await section.locator('.pqm-filter-count').textContent()==='','reset removes EDR applied count',{theme});await p.close();
+ check(await section.locator('.pqm-filter-count').textContent()==='','no draft count in EDR header',{theme});check(await p.evaluate(()=>edrMonitoringParams().edr_status===''&&edrLoads.length===0),'draft is absent from API parameters and makes no request',{theme});
+ await p.evaluate(()=>applyEdrMonitoringFilter('edr_status'));
+ check(await section.locator('.pqm-filter-count').textContent()==='2','applied EDR count is two',{theme});
+ check(await p.evaluate(()=>edrLoads.length===1&&edrLoads[0].edr_status==='a,b'),'only applied statuses are requested',{theme});
+ await p.evaluate(()=>clearEdrMonitoringFilter('edr_status'));
+ check(await section.locator('.pqm-filter-count').textContent()==='','reset removes EDR applied count',{theme});
+ check(await p.evaluate(()=>edrLoads.length===2&&edrLoads[1].edr_status===''),'reset request drops applied EDR statuses',{theme});
+ await p.close();
 }
 // Statistics appearance and screenshots, keeping dark hover behavior unchanged.
 for(const theme of ['light','dark']){

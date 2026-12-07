@@ -56,7 +56,7 @@ class HistoryDocumentGroupsTests(unittest.TestCase):
         run = subprocess.run(['node', '-e', script], input=json.dumps({
             'supplierDocuments': self.supplier + self.supplier,
             'decisionDocuments': self.supplier + self.decision,
-        }), cwd=Path(__file__).resolve().parents[2], text=True, capture_output=True, check=True)
+        }), cwd=Path(__file__).resolve().parents[2], encoding="utf-8", capture_output=True, check=True)
         grouped = json.loads(run.stdout)
         self.assertEqual([entry['document'] for entry in grouped['supplier']], self.supplier)
         self.assertEqual([entry['document'] for entry in grouped['decision']], self.decision)

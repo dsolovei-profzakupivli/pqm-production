@@ -1,10 +1,47 @@
 """WEB-specific NEXT integration gates on synthetic data only."""
+import hashlib
+import json
 import unittest
 from unittest.mock import patch
 import web_smoke as web
 s=web.server
 
 class NextAcceptance(web.WebAcceptance):
+    def test_09_public_favicons(self):
+        from html.parser import HTMLParser
+        import xml.etree.ElementTree as ET
+        class IconLinks(HTMLParser):
+            def __init__(self):super().__init__();self.items=[]
+            def handle_starttag(self, tag, attrs):
+                data=dict(attrs)
+                if tag=='link' and data.get('rel') in {'icon','apple-touch-icon'}:self.items.append(data)
+        status,html,_=self.request('/',None)
+        self.assertEqual(200,status)
+        links=IconLinks();links.feed(html.decode())
+        manifest=json.loads((web.ROOT/'pqm-public-assets.json').read_text(encoding='utf-8'))
+        assets=[
+            ('icon','assets/pqm-q-favicon-prod-192.png','192x192'),
+            ('icon','assets/pqm-q-favicon-prod.svg','any'),
+            ('icon','assets/pqm-q-favicon-prod-16.png','16x16'),
+            ('icon','assets/pqm-q-favicon-prod-32.png','32x32'),
+            ('apple-touch-icon','assets/pqm-q-favicon-prod-180.png',None),
+        ]
+        expected=[(rel,f'/{path}?sha256={manifest[path]}',sizes) for rel,path,sizes in assets]
+        self.assertEqual(expected,[(item['rel'],item['href'],item.get('sizes')) for item in links.items])
+        for (_,path,_),(_,href,_) in zip(assets,expected):
+            status,raw,headers=self.request(href,None)
+            self.assertEqual(200,status)
+            self.assertEqual(manifest[path],hashlib.sha256(raw).hexdigest())
+            self.assertEqual('public, max-age=31536000, immutable',headers.get('Cache-Control'))
+            if path.endswith('.png'):
+                self.assertEqual('image/png',headers['Content-Type'])
+                self.assertTrue(raw.startswith(b'\x89PNG\r\n\x1a\n'))
+                continue
+            self.assertEqual('image/svg+xml',headers['Content-Type'])
+            root=ET.fromstring(raw)
+            ns='{http://www.w3.org/2000/svg}'
+            self.assertEqual('0 0 48 48',root.get('viewBox'))
+
     def test_20_new_module_permissions(self):
         for role in ('admin','officer','viewer'):
             self.assertEqual(200,self.request('/api/edr-monitoring',role)[0])

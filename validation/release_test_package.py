@@ -55,6 +55,7 @@ def load_package_manifest(source_root: Path) -> dict:
             'validation/fixtures/v32_exact_historical_files.zip',
             'validation/fixtures/v32_delivered_historical_files.zip',
             'validation/fixtures/v327_historical_files.zip',
+            'validation/fixtures/v328_original_git_blobs.zip',
         ])
     required = {
         "integrated_history_versions": list,

@@ -68,9 +68,16 @@ class EdrDkHttpTests(unittest.TestCase):
                     self.assertIn('no-store', response.headers['Cache-Control'])
                     actual = response.read()
                 expected = (Path(server.ROOT) / name).read_bytes()
-                if name == 'index.html' and server.SANDBOX_MODE:
-                    import sandbox_runtime
-                    expected = sandbox_runtime.decorate_html(expected)
+                if name == 'index.html':
+                    import pqm_startup
+                    import pqm_static
+                    if server.SANDBOX_MODE:
+                        import sandbox_runtime
+                        expected = sandbox_runtime.decorate_html(expected)
+                    expected = pqm_startup.guard(pqm_static.version_html(expected))
+                    self.assertIn(b'data-pqm-boot="loading"', actual)
+                    self.assertIn(f'data-pqm-revision="{pqm_static.revision()}"'.encode(), actual)
+                    self.assertIn(pqm_static.url('app.js').encode(), actual)
                 self.assertEqual(actual, expected)
 
 

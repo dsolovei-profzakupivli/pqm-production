@@ -93,12 +93,19 @@ def route_integrity_suite(suite, source, module_root=None):
             if alias not in sys.modules:
                 spec=importlib.util.spec_from_file_location(alias,root/'server.py')
                 saved=importlib.util.module_from_spec(spec)
-                runtime_spec=importlib.util.spec_from_file_location(alias+'_runtime',root/'runtime_memory.py')
-                old_runtime=importlib.util.module_from_spec(runtime_spec);runtime_spec.loader.exec_module(old_runtime)
+                # The parent server imports both modules using their historical APIs.
+                historical_dependencies={}
+                for dependency in ('runtime_memory', 'application_officers'):
+                    dependency_spec=importlib.util.spec_from_file_location(alias+'_'+dependency,root/(dependency+'.py'))
+                    historical_module=importlib.util.module_from_spec(dependency_spec)
+                    dependency_spec.loader.exec_module(historical_module)
+                    historical_dependencies[dependency]=historical_module
                 import builtins
                 native_import=builtins.__import__
                 def historic_import(name,*args,**kwargs):
-                    return old_runtime if name=='runtime_memory' else native_import(name,*args,**kwargs)
+                    if name in historical_dependencies:
+                        return historical_dependencies[name]
+                    return native_import(name,*args,**kwargs)
                 saved.__dict__['__builtins__']={**vars(builtins),'__import__':historic_import}
                 sys.modules[alias]=saved;spec.loader.exec_module(saved)
             module.server=sys.modules[alias]

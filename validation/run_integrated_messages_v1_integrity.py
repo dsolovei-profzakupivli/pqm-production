@@ -9,6 +9,8 @@ import sys
 import tempfile
 import zipfile
 
+from v32_historical_blobs import HistoricalBlobs
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = 'test_sandbox_nazk_messages_integrated_v1.json'
 OVERRIDES = 'validation/fixtures/messages_integrated_v1_overrides.zip'
@@ -65,6 +67,18 @@ def main():
                     raise SystemExit('Unsafe path in integrated v1 override fixture')
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(archive.read(relative))
+        # Later releases legitimately update chat navigation. Restore only
+        # the two original Git blobs pinned by the unchanged v1 manifest.
+        historical = HistoricalBlobs()
+        for relative, oid in (
+            ('chat_ui.js', 'e921a42584e0b0314e19f71fb6735bb3b0cac419'),
+            ('navigation.js', '6dd2bc2b747fafa146fd8cccb629aafbb6f8531c'),
+        ):
+            content = historical.read(ROOT, relative, oid)
+            digest = hashlib.sha256(content.replace(b'\r\n', b'\n')).hexdigest()
+            if digest != manifest['files'][relative]:
+                raise SystemExit(f'Historical Messages v1 manifest mismatch: {relative}')
+            (tree / relative).write_bytes(content)
         env = os.environ.copy()
         env.pop('PQM_RELEASE_SOURCE_ROOT', None)
         inherited_pythonpath = env.get('PYTHONPATH', '')

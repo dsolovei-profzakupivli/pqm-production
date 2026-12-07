@@ -2,11 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const {extractFunction} = require('./function_test_source.cjs');
 
 const source = fs.readFileSync('queue_statistics_ui.js', 'utf8');
 const appSource = fs.readFileSync('app.js', 'utf8');
 const historySource = fs.readFileSync('history_ui.js', 'utf8');
 const serverSource = fs.readFileSync('server.py', 'utf8');
+const officerSource = fs.readFileSync('application_officers.py', 'utf8');
 const indexSource = fs.readFileSync('index.html', 'utf8');
 const stylesSource = fs.readFileSync('styles.css', 'utf8') + fs.readFileSync('uo_work_page.css', 'utf8');
 const themeSource = fs.readFileSync('theme.css', 'utf8') + fs.readFileSync('uo_work_page.css', 'utf8');
@@ -24,9 +26,6 @@ const protocolEditorContext = vm.createContext({
 });
 vm.runInContext(`${protocolOfficerEditDefinition};globalThis.protocolOfficerEditOptions=protocolOfficerEditOptions;`, protocolEditorContext);
 const protocolOfficerEditOptions = protocolEditorContext.protocolOfficerEditOptions;
-const statisticsActionMatcherDefinition=appSource.match(/window\.pqmStatisticsActionMatchesCurrentFilters=\(\{[\s\S]*?\n\};/)?.[0];
-assert.ok(statisticsActionMatcherDefinition,'the selected statistics cell is derived from the current registry filter scope');
-
 test('protocol officer editor preserves stored/manual values and does not persist a computed fallback implicitly', () => {
   const automatic = protocolOfficerEditOptions({protocolOfficer:'Олена ЄРЬОМІНА',protocolOfficerStored:''});
   assert.equal(automatic[0].value,'');
@@ -41,25 +40,15 @@ test('protocol officer editor preserves stored/manual values and does not persis
   assert.match(appSource,/if\(key===['\"]protocolOfficer['\"]\)editor\.innerHTML=protocolOfficerEditOptions\(row\)/);
 });
 
-test('statistics-cell selection matches the real applied registry scope, not an independent flag',()=>{
-  const fields={'#dateFromFilter':{value:'2026-01-01'},'#dateToFilter':{value:'2026-01-31'},'#searchInput':{value:''},'#protocolNumberFilter':{value:''},'#protocolDecisionFilter':{value:''},'#complianceStatusFilter':{value:''}};
-  const context=vm.createContext({window:{},$:selector=>fields[selector],filterSelections:{dk:new Set(['02100000-6']),status:new Set(['Відхилено']),supplier:new Set(),registry:new Set(),framework:new Set(),marketplace:new Set()},queueRegistryFilters:{entity_type:'individual_entrepreneur',review_officer:'ДМИТРО САВВА',protocol_officer:'ТЕТЯНА ФЕДЧЕНКО'},categoryFilter:'ЇЖА',officerFilter:'',deepLinkSubmissionId:''});
-  vm.runInContext(`${statisticsActionMatcherDefinition};globalThis.matches=window.pqmStatisticsActionMatchesCurrentFilters`,context);
-  const action={filters:{date_from:'2026-01-01',date_to:'2026-01-31',entity_type:'individual_entrepreneur',review_officer:'ДМИТРО САВВА',protocol_officer:'ТЕТЯНА ФЕДЧЕНКО',category:'ЇЖА',dk_code:['02100000-6']},status:'unsuccessful'};
-  assert.equal(context.matches(action),true);
-  context.filterSelections.status.clear();
-  assert.equal(context.matches(action),false,'the cell is no longer selected after its applied status filter is removed');
-  context.filterSelections.status.add('Відхилено');
-  context.queueRegistryFilters.entity_type='legal_entity';
-  assert.equal(context.matches(action),false,'the cell selection clears when the actual supplier-type filter changes');
-});
-
 function makeNode(value = '') {
   const classes = new Set();
   const summary = {textContent:'',title:''};
   return {
     value, dataset:{}, options:[], innerHTML:'', textContent:'', hidden:false, disabled:false, style:{setProperty(name,value){this[name]=value;}},
     listeners:{}, attributes:{}, classes, summary,
+    get selectedOptions(){return this.options.filter(option=>option.value===this.value);},
+    add(option){this.options.push(option);},
+    getAttribute(name){return this.attributes[name];},
     classList:{toggle(name,active){if(active)classes.add(name);else classes.delete(name);},remove(name){classes.delete(name);},contains(name){return classes.has(name);}},
     addEventListener(type,handler){this.listeners[type]=handler;},
     replaceChildren(...children){this.options=children;this.innerHTML='';},
@@ -77,9 +66,16 @@ function harness(items) {
     'queueStatisticsFilterSummary','queueStatisticsPending','queueStatisticsFromField','queueStatisticsToField','queueStatisticsGroupField',
     'queueProtocolFrom','queueProtocolTo','queueProtocolApply','dateFromFilter','dateToFilter','protocolDecisionFilter','queueRegistryScope',
     'clearFiltersBtn','statusFilter','dkFilter','queueStatisticsCard','queueStatisticsVisibility','queueStatisticsDisplayReset',
-    'queueDistributionRows','queueDistributionGroup',
+    'queueDistributionRows','queueDistributionGroup','applicationEntityTypeFilter','queueDecisionStatusField',
+    'queueDecisionStatusOptions','queueStatisticsNotice','queueProgressNotice',
   ];
   const nodes=Object.fromEntries(ids.map(id=>[id,makeNode()]));
+  for(const selector of ['queueStatisticsNotice','queueProgressNotice']){
+    nodes[selector+' button']=makeNode();
+    const label=makeNode(),scope=makeNode();
+    nodes[selector].querySelector=key=>({'button':nodes[selector+' button'],'[role=status]':label,'.queue-request-scope':scope})[key]||null;
+  }
+  nodes.queueDistributionGroup.value='category';
   nodes.queueStatisticsTable=makeNode();
   nodes.queueStatisticsTable.getClientRects=()=>[{}];
   nodes.queueStatisticsTable.getBoundingClientRect=()=>({top:410});
@@ -119,7 +115,8 @@ function harness(items) {
   const labels=controls.map(()=>makeNode());
   controls.forEach((control,index)=>{control.closest=selector=>selector==='label'?labels[index]:null;});
   const calls=[];
-  const accordionCalls=[];
+  const accordionCalls=[], registryLoads=[];
+  const statusInputs=['active','unsuccessful','pending'].map(value=>({...makeNode(value),checked:false}));
   const window={scrollY:20,addEventListener(){},PqmFilterAccordion:{collapseControl(control){const section=sections.find(item=>item.dataset.statisticsFilterSection===control.dataset.statisticsFilter);if(!section)return false;section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true;accordionCalls.push(control.dataset.statisticsFilter);return true;},collapseAll(){sections.forEach(section=>{section.toggle.setAttribute('aria-expanded','false');section.content.hidden=true})}}};
   const trendButtons=['day','week','month','year'].map(value=>{const node=makeNode();node.dataset.trendGranularity=value;return node;});
   const trendTypes=['area','line'].map(value=>{const node=makeNode();node.dataset.trendType=value;return node;});
@@ -136,15 +133,46 @@ function harness(items) {
     Date:class extends Date { constructor(...args){super(...(args.length?args:['2026-01-31T12:00:00']));} },
     $(selector){return selector==='.queue-statistics-table'?nodes.queueStatisticsTable:panels[selector]||nodes[selector.replace(/^#/,'')];},
     $$(selector){return {'[data-statistics-filter]':controls,'[data-trend-granularity]':trendButtons,'[data-trend-type]':trendTypes,
-      '[data-trend-series]':trendSeries,'[data-queue-display]':displayControls}[selector]||[];},
-    request:async url=>{calls.push(url);const parsed=new URL(url,'https://pqm.test');if(parsed.searchParams.get('summary')==='review-progress')return{items:[]};let rows=items;const entityType=parsed.searchParams.get('entity_type');if(entityType)rows=rows.filter(row=>row.entity_type===entityType);for(const key of ['category','review_officer','protocol_officer']){const value=parsed.searchParams.get(key);if(value)rows=rows.filter(row=>(row[key]||'')===(value==='__unassigned__'?'':value));}const codes=parsed.searchParams.getAll('dk_code');if(codes.length)rows=rows.filter(row=>codes.includes(row.dk_code||''));return summarize(rows);},esc:value=>String(value),formatOfficerName,
-    filterSelections:{dk:new Set(),status:new Set()},filterDrafts:{dk:new Set(),status:new Set()},queueRegistryFilters:{},categoryFilter:'',resetApplicationsForExternalKpi(){context.queueRegistryFilters={};context.filterSelections.dk.clear();context.filterSelections.status.clear();context.categoryFilter='';},
+      '[data-trend-series]':trendSeries,'[data-queue-display]':displayControls,'#queueDecisionStatusOptions input':statusInputs}[selector]||[];},
+    request:async url=>{
+      calls.push(url);
+      const query=new URL(url,'https://pqm.test').searchParams;
+      if(query.get('summary')==='review-progress')return {items:[]};
+      const entityType=query.get('entity_type'),protocolKey=query.get('protocol_card_officer_key');
+      let scope=items.filter(row=>(!entityType||row.entity_type===entityType)&&(!protocolKey||row.protocol_card_officer_key===protocolKey));
+      for(const key of ['category','review_officer','protocol_officer']){
+        const value=query.get(key);
+        if(value)scope=scope.filter(row=>(row[key]||'')===(value==='__unassigned__'?'':value));
+      }
+      const codes=query.getAll('dk_code');
+      if(codes.length)scope=scope.filter(row=>codes.includes(row.dk_code||''));
+      const decisions=query.getAll('decision_status');
+      const rows=scope.filter(row=>!decisions.length||decisions.includes(row.status));
+      return {...summarize(rows),kpi_totals:summarize(scope).totals};
+    },
+    esc:value=>String(value),formatOfficerName,displayDateOnly:value=>value,
+    filterSelections:{dk:new Set(),status:new Set()},filterDrafts:{dk:new Set(),status:new Set()},
+    registryClassificationScope:{},registryProtocolScopeLabel:null,categoryFilter:'',workQueueUnavailable:false,
+    resetApplicationsForExternalKpi(){
+      context.registryClassificationScope={};context.filterSelections.dk.clear();
+      context.filterDrafts.dk.clear();context.filterSelections.status.clear();context.categoryFilter='';
+    },
     syncPrimaryFilters(){},updateMultiSummary(){},saveFilterState(){},updateApplicationFilterStyles(){},showModule(){},
-    loadApplicationsForExternalKpi:async()=>{},page:1,
+    loadApplicationsForExternalKpi:async()=>{
+      registryLoads.push({
+        ...context.registryClassificationScope,entity_type:nodes.applicationEntityTypeFilter.dataset.appliedFilterValue,
+        status:[...context.filterSelections.status],dk_code:[...context.filterSelections.dk],
+        category:context.categoryFilter,date_from:nodes.dateFromFilter.value,date_to:nodes.dateToFilter.value,
+        protocol_decision:nodes.protocolDecisionFilter.value
+      });
+    },page:1,
   });
+  window.queueQualificationScope=()=>({date_from:nodes.queueProtocolFrom.value,date_to:nodes.queueProtocolTo.value});
+  const functions=['createWorkQueueRequest','setWorkQueueNotice','workQueueScopeLabel','setAppliedFilterValue'];
+  vm.runInContext(functions.map(name=>extractFunction(appSource,name)).join('\n'),context);
   const testSource=source.replace('  function renderTrend() {','  window.__buildTrendBuckets=buildTrendBuckets;\n\n  function renderTrend() {');
   vm.runInContext(testSource,context,{filename:'queue_statistics_ui.js'});
-  return{context,nodes,calls,controls,labels,sections,trendButtons,accordionCalls};
+  return{context,nodes,calls,controls,labels,sections,trendButtons,accordionCalls,registryLoads,statusInputs};
 }
 
 const sample=[
@@ -153,32 +181,48 @@ const sample=[
   {review_officer:'СВІТЛАНА НАМЯСЕНКО',protocol_officer:'ТЕТЯНА ФЕДЧЕНКО',dk_code:'03000000-1',category:'ПОСЛУГИ',entity_type:'legal_entity',status:'pending',total:2,date:'2026-01-03'},
 ];
 
-test('FOP rejected KPI drilldown transfers every applied filter and canonical status to the registry',async()=>{
-  const h=harness(sample);
-  h.context.queueRegistryFilters={officer:'ЗАЛИШОК ПОПЕРЕДНЬОГО СТАНУ',entity_type:'legal_entity'};
+function click(root,selector,dataset){
+  root.onclick({target:{closest:key=>key===selector?{dataset}:null}});
+}
+
+function actionForRow(h,label,countLabel){
+  const row=[...h.nodes.queueStatisticsRows.innerHTML.matchAll(/<tr>[\s\S]*?<\/tr>/g)]
+    .find(([markup])=>markup.includes(label))?.[0];
+  assert.ok(row,'statistics contains the expected officer row');
+  const button=[...row.matchAll(/data-statistics-action="(\d+)" aria-label="([^"]+)"/g)]
+    .find(([, , name])=>name.includes(countLabel));
+  assert.ok(button,'the row contains the expected count button');
+  return button[1];
+}
+
+test('FOP rejected number drilldown transfers every applied filter and canonical status to the registry',async()=>{
+  const key='id:41';
+  const h=harness(sample.map(row=>({...row,protocol_card_officer_key:row.status==='unsuccessful'?key:'id:57'})));
+  h.context.registryClassificationScope={queue_officer:'Попередня УО'};
   h.context.window.refreshQueueApplicationStatistics();
   await new Promise(resolve=>setImmediate(resolve));
   h.controls.find(control=>control.dataset.statisticsFilter==='supplier_type').value='individual_entrepreneur';
   h.controls.find(control=>control.dataset.statisticsFilter==='category').value='ЇЖА';
   h.controls.find(control=>control.dataset.statisticsFilter==='review_officer').value='ДМИТРО САВВА';
-  h.controls.find(control=>control.dataset.statisticsFilter==='protocol_officer').value='ТЕТЯНА ФЕДЧЕНКО';
+  h.controls.find(control=>control.dataset.statisticsFilter==='protocol_officer').value=key;
   const dkChoice={checked:true,value:'02100000-6'};
   h.nodes.queueStatisticsDkOptions.onchange({target:{closest:selector=>selector==='[data-statistics-dk-option]'?dkChoice:null}});
   h.nodes.queueStatisticsFilterApply.onclick();
   await new Promise(resolve=>setImmediate(resolve));
-  h.nodes.queueStatisticsKpis.onclick({target:{closest:selector=>selector==='[data-statistics-action]'?{dataset:{statisticsAction:'2'}}:null}});
-  assert.equal(h.context.queueRegistryFilters.entity_type,'individual_entrepreneur');
-  assert.equal(h.context.queueRegistryFilters.protocol_officer,'ТЕТЯНА ФЕДЧЕНКО');
-  assert.equal(h.context.queueRegistryFilters.officer,undefined,'previous registry filters are discarded');
-  assert.equal(h.context.categoryFilter,'ЇЖА');
-  assert.deepEqual([...h.context.filterSelections.dk],['02100000-6']);
+  const query=new URL(h.calls.at(-1),'https://pqm.test').searchParams;
+  assert.equal(query.get('protocol_card_officer_key'),key);
+  assert.equal(query.has('protocol_officer'),false);
+  click(h.nodes.queueStatisticsRows,'[data-statistics-action]',{
+    statisticsAction:actionForRow(h,'Дмитро САВВА','Відхилено')
+  });
+  assert.deepEqual(h.registryLoads,[{
+    protocol_card_officer_key:key,protocol_officer:'',queue_officer:'',review_officer:'ДМИТРО САВВА',
+    entity_type:'individual_entrepreneur',status:['Відхилено'],dk_code:['02100000-6'],
+    category:'ЇЖА',date_from:'2026-01-01',date_to:'2026-01-31',protocol_decision:''
+  }]);
   assert.deepEqual([...h.context.filterDrafts.dk],['02100000-6'],'drilldown synchronizes independent DK drafts');
   assert.notEqual(h.context.filterDrafts.dk,h.context.filterSelections.dk);
-  assert.deepEqual([...h.context.filterSelections.status],['Відхилено']);
-  assert.equal(h.context.queueRegistryFilters.actual_status,undefined,'no broad status-only guard replaces the selected status');
-  assert.equal(h.nodes.dateFromFilter.value,'2026-01-01');
-  assert.equal(h.nodes.dateToFilter.value,'2026-01-31');
-  assert.match(h.nodes.queueRegistryScope.textContent,/Тип постачальника · ФОП/);
+  assert.equal(h.context.registryClassificationScope.actual_status,undefined,'no broad status-only guard replaces the selected status');
 });
 
 test('statistics filters stay drafts until applied, and a section check applies only that dimension',async()=>{
@@ -211,32 +255,52 @@ test('statistics filters stay drafts until applied, and a section check applies 
   assert.equal(h.sections[2].apply.hidden,false,'a changed DK draft exposes its check action');
 });
 
-test('a clicked statistics number stays highlighted only while its actual registry filter is applied',async()=>{
+test('a statistics name toggles only its analytics dimension and a decision KPI stays in analytics',async()=>{
   const h=harness(sample);
-  h.context.window.refreshQueueApplicationStatistics();
+  await h.context.window.refreshQueueApplicationStatistics();
+  click(h.nodes.queueStatisticsKpis,'[data-decision-kpi]',{decisionKpi:'unsuccessful'});
   await new Promise(resolve=>setImmediate(resolve));
-  const button={dataset:{statisticsAction:'2'},attributes:{},classes:new Set(),setAttribute(name,value){this.attributes[name]=value;},classList:{toggle(name,active){if(active)button.classes.add(name);else button.classes.delete(name);}}};
-  h.nodes.queueStatisticsKpis.actionButtons=[button];
-  h.nodes.queueStatisticsRows.actionButtons=[];
-  h.context.window.pqmStatisticsActionMatchesCurrentFilters=action=>{
-    const c=h.context,labels={active:'Допущено',unsuccessful:'Відхилено',pending:'Очікує рішення'};
-    return (c.queueRegistryFilters.entity_type||'')===(action.filters.entity_type||'')&&
-      (c.queueRegistryFilters.review_officer||'')===(action.filters.review_officer||'')&&
-      (c.queueRegistryFilters.protocol_officer||'')===(action.filters.protocol_officer||'')&&
-      c.categoryFilter===(action.filters.category||'')&&
-      JSON.stringify([...c.filterSelections.dk].sort())===JSON.stringify([].concat(action.filters.dk_code||[]).sort())&&
-      JSON.stringify([...c.filterSelections.status].sort())===JSON.stringify(action.status?[labels[action.status]]:[]);
-  };
-  h.context.window.refreshQueueStatisticsActionSelection();
-  assert.equal(button.attributes['aria-pressed'],'false');
-  h.nodes.queueStatisticsKpis.onclick({target:{closest:selector=>selector==='[data-statistics-action]'?button:null}});
-  assert.deepEqual([...h.context.filterSelections.status],['Відхилено'],'the click applies the action’s real status filter');
-  assert.equal(button.attributes['aria-pressed'],'true');
-  assert.equal(button.classes.has('is-selected'),true);
-  h.context.filterSelections.status.clear();
-  h.context.window.refreshQueueStatisticsActionSelection();
-  assert.equal(button.attributes['aria-pressed'],'false','clearing the actual filter removes the persistent selection style');
-  assert.equal(button.classes.has('is-selected'),false);
+  assert.equal(h.registryLoads.length,0,'decision KPI must not open the registry');
+  assert.equal(new URL(h.calls.at(-1),'https://pqm.test').searchParams.get('decision_status'),'unsuccessful');
+  const officer={statisticsDimension:'review_officer',dimensionValue:'ДМИТРО САВВА'};
+  assert.match(h.nodes.queueStatisticsRows.innerHTML,/data-dimension-value="ДМИТРО САВВА" aria-pressed="false"/);
+  click(h.nodes.queueStatisticsRows,'[data-statistics-dimension]',officer);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(h.nodes.queueStatisticsRows.innerHTML,/data-dimension-value="ДМИТРО САВВА" aria-pressed="true"/);
+  assert.equal(h.registryLoads.length,0,'a name filters the analytics without opening the registry');
+  let query=new URL(h.calls.at(-1),'https://pqm.test').searchParams;
+  assert.equal(query.get('review_officer'),officer.dimensionValue);
+  assert.equal(query.get('decision_status'),'unsuccessful');
+  click(h.nodes.queueStatisticsRows,'[data-statistics-dimension]',officer);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(h.nodes.queueStatisticsRows.innerHTML,/data-dimension-value="ДМИТРО САВВА" aria-pressed="false"/);
+  query=new URL(h.calls.at(-1),'https://pqm.test').searchParams;
+  assert.equal(query.has('review_officer'),false);
+  assert.equal(query.get('decision_status'),'unsuccessful','toggling name off preserves the independently applied status');
+  assert.equal(h.registryLoads.length,0);
+});
+
+test('a distribution count opens its exact registry cohort and leaves the analytics scope in place',async()=>{
+  const h=harness(sample);
+  await h.context.window.refreshQueueApplicationStatistics();
+  const rows=h.nodes.queueDistributionRows;
+  const initial=h.calls.length;
+  click(rows,'[data-statistics-dimension]',{statisticsDimension:'category',dimensionValue:'ЇЖА'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.calls.length,initial+1);
+  assert.equal(new URL(h.calls.at(-1),'https://pqm.test').searchParams.get('category'),'ЇЖА');
+  assert.equal(h.registryLoads.length,0);
+  const count=rows.innerHTML.match(/data-statistics-action="(\d+)" aria-label="ЇЖА: 4"/)?.[1];
+  assert.ok(count,'the categorized distribution exposes a drilldown for all four matching rows');
+  click(rows,'[data-statistics-action]',{statisticsAction:count});
+  assert.deepEqual(h.registryLoads,[{
+    entity_type:'',status:[],dk_code:[],category:'ЇЖА',date_from:'2026-01-01',date_to:'2026-01-31',protocol_decision:''
+  }]);
+  assert.equal(h.calls.length,initial+1,'the number must not alter the current analytics selection');
+  click(rows,'[data-statistics-dimension]',{statisticsDimension:'category',dimensionValue:'ЇЖА'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(new URL(h.calls.at(-1),'https://pqm.test').searchParams.has('category'),false);
+  assert.equal(h.registryLoads.length,1);
 });
 
 test('ordinary registry supplier type filter is visible, persisted, query-backed, and cleared independently of saved views',()=>{
@@ -245,18 +309,54 @@ test('ordinary registry supplier type filter is visible, persisted, query-backed
   for(const [value,label] of [['','Усі типи постачальника'],['individual_entrepreneur','ФОП'],['legal_entity','ЮО та інші'],['foreign_legal_entity','Нерезидент'],['unknown','Потребує перевірки']]){
     assert.ok(select.includes(`<option value="${value}">${label}</option>`),`registry selector offers ${label}`);
   }
-  assert.match(appSource,/function currentFilterParams\(\)\{return \{\.\.\.queueRegistryFilters/,'the selected type participates in registry requests and counts');
-  assert.match(appSource,/\$\('#applicationEntityTypeFilter'\)\.onchange=function\(\)\{queueRegistryFilters\.entity_type=this\.value;page=1;statsSignature='';loadRows\(\);collapseApplicationFilterControl\(this\)\}/,'changing the selector loads rows with the selected type and collapses its section');
-  assert.match(appSource,/entityType:queueRegistryFilters\.entity_type\|\|''/,'the ordinary filter survives registry reloads');
-  assert.match(appSource,/query\.get\('entity_type'\)\?\?state\.entityType/,'the type restores from the transition URL before the prior local filter');
-  assert.match(appSource,/queueRegistryFilters=\{\};\$\('#applicationEntityTypeFilter'\)\.value=''/,'clear-all returns the type selector to All');
-  assert.match(appSource,/toggle\('#applicationEntityTypeFilter',queueRegistryFilters\.entity_type\)/,'the active type is reflected in registry filter styling');
+  assert.match(extractFunction(appSource,'currentFilterParams'),/entity_type:appliedFilterValue\('applicationEntityTypeFilter'\)/,'only applied type participates in registry requests and counts');
+  assert.match(appSource,/\$\('#applicationEntityTypeFilter'\)\.onchange=updateApplicationFilterStyles/,'editing the selector presents a draft');
+  assert.match(appSource,/applyTypeFilterDraft\('applicationEntityTypeFilter'\)/,'applying the registry filter commits its type');
+  assert.match(appSource,/entityType:appliedFilterValue\('applicationEntityTypeFilter'\)/,'the ordinary filter survives registry reloads');
+  const restore = [
+    'setAppliedFilterValue', 'appliedFilterValue', 'restoreProtocolDecisionFilter', 'restoreFilterState'
+  ].map(name => extractFunction(appSource, name)).join('\n');
+  const cases = [
+    ['', 'legal_entity', ''],
+    ['?entity_type=individual_entrepreneur', 'individual_entrepreneur', ''],
+    ['?entity_type=', '', ''],
+    ['?protocol_decision=%20admit%20', '', 'admit'],
+    ['?reviewed_only=1', '', '__reviewed__'],
+    ['?protocol_decision=%20admit%20&entity_type=individual_entrepreneur', 'individual_entrepreneur', 'admit'],
+    ['?reviewed_only=1&entity_type=', '', '__reviewed__']
+  ];
+  for (const [search, type, decision] of cases) {
+    const controls = new Map();
+    const context = vm.createContext({
+      URLSearchParams,
+      location: {search},
+      filterStateKey: 'registry',
+      localStorage: {
+        getItem: () => JSON.stringify({entityType:'legal_entity'}),
+        removeItem: () => assert.fail('restoring a valid registry filter must not clear local storage')
+      },
+      $: selector => {
+        if (!controls.has(selector)) controls.set(selector, makeNode());
+        return controls.get(selector);
+      },
+      $$: () => [],
+      filterSelections: {status:new Set(), dk:new Set()},
+      filterDrafts: {status:new Set(), dk:new Set()},
+      syncPrimaryFilters() {}
+    });
+    vm.runInContext(restore + '\nrestoreFilterState();', context);
+    assert.equal(controls.get('#applicationEntityTypeFilter').value, type, search);
+    assert.equal(context.appliedFilterValue('applicationEntityTypeFilter'), type, search);
+    assert.equal(controls.get('#protocolDecisionFilter').value, decision, search);
+  }
+  assert.match(appSource,/setAppliedFilterValue\('applicationEntityTypeFilter',''\)/,'reset returns the applied type selector to All');
+  assert.match(appSource,/toggle\('#applicationEntityTypeFilter',appliedFilterValue\('applicationEntityTypeFilter'\)\)/,'the active applied type is reflected in registry filter styling');
   assert.match(appSource,/body:JSON\.stringify\(\{name,columns:applicationProfileColumns\(\),kpis:profile\(\)\.kpis,sorts:multiSort,/,'saved user views continue to store only their existing columns, KPIs, and sorts');
 });
 
 test('statistics keeps existing default grouping and supports protocol grouping without changing totals',async()=>{
   const h=harness(sample);
-  h.context.window.refreshQueueApplicationStatistics();
+  await Promise.all([h.context.window.refreshQueueApplicationStatistics(),h.context.window.refreshQueueProtocolProgress()]);
   await new Promise(resolve=>setImmediate(resolve));
   const requests=h.calls.map(url=>new URL(url,'https://pqm.test'));
   const progress=requests.find(url=>url.searchParams.get('summary')==='review-progress');
@@ -442,7 +542,7 @@ test('trend switches day/week/month, fills empty periods and exposes a keyboard 
   h.context.window.refreshQueueApplicationStatistics();
   await new Promise(resolve=>setImmediate(resolve));
   const daily=h.nodes.queueStatisticsTrendSvg.innerHTML;
-  assert.equal((daily.match(/trend-axis-label/g)||[]).length,6,'daily view caps axis labels while retaining the selected range');
+  assert.equal((daily.match(/trend-axis-label/g)||[]).length,5,'daily view caps axis labels while retaining the selected range');
   assert.match(daily,/trend-line trend-submitted/);
   const week=h.trendButtons.find(button=>button.dataset.trendGranularity==='week');
   week.onclick();
@@ -572,19 +672,21 @@ test('protocol officer cards use the protocol progress API and separate the two 
   assert.match(source,/window\.openQueueProtocolApplications=/);
   assert.match(serverSource,/group_by=params\.get\("group_by", \["review_officer"\]\)\[0\]/);
   assert.match(serverSource,/protocol_card_officer/);
-  assert.match(serverSource,/PROTOCOL_CARD_KEY\(\{PROTOCOL_OFFICER_SQL\}\)=PROTOCOL_CARD_LABEL_KEY\(\?\)/);
-  assert.match(serverSource,/PROTOCOL_CARD_KEY\(\{PROTOCOL_OFFICER_SQL\}\)=\?/);
+  assert.match(officerSource,/\{PROTOCOL_OFFICER_KEY_SQL\}=PROTOCOL_CARD_LABEL_KEY\(\?\)/,'legacy officer labels still resolve via the shared identity');
+  assert.match(officerSource,/name == "protocol_card_officer_key":[\s\S]*?return f"\{PROTOCOL_OFFICER_KEY_SQL\}=\?"/,'the canonical key is used directly');
 });
 
 test('protocol card drilldown uses its matching date cohort and optionally only undecided applications',async()=>{
   const h=harness(sample);
-  h.context.window.openQueueProtocolApplications('ТЕТЯНА ФЕДЧЕНКО',true);
-  assert.equal(h.context.queueRegistryFilters.protocol_card_officer,'ТЕТЯНА ФЕДЧЕНКО');
+  h.context.window.openQueueProtocolApplications('ТЕТЯНА ФЕДЧЕНКО',true,'id:41');
+  assert.equal(h.context.registryClassificationScope.protocol_card_officer_key,'id:41');
+  assert.equal(h.context.registryClassificationScope.protocol_card_officer,undefined,'no conflicting label filter is set');
+  assert.equal(h.context.registryProtocolScopeLabel.label,'ТЕТЯНА ФЕДЧЕНКО');
   assert.equal(h.nodes.dateFromFilter.value,'2026-01-01');
   assert.equal(h.nodes.dateToFilter.value,'2026-01-31');
   assert.equal(h.nodes.protocolDecisionFilter.value,'__empty__');
-  h.context.window.openQueueProtocolApplications('ОЛЕНА ЄРЬОМІНА',false);
-  assert.equal(h.context.queueRegistryFilters.protocol_card_officer,'ОЛЕНА ЄРЬОМІНА');
+  h.context.window.openQueueProtocolApplications('ОЛЕНА ЄРЬОМІНА',false,'id:57');
+  assert.equal(h.context.registryClassificationScope.protocol_card_officer_key,'id:57');
   assert.equal(h.nodes.protocolDecisionFilter.value,'');
 });
 
@@ -627,18 +729,19 @@ test('approved Work UO layout order, filters, dark palette and long-table behavi
   assert.match(stylesSource,/queue-statistics-heading\{display:flex/);
   assert.match(stylesSource,/queue-statistics-controls\{display:flex/);
   assert.match(stylesSource,/queue-statistics-table\{[^}]*max-block-size:[^}]*--queue-table-page-top/);
-  assert.match(stylesSource,/queue-statistics-kpis\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,115px\),1fr\)\)/);
+  assert.match(stylesSource,/queue-statistics-kpis\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'four decision KPIs stay in a row');
   assert.match(stylesSource,/queue-statistics-filter-panel\{position:fixed/);
   assert.match(stylesSource,/queue-statistics-dk-heading\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(stylesSource,/queue-statistics-filter-fields\{display:grid;align-content:start;gap:8px;min-height:0;overflow:auto/);
   assert.match(themeSource,/--uo-kpi-rejected-bg:#482932/);
   assert.match(themeSource,/--uo-kpi-pending-bg:#443b26/);
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi[^}]+color:var\(--ink\)!important/);
+  assert.match(stylesSource,/\.queue-statistics-number-only\s*\{[^}]+color:var\(--blue\)/,'numbers use the themed drilldown color');
   assert.match(stylesSource,/queue-statistics-table tbody tr:hover th\[scope="row"\],[^}]*queue-statistics-table tbody tr:hover td\{background:var\(--statistics-row-hover\)/,'hovering a statistics row highlights the whole row');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi\{[^}]*background:var\(--surface\)!important[^}]*border:1px solid transparent!important/,'table numbers keep their themed surface without idle borders');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:hover\{[^}]*background:var\(--statistics-number-hover\)!important;border-color:var\(--statistics-number-hover-border\)/,'hovering a number adds its own background and border');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:focus-visible\{outline:2px solid var\(--focus-ring\)/,'keyboard focus has a visible outline');
-  assert.match(stylesSource,/queue-statistics-table td button\.publication-kpi:is\(\[aria-pressed="true"\],\.is-selected\)\{background:var\(--statistics-number-selected\)[^}]*outline:2px solid var\(--statistics-number-selected-ring\)/,'selected numbers retain their background and outline');
+  assert.match(stylesSource,/\.queue-statistics-number-only\s*\{[^}]*border:1px solid transparent[^}]*background:var\(--surface\)/,'numbers keep their themed surface without idle borders');
+  assert.match(stylesSource,/\.queue-statistics-number-only:hover:not\([^}]*\{\s*background:var\(--statistics-number-hover\);border-color:var\(--statistics-number-hover-border\)/,'hovering a number adds its own background and border');
+  assert.match(stylesSource,/:is\([^)]*\.queue-statistics-number-only[^)]*\):focus-visible\s*\{\s*outline:2px solid var\(--focus-ring\)/,'keyboard focus has a visible outline');
+  assert.match(stylesSource,/\.queue-statistics-number-only:active:not\([^}]*\{\s*background:var\(--statistics-number-selected\)/,'number press retains visible feedback');
+  assert.match(stylesSource,/\.queue-statistics-name\[aria-pressed="true"\]\s*\{[^}]*background:var\(--blue2\)[^}]*border-color:var\(--blue\)/,'active analytics names retain their own selection style');
 });
 
 test('shared officer formatter uses first-name then uppercase-surname and preserves special values',()=>{
@@ -662,7 +765,7 @@ test('history review-officer search preserves multiple selections and summarizes
     '#historyReviewOfficerSummary':summary,
   };
   const context=vm.createContext({
-    $:selector=>nodes[selector],esc:value=>String(value),formatOfficerName,
+    $:selector=>nodes[selector],esc:value=>String(value),formatOfficerName,displayDateOnly:value=>value,
     historyReviewOfficerNames:['ДМИТРО САВВА','ОЛЕНА ЄРЬОМІНА','ТЕТЯНА ФЕДЧЕНКО'],
     historyReviewOfficerSelection:new Set(['ДМИТРО САВВА','ТЕТЯНА ФЕДЧЕНКО']),
     historyReviewOfficerMenuOpen:true,

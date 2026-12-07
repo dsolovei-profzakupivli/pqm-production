@@ -1,5 +1,5 @@
 // Uses the existing server profile store; never stores filters or application data.
-const historyColumnDefaults=[['supplier','Постачальник',230],['code','Код ЄДРПОУ / РНОКПП',90],['manager','Керівник',110],['date','Дата заявки',72],['cpv','Код ДК',90],['framework','Назва відбору',190],['decision','Рішення',90],['review_officer','УО (РОЗГЛЯД)',110],['officer','УО протоколу',95],['contract','Реквізити договору',100],['remarks','Зауваження',260],['documents','Заявка / документи',99]].map(([key,label,width],order)=>({key,label,width,order,visible:true,pin:''}));
+const historyColumnDefaults=[['supplier','Постачальник',180],['code','Код ЄДРПОУ / РНОКПП',90],['manager','Керівник',110],['date','Дата заявки',72],['cpv','Код ДК',90],['framework','Назва відбору',140],['decision','Рішення',90],['review_officer','УО (РОЗГЛЯД)',110],['officer','УО протоколу',95],['contract','Реквізити договору',100],['remarks','Зауваження',360],['documents','Заявка / документи',99]].map(([key,label,width],order)=>({key,label,width,order,visible:true,pin:''}));
 function mergeHistoryColumns(stored){
   const seen=new Set(),columns=[];
   for(const raw of Array.isArray(stored)?stored:[]){

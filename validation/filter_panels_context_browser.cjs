@@ -4,14 +4,18 @@ const ROOT=path.resolve(__dirname,'..'),OUT=process.env.PQM_CONTEXT_EVIDENCE_DIR
 assert.ok(OUT,'Use an isolated evidence directory');
 const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 const base=read('validation/uo_work_page_layout_browser.cjs'),prefix=base.slice(0,base.indexOf('(async()=>{'));
-const f=new Function('require','__dirname',prefix+'\nreturn {makePage,makeAuxPage};')(require,__dirname);
+const f=new Function('require','__dirname',prefix+'\nreturn {makePage,makeAuxPage,setupStatisticsPage};')(require,__dirname);
 const app=read('app.js');
 function source(name){const start=app.indexOf('function '+name+'(');assert.ok(start>=0,name);const line=app.slice(start).split('\n')[0];return line.trim().endsWith('}')?line:app.slice(start,app.indexOf('\n}',start)+2);}
+const registryScopeSource=app.slice(app.indexOf("const inheritedProtocolOption="),app.indexOf("let categoryFilter="));
+assert.ok(registryScopeSource.includes('function inheritedApplicationLabels'));
+const edrBindings=app.split('\n').filter(line=>line.startsWith('const edrMonitoringControls=')||line.startsWith('const edrStatusPresentation='));
+assert.equal(edrBindings.length,2);
 const records=[],flowChecks=[];
 async function globals(page){await page.evaluate(()=>{
  window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- window.filterSelections={dk:new Set(),status:new Set(),supplier:new Set(),registry:new Set(),framework:new Set(),marketplace:new Set()};window.filterDrafts={dk:new Set(),registry:new Set(),supplier:new Set(),framework:new Set()};window.queueRegistryFilters={};window.categoryFilter='';window.officerFilter='';window.page=1;window.statsSignature='';window.syncSharedFilterPresentation=()=>{};window.loadRows=()=>{};
- });}
+ window.filterSelections={dk:new Set(),status:new Set(),supplier:new Set(),registry:new Set(),framework:new Set(),marketplace:new Set()};window.filterDrafts={dk:new Set(),registry:new Set(),supplier:new Set(),framework:new Set()};window.queueRegistryFilters={};window.registryClassificationScope={};window.registryActiveOfficerKey='';window.registryProtocolScopeLabel=null;window.registryProtocolOfficerDraft=null;window.registryOfficerGroups=[];window.authorizedOfficerItems=[];window.formatOfficerName=value=>String(value||'');window.categoryFilter='';window.officerFilter='';window.page=1;window.statsSignature='';window.syncSharedFilterPresentation=()=>{};window.loadRows=()=>{};
+ });await page.addScriptTag({content:registryScopeSource+'\n'+['appliedFilterValue','setAppliedFilterValue','hasTypeFilterDraft'].map(source).join('\n')});}
 async function chrome(page,kind){
  await page.addScriptTag({path:path.join(ROOT,'nav_icons.js')});
  const logo=fs.readFileSync(path.join(ROOT,'assets/pqm-brand-mark-prod.svg')).toString('base64');
@@ -82,20 +86,19 @@ for(const theme of ['light','dark']){
  const e=await f.makeAuxPage(b,theme,'edrMonitoringView',1920,1080);await globals(e);await chrome(e,'edrMonitoring');
  await e.evaluate(()=>{
   window.edrMonitoringStatusSelections={edr_status:new Set(),prozorro_status:new Set()};window.edrMonitoringStatusDrafts={edr_status:new Set(),prozorro_status:new Set()};window.edrMonitoringSort='freshness';window.edrMonitoringDirection='asc';window.edrMonitoringPage=1;window.saveEdrMonitoringFilters=()=>{};window.loadEdrMonitoring=()=>{};
-  document.querySelector('#edrMonitoringType').value='individual_entrepreneur';
+  setAppliedFilterValue('edrMonitoringType','individual_entrepreneur');
   document.querySelector('#edrMonitoringEdr .multi-panel').innerHTML=['Зареєстровано','В стані припинення','Порушено справу про банкрутство','Припинено'].map(value=>'<label><input type="checkbox" value="'+value+'"> '+value+'</label>').join('');
   document.querySelectorAll('#edrMonitoringKpis strong').forEach((n,i)=>n.textContent=[12,8,4,3,2,1][i]);
   document.querySelector('#edrMonitoringBody').innerHTML=Array.from({length:8},(_,i)=>'<tr><td><input type="checkbox"></td><td><span class="edr-freshness current">Актуально</span></td><td>990000'+String(i+1).padStart(2,'0')+'</td><td>Тестовий постачальник '+(i+1)+'</td><td>Тестове підприємство '+(i+1)+'</td><td>Тест '+(i+1)+'</td><td>Іван ТЕСТОВИЙ</td><td>Зареєстровано</td><td>Допущено</td><td>—</td><td>16.11.2026</td><td>19.11.2026</td><td>Тестова УО</td><td>—</td></tr>').join('');document.querySelector('#edrMonitoringPageInfo').textContent='8 синтетичних записів · зовнішні системи не використовуються';
  });
- await e.addScriptTag({content:['edrMonitoringParams','edrMonitoringFilterIsActive','edrMonitoringFilterValueCount','updateEdrMonitoringMultiSummary','bindEdrMonitoringStatusMulti','updateEdrMonitoringFilters'].map(source).join('\n')});
+ await e.addScriptTag({content:[...edrBindings,...['displayEdrStatus','edrMonitoringParams','edrMonitoringFilterIsActive','edrMonitoringFilterCurrent','edrMonitoringFilterValueCount','updateEdrMonitoringMultiSummary','bindEdrMonitoringStatusMulti','updateEdrMonitoringFilters'].map(source)].join('\n')});
  await e.evaluate(()=>{bindEdrMonitoringStatusMulti('edrMonitoringEdr','edr_status');updateEdrMonitoringFilters();});
  await e.locator('#edrMonitoringFilterSummary').click();await e.locator('[data-edr-filter-section="edr_status"] .pqm-filter-toggle').click();
  const edrGeometry=await multiCheck(e,'#edrMonitoringEdr',[0,1,2]);assert.equal(await e.locator('[data-edr-filter-section="edr_status"] .pqm-filter-count').textContent(),'');assert.equal(await e.evaluate(()=>edrMonitoringParams().edr_status),'','draft statuses do not reach query parameters');records.push({...await capture(e,'edr',theme,'edrMonitoringFilterPanel'),checkboxes:edrGeometry});await verifyDrawerDismissAndScroll(e,'edr',theme);await e.close();
  // Officer statistics: shipped statistics UI and synthetic request responses.
- let setup=prefix.slice(prefix.indexOf('async function verifyRealStatisticsSelection'),prefix.indexOf("  const selected=page.locator('#queueStatisticsRows"))+'return page;}';
- setup=setup.replace("await makeAuxPage(browser,theme,'workQueueView',1280,800)","await makePage(browser,theme,1920,1080)").replace('category:[],dk_code:[]',"category:['Їжа','Пальне'],dk_code:['02100000-6','03000000-1','45000000-7']");
- const create=new Function('require','__dirname',prefix+'\n'+setup.replace('verifyRealStatisticsSelection','setupContext')+'\nreturn setupContext;')(require,__dirname);
- const w=await create(b,theme);await chrome(w,'workQueue');
+ const w=await f.makePage(b,theme,1920,1080);
+ await f.setupStatisticsPage(w);
+ await chrome(w,'workQueue');
  const captions=await w.locator('#queueStatisticsFromField,#queueStatisticsToField,#queueStatisticsGroupField').evaluateAll(ns=>ns.map(n=>{const s=getComputedStyle(n);return{id:n.id,backgroundColor:s.backgroundColor,backgroundImage:s.backgroundImage,border:s.borderWidth,shadow:s.boxShadow,font:s.font,color:s.color,before:getComputedStyle(n,'::before').content,after:getComputedStyle(n,'::after').content};}));
  for(const c of captions){assert.equal(c.backgroundColor,'rgba(0, 0, 0, 0)');assert.equal(c.backgroundImage,'none');assert.equal(c.border,'0px');assert.equal(c.shadow,'none');assert.equal(c.font,captions[0].font);assert.equal(c.color,captions[0].color);}
  await w.mouse.move(5,1050);await w.screenshot({path:path.join(OUT,`officer-${theme}-caption-full-page.png`),fullPage:false});await w.locator('.queue-statistics-card').screenshot({path:path.join(OUT,`officer-${theme}-statistics-context.png`)});

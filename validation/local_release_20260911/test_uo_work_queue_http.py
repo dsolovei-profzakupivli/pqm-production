@@ -394,23 +394,46 @@ class UoWorkQueueHttpTests(unittest.TestCase):
         status, registry = self.get_path("/api/applications", {"size": 100, "date_from": "2026-11-12"})
         self.assertEqual(status, 200, registry)
         records = {item["id"]: item for item in registry["items"]}
-        self.assertEqual(records["assigned-sub-pending"]["protocol_officer"], "УО ВІДБОРУ")
-        self.assertEqual(records["assigned-sub-active"]["protocol_officer"], "Не визначено")
-        self.assertEqual(records["assigned-sub-rejected"]["protocol_officer"], "Не визначено")
-        self.assertEqual(records["assigned-sub-manual"]["protocol_officer"], "РУЧНА УО")
-        self.assertEqual(records["assigned-sub-review-blank"]["review_officer"], "Не визначено")
+        for key, stored, effective in (
+            ("pending", "", "УО ВІДБОРУ"),
+            ("active", "", "Не визначено"),
+            ("rejected", "", "Не визначено"),
+            ("manual", "РУЧНА УО", "РУЧНА УО"),
+        ):
+            with self.subTest(key=key):
+                row = records[f"assigned-sub-{key}"]
+                self.assertEqual(row["protocol_officer"], stored)
+                self.assertEqual(row["effective_protocol_officer"].casefold(), effective.casefold())
+        self.assertEqual(records["assigned-sub-review-blank"]["review_officer"], "")
         self.assertTrue(all(records[f"assigned-sub-{key}"]["review_officer"] == "ІНША УО РОЗГЛЯДУ"
                             for key in ("pending", "active", "rejected", "manual")))
 
-        for status_label, submission_id in (("Очікує рішення", "assigned-sub-pending"),
-                                            ("Допущено", "assigned-sub-active"),
-                                            ("Відхилено", "assigned-sub-rejected")):
-            filtered_status, filtered = self.get_path("/api/applications", {
-                "status": status_label, "protocol_officer": "Не визначено" if status_label != "Очікує рішення" else "УО ВІДБОРУ",
-                "review_officer": "ІНША УО РОЗГЛЯДУ", "size": 100,
-            })
+        for status_label, key, submission_id in (
+            ("Очікує рішення", "name:уо відбору", "assigned-sub-pending"),
+            ("Допущено", "unassigned", "assigned-sub-active"),
+            ("Відхилено", "unassigned", "assigned-sub-rejected"),
+        ):
+            filters = {"status": status_label, "protocol_card_officer_key": key, "size": 100}
+            filtered_status, filtered = self.get_path("/api/applications", filters)
             self.assertEqual(filtered_status, 200, filtered)
-            self.assertEqual([item["id"] for item in filtered["items"]], [submission_id])
+            expected_protocol = ([submission_id, "assigned-sub-review-blank"]
+                                 if status_label == "Очікує рішення" else [submission_id])
+            self.assertEqual(sorted(item["id"] for item in filtered["items"]), sorted(expected_protocol))
+            review_status, review = self.get_path("/api/applications", {
+                **filters, "review_officer": "ІНША УО РОЗГЛЯДУ",
+            })
+            self.assertEqual(review_status, 200, review)
+            self.assertEqual(review["items"], [], "a stored reviewer without a decision is not a review")
+
+        with server.db() as connection:
+            connection.execute("UPDATE application_fields SET protocol_decision='admit' WHERE submission_id='assigned-sub-active'")
+            connection.commit()
+        reviewed_status, reviewed = self.get_path("/api/applications", {
+            "status": "Допущено", "protocol_card_officer_key": "unassigned",
+            "review_officer": "ІНША УО РОЗГЛЯДУ", "size": 100,
+        })
+        self.assertEqual(reviewed_status, 200, reviewed)
+        self.assertEqual([item["id"] for item in reviewed["items"]], ["assigned-sub-active"])
 
         with server.db() as connection:
             connection.execute(
@@ -418,7 +441,7 @@ class UoWorkQueueHttpTests(unittest.TestCase):
             )
             connection.commit()
         changed_status, changed = self.get_path("/api/applications", {
-            "protocol_officer": "НОВА УО ВІДБОРУ", "status": "Очікує рішення", "size": 100,
+            "protocol_card_officer_key": "name:нова уо відбору", "status": "Очікує рішення", "size": 100,
         })
         self.assertEqual(changed_status, 200, changed)
         self.assertEqual([item["id"] for item in changed["items"]], ["assigned-sub-pending"])
@@ -427,9 +450,9 @@ class UoWorkQueueHttpTests(unittest.TestCase):
         })
         self.assertEqual(stats_status, 200, stats)
         assigned_total = sum(int(item["total"] or 0) for item in stats["items"]
-                             if item["protocol_officer"] == "НОВА УО ВІДБОРУ")
+                             if item["protocol_card_officer_key"] == "name:нова уо відбору")
         registry_status, registry = self.get_path("/api/applications", {
-            "protocol_officer": "НОВА УО ВІДБОРУ", "status": "Очікує рішення",
+            "protocol_card_officer_key": "name:нова уо відбору", "status": "Очікує рішення",
             "date_from": "2026-11-12", "date_to": "2026-11-12", "size": 100,
         })
         self.assertEqual(registry_status, 200, registry)
@@ -444,7 +467,15 @@ class UoWorkQueueHttpTests(unittest.TestCase):
             "review_officer": "Не визначено", "size": 100,
         })
         self.assertEqual(review_blank_status, 200, review_blank)
-        self.assertEqual([item["id"] for item in review_blank["items"]], ["assigned-sub-review-blank"])
+        self.assertEqual(review_blank["items"], [], "the reviewer-less cohort still requires a decision")
+        with server.db() as connection:
+            connection.execute("UPDATE application_fields SET protocol_decision='admit' WHERE submission_id='assigned-sub-review-blank'")
+            connection.commit()
+        reviewed_blank_status, reviewed_blank = self.get_path("/api/applications", {
+            "review_officer": "Не визначено", "size": 100,
+        })
+        self.assertEqual(reviewed_blank_status, 200, reviewed_blank)
+        self.assertEqual([item["id"] for item in reviewed_blank["items"]], ["assigned-sub-review-blank"])
 
     def test_registry_entity_type_uses_manual_classification_for_rows_counts_and_stats(self):
         self.classifications["supplier-fop-second"] = {"entity_type": "individual_entrepreneur"}
@@ -502,12 +533,13 @@ class UoWorkQueueHttpTests(unittest.TestCase):
         self.assertEqual(registry_status, 200, registry)
         self.assertEqual(rejected_status, 200, rejected)
         self.assertEqual(upper_status, 200, upper)
-        self.assertEqual(stats["totals"], {"total": 2, "active": 0, "unsuccessful": 1, "pending": 1})
-        self.assertEqual(registry["total"], 2)
+        self.assertEqual(stats["totals"], {"total": 1, "active": 0, "unsuccessful": 1, "pending": 0})
+        self.assertEqual(registry["total"], 1)
+        self.assertEqual([row["id"] for row in registry["items"]], ["submission-legal"])
         self.assertEqual(rejected["total"], stats["totals"]["unsuccessful"])
-        self.assertEqual(upper["applications"], 2)
+        self.assertEqual(upper["applications"], 1)
         self.assertEqual(upper["rejected"], 1)
-        self.assertEqual(upper["pending"], 1)
+        self.assertEqual(upper["pending"], 0)
 
     def test_registry_entity_type_scopes_pagination_and_top_kpis_including_manual_override(self):
         for index in range(11):
@@ -589,10 +621,9 @@ class UoWorkQueueHttpTests(unittest.TestCase):
             "summary": "review-progress", "date_from": "2026-11-10", "date_to": "2026-11-12",
         })
         self.assertEqual(status, 200, payload)
-        self.assertEqual(self._total(payload["items"]), 5)
-        self.assertEqual({item["review_officer"] for item in payload["items"]}, {
-            "Олена ЄРЬОМІНА", "Дмитро САВВА", "Тетяна ФЕДЧЕНКО", "Світлана НАМЯСЕНКО",
-        })
+        self.assertEqual({item["review_officer"]: (item["total"], item["reviewed"], item["pending"])
+                          for item in payload["items"]},
+                         {"Олена ЄРЬОМІНА": (1, 1, 0), "Дмитро САВВА": (1, 1, 0)})
 
     def test_review_progress_accepts_type_with_dates_and_protocol_grouping(self):
         status, payload = self._with_classification(lambda: self.get({

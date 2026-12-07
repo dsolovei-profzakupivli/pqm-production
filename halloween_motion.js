@@ -123,7 +123,7 @@
       // Explicitly clip the atlas frame so adjacent artwork cannot paint there.
       const frameId=second?'pqmWitchFrame2':'pqmWitchFrame1';
       sprite.dataset.witch=second?'2':'1';
-      sprite.innerHTML=`<span class="halloween-witch-maneuver"><svg viewBox="${box}" focusable="false"><defs><clipPath id="${frameId}" clipPathUnits="userSpaceOnUse"><rect x="${second?1050:0}" y="0" width="${second?933:1050}" height="793"/></clipPath></defs><image clip-path="url(#${frameId})" href="assets/halloween-witches-sheet.png" width="1983" height="793"/></svg></span>`;
+      sprite.innerHTML=`<span class="halloween-witch-maneuver"><svg viewBox="${box}" focusable="false"><defs><clipPath id="${frameId}" clipPathUnits="userSpaceOnUse"><rect x="${second?1050:0}" y="0" width="${second?933:1050}" height="793"/></clipPath></defs><image clip-path="url(#${frameId})" href="/assets/pqm-seasonal/halloween-witches-sheet.webp?sha256=5be9df05f8c7b4dd4e514632bdecadcb46ea8955fe57b5c8b20640893d616e3f" width="1983" height="793"/></svg></span>`;
       lane.append(sprite);flight=sprite;
       // Translation is confined to this clipped sky lane, below all workspace content.
       lane.style.setProperty('--flight-distance',(-lane.clientWidth-125)+'px');

@@ -76,6 +76,11 @@ for(const [environment,expected] of [
     request:url=>{requests.push(url);return{then(callback){callback();return{catch(){}}}}},
     API:'/api',encodeURIComponent,
   });
+  const numericSource=app.match(/^const supportsNumericSupplierSource=.*;$/m);
+  assert.ok(numericSource,'the VM must use the production supplier source predicate');
+  vm.runInContext(numericSource[0],routeContext);
+  assert.equal(vm.runInContext("supportsNumericSupplierSource('00123456')",routeContext),true);
+  assert.equal(vm.runInContext("supportsNumericSupplierSource('A123456')",routeContext),false);
   vm.runInContext(section(app,'function decorateSupplierEdrCard(','function formatLegacyCardDates('),routeContext);
   routeContext.decorateSupplierEdrCard(body,'46130719',{edr_status:'Зареєстровано'},{note:''});
   assert.deepEqual(requests,[expected],`${environment} must request its own Google-row route`);
@@ -144,7 +149,7 @@ assert.doesNotMatch(css.match(/\.supplier-code-action-cell \.supplier-card-actio
 supplierCardButton.onclick({stopPropagation(){supplierRowClicks++}});
 assert.equal(supplierCardOpens,1);
 assert.equal(supplierRowClicks,1);
-assert.match(app,/installSupplierCodeAction\(cell,\(\)=>openSupplierProfile\(row\.dataset\.supplierCode\)\)/);
+assert.match(app,/installSupplierCodeAction\(cell,\(\)=>openSupplierProfile\(String\(item\.supplier_code\)\)\)/);
 const overviewContext=vm.createContext({esc:value=>String(value||''),displayDate:value=>String(value||'')});
 vm.runInContext(section(app,'function supplierProfileOverviewHtml(','function compactSupplierNote('),overviewContext);
 const sampleOverview=overviewContext.supplierProfileOverviewHtml('Постачальник','12345678',{}, {history:[]},{note:''},false);

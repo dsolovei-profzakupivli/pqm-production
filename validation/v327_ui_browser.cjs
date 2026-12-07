@@ -48,14 +48,23 @@ async function verifyV327Ui(page, theme, evidenceDir) {
     const ground=await winter.evaluate(node=>{
       const bounds=node.getBoundingClientRect();
       const top=document.querySelector('.topbar').getBoundingClientRect().bottom;
-      const bottom=document.querySelector('#sandboxWarning').getBoundingClientRect().top;
+      const banner=document.querySelector('#sandboxWarning');
+      const service=banner.getBoundingClientRect(),style=getComputedStyle(banner);
+      const front=document.elementFromPoint(service.left+service.width/2,service.top+service.height/2);
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+      const ctx=canvas.getContext('2d');ctx.fillStyle=style.backgroundColor;ctx.fillRect(0,0,1,1);
       return {parent:node.parentElement.id,top:bounds.top,bottom:bounds.bottom,headerBottom:top,
-        serviceTop:bottom,width:bounds.width,viewport:document.documentElement.clientWidth,
+        serviceTop:service.top,serviceBottom:service.bottom,serviceVisible:banner.contains(front),
+        serviceOpaque:ctx.getImageData(0,0,1,1).data[3]===255,
+        width:bounds.width,viewport:document.documentElement.clientWidth,
         image:getComputedStyle(node,'::before').backgroundImage,pointer:getComputedStyle(node).pointerEvents};
     });
     assert.equal(ground.parent,'applicationShell');
     assert(Math.abs(ground.top-ground.headerBottom)<1);
-    assert(Math.abs(ground.bottom-ground.serviceTop)<1);
+    // V32.8 paints up to the viewport edge behind the fixed Sandbox notice.
+    // The visible landscape still reaches the notice without a gap or covering it.
+    assert(Math.abs(ground.bottom-ground.serviceBottom)<1,JSON.stringify(ground));
+    assert(ground.serviceTop>ground.top&&ground.serviceVisible&&ground.serviceOpaque,JSON.stringify(ground));
     assert(Math.abs(ground.width-ground.viewport)<2);
     assert.equal(ground.pointer,'none');
     assert(ground.image.includes(theme==='dark'?'night.jpg':'day.jpg'));
@@ -184,23 +193,38 @@ async function verifyV327Ui(page, theme, evidenceDir) {
     const loading=page.locator('#queueStatisticsLoading');
     await loading.waitFor();
     assert.equal(await loading.innerText(),'Завантаження статистики…');
-    assert(await submit.isDisabled());
+    const workspace=page.locator('#queueStatisticsWorkspace');
+    assert.equal(await workspace.getAttribute('aria-busy'),'true');
+    const staleActions=page.locator('#queueStatisticsRows button[data-statistics-action]:not(:disabled)');
+    assert(await staleActions.count()>0,'there are prior drill-down figures to protect');
+    assert((await staleActions.evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-disabled'))))
+      .every(value=>value==='true'),'old drill-downs are unavailable while the new scope loads');
+    // The current form accepts another submit; the request coordinator must deduplicate it.
     await page.locator('#queueStatisticsFilters').evaluate(form=>form.requestSubmit());
     await shot('statistics-loading');
     assert.equal(await kpis.innerText(),counts);
     finish();
     await loading.waitFor({state:'hidden'});
     assert.equal(calls,1);
+    assert.equal(await workspace.getAttribute('aria-busy'),'false');
     assert(await submit.isEnabled());
   }finally{finish();await page.unroute(request,postpone)}
   const fail=url=>statisticsUrl(url)&&url.searchParams.get('date_from')==='2020-02-01';
   await page.route(fail,route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"V32.7 synthetic request failure"}'}));
   const saved=await kpis.innerText();
   await date.fill('2020-02-01');await submit.click();
-  await page.getByText('Не вдалося завантажити статистику:',{exact:false}).waitFor();
+  const notice=page.locator('#queueStatisticsNotice');
+  await notice.getByText('Статистика тимчасово недоступна.',{exact:true}).waitFor();
   assert(await submit.isEnabled());
   assert.equal(await kpis.innerText(),saved);
+  const retry=notice.getByRole('button');
+  await retry.waitFor({state:'visible'});
   await page.unroute(fail);
+  const [retried]=await Promise.all([
+    page.waitForResponse(response=>fail(new URL(response.url()))&&response.ok()),retry.click()
+  ]);
+  assert.equal(new URL(retried.url()).searchParams.get('date_from'),'2020-02-01');
+  await notice.waitFor({state:'hidden'});
   await date.fill(initialDate);await submit.click();
   await page.locator('#queueStatisticsLoading').waitFor({state:'hidden'});
   await assertTheme(page,theme,'After V32.7 winter and Work Queue checks');

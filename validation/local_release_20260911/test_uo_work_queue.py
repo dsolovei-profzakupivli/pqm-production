@@ -126,7 +126,7 @@ class UoWorkQueueTests(unittest.TestCase):
             ("s-progress-b", "ОЛЕНА ЄРЬОМІНА", "ТЕТЯНА ФЕДЧЕНКО", ""),
         ])
         rows=work_queue_application_statistics(self.con,"SUBSTR(s.date_published,1,10) BETWEEN ? AND ?",["2026-08-25","2026-08-25"],review_progress=True)
-        self.assertEqual(rows,[{"review_officer":"ОЛЕНА ЄРЬОМІНА","total":2,"reviewed":1,"pending":1}])
+        self.assertEqual(rows,[{"review_officer":"ОЛЕНА ЄРЬОМІНА","total":1,"reviewed":1,"pending":0}])
 
     def test_review_progress_api_can_group_by_protocol_officer_and_uses_card_cohort(self):
         self.con.executemany("INSERT INTO submissions VALUES (?,?,?,?,?,?)", [
@@ -170,10 +170,11 @@ class UoWorkQueueTests(unittest.TestCase):
 
     def test_manual_protocol_value_wins_and_review_filter_does_not_reassign_protocol(self):
         self.con.execute("INSERT INTO submissions VALUES ('s-manual','f1','Ручне','813','2026-08-25T11:00:00','q-pending')")
-        self.con.execute("INSERT INTO application_fields(submission_id,review_officer,protocol_officer) VALUES ('s-manual','УО РОЗГЛЯДУ','РУЧНЕ ПРИЗНАЧЕННЯ')")
+        self.con.execute("INSERT INTO application_fields(submission_id,review_officer,protocol_officer,protocol_decision) VALUES ('s-manual','УО РОЗГЛЯДУ','РУЧНЕ ПРИЗНАЧЕННЯ','admit')")
         rows = work_queue_application_statistics(self.con,"1=1",[],review_progress=False,
             filters={"review_officer":"УО РОЗГЛЯДУ"})
-        manual = next(row for row in rows if row["protocol_officer"] == "РУЧНЕ ПРИЗНАЧЕННЯ")
+        manual = next(row for row in rows if row["protocol_card_officer_key"] == "name:ручне призначення")
+        self.assertEqual(manual["total"], 1)
         self.assertEqual(manual["review_officer"], "УО РОЗГЛЯДУ")
 
     def test_application_statistics_filters_supplier_type_before_server_aggregation(self):

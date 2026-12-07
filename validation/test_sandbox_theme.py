@@ -111,8 +111,15 @@ class Theme(unittest.TestCase):
         self.assertNotIn(b'sandbox_theme.css', raw)
         self.assertNotIn(b'id="pqmSandboxTheme"', raw)
         self.assertNotIn(b'id="sandboxWarning"', raw)
-        self.assertIn('if SANDBOX_MODE and path == "index.html":',
-                      (sandbox.ROOT / 'server.py').read_text(encoding='utf-8'))
+        import ast
+        server = ast.parse((sandbox.ROOT / 'server.py').read_text(encoding='utf-8'))
+        routing = [node for node in ast.walk(server) if isinstance(node, ast.If)
+                   and ast.unparse(node.test) == "path == 'index.html'"]
+        self.assertEqual(len(routing), 1)
+        sandbox_route = routing[0].body[0]
+        self.assertIsInstance(sandbox_route, ast.If)
+        self.assertEqual(ast.unparse(sandbox_route.test), 'SANDBOX_MODE')
+        self.assertEqual(ast.unparse(sandbox_route.body[0]), 'raw = sandbox_runtime.decorate_html(raw)')
     def test_navbar_brand_is_sandbox_only(self):
         raw = (sandbox.ROOT / 'index.html').read_bytes()
         with patch.dict(os.environ, PQM_SANDBOX='1'):

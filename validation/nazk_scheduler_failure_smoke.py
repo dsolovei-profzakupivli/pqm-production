@@ -8,6 +8,7 @@ import sys
 import threading
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -50,7 +51,7 @@ class FailureRecovery(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         path = Path(temporary.name) / 'synthetic.sqlite3'
         refs.init_reference_tables(path)
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             s.scheduler_runtime.migrate(con)
         return path
 
@@ -58,13 +59,13 @@ class FailureRecovery(unittest.TestCase):
         path = self._reference_db()
         refs.NAZK_ACTIVE.discard(str(path.resolve()))
         refs._state(path, 'nazk', 'running', 'synthetic process interrupted')
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             before = tuple(con.execute("SELECT status,message,updated_at FROM reference_sync_state WHERE source='nazk'").fetchone())
         status = refs.reference_status(path)['nazk']
         self.assertEqual(status['status'], 'error')
         self.assertTrue(status['interrupted'])
         self.assertEqual(status['interrupted_message'], 'synthetic process interrupted')
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             after = tuple(con.execute("SELECT status,message,updated_at FROM reference_sync_state WHERE source='nazk'").fetchone())
             self.assertEqual(con.execute("SELECT COUNT(*) FROM scheduler_job_leases").fetchone()[0], 0)
         self.assertEqual(after, before, 'GET-like projection must not update the database')
@@ -106,19 +107,19 @@ class FailureRecovery(unittest.TestCase):
         self.assertTrue(status['nazk']['interrupted'])
         self.assertEqual(status['amcu']['status'], 'error')
         self.assertTrue(status['amcu']['interrupted'])
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             self.assertEqual(con.execute("SELECT status FROM reference_sync_state WHERE source='nazk'").fetchone()[0], 'running')
             self.assertEqual(con.execute("SELECT status FROM reference_sync_state WHERE source='amcu'").fetchone()[0], 'running')
 
     def test_owner_replacement_during_fetch_fences_registry_and_old_finish(self):
         path = self._reference_db()
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             con.execute("INSERT INTO nazk_registry(source_id,full_name,raw_json) VALUES('keep','SYNTHETIC OLD','{}')")
         old = s.scheduler_runtime.claim(path, 'nazk_registry', trigger='synthetic_old', owner_id='old-owner')
         self.assertEqual(old, 'old-owner')
         payload = json.dumps([{'id': 'new', 'indLastNameOnOffenseMoment': 'SYNTHETIC NEW'}]).encode()
         def replace_owner_then_return(_url):
-            with sqlite3.connect(path) as con:
+            with closing(sqlite3.connect(path)) as con, con:
                 con.execute("UPDATE scheduler_job_leases SET lease_until=? WHERE job_key='nazk_registry'",
                             ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(),))
             new = s.scheduler_runtime.claim(path, 'nazk_registry', trigger='synthetic_replacement', owner_id='new-owner')
@@ -128,7 +129,7 @@ class FailureRecovery(unittest.TestCase):
         with patch.dict(os.environ, {'PQM_SANDBOX': '0'}), \
              patch.object(refs, '_fetch', side_effect=replace_owner_then_return):
             refs.refresh_nazk(path, completed, failed, lease_owner=old)
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             records = con.execute('SELECT source_id,full_name FROM nazk_registry ORDER BY source_id').fetchall()
             lease = con.execute("SELECT owner_id FROM scheduler_job_leases WHERE job_key='nazk_registry'").fetchone()
         self.assertEqual(records, [('keep', 'SYNTHETIC OLD')])
@@ -156,19 +157,19 @@ class FailureRecovery(unittest.TestCase):
                                           now=datetime.now(timezone.utc)-timedelta(minutes=5),
                                           lease_seconds=60, owner_id='expired-owner')
         self.assertEqual(owner, 'expired-owner')
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             with self.assertRaises(s.scheduler_runtime.LeaseLost):
                 s.scheduler_runtime.require_current_lease(con, 'nazk_registry', owner)
 
     def test_replaced_owner_is_fenced_inside_the_sqlite_transaction(self):
         path = self._reference_db()
         old = s.scheduler_runtime.claim(path, 'nazk_registry', trigger='synthetic_old', owner_id='old-owner')
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             con.execute("UPDATE scheduler_job_leases SET lease_until=? WHERE job_key='nazk_registry'",
                         ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(),))
         new = s.scheduler_runtime.claim(path, 'nazk_registry', trigger='synthetic_new', owner_id='new-owner')
         self.assertEqual((old,new), ('old-owner','new-owner'))
-        with sqlite3.connect(path) as con:
+        with closing(sqlite3.connect(path)) as con, con:
             con.execute('BEGIN IMMEDIATE')
             with self.assertRaises(s.scheduler_runtime.LeaseLost):
                 s.scheduler_runtime.require_current_lease(con, 'nazk_registry', old)

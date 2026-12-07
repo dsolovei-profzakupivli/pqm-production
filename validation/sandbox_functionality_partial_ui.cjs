@@ -5,7 +5,8 @@ let source=fs.readFileSync('validation/queue_statistics_ui.test.cjs','utf8');
 source=source.replace("document:{body:makeNode(),addEventListener(){}},", "document:{body:makeNode(),listeners:{},addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)},dispatchEvent(event){for(const fn of this.listeners[event.type]||[])fn(event)}},activeModule:'workQueue',");
 const {harness,sample}=new Function('require',source+'\nreturn {harness,sample};')(name=>name==='node:test'?(()=>{}):require(name));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-const counts=h=>h.calls.filter(url=>url.includes('application-statistics')).length;
+const statisticsRequests=h=>h.calls.filter(url=>url.includes('summary=application-statistics'));
+const counts=h=>statisticsRequests(h).length;
 (async()=>{
  let scenarios=0;
  const h=harness(JSON.parse(JSON.stringify(sample)));
@@ -16,7 +17,7 @@ const counts=h=>h.calls.filter(url=>url.includes('application-statistics')).leng
  h.nodes.queueStatisticsFilterApply.onclick();await tick();
  assert.equal(counts(h),2,'Apply requests the selected cohort');
  const before=counts(h);h.context.document.dispatchEvent({type:'pqm:applications-synchronized'});await tick();
- assert.equal(counts(h),before+1);assert(h.calls.at(-1).includes('entity_type=individual_entrepreneur'));assert.deepEqual([h.nodes.queueStatisticsFrom.value,h.nodes.queueStatisticsTo.value],dates);scenarios++;
+ assert.equal(counts(h),before+1);assert.equal(new URL(statisticsRequests(h).at(-1),'https://pqm.test').searchParams.get('entity_type'),'individual_entrepreneur');assert.deepEqual([h.nodes.queueStatisticsFrom.value,h.nodes.queueStatisticsTo.value],dates);scenarios++;
  h.context.activeModule='applications';const hiddenBefore=counts(h);
  h.context.document.dispatchEvent({type:'pqm:applications-synchronized'});await tick();assert.equal(counts(h),hiddenBefore);
  h.context.activeModule='workQueue';h.context.window.refreshQueueApplicationStatistics();await tick();assert.equal(counts(h),hiddenBefore+1);scenarios++;

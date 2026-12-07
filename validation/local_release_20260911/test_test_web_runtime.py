@@ -85,13 +85,23 @@ class TestWebRuntimeTests(unittest.TestCase):
         html = (root / "index.html").read_text(encoding="utf-8")
         javascript = (root / "app.js").read_text(encoding="utf-8")
         self.assertIn('id="environmentBanner"', html)
-        self.assertIn('rel="icon" href="/assets/pqm-q-favicon-prod-192.png?v=6" type="image/png" sizes="192x192"', html)
-        self.assertIn('rel="icon" href="/assets/pqm-q-favicon-prod.svg?v=6" type="image/svg+xml" sizes="any"', html)
-        self.assertIn('rel="icon" href="/assets/pqm-q-favicon-prod-16.png?v=6" type="image/png" sizes="16x16"', html)
-        self.assertIn('rel="icon" href="/assets/pqm-q-favicon-prod-32.png?v=6" type="image/png" sizes="32x32"', html)
-        self.assertIn('rel="apple-touch-icon" href="/assets/pqm-q-favicon-prod-180.png?v=6"', html)
-        for name in ('pqm-q-favicon-prod-192.png', 'pqm-q-favicon-prod.svg', 'pqm-q-favicon-prod-16.png', 'pqm-q-favicon-prod-32.png', 'pqm-q-favicon-prod-180.png'):
-            self.assertTrue((root / 'assets' / name).is_file())
+        from hashlib import sha256
+        import pqm_static
+        manifest = json.loads((root / 'pqm-public-assets.json').read_text(encoding='utf-8'))
+        production_html = pqm_static.version_html(html.encode()).decode()
+        def asset_url(path):
+            self.assertEqual(manifest[path], sha256((root / path).read_bytes()).hexdigest())
+            return f'/{path}?sha256={manifest[path]}'
+        for name, mime, size in (
+            ('pqm-q-favicon-prod-192.png', 'image/png', '192x192'),
+            ('pqm-q-favicon-prod.svg', 'image/svg+xml', 'any'),
+            ('pqm-q-favicon-prod-16.png', 'image/png', '16x16'),
+            ('pqm-q-favicon-prod-32.png', 'image/png', '32x32'),
+        ):
+            url = asset_url('assets/' + name)
+            self.assertIn(f'rel="icon" href="{url}" type="{mime}" sizes="{size}"', production_html)
+        touch = asset_url('assets/pqm-q-favicon-prod-180.png')
+        self.assertIn(f'rel="apple-touch-icon" href="{touch}"', production_html)
         self.assertNotIn("'PQM · WEB TEST'", javascript)
         self.assertIn("function environmentBannerText(features){\n  return 'PQM';\n}", javascript)
         self.assertIn('id="environmentBanner"', html)
@@ -101,16 +111,19 @@ class TestWebRuntimeTests(unittest.TestCase):
         self.assertNotIn('id="pqmSandboxTheme"', html)
         import sandbox_runtime
         with patch.dict(os.environ, {'PQM_SANDBOX': '1'}):
-            sandbox_html = sandbox_runtime.decorate_html(html.encode()).decode()
+            sandbox_html = pqm_static.version_html(sandbox_runtime.decorate_html(html.encode())).decode()
         self.assertIn('data-pqm-environment="sandbox"', sandbox_html)
         self.assertIn('id="pqmSandboxTheme"', sandbox_html)
-        self.assertIn('/sandbox_contrast.js?v=1', sandbox_html)
-        self.assertIn('/assets/pqm-q-favicon.svg?v=4', sandbox_html)
+        self.assertIn(asset_url('sandbox_contrast.js'), sandbox_html)
+        self.assertIn(asset_url('assets/pqm-q-favicon.svg'), sandbox_html)
         self.assertNotIn('pqm-q-favicon-prod.svg', sandbox_html)
         self.assertIn('id="sandboxWarning"', sandbox_html)
         self.assertIn('position:fixed;bottom:0', sandbox_html)
         self.assertIn('SANDBOX · ТЕСТОВІ ДАНІ', sandbox_html)
-        self.assertIn('if SANDBOX_MODE and path == "index.html":', (root / 'server.py').read_text(encoding='utf-8'))
+        self.assertRegex((root / 'server.py').read_text(encoding='utf-8'),
+                         r'if path == "index\.html":\s+if SANDBOX_MODE:\s+'
+                         r'raw = sandbox_runtime\.decorate_html\(raw\)\s+'
+                         r'raw = pqm_startup\.guard\(pqm_static\.version_html\(raw\)\)')
         self.assertIn('document.title=`PQM — ${titles[name]', javascript)
 
     def test_local_role_switch_reapplies_admin_capabilities_centrally(self):

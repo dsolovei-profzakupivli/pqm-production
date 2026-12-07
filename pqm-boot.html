@@ -1,0 +1,86 @@
+<style>
+html[data-pqm-boot]:not([data-pqm-boot=ready]) body > :not(#pqmBootNotice) {display:none!important}
+#pqmBootNotice {max-width:34rem;margin:12vh auto;padding:1.5rem;font:1rem system-ui;color:var(--text,#17263b);background:var(--surface,#fff)}
+#pqmBootNotice button,#pqmVersionNotice button {font:inherit;padding:.45rem .7rem}
+html[data-pqm-boot=ready] #pqmBootNotice,#pqmVersionNotice[hidden] {display:none!important}
+#pqmVersionNotice {position:fixed;z-index:100001;bottom:1rem;inset-inline-end:1rem;max-width:28rem;padding:.75rem;border:1px solid var(--line,#b1bbc7);background:var(--surface,#fff);color:var(--text,#17263b);border-radius:.4rem}
+</style>
+<script>
+(() => {
+  const root=document.documentElement;
+  const pending=new Set();
+  let finish,settled=false,checking=false,lastCheck=0;
+  const core=new Promise(resolve=>{finish=resolve});
+  function fail(){
+    if(settled)return;
+    settled=true;
+    root.dataset.pqmBoot='failed';
+    const text=document.querySelector('#pqmBootNotice p');
+    if(text)text.textContent='Не вдалося завантажити PQM. Оновіть сторінку та спробуйте ще раз.';
+    finish(false);
+  }
+  async function checkRevision(){
+    if(root.dataset.pqmBoot!=='ready'||root.dataset.pqmStale==='yes'||checking||Date.now()-lastCheck<1500)return;
+    checking=true;
+    lastCheck=Date.now();
+    try{
+      const result=await fetch('/.pqm-static-revision',{cache:'no-store',credentials:'same-origin',
+        signal:AbortSignal.timeout(3000)});
+      if(!result.ok)return;
+      const current=(await result.text()).trim();
+      if(/^[a-f0-9]{64}$/.test(current)&&current!==root.dataset.pqmRevision){
+        root.dataset.pqmStale='yes';
+        document.querySelector('#pqmVersionNotice').hidden=false;
+      }
+    }catch{/* A momentary connection failure leaves the current release active. */}
+    finally{checking=false;}
+  }
+  window.addEventListener('error',event=>{
+    if(root.dataset.pqmBoot!=='ready'&&
+       (event.target?.matches?.('[data-pqm-critical]')||
+        (event instanceof ErrorEvent&&!event.filename?.includes('/halloween'))))fail();
+    else if(event.target?.matches?.('[href*="sha256="],[src*="sha256="]'))void checkRevision();
+  },true);
+  document.addEventListener('DOMContentLoaded',()=>{
+    if(root.dataset.pqmBoot==='failed'){
+      document.querySelector('#pqmBootNotice p').textContent='Не вдалося завантажити PQM. Оновіть сторінку та спробуйте ще раз.';
+      return;
+    }
+    if(!globalThis.PqmThemeUI||typeof showModule!=='function'||typeof loadWorkQueue!=='function'||
+       typeof window.refreshQueueApplicationStatistics!=='function')return fail();
+    settled=true;
+    root.dataset.pqmBoot='ready';
+    finish(true);
+    new MutationObserver(()=>void checkRevision()).observe(root,{attributes:true,attributeFilter:['data-theme']});
+    void checkRevision();
+  },{once:true});
+  setTimeout(fail,15000);
+  window.addEventListener('pageshow',()=>void checkRevision());
+  window.addEventListener('focus',()=>void checkRevision());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkRevision()});
+  for(const name of ['click','pointerdown','keydown','submit']){
+    document.addEventListener(name,event=>{
+      if(name==='click'&&event.target.closest?.('[data-pqm-reload]')){location.reload();return;}
+      if(root.dataset.pqmBoot==='ready'||event.target.closest?.('#pqmBootNotice'))return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
+  }
+  window.PqmBoot=Object.freeze({
+    trackRead(){
+      let finishRead;
+      const read=new Promise(resolve=>{finishRead=resolve});
+      pending.add(read);
+      return ()=>{pending.delete(read);finishRead()};
+    },
+    async afterForeground(){
+      if(!await core)return false;
+      for(;;){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!pending.size)return true;
+        await Promise.all(pending);
+      }
+    }
+  });
+})();
+</script>

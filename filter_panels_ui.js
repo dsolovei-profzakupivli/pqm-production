@@ -45,7 +45,7 @@
       const title=source?.textContent.trim()||`Фільтр ${index+1}`;
       if(source)source.classList.add('filter-field-caption');
       const button=buildToggle(title,'data-application-filter-count');
-      section.dataset.applicationFilterSection=({
+      section.dataset.applicationFilterSection||=({
         applicationOfficerFilter:'protocol_officer',applicationEntityTypeFilter:'entity_type',supplierCodeFilter:'supplier_codes',
         registryStatusFilter:'registry_status',protocolNumberFilter:'protocol_number',protocolDecisionFilter:'protocol_decision',
         complianceStatusFilter:'compliance_status',frameworkFilter:'framework_id',dkFilter:'dk_code',dateFromFilter:'application_date',dateToFilter:'application_date'
@@ -55,7 +55,9 @@
       content.hidden=true;
       const apply=actionButton({className:'filter-row-apply',text:'✓',label:`Застосувати фільтр «${title}»`,attribute:'data-application-filter-apply'});
       apply.dataset.applicationFilterApply=section.dataset.applicationFilterSection;
-      const clear=actionButton({className:'filter-row-clear',text:'×',label:`Скинути фільтр «${title}»`,attribute:'data-application-filter-reset'});
+      const clearLabel=section.dataset.applicationFilterSection==='protocol_officer'
+        ?'Скинути фільтр актуальної УО протоколу':`Скинути фільтр «${title}»`;
+      const clear=actionButton({className:'filter-row-clear',text:'×',label:clearLabel,attribute:'data-application-filter-reset'});
       clear.dataset.applicationFilterReset=section.dataset.applicationFilterSection;
       const heading=document.createElement('div');heading.className='filter-section-heading';
       heading.append(button,actionSlot(apply,clear));

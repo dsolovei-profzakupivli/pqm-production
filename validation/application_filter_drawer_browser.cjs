@@ -50,9 +50,14 @@ async function makePage(browser,theme,width,height){
       assert.equal(layout.panel.width<=Math.min(460,width)+1,true,`drawer fits viewport width ${width}: ${JSON.stringify(layout.panel)}`);
       assert.ok(layout.panel.x>=0&&layout.panel.right<=width+1,`drawer stays within the viewport at ${width}px`);
       assert.equal(layout.panel.height,height,`drawer spans viewport height at ${height}px`);
-      assert.equal(layout.sectionCount,10,'the ten agreed filter sections remain available, with both dates grouped together');
+      assert.deepEqual(await page.locator('#applicationFilterPanel .application-filter-section').evaluateAll(
+        sections=>sections.map(section=>section.dataset.applicationFilterSection).sort()),
+        ['application_date','compliance_status','dk_code','entity_type','framework_id','scope_category','actual_status',
+         'review_officer','protocol_officer','protocol_decision','protocol_number','registry_status','supplier_codes',
+         'queue_officer','queue_current'].sort(),'all V32.8 filter sections are present exactly once');
+      assert.equal(layout.rowHeights.filter(row=>row.section===0).length,5,'inherited sections are hidden until a scope supplies values');
       assert.equal(layout.fields.gap,'7px','registry accordion spacing defines the compact section gap');
-      assert.ok(layout.rowHeights.every(row=>Math.abs(row.toggle-42)<1&&Math.abs(row.section-44)<1&&row.icon.content==='"›"'&&row.icon.right==='7px'),`registry filter rows use the compact height and shared right-pointing icon: ${JSON.stringify(layout.rowHeights)}`);
+      assert.ok(layout.rowHeights.filter(row=>row.section>0).every(row=>Math.abs(row.toggle-42)<1&&Math.abs(row.section-44)<1&&row.icon.content==='"›"'&&row.icon.right==='7px'),`registry filter rows use the compact height and shared right-pointing icon: ${JSON.stringify(layout.rowHeights)}`);
       assert.equal(layout.allInside,true,'every advanced registry control is inside the drawer');
       assert.equal(layout.allCollapsed,true,'all filter sections start collapsed, including filters with selected values');
       assert.deepEqual(await page.locator('#applicationEntityTypeFilter').evaluate(node=>({labels:node.labels.length,ariaLabel:node.getAttribute('aria-label')})),{labels:1,ariaLabel:'Тип постачальника'},'the visually suppressed duplicate caption remains associated with the accessible control name');
