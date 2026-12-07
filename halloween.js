@@ -28,7 +28,7 @@
   title.style.position='relative';
   const sandbox=document.documentElement.dataset.pqmEnvironment==='sandbox';
   if(sandbox)document.documentElement.dataset.pqmCat=preferred?'on':'off';
-  const source=sandbox&&!season().available?'assets/pqm-cat-no-hat.png':'assets/halloween-witch-cat.webp';
+  const source=sandbox&&!season().available?'/assets/pqm-seasonal/pqm-cat-no-hat.webp?sha256=fd3431e6c499bc211317e2350af288506a09f351622012f0bf713dce3b9601b5':'assets/halloween-witch-cat.webp';
   title.insertAdjacentHTML('beforeend',`<img class="halloween-cat" src="${source}" width="180" height="97" style="position:absolute;pointer-events:none;max-width:none" alt="" aria-hidden="true" draggable="false">`);
   }
   const nav=document.querySelector('#mainNav');

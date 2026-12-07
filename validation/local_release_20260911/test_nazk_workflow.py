@@ -1181,15 +1181,20 @@ class NazkWorkflowTests(unittest.TestCase):
                             (qid, "officer-f", sid, status, now))
                 con.execute("INSERT INTO submissions(id,framework_id,qualification_id,supplier_code,supplier_name,date_published,documents_json,raw_json,synced_at) VALUES (?,?,?,?,?,'2026-01-15','[]','{}',?)",
                             (sid, "officer-f", qid, sid, sid, now))
-                con.execute("INSERT INTO application_fields(submission_id,review_officer,protocol_officer) VALUES (?,?,?)",
-                            (sid, "УО РОЗГЛЯДУ", stored))
+                con.execute("""INSERT INTO application_fields
+                  (submission_id,review_officer,protocol_officer,protocol_decision) VALUES (?,?,?,?)""",
+                            (sid, "УО РОЗГЛЯДУ", stored, "admit" if key == "manual" else ""))
 
         rows = server.list_applications({"size": ["20"]})["items"]
         by_id = {row["id"]: row for row in rows}
-        self.assertEqual(by_id["officer-pending"]["protocol_officer"], "УО ЗА ВІДБОРОМ")
+        self.assertEqual(by_id["officer-pending"]["protocol_officer"], "")
         self.assertEqual(by_id["officer-manual"]["protocol_officer"], "РУЧНА УО")
-        self.assertEqual(by_id["officer-active"]["protocol_officer"], "Не визначено")
-        self.assertEqual(by_id["officer-rejected"]["protocol_officer"], "Не визначено")
+        self.assertEqual(by_id["officer-active"]["protocol_officer"], "")
+        self.assertEqual(by_id["officer-rejected"]["protocol_officer"], "")
+        self.assertEqual(by_id["officer-pending"]["effective_protocol_officer"], "Уо За ВІДБОРОМ")
+        self.assertEqual(by_id["officer-manual"]["effective_protocol_officer"], "Ручна УО")
+        self.assertEqual(by_id["officer-active"]["effective_protocol_officer"], "Не визначено")
+        self.assertEqual(by_id["officer-rejected"]["effective_protocol_officer"], "Не визначено")
         self.assertTrue(all(row["review_officer"] == "УО РОЗГЛЯДУ" for row in rows))
         filtered = server.list_applications({"review_officer": ["УО РОЗГЛЯДУ"],
                                              "protocol_officer": ["РУЧНА УО"], "size": ["20"]})
@@ -1200,7 +1205,7 @@ class NazkWorkflowTests(unittest.TestCase):
             "submission_ids": ["officer-pending", "officer-active", "officer-rejected"],
         })
         readiness_by_id = {item["id"]: item for item in readiness["items"]}
-        self.assertEqual(readiness_by_id["officer-pending"]["protocol_officer"], "УО ЗА ВІДБОРОМ")
+        self.assertEqual(readiness_by_id["officer-pending"]["protocol_officer"], "Уо За ВІДБОРОМ")
         self.assertEqual(readiness_by_id["officer-active"]["protocol_officer"], "Не визначено")
         self.assertTrue(any("Не заповнено № протоколу" in error
                             for error in readiness_by_id["officer-pending"]["errors"]))

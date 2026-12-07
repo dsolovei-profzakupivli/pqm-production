@@ -308,7 +308,7 @@ class OperationalV2JsTests(unittest.TestCase):
         script=r'''
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),src=fs.readFileSync('app.js','utf8');
 const elements={};for(const id of ['#operationalTasksBody','#operationalActionHeader','#operationalTaskStatus','#operationalTasksCount'])elements[id]={innerHTML:'',value:'active',hidden:false};
-const pending=[];const c={API:'/api',$:s=>elements[s],$$:()=>[],request:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),URLSearchParams,operationalTaskParams:()=>({}),renderOperationalTaskTypes:()=>{},esc:x=>String(x),operationalTaskEmptyMessage:()=> 'Порожньо',operationalTaskTypeMarker:()=>'',operationalTriggerHtml:()=>'',operationalListAction:()=>'',operationalTaskStatusLabel:()=>'',displayDate:()=>'',operationalBasisHtml:()=>'',operationalResultHtml:()=>'',operationalDecisionHtml:()=>''};vm.createContext(c);
+const pending=[];const c={API:'/api',$:s=>elements[s],$$:()=>[],request:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),URLSearchParams,operationalTaskParams:()=>({}),renderOperationalTaskTypes:()=>{},renderOperationalOfficerFilter:()=>{},esc:x=>String(x),operationalTaskEmptyMessage:()=> 'Порожньо',operationalTaskTypeMarker:()=>'',operationalTriggerHtml:()=>'',operationalListAction:()=>'',operationalTaskStatusLabel:()=>'',displayDate:()=>'',operationalBasisHtml:()=>'',operationalResultHtml:()=>'',operationalDecisionHtml:()=>''};vm.createContext(c);
 vm.runInContext(src.split('\n').find(x=>x.startsWith('function operationalActionColumnVisible(')),c);
 vm.runInContext(src.split('\n').find(x=>x.startsWith('const titleCaseWord=')),c);
 vm.runInContext(src.split('\n').find(x=>x.startsWith('const formatOfficerName=')),c);

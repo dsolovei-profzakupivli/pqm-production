@@ -15,16 +15,20 @@ def contact_from_submission(raw_json):
     return {key:' '.join(str(contact.get(key) or '').split()) for key in ('name','email','telephone','fax','url')}
 
 
-def supplier_contacts(con, supplier_code):
+def supplier_contacts(con, supplier_code, *, exact_code=False):
+    column = "s.supplier_code" if exact_code else "DIGITS(s.supplier_code)"
+    code = str(supplier_code or "")
+    if not exact_code:
+        code = re.sub(r'\D', '', code)
     current = None
     history = []
     seen = set()
-    for index, row in enumerate(con.execute("""SELECT s.id,s.date_published,s.raw_json,
+    for index, row in enumerate(con.execute(f"""SELECT s.id,s.date_published,s.raw_json,
       COALESCE(NULLIF(f.pretty_id,''),f.id) framework_id
       FROM submissions s LEFT JOIN frameworks f ON f.id=s.framework_id
-      WHERE DIGITS(s.supplier_code)=?
+      WHERE {column}=?
       ORDER BY COALESCE(NULLIF(s.date_published,''),s.synced_at) DESC,s.id DESC""",
-      (re.sub(r'\D', '', str(supplier_code or '')),))):
+      (code,))):
         contact = contact_from_submission(row['raw_json'])
         values = tuple(contact[field] for field in ('name','email','telephone','fax','url'))
         item = dict(zip(('name', 'email', 'telephone', 'fax', 'url'), values))

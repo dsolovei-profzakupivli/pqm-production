@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+const {extractFunction}=require('./function_test_source.cjs');
 
 const html=fs.readFileSync('index.html','utf8');
 const app=fs.readFileSync('app.js','utf8');
@@ -34,14 +35,11 @@ test('EDR drawer contains every current filter, per-filter reset, and top action
   assert.match(css,/\.edr-monitoring-filter-fields\{[^}]*overflow:auto[^}]*scrollbar-gutter:stable[^}]*scrollbar-width:thin[^}]*scrollbar-color:/,'filter content scrolls internally with a visible, theme-aware scrollbar');
   assert.match(css,/\.edr-monitoring-filter-fields::-webkit-scrollbar-thumb\{[^}]*background:#5d9bd8/,'light theme has a colored scrollbar thumb');
   assert.match(css,/html\[data-theme="dark"\] #edrMonitoringFilterPanel \.edr-monitoring-filter-fields::-webkit-scrollbar-thumb\{[^}]*background:#6488B5/,'dark theme has a contrasting scrollbar thumb');
-  assert.match(app,/#edrMonitoringApply'\)\.onclick=\(\)=>\{const changed=Object\.keys\(edrMonitoringStatusSelections\)\.some/);
-  assert.match(app,/if\(changed\)\{saveEdrMonitoringFilters\(\);edrMonitoringPage=1;updateEdrMonitoringFilters\(\);loadEdrMonitoring\(\)\}/,'global apply avoids a request if no multiselect draft changed');
-  assert.ok(app.includes('const section=document.querySelector(`[data-edr-filter-section="${key}"]`)') ,'applying one dimension collapses its own accordion row');
   assert.match(app,/\[data-edr-filter-clear\].*onclick=\(\)=>clearEdrMonitoringFilter\(button\.dataset\.edrFilterClear\)/);
 });
 
 test('EDR active filter state counts each selected dimension once and keeps multi-select dimensions distinct',()=>{
-  const definition=app.match(/function edrMonitoringFilterIsActive\(key,params\)\{[^}]+\}/)?.[0];
+  const definition=extractFunction(app,'edrMonitoringFilterIsActive');
   assert.ok(definition,'drawer state uses a shared active-filter predicate');
   const context=vm.createContext({edrMonitoringStatusSelections:{prozorro_status:new Set(['Активний','Неактивний']),edr_status:new Set()}});
   vm.runInContext(`${definition};globalThis.active=edrMonitoringFilterIsActive`,context);
@@ -52,45 +50,102 @@ test('EDR active filter state counts each selected dimension once and keeps mult
 });
 
 test('EDR multi-select draft does not affect request until its own apply check is used',()=>{
-  const params=app.slice(app.indexOf('function edrMonitoringParams()'),app.indexOf('const edrMonitoringStorageKey='));
-  const apply=app.match(/function applyEdrMonitoringFilter\(key\)\{[^\n]+/)?.[0];
-  const sets={prozorro_status:new Set(),edr_status:new Set()},drafts={prozorro_status:new Set(['Активний']),edr_status:new Set()};
-  const controls=Object.fromEntries(['edrMonitoringSearch','edrMonitoringDk','edrMonitoringType','edrMonitoringNames','edrMonitoringFullName','edrMonitoringShortName','edrMonitoringFreshness','edrMonitoringVerifiedFrom','edrMonitoringVerifiedTo','edrMonitoringApplicationFrom','edrMonitoringApplicationTo'].map(id=>['#'+id,{value:''}]));
-  const section={querySelector:selector=>selector==='.filter-accordion-toggle'?{setAttribute(){}}:{hidden:false}};
-  const context=vm.createContext({edrMonitoringStatusSelections:sets,edrMonitoringStatusDrafts:drafts,edrMonitoringSort:'freshness',edrMonitoringDirection:'asc',edrMonitoringPage:1,saveEdrMonitoringFilters(){},updateEdrMonitoringFilters(){},loadEdrMonitoring(){},document:{querySelector:()=>section}});
-  context.$=selector=>selector==='#edrMonitoringProzorro'?{open:true}:controls[selector];
-  vm.runInContext(params+';'+apply+';globalThis.params=edrMonitoringParams;globalThis.apply=applyEdrMonitoringFilter',context);
-  assert.equal(context.params().prozorro_status,'','draft does not leak into the API request');
-  context.apply('prozorro_status');
-  assert.equal(context.params().prozorro_status,'Активний','the per-filter check applies only that dimension');
-  assert.equal(context.params().edr_status,'','the other status dimension remains unchanged');
+  const {context,controls,calls,applySection}=drawer();
+  context.edrMonitoringStatusDrafts.prozorro_status.add('Активний');
+  context.edrMonitoringStatusDrafts.edr_status.add('registered');
+  assert.equal(context.edrMonitoringParams().prozorro_status,'','draft does not leak into the API request');
+  assert.equal(calls.queries.length,0);
+  applySection('prozorro_status');
+  assert.equal(calls.queries.length,1);
+  assert.equal(calls.queries[0].get('prozorro_status'),'Активний','the per-filter check applies only that dimension');
+  assert.equal(calls.queries[0].get('edr_status'),'','the other status dimension remains unapplied');
+  assert.equal(context.edrMonitoringStatusDrafts.edr_status.has('registered'),true);
+  assert.deepEqual(calls.collapse,['prozorro_status']);
+  controls.edrMonitoringApply.onclick();
+  assert.equal(calls.queries.length,2);
+  assert.equal(calls.queries[1].get('prozorro_status'),'Активний');
+  assert.equal(calls.queries[1].get('edr_status'),'registered');
+  controls.edrMonitoringApply.onclick();
+  assert.equal(calls.queries.length,2,'applying unchanged drafts does not issue another GET');
 });
 
-test('EDR mono filters apply on completion, collapse only their own section, and remain independently clearable',()=>{
+function drawer(){
   const start=app.indexOf('function scheduleEdrMonitoringSearch()');
-  const end=app.indexOf("$('#edrMonitoringKpis')",start);
-  const handlers=app.slice(start,end);
-  assert.ok(start>=0&&end>start,'the EDR mono filter handlers are present');
-  const ids=['edrMonitoringSearch','edrMonitoringDk','edrMonitoringType','edrMonitoringNames','edrMonitoringFullName','edrMonitoringShortName','edrMonitoringFreshness','edrMonitoringVerifiedFrom','edrMonitoringVerifiedTo','edrMonitoringApplicationFrom','edrMonitoringApplicationTo'];
-  const controls=Object.fromEntries(ids.map(id=>[id,{id,value:'',oninput:null,onchange:null}]));
-  controls['edrMonitoringDkFilter .multi-search']={value:'',oninput:null};
-  const calls={save:0,update:0,load:0,collapse:[],dkRender:0};
-  let scheduled=null;
+  const end=app.indexOf("$('#edrMonitoringSelectPage')",start);
+  assert.ok(start>=0&&end>start,'the EDR filter handlers are present');
+  const ids=['edrMonitoringSearch','edrMonitoringDk','edrMonitoringType','edrMonitoringNames',
+    'edrMonitoringFullName','edrMonitoringShortName','edrMonitoringFreshness',
+    'edrMonitoringVerifiedFrom','edrMonitoringVerifiedTo','edrMonitoringApplicationFrom','edrMonitoringApplicationTo',
+    'edrMonitoringDkFilter .multi-search','edrMonitoringProzorro','edrMonitoringEdr','edrMonitoringKpis',
+    'edrMonitoringApply','edrMonitoringReset','edrMonitoringClose','edrMonitoringAdvanced',
+    'edrMonitoringFilterPanel','edrMonitoringFilterSummary'];
+  const controls=Object.fromEntries(ids.map(id=>[id,{
+    id,value:'',dataset:{},open:true,listeners:{},
+    addEventListener(event,listener){this.listeners[event]=listener;}
+  }]));
+  const calls={save:0,update:0,load:0,collapse:[],dkRender:0,queries:[]};
+  const statusSets=()=>({prozorro_status:new Set(),edr_status:new Set(),dk_code:new Set()});
   const context=vm.createContext({
     edrMonitoringPage:1,edrMonitoringPages:1,edrMonitoringTimer:null,edrMonitoringTimerPending:false,
-    edrMonitoringStatusSelections:{prozorro_status:new Set(),edr_status:new Set()},
-    edrMonitoringStatusDrafts:{prozorro_status:new Set(),edr_status:new Set()},
+    edrMonitoringSort:'freshness',edrMonitoringDirection:'asc',edrMonitoringSelected:new Set(),
+    edrMonitoringStatusSelections:statusSets(),edrMonitoringStatusDrafts:statusSets(),
     window:{PqmFilterAccordion:{collapseControl(control){calls.collapse.push(control.id)}}},
+    document:{addEventListener(){},querySelector(selector){
+      const name=selector.match(/data-edr-filter-section="([^"]+)"/)?.[1];
+      return {querySelector(item){
+        return item==='.filter-accordion-toggle'?{setAttribute(){calls.collapse.push(name);}}:{hidden:false};
+      }};
+    }},
     $(selector){return controls[selector.slice(1)]},
-    saveEdrMonitoringFilters(){calls.save++},updateEdrMonitoringFilters(){calls.update++},loadEdrMonitoring(){calls.load++},
+    saveEdrMonitoringFilters(){calls.save++},updateEdrMonitoringFilters(){calls.update++},
+    loadEdrMonitoring(){calls.load++;calls.queries.push(new URLSearchParams(context.edrMonitoringParams()));},
     bindEdrMonitoringStatusMulti(){},renderEdrMonitoringDkOptions(){calls.dkRender++},
-    clearTimeout(){},setTimeout(callback,delay){assert.equal(delay,250);scheduled=callback;return 1;}
+    clearTimeout(){},setTimeout(callback,delay){assert.equal(delay,250);return 1;}
   });
-  vm.runInContext(handlers,context);
+  const declarations=['appliedFilterValue','setAppliedFilterValue','hasTypeFilterDraft','applyTypeFilterDraft',
+    'applyEdrMonitoringFilter','clearEdrMonitoringFilter'];
+  const paramsStart=app.indexOf('function edrMonitoringParams()');
+  const paramsEnd=app.indexOf('const edrMonitoringStorageKey=',paramsStart);
+  assert.ok(paramsStart>=0&&paramsEnd>paramsStart,'the effective EDR query builder is present');
+  vm.runInContext([...declarations.map(name=>extractFunction(app,name)),
+    app.slice(paramsStart,paramsEnd),app.slice(start,end)].join('\n'),context);
+  function applySection(key){
+    const target={closest:selector=>selector==='[data-edr-filter-apply]'?{dataset:{edrFilterApply:key}}:null};
+    controls.edrMonitoringFilterPanel.listeners.click({target,preventDefault(){},stopPropagation(){}});
+  }
+  return {context,controls,calls,applySection};
+}
 
-  controls.edrMonitoringType.value='individual_entrepreneur';controls.edrMonitoringType.onchange.call(controls.edrMonitoringType);
-  assert.equal(calls.load,1,'single select applies immediately');
+test('EDR mono filters apply on completion, collapse only their own section, and remain independently clearable',()=>{
+  const {context,controls,calls,applySection}=drawer();
+  const type=controls.edrMonitoringType;
+  type.value='individual_entrepreneur';
+  type.onchange.call(type);
+  assert.equal(calls.load,0,'supplier type is a draft until Apply');
+  assert.equal(context.edrMonitoringParams().entity_type,'');
+  assert.deepEqual(calls.collapse,[]);
+  assert.ok(calls.update>0,'type draft refreshes its presentation');
+  controls.edrMonitoringClose.onclick();
+  assert.equal(controls.edrMonitoringAdvanced.open,false);
+  assert.equal(calls.load,0,'closing the drawer does not apply the draft');
+  assert.equal(type.value,'individual_entrepreneur','closing preserves the draft');
+  controls.edrMonitoringAdvanced.open=true;
+  context.edrMonitoringStatusDrafts.prozorro_status.add('Активний');
+  applySection('entity_type');
+  assert.equal(calls.load,1);
+  assert.equal(calls.queries[0].get('entity_type'),'individual_entrepreneur');
+  assert.equal(calls.queries[0].get('prozorro_status'),'','applying type must not submit a status draft');
   assert.deepEqual(calls.collapse,['edrMonitoringType'],'only the changed section collapses');
+  applySection('entity_type');
+  assert.equal(calls.load,1,'applying unchanged type does not issue another GET');
+  type.value='legal_entity';
+  type.onchange.call(type);
+  assert.equal(calls.load,1,'a replacement type remains a draft');
+  controls.edrMonitoringApply.onclick();
+  assert.equal(calls.load,2);
+  assert.equal(calls.queries[1].get('entity_type'),'legal_entity');
+  assert.equal(calls.queries[1].get('prozorro_status'),'Активний');
+  assert.equal(controls.edrMonitoringAdvanced.open,false);
   for(const [id,value] of [['edrMonitoringNames','missing_any'],['edrMonitoringFullName','missing'],['edrMonitoringShortName','filled'],['edrMonitoringFreshness','gt30']]){
     const before=calls.load;controls[id].value=value;controls[id].onchange.call(controls[id]);
     assert.equal(calls.load,before+1,`${id} applies immediately`);
@@ -116,13 +171,19 @@ test('EDR mono filters apply on completion, collapse only their own section, and
   assert.equal(calls.collapse.length,beforeDkCollapse,'DK lookup never collapses the panel');
   assert.equal(controls.edrMonitoringDk.value,'','lookup does not alter applied codes');
 
-  const clear=app.match(/function clearEdrMonitoringFilter\(key,statusValue=''\)\{[^\n]+/)?.[0];
-  assert.ok(clear,'per-filter clear remains available');
-  vm.runInContext(clear+';globalThis.clearMono=clearEdrMonitoringFilter',context);
-  controls.edrMonitoringType.value='individual_entrepreneur';
   const collapseCount=calls.collapse.length;
-  context.clearMono('entity_type');
-  assert.equal(controls.edrMonitoringType.value,'');
+  const beforeClear=calls.load;
+  context.clearEdrMonitoringFilter('entity_type');
+  assert.equal(calls.load,beforeClear+1);
+  assert.equal(type.value,'');
+  assert.equal(calls.queries.at(-1).get('entity_type'),'');
+  assert.equal(calls.queries.at(-1).get('prozorro_status'),'Активний','resetting type preserves the independent status');
   assert.equal(calls.collapse.length,collapseCount,'x clears the field without opening or toggling an accordion');
   assert.ok(calls.save>0&&calls.update>0,'selection and clear refresh the active filter presentation/count');
+  controls.edrMonitoringReset.onclick();
+  assert.equal(calls.load,beforeClear+2);
+  for(const key of ['entity_type','prozorro_status','edr_status','dk_code','edr_full_name','edr_short_name',
+    'freshness','verification_from','verification_to','application_from','application_to']){
+    assert.equal(calls.queries.at(-1).get(key),'',key+' is empty after reset all');
+  }
 });

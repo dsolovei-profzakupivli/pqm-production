@@ -69,13 +69,15 @@ const saved=[
   {id:'N-6',report_id:'UA-D-LONG-WORD',status:'pending',scenario_summary:'Неподільне довге слово: '+('надзвичайно'.repeat(45)),decision_justification:''},
   {id:'S-2',report_id:'UA-D-NO-SCENARIO',status:'satisfied',scenario_summary:'',decision_justification:'Збережений текст залишається окремо доступним.'}
 ];
-const widths=read('table_widths_ui.js'),visibilitySource=widths.match(/function effectiveVisibility\(table,widths\)\{[^}]*\}/)?.[0],orderSource=widths.match(/function effectiveOrder\(table,widths\)\{[^}]*\}/)?.[0];
+const widths=read('table_widths_ui.js');
+const visibilitySource=widths.match(/^function effectiveVisibility\(table,widths\).*$/m)?.[0];
+const orderSource=widths.match(/^function effectiveOrder\(table,widths\)[\s\S]*?^}/m)?.[0];
 assert(visibilitySource&&orderSource,'existing table preference helpers must remain available');
-const prefContext={keysFor:()=>['appeal-id','decision_justification'],simpleOrderRows:()=>true};
+const prefContext={appealsTable:{closest:()=>null},keysFor:()=>['appeal-id','decision_justification'],simpleOrderRows:()=>true};
 vm.createContext(prefContext);vm.runInContext(visibilitySource+'\n'+orderSource,prefContext);
 const priorSettings={__visible__:['appeal-id'],__columns__:['appeal-id'],__order__:['appeal-id']};
 assert([...vm.runInContext('effectiveVisibility({},'+JSON.stringify(priorSettings)+')',prefContext)].includes('decision_justification'),'scenario column remains visible when older settings omit it');
-assert.deepEqual(Array.from(vm.runInContext('effectiveOrder({},'+JSON.stringify(priorSettings)+')',prefContext)),['appeal-id','decision_justification'],'older column order remains and scenario column appends under the stable key');
+assert.deepEqual(Array.from(vm.runInContext('effectiveOrder(appealsTable,'+JSON.stringify(priorSettings)+')',prefContext)),['appeal-id','decision_justification'],'older column order remains and scenario column appends under the stable key');
 ;(async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.PQM_TEST_BROWSER?{executablePath:process.env.PQM_TEST_BROWSER}:{})});
  const context=await browser.newContext();

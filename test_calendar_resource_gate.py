@@ -1,4 +1,6 @@
 """Calendar loading contract complements the real-browser network boundary matrix."""
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import unittest
@@ -37,7 +39,13 @@ class CalendarResourceGateTests(unittest.TestCase):
         loader = Path('pqm_cat.js').read_text()
         self.assertIn("value?.timeZone!=='Europe/Kyiv'", loader)
         self.assertIn('Number.isFinite(value.nextTransitionAt)', loader)
-        self.assertIn("const normal='assets/pqm-cat-no-hat.png'", loader)
+        assets = json.loads(Path('pqm-public-assets.json').read_text(encoding='utf8'))
+        for variable, resource in [('normal', 'assets/pqm-seasonal/pqm-cat-no-hat.webp'),
+                                   ('hat', 'assets/halloween-witch-cat.webp')]:
+            with self.subTest(resource=resource):
+                digest = sha256(Path(resource).read_bytes()).hexdigest()
+                self.assertEqual(assets[resource], digest)
+                self.assertIn(f"{variable}='/{resource}?sha256={digest}'", loader)
         self.assertIn('image.onerror=fail', loader)
 
     def test_every_seasonal_request_rechecks_calendar(self):
@@ -47,7 +55,9 @@ class CalendarResourceGateTests(unittest.TestCase):
         self.assertIn('if(allowed())image.src=hat', loader)
         motion = Path('halloween_motion.js').read_text()
         self.assertIn('const allowed=()=>inSeason()', motion)
-        self.assertIn('const catAllowed=()=>inSeason()', motion)
+        self.assertIn('if(!inSeason())return;', motion)
+        self.assertRegex(motion, r'const schedule=\(\)=>\{\s+if\(!allowed\(\)')
+        self.assertRegex(motion, r'const launchFlight=\(\)=>\{\s+if\(!allowed\(\)\)return;')
         self.assertIn('if(!allowed())return;\n      const lane=host;', motion)
 
     def test_calendar_changes_do_not_touch_filter_css(self):

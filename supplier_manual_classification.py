@@ -177,17 +177,19 @@ def apply_effective(automatic: dict, manual_row: dict | None) -> dict:
     return out
 
 
-def register_effective_entity_type_sql(con) -> None:
-    """Register the same effective (automatic plus manual) type used by statistics."""
+def register_effective_entity_type_sql(con):
+    """Register the type filter and return its effective classification resolver."""
     automatic = supplier_classification.build_index(con)
     manual = build_index(con)
 
-    def entity_type(code):
+    def effective(code):
         literal = str(code or "")
         resolved = supplier_classification.resolve(automatic, literal)
-        return apply_effective(resolved, manual.get(literal)).get("entity_type", "unknown")
+        return apply_effective(resolved, manual.get(literal))
 
-    con.create_function("SUPPLIER_ENTITY_TYPE", 1, entity_type, deterministic=True)
+    con.create_function("SUPPLIER_ENTITY_TYPE", 1, lambda code: effective(code).get("entity_type", "unknown"),
+                        deterministic=True)
+    return effective
 
 
 def detail(automatic: dict, manual_row: dict | None) -> dict:
@@ -199,7 +201,7 @@ def detail(automatic: dict, manual_row: dict | None) -> dict:
             "subject_nature": effective["automatic_subject_nature"],
             "status": effective["automatic_classification_status"],
             "reason": effective["automatic_classification_reason"],
-            "reason_label": effective.get("classification_reason_label", ""),
+            "reason_label": supplier_classification.public_fields(automatic)["classification_reason_label"],
             "residency": effective["automatic_registration_country"] or "unknown",
         },
         "manual": manual,

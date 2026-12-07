@@ -214,12 +214,14 @@ class EdrMonitoringTests(unittest.TestCase):
             self.assertEqual(server.edr_monitoring_filtered_codes(params),['46130719'])
 
     def test_missing_names_filter_combines_with_existing_filters_and_exact_export_codes(self):
-        rows = [dict(self.rows()[0], entity_type="legal_entity", supplier_code="46130719", edr_full_name=" — ",
+        rows = [dict(self.rows()[0], _entity_type="legal_entity", supplier_code="46130719", edr_full_name=" — ",
                      edr_short_name="null", prozorro_status="Активний"),
-                dict(self.rows()[0], entity_type="legal_entity", supplier_code="33333333", edr_full_name="Назва",
+                dict(self.rows()[0], _entity_type="legal_entity", supplier_code="33333333", edr_full_name="Назва",
                      edr_short_name=" ", prozorro_status="Неактивний"),
-                dict(self.rows()[0], entity_type="legal_entity", supplier_code="44444444", edr_full_name="Назва",
-                     edr_short_name="Коротка", prozorro_status="Активний")]
+                dict(self.rows()[0], _entity_type="legal_entity", supplier_code="44444444", edr_full_name="Назва",
+                     edr_short_name="Коротка", prozorro_status="Активний"),
+                dict(self.rows()[0], _entity_type="individual_entrepreneur", supplier_code="55555555",
+                     edr_full_name="", edr_short_name="", prozorro_status="Активний")]
         params = {"edr_names": ["missing_any"], "prozorro_status": ["Активний"],
                   "application_from": ["2026-09-01"], "entity_type": ["legal_entity"]}
         with patch.object(server, "_edr_monitoring_rows", return_value=rows):
@@ -298,12 +300,14 @@ class EdrMonitoringTests(unittest.TestCase):
                       'only the drawer fields scroll; the header remains outside the scroll region')
         reset_handler = next(line for line in app.splitlines()
                              if line.startswith("$('#edrMonitoringReset').onclick="))
-        for control_id in ('edrMonitoringSearch', 'edrMonitoringDk', 'edrMonitoringType',
+        for control_id in ('edrMonitoringSearch', 'edrMonitoringDk',
                            'edrMonitoringNames', 'edrMonitoringFreshness',
                            'edrMonitoringVerifiedFrom', 'edrMonitoringVerifiedTo',
                            'edrMonitoringApplicationFrom', 'edrMonitoringApplicationTo'):
             self.assertIn(f"$('#{control_id}').value", reset_handler,
                           f'reset clears {control_id}')
+        self.assertIn("setAppliedFilterValue('edrMonitoringType','')", reset_handler,
+                      'reset clears both displayed and applied entity type')
         self.assertIn('Object.values(edrMonitoringStatusSelections).forEach(selection=>selection.clear())',
                       reset_handler, 'reset also clears both status multi-selects')
         self.assertIn('updateEdrMonitoringFilters();loadEdrMonitoring()', reset_handler,

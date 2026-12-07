@@ -12,6 +12,8 @@ import zipfile
 
 ARCHIVE = Path('validation/fixtures/v32_historical_blobs.zip')
 PIN = 'a93c1abd68648cdf86e0e04432c6db71b29fef646de9279f3b57c7300bb5b898'
+V328_ORIGINALS = Path('validation/fixtures/v328_original_git_blobs.zip')
+V328_ORIGINALS_SHA256 = '14b0316fc519abbccc9e118a7579e4d45a7f990b0482bb17a64fa952f4ddb6e1'
 EXACT_ARCHIVE = Path('validation/fixtures/v32_exact_historical_files.zip')
 EXACT_PIN = 'e7d8e29714941bd7e2cbdad9c08975c746f783e9a0619c61f9b7503c31f109f5'
 DELIVERED_EXACT_ARCHIVE = Path('validation/fixtures/v32_delivered_historical_files.zip')
@@ -84,6 +86,22 @@ class HistoricalBlobs:
         self.exact.update(self._load_exact(
             root / V327_EXACT_ARCHIVE, V327_EXACT_PIN, V327_EXACT_FILES))
 
+        self.root = root
+        self.pinned = {(name, entry['oid']) for ref in self.references.values()
+                       for name, entry in ref['files'].items()}
+        original_bytes = (root / V328_ORIGINALS).read_bytes()
+        if hashlib.sha256(original_bytes).hexdigest() != V328_ORIGINALS_SHA256:
+            raise AssertionError('V32.8 original Git blob archive SHA-256 mismatch')
+        self.originals = {}
+        indexed = {oid for _, oid in self.pinned}
+        with zipfile.ZipFile(io.BytesIO(original_bytes)) as archive:
+            for member in archive.namelist():
+                oid = member.removeprefix('blobs/')
+                raw = archive.read(member)
+                if member != 'blobs/' + oid or oid not in indexed or oid in self.originals or blob_oid(raw) != oid:
+                    raise AssertionError(f'Invalid original Git blob archive member: {member}')
+                self.originals[oid] = raw
+
     @staticmethod
     def _load_exact(exact_path, pin, files):
         if not exact_path.is_file():
@@ -116,6 +134,16 @@ class HistoricalBlobs:
             raw = self.archive.read('blobs/' + oid)
             if blob_oid(raw) == oid:
                 return raw
+        if (name, oid) in self.pinned:
+            if oid in self.originals:
+                return self.originals[oid]
+            try:
+                result = subprocess.run(['git', 'cat-file', 'blob', oid], cwd=self.root,
+                                        capture_output=True, check=False, timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                result = None
+            if result is not None and result.returncode == 0 and blob_oid(result.stdout) == oid:
+                return result.stdout
         raise AssertionError(f'Missing historical source with Git blob {oid}: {name}')
 
 

@@ -4,12 +4,38 @@ html[data-pqm-winter=on] #applicationShell > #winter-landscape{
   position:fixed;inset:var(--winter-nav-bottom,0px) 0 var(--winter-service-height,0px);
   display:block;overflow:hidden;pointer-events:none;
 }
+html[data-pqm-winter=on]{
+  --winter-landscape-image:url("/assets/winter/day.jpg?sha256=fef0188feb5103b962a9400739d95ef00389737c9e12bf027798e778bac9af0b");
+  --winter-landscape-wash:rgb(248 250 252 / 60%);
+  --winter-text:#142030;
+  --winter-text-halo:#f8fafc;
+}
+html[data-pqm-winter=on][data-theme=dark]{
+  --winter-landscape-image:url("/assets/winter/night.jpg?sha256=c7925d26f88bdfe358b2389c377e054cc59180c84699c6514eac53fe534f9aa2");
+  --winter-landscape-wash:rgb(12 17 24 / 60%);
+  --winter-text:#f3f7fb;
+  --winter-text-halo:#111923;
+}
 #winter-landscape::before{
   content:"";position:absolute;inset:calc(-1 * var(--winter-crop-top)) 0 0;
-  background:url("assets/winter/day.jpg") center top / cover no-repeat;
+  background:center top / cover no-repeat;
+  background-image:linear-gradient(var(--winter-landscape-wash),var(--winter-landscape-wash)),var(--winter-landscape-image);
 }
-html[data-theme=dark] #winter-landscape::before{background-image:url("assets/winter/night.jpg")}
+#applicationShell:has(> #workQueueView:not([hidden])) > #winter-landscape::before{
+  background-image:var(--winter-landscape-image);
+}
 html[data-pqm-winter=on] #applicationShell > main {position:relative;background:transparent}
+html[data-pqm-winter=on] #applicationShell > main
+  > :is(.page-heading,.history-heading,.module-heading) > :is(h1,h2,p,small,.sync-status),
+html[data-pqm-winter=on] #applicationShell > main
+  > :is(.page-heading,.history-heading,.module-heading) > div:first-child > :is(h1,h2,p,small),
+html[data-pqm-winter=on] #applicationShell > main > :is(.module-sync,.sync-note) {
+  color:var(--winter-text);
+}
+html[data-pqm-winter=on] #workQueueView > .module-heading h1{
+  text-shadow:1px 0 var(--winter-text-halo),-1px 0 var(--winter-text-halo),
+    0 1px var(--winter-text-halo),0 -1px var(--winter-text-halo),0 0 3px var(--winter-text-halo);
+}
 html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-light,#winter-nav-cap,#winter-nav-star,#winter-snowman,.winter-cat-hat) {display:none}
 .pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
 .pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
@@ -52,10 +78,23 @@ html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-ligh
 #winter-snow {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 #winter-tree-light {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 #winter-tree-light .winter-particle {background:#fff0ad;box-shadow:0 0 7px 2px #ffb849;animation:winter-fade 4s ease-in-out infinite}
+/* Leave space beside the bell for the full greeting animation. */
+@media (min-width:1061px) {
+  html[data-pqm-winter=on] .topbar #mainNav {margin-inline-end:100px}
+}
+@media (min-width:1061px) and (max-width:1680px) {
+  html[data-pqm-winter=on] .topbar {gap:12px}
+  html[data-pqm-winter=on] .topbar .brand {margin-inline-end:6px}
+  html[data-pqm-winter=on] .topbar .back-slot {flex-basis:106px;width:106px;min-width:106px}
+  html[data-pqm-winter=on] .topbar #mainNav {gap:2px}
+  html[data-pqm-winter=on] .topbar #mainNav button:not(.main-nav-icon) {padding-inline:5px}
+}
 #winter-snowman {position:fixed;width:80px;height:73.25px;z-index:30;padding:0;border:0;background:transparent;overflow:visible;cursor:pointer}
 #winter-snowman:disabled {pointer-events:none;opacity:1}
 #winter-snowman img {position:absolute;top:0;left:0;width:100%;height:auto;max-width:none;pointer-events:none}
-html[data-theme=light] #winter-snowman img {filter:drop-shadow(0 1px 1px color-mix(in srgb,var(--muted) 65%,transparent))}
+html[data-theme=light] #winter-snowman img {
+  filter:drop-shadow(0 1px 1px rgb(21 35 51 / 55%)) drop-shadow(0 3px 3px rgb(21 35 51 / 24%));
+}
 #winter-snowman[data-frame] img {top:-1.75px;left:-13.875px;width:93.75px;height:75px}
 #winter-snowman:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
 @keyframes pqm-spider-sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
@@ -65,12 +104,14 @@ html[data-theme=light] #winter-snowman img {filter:drop-shadow(0 1px 1px color-m
   clip-path:polygon(50.2% 11%,52.1% 15%,51% 18%,53.7% 39%,61.8% 31%,57.1% 46%,69% 51.7%,57.2% 57%,61.8% 72%,53.6% 64.5%,50.3% 96.8%,47% 64.5%,38.8% 72%,43.1% 57%,31.5% 51.7%,43.1% 46%,38.8% 31%,47% 39%,49% 18%,48.4% 15%)}
 @media(prefers-reduced-motion:reduce){#winter-nav-star{animation:none}}
 #winter-nav-cap {position:fixed;z-index:31;pointer-events:none;height:18px;object-fit:fill}
-html[data-theme=light] #winter-nav-cap {filter:drop-shadow(0 1px 1px color-mix(in srgb,var(--muted) 36%,transparent))}
-html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav) .action-count-badge:not([hidden]) {
+html[data-theme=light] #winter-nav-cap {
+  filter:drop-shadow(0 1px 0 rgb(50 65 83 / 70%)) drop-shadow(0 1px 2px rgb(29 49 69 / 32%));
+}
+html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-bauble-ready] .action-count-badge:not([hidden]) {
    position:relative;isolation:isolate;background:transparent!important;
    border-color:transparent!important;color:#fff!important;text-shadow:0 1px 2px #14141b;
 }
-html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav) .action-count-badge:not([hidden])::before {
+html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-bauble-ready] .action-count-badge:not([hidden])::before {
    content:"";position:absolute;z-index:-1;pointer-events:none;
    left:50%;top:50%;width:34px;height:37px;transform:translate(-50%,-57%);
    background:var(--winter-bauble) center / contain no-repeat;
@@ -88,3 +129,5 @@ html[data-pqm-cat=off] .winter-cat-hat {display:none}
 }
 #winter-snowman[hidden],#winter-nav-star[hidden],#winter-nav-cap[hidden]{display:none}
 @media(max-width:1199px){html[data-pqm-winter=on] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
+
+#winter-sleigh[hidden]{display:none}

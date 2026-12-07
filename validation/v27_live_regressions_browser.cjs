@@ -91,11 +91,11 @@ async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegE
    assert.deepEqual(before.draft.sort(),before.applied.sort());assert.deepEqual(before.checked.sort(),before.applied.sort());
    const presentation=await page.evaluate(()=>{
     const section=document.querySelector('[data-application-filter-section="dk_code"]');
-    return{badge:section.querySelector('[data-application-filter-count]').textContent,active:section.classList.contains('filter-active'),pending:section.classList.contains('filter-pending'),applyHidden:section.querySelector('[data-application-filter-apply]').hidden,type:document.querySelector('#applicationEntityTypeFilter').value,category:document.querySelector('#applicationCategoryFilter').value,status:[...document.querySelectorAll('#statusFilter input:checked')].map(n=>n.value),scope:document.querySelector('#queueRegistryScope').textContent,summary:document.querySelector('#applicationFiltersSummary').textContent,activePanelSections:document.querySelectorAll('#applicationFilterPanel .application-filter-section.filter-active').length};
+    return{badge:section.querySelector('[data-application-filter-count]').textContent,active:section.classList.contains('filter-active'),pending:section.classList.contains('filter-pending'),applyHidden:section.querySelector('[data-application-filter-apply]').hidden,type:document.querySelector('#applicationEntityTypeFilter').value,category:document.querySelector('#applicationCategoryFilter').value,status:[...document.querySelectorAll('#statusFilter input:checked')].map(n=>n.value),scope:document.querySelector('[data-application-filter-section="review_officer"]').textContent,summary:document.querySelector('#applicationFiltersSummary').textContent,activePanelSections:document.querySelectorAll('#applicationFilterPanel .application-filter-section.filter-active').length};
    });
    assert.equal(presentation.badge,'2');assert.equal(presentation.active,true);assert.equal(presentation.pending,false);assert.equal(presentation.applyHidden,true,'no apply check when draft equals applied');
-   assert.equal(presentation.type,'legal_entity');assert.equal(presentation.category,'Овочі');assert.deepEqual(presentation.status,['Очікує рішення']);assert.match(presentation.scope,/УО розгляду.*Не призначено/);
-   assert.equal(presentation.summary,'Фільтри · 3');assert.equal(presentation.activePanelSections,3,'type, DK and one date section only');
+   assert.equal(presentation.type,'legal_entity');assert.equal(presentation.category,'Овочі');assert.deepEqual(presentation.status,['Очікує рішення']);assert.match(presentation.scope,/УО розгляду/);assert.match(presentation.scope,/Не призначено/);assert.equal(before.params.review_officer,'__unassigned__');
+   assert.equal(presentation.summary,'Фільтри · '+presentation.activePanelSections);assert.ok(presentation.activePanelSections>=4,'the review-officer section joins type, DK and dates');
    await page.locator('#applicationFiltersSummary').click();
    await page.locator('[data-application-filter-section="dk_code"] .filter-accordion-toggle').click();
    if(await page.locator('#dkFilter').getAttribute('open')===null)await page.locator('#dkFilter > summary').click();
@@ -161,7 +161,11 @@ async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegE
     await page.waitForSelector('img.halloween-cat',{state:'visible'});
     const early=await page.locator('img.halloween-cat').evaluate(e=>({width:e.getBoundingClientRect().width,display:getComputedStyle(e).display,src:e.getAttribute('src'),bridgeStarted:document.documentElement.dataset.pqmCatController==='on'}));
     // Static ordinary markup must be correct even before its controller starts.
-    assert.equal(early.display,'block');assert.equal(early.width,180);assert.equal(early.src,'assets/pqm-cat-no-hat.png');
+    assert.equal(early.display,'block');assert.equal(early.width,180);const catPath='assets/pqm-seasonal/pqm-cat-no-hat.webp';
+    const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'pqm-public-assets.json'),'utf8'));
+    const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,catPath))).digest('hex');
+    assert.equal(manifest[catPath],digest,'manifest pins the exact first-frame WebP');
+    assert.equal(early.src,'/'+catPath+'?sha256='+digest);
     await page.waitForLoadState('networkidle');assert.equal(await page.evaluate(()=>document.documentElement.dataset.pqmCatController),'on','ordinary controller finishes initialization');assert.equal(assets.filter(a=>a.path==='halloween.js'&&a.status===200).length,0,'November never requests the seasonal controller');return early;
    }finally{assetFault='';}
   });

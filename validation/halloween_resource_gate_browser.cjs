@@ -56,7 +56,12 @@ async function settled(page){
     const moment=new Date(c.date);await page.clock.install({time:new Date(moment.getTime()-1000)});await page.clock.pauseAt(moment);
     if(c.fault==='intl')await page.addInitScript(()=>{const Original=Intl.DateTimeFormat;Intl.DateTimeFormat=function(locale,options){if(options?.timeZone==='Europe/Kyiv')throw Error('synthetic calendar failure');return new Original(locale,options)};});
     await page.goto(origin,{waitUntil:'load'});const result=await settled(page);
-    assert.equal(result.count,1,c.name);assert.equal(result.cat,c.enabled?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png',c.name+' cat');
+    assert.equal(result.count,1,c.name);
+    const catAsset=c.enabled?'assets/halloween-witch-cat.webp':
+      c.fault==='core'?'assets/pqm-cat-no-hat.png':'assets/pqm-seasonal/pqm-cat-no-hat.webp';
+    // With the controller down, the decorated HTML supplies the legacy PNG.
+    const expectedCat=c.fault==='core'?catAsset:'/'+catAsset+'?sha256='+require('../pqm-public-assets.json')[catAsset];
+    assert.equal(result.cat,expectedCat,c.name+' cat');
     assert.equal(result.mode,c.enabled?'on':'off',c.name+' mode');
     const media=requests.filter(seasonal);
     if(!c.enabled&&!c.fault)assert.deepEqual(media,[],c.name+' must request zero seasonal resources');
@@ -76,7 +81,13 @@ async function settled(page){
     const start=new Date(opening?'2026-09-30T20:59:59.500Z':'2026-10-31T21:59:59.500Z');await page.clock.install({time:new Date(start.getTime()-1000)});await page.clock.pauseAt(start);
     await page.goto(origin,{waitUntil:'load'});const before=await settled(page);const mark=requests.length;
     await page.clock.runFor(1000);const after=await settled(page);
-    assert.equal(after.cat,opening?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png');assert.equal(after.mode,opening?'on':'off');
+    const catAsset=opening?'assets/halloween-witch-cat.webp':'assets/pqm-seasonal/pqm-cat-no-hat.webp';
+    const expectedCat='/'+catAsset+'?sha256='+require('../pqm-public-assets.json')[catAsset];
+    // Asset loads can finish asynchronously while the browser clock stays at the tested boundary.
+    const deadline=performance.now()+2000;
+    while(after.cat!==expectedCat&&performance.now()<deadline)Object.assign(after,await settled(page));
+    assert.equal(after.cat,expectedCat);
+    assert.equal(after.mode,opening?'on':'off');
     if(!opening)assert.deepEqual(requests.slice(mark).filter(seasonal),[],'no seasonal requests after November boundary');
     report.push({theme,name:opening?'open October at midnight':'close October at midnight',before,after,newRequests:requests.slice(mark)});await context.close();
    }

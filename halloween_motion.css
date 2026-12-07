@@ -1,6 +1,6 @@
 /* Isolated decoration, no content sizing, colours or hit targets changed. */
 /* One shared cloud treatment for the active existing night landscape. */
-html[data-halloween="on"][data-theme="dark"] .halloween-workspace:not([hidden])::after{content:"";position:absolute;inset:0 0 auto;height:134px;z-index:-1;pointer-events:none;background:url("assets/halloween-workqueue-dark.webp") center 40%/100% auto no-repeat;opacity:.55;filter:brightness(1.65);mix-blend-mode:screen;mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 68%,transparent)}
+html[data-halloween="on"][data-theme="dark"] .halloween-workspace:not([hidden])::after{content:"";position:absolute;inset:0 0 auto;height:134px;z-index:-1;pointer-events:none;background:url("/assets/halloween-workqueue-dark.webp?sha256=54201419649b53a1d41f3dc33abe38b25fe3a7d26707c7446831df233d364377") center 40%/100% auto no-repeat;opacity:.55;filter:brightness(1.65);mix-blend-mode:screen;mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 68%,transparent)}
 html[data-pqm-environment="sandbox"][data-halloween="on"] #applicationShell{isolation:isolate}
 html[data-pqm-environment="sandbox"][data-halloween="on"] .halloween-workspace:not([hidden]){isolation:auto}
 html[data-pqm-environment="sandbox"][data-halloween="on"] .pqm-halloween-foreground{isolation:isolate}

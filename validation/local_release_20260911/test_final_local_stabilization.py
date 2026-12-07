@@ -53,10 +53,9 @@ class FinalLocalStabilizationTests(unittest.TestCase):
     def effective_officers(self):
         with server.db() as con:
             return {row["id"]: row["officer"] for row in con.execute(f"""SELECT s.id,
-              {server.effective_officer_sql()} officer FROM submissions s
+              {server.PROTOCOL_OFFICER_SQL} officer FROM submissions s
               LEFT JOIN qualifications q ON q.id=s.qualification_id
-              LEFT JOIN application_fields af ON af.submission_id=s.id
-              LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id""")}
+              LEFT JOIN application_fields af ON af.submission_id=s.id""")}
 
     def test_effective_officer_pending_tracks_service_directory_completed_is_frozen(self):
         self.seed_application("pending", "pending", "Officer A")

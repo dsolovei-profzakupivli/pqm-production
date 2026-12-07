@@ -1,8 +1,7 @@
 /* Personal colour palette only. No environment identity, layout or artwork. */
 @media screen {
 :root{
-  color-scheme:light;
-  --page:#f5f7f8;--surface:#fff;--border:var(--line);
+  --surface:#fff;--border:var(--line);
   --control-bg:var(--surface);--control-border:#cbd4dc;
   --control-hover:var(--blue2);--control-active:var(--soft);
   --control-disabled:var(--muted);--focus-ring:var(--blue);
@@ -13,6 +12,11 @@
   --statistics-number-hover:#a8cdf5;--statistics-number-hover-border:#2d6cae;
   --statistics-number-selected:#245c98;--statistics-number-selected-ink:var(--surface);
   --statistics-number-selected-border:#123f72;--statistics-number-selected-ring:var(--statistics-number-selected);
+}
+html:not([data-theme="dark"]) #queueStatisticsKpis{
+  --uo-kpi-ink:#1f2933;
+  --uo-kpi-admitted-bg:#e5f6ec;--uo-kpi-admitted-border:#77ad8d;
+  --uo-kpi-pending-bg:#fff4d4;--uo-kpi-pending-border:#c8a75b;
 }
 html[data-theme="dark"]{
   color-scheme:dark;
@@ -54,6 +58,28 @@ html[data-theme="dark"]{
 .pqm-icon-control[data-pqm-tooltip]:is(:hover,:focus-visible)::after{visibility:visible}
 details[open]>.pqm-icon-control[data-pqm-tooltip]::after{visibility:hidden}
 html[data-theme="dark"] body{background:var(--page);color:var(--ink)}
+
+:root .pqm-icon-control{
+  position:relative;display:inline-grid;place-items:center;inline-size:30px;block-size:30px;
+  padding:0;border:1px solid var(--control-border);border-radius:7px;
+  background:var(--control-bg);color:var(--ink);cursor:pointer;
+}
+:root .pqm-icon-control:hover:where(:not(:disabled,[aria-disabled=true])){background:var(--control-hover)}
+:root .pqm-icon-control:active:where(:not(:disabled,[aria-disabled=true])),
+:root details[open]>.pqm-icon-control{background:var(--control-active);border-color:var(--blue)}
+:root .pqm-icon-control:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:root .pqm-icon-control:is(:disabled,[aria-disabled=true]){background:var(--control-bg);color:var(--control-disabled);cursor:default}
+.pqm-icon-control:is(summary){list-style:none}
+.pqm-icon-control::-webkit-details-marker{display:none}
+.pqm-popover{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.pqm-icon-control[data-pqm-tooltip]::after{
+  content:attr(aria-label);position:absolute;inset-block-start:calc(100% + 5px);inset-inline-end:0;
+  padding:4px 7px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  font:12px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none;visibility:hidden;
+}
+.pqm-icon-control[data-pqm-tooltip]:is(:hover,:focus-visible)::after{visibility:visible}
+details[open]>.pqm-icon-control[data-pqm-tooltip]::after{visibility:hidden}
+html[data-theme="dark"] body{background:#0b172a;color:var(--ink)}
 html[data-theme="dark"] :is(.topbar,dialog,.card,.kpi-card,.officer-card,.table-card,.supplier-table-card,.reference-table-wrap,.reference-tabs,.reference-toolbar,.supplier-toolbar,.toolbar,.filters,.table-wrap,.table-scroll-top,.module-kpis>article,.stats>article,.heading-metrics,.work-queue-panel,.work-queue-details,.work-queue-table-card,.qualification-summary,.work-queue-kpis>button,.operational-type-kpi,.request-authority-card,.request-quick-filters>button,.supplier-profile-stats>div,.supplier-profile-stats>button){background-color:#132840;color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] :is(table,thead,tbody,th,td){border-color:var(--line)}
 html[data-theme="dark"] :is(th,.table-scroll-top){background-color:#152b46;color:var(--ink)}
@@ -248,3 +274,7 @@ html[data-theme="dark"] #applicationsView #officerCards>.officer-card:hover:not(
 html[data-theme="dark"] #applicationsView #officerCards>.officer-card.active{background-color:#173e38!important;color:#e4f7e9!important;border-color:#8be0b6!important;box-shadow:inset 0 0 0 2px #8be0b6}
 html[data-theme="dark"] #applicationsView #officerCards>.officer-card:focus-visible{outline-color:#8be0b6!important}
 }
+
+.pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
+.pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
+.pqm-appearance-preferences .halloween-preference {padding:4px 0}

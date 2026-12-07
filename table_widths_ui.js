@@ -22,7 +22,13 @@ function uniqueKeys(table){const counts=new Map(),raw=heads(table).map((th,i)=>c
 function keysFor(table){const current=uniqueKeys(table),cached=baseOrder.get(table);if(!cached){baseOrder.set(table,current);return current}if(cached.length!==current.length||current.some(key=>!cached.includes(key))){const next=[...cached.filter(key=>current.includes(key)),...current.filter(key=>!cached.includes(key))];baseOrder.set(table,next);return next}return cached}
 function currentOrder(table){const canonical=keysFor(table),stored=table.tHead?.rows[0]?.dataset.systemOrder?JSON.parse(table.tHead.rows[0].dataset.systemOrder):canonical;return [...stored.filter(key=>canonical.includes(key)),...canonical.filter(key=>!stored.includes(key))]}
 function sizesFor(table,widths){return heads(table).map((th,i)=>Number(widths[currentOrder(table)[i]])||Number(widths[th.dataset.widthLegacyKey||slug(th.textContent)])||defaultsFor(table)[i])}
-function effectiveOrder(table,widths){const keys=simpleOrderRows(table)?keysFor(table):[...new Set(keysFor(table))],requested=Array.isArray(widths.__order__)?widths.__order__:[];return [...requested.filter((key,i)=>keys.includes(key)&&requested.indexOf(key)===i),...keys.filter(key=>!requested.includes(key))]}
+function effectiveOrder(table,widths){const keys=simpleOrderRows(table)?keysFor(table):[...new Set(keysFor(table))],requested=Array.isArray(widths.__order__)?widths.__order__:[];const order=[...requested.filter((key,i)=>keys.includes(key)&&requested.indexOf(key)===i),...keys.filter(key=>!requested.includes(key))];
+  // Existing supplier preferences predate the type column. Insert it beside the identifier.
+  if(requested.length&&table.closest('#suppliersView')&&keys.includes('фактичний-тип')&&!requested.includes('фактичний-тип')){
+    order.splice(order.indexOf('фактичний-тип'),1);
+    order.splice(order.indexOf('єдрпоу-рнокпп')+1,0,'фактичний-тип');
+  }
+  return order}
 function effectiveVisibility(table,widths){const keys=keysFor(table);if(!Array.isArray(widths.__visible__))return new Set(keys);const known=new Set(Array.isArray(widths.__columns__)?widths.__columns__:Object.keys(widths).filter(key=>!key.startsWith('__')));return new Set([...widths.__visible__,...keys.filter(key=>!known.has(key))])}
 const baseOrder=new WeakMap();
 function simpleOrderRows(table){return table.tHead?.rows.length===1&&[...table.tHead.rows[0].cells].every(cell=>cell.colSpan===1&&cell.rowSpan===1)}
@@ -68,7 +74,7 @@ let suppressClickUntil=0;
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest('th')){e.preventDefault();e.stopImmediatePropagation()}},true);
 function bindResize(table){
   heads(table).forEach(th=>{
-    const allowed=canResize(table)&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]');
+    const allowed=canResize(table)&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]:not(#supplierRegistrySelectPage)');
     if(th.classList.contains('column-resizable')!==allowed)th.classList.toggle('column-resizable',allowed);
     const handle=th.querySelector(':scope>.column-resize-handle');
     if(!allowed){handle?.remove();return}
