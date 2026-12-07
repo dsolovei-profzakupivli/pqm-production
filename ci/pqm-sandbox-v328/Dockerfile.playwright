@@ -1,0 +1,6 @@
+FROM mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install --prefix /tools --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
+ENV NODE_PATH=/tools/node_modules
+WORKDIR /gate
