@@ -1,0 +1,33 @@
+name: Sandbox V32.8 EDR types Linux gate
+on:
+  push:
+    branches:
+      - codex/sandbox-v328-edr-types-6d3e347b5ef1
+permissions:
+  contents: read
+concurrency:
+  group: sandbox-v328-edr-types-6d3e347b5ef1
+  cancel-in-progress: false
+jobs:
+  edr-types:
+    name: Sandbox V32.8 edr-types only
+    if: github.repository == 'dsolovei-profzakupivli/pqm-production' && github.ref == 'refs/heads/codex/sandbox-v328-edr-types-6d3e347b5ef1' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify candidate and run edr-types only
+        shell: bash
+        env:
+          CANDIDATE_SHA: 9ddd59a9ac116468a6ce94b2a24b19d86c64273a
+        run: bash ci/pqm-sandbox-v328/run-edr-types-linux.sh
+      - name: Upload EDR types evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pqm-v328-edr-types-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pqm-v328-edr-types-evidence
+          if-no-files-found: error

@@ -1,0 +1,23 @@
+{
+  "candidate": "9ddd59a9ac116468a6ce94b2a24b19d86c64273a",
+  "candidate_branch": "codex/sandbox-v328-candidate-6d3e347b5ef1",
+  "candidate_tree": "6d3e347b5ef16803e737a57ecbfa4cda515319ff",
+  "ci_branch": "codex/sandbox-v328-edr-types-6d3e347b5ef1",
+  "files": {
+    ".github/workflows/pqm-v328-edr-types-linux.yml": "b8dda8aeecd0f784eae57f447f7e9b35999aa3bafbf0aedb029f5062b1f982ff",
+    "ci/pqm-sandbox-v328/Dockerfile.playwright": "3222271180c20a6ca0dae22024cfd02bf8202417e3a005f8ecd39d9b193ee1cf",
+    "ci/pqm-sandbox-v328/browser-contract.cjs": "eb95bae10c1aea9562723fe77a2708ae5a9cbe0b127ce4d562f3bd8fb4be139b",
+    "ci/pqm-sandbox-v328/contract.json": "68268bdd1f0e017edc8e8b1646fae61dd63a9794b77df71da5ac8dccc3cfb8bf",
+    "ci/pqm-sandbox-v328/core-check.cjs": "3333d31fffe1ff24baf30e21735a20a814956b773f1740b3fd9aa0b36ab6f4c1",
+    "ci/pqm-sandbox-v328/run-edr-types-linux.sh": "86f7d1181b23f198eb910ed33e022ec444d84ff6d6b4abb9316f81d6a3635f7e",
+    "ci/pqm-sandbox-v328/sandbox-fixture.py": "609ebcaa5f8ab17f6f0f4f04bd2621736e3341379b26f810fb46094ade520337",
+    "ci/pqm-sandbox-v328/verify-linux-source.py": "efdfab3f16323c15194aad23749f3f40f523e819bd0809c9d298143ce8295f8c"
+  },
+  "prior_branch": "codex/sandbox-v328-linux-ci-6d3e347b5ef1-retry1",
+  "prior_harness": "6b705e436f77080ddfb0d779446a273b6b4137a8",
+  "prior_tree": "3cc69600ebf8335b417ac006934b093854cd7ba2",
+  "repository": "dsolovei-profzakupivli/pqm-production",
+  "stock_blob": "88a1c3ca58d7c4a0cfd2b20cba8c3747ce4fedb7",
+  "test_blob": "048d5ffff8b92c23f452a63959a90a6f499c3fd0",
+  "workflow_path": ".github/workflows/pqm-v328-edr-types-linux.yml"
+}
