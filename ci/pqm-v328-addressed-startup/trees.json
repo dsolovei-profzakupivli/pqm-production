@@ -1,0 +1,224 @@
+{
+  "baseCommit": "a021fce1aab0f5fb128ae3fd882e4f7ba593b5d6",
+  "baseParent": "14cc56c4364d4f9d2884454638485da6a4283609",
+  "variants": {
+    "base": {
+      "productTree": "07804660ec2ab1d43c4b2bd22931f7d9aeebb6a8",
+      "fullTree": "b33d860598e1b76b7a4f98065d8830e784a09d6d",
+      "patch": null,
+      "patchSha256": null,
+      "changed": []
+    },
+    "pre-bindResize": {
+      "productTree": "1d2d1c293ea8bdb58ea452fb22c580b955cd963f",
+      "fullTree": "2a098788964141426142e671653b26604519037c",
+      "patch": "pre-bindResize.patch",
+      "patchSha256": "20bbe907810fdabdc80eefaba781a0402aa6059bf5cb11039f11b1b350d51e08",
+      "changed": [
+        "app.js",
+        "index.html",
+        "pqm-boot.html",
+        "pqm-public-assets.json",
+        "pqm_decorations.js",
+        "pqm_winter.css",
+        "pqm_winter.js",
+        "pqm_winter_render.js",
+        "uo_work_page.css"
+      ]
+    },
+    "final": {
+      "productTree": "2606c251e59924abd68603edbeea7fc469b389dd",
+      "fullTree": "fba0eaa27e608dfd8ecb5a83f69662428526328f",
+      "patch": "final.patch",
+      "patchSha256": "1fb4bc913d46b532058c4394c3a9632d6a1ce9d851e103737f01aaddc812465a",
+      "changed": [
+        "app.js",
+        "index.html",
+        "pqm-boot.html",
+        "pqm-public-assets.json",
+        "pqm_decorations.js",
+        "pqm_winter.css",
+        "pqm_winter.js",
+        "pqm_winter_render.js",
+        "table_widths_ui.js",
+        "uo_work_page.css"
+      ]
+    }
+  },
+  "ciLayer": [
+    {
+      "path": ".github/workflows/release-checks.yml",
+      "full": [
+        "100644",
+        "blob",
+        "7b3ecab8d4640fdb764d236f8443c97c5810194b"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "ffdcb386d4f55f1983a3ac92b1433499740ceceb"
+      ]
+    },
+    {
+      "path": "ci/pqm-v328/adapt-container-gate.py",
+      "full": [
+        "100644",
+        "blob",
+        "fdc470ba37216fe54f7f5eb13d56cd9daf0cfaf8"
+      ],
+      "product": null
+    },
+    {
+      "path": "test_application_officer_scope.py",
+      "full": [
+        "100644",
+        "blob",
+        "89f1aadfdc4187fa945c4dd238914e0a9e1362c4"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "39dff57ccc5d3b64dd68037e782db03ed6f8bad1"
+      ]
+    },
+    {
+      "path": "test_personal_theme.py",
+      "full": [
+        "100644",
+        "blob",
+        "c100703e30545181038155aa3a47c91bce343b8e"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "ef8be34b505ed81c6b8980b7cdc5a30f5c3b2569"
+      ]
+    },
+    {
+      "path": "test_production_ui_release_integrity.py",
+      "full": [
+        "100644",
+        "blob",
+        "f2ae12c89ce71a5bd68320ca8ebb0cbc0016d58b"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "1bd5414d62b501671f7724153de1cb591bdd7d31"
+      ]
+    },
+    {
+      "path": "validation/declension_loader_result.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "29a4c31cbbbb6b42e4c85e0af4e0af7b515397ef"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "2bbdc4f760761bd7b4f7521ebb51dfd6326f32e5"
+      ]
+    },
+    {
+      "path": "validation/fixtures/production_warning_v328_gate_test_parent.zip",
+      "full": [
+        "100644",
+        "blob",
+        "1fdb857386daf26da386eaeaeb106c13b56089aa"
+      ],
+      "product": null
+    },
+    {
+      "path": "validation/local_release_20260911/test_final_local_stabilization.py",
+      "full": [
+        "100644",
+        "blob",
+        "0ef74632c346388d61f829f5ca341e143caef42d"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "8a1609c79dfeff56070fe717204607453af3efd2"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_nazk_workflow.py",
+      "full": [
+        "100644",
+        "blob",
+        "4393443de5be54b3778d9068b950b4c72352d0ce"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "72737cf50d0ed2447106844af45793c7a79f0f1a"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_registry_ux_cleanup.py",
+      "full": [
+        "100644",
+        "blob",
+        "056994a782a80a1fd4bf0983090e41b5e3bc64ac"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "2a94b5e50044479ed35e3b5fd2c4a39b71c02797"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_test_web_runtime.py",
+      "full": [
+        "100644",
+        "blob",
+        "cd3ca00f75b1c1d72f1fb1fa893e5e997adce5f2"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "f730b661aeaab4bfc055c7d94ac21b4cdab633c3"
+      ]
+    },
+    {
+      "path": "validation/production_warning_contract_v2.py",
+      "full": [
+        "100644",
+        "blob",
+        "52cf0f730e78c1651b661978a871fb6da76299f4"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "c81be48be3ec424b292d5567828e5b35c1fe38b5"
+      ]
+    },
+    {
+      "path": "validation/test_sandbox_theme.py",
+      "full": [
+        "100644",
+        "blob",
+        "637fa15442753401ea6a959dc97f490875c6150c"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "99e2286e118a1e521237a98cb38e2dddabb836f2"
+      ]
+    },
+    {
+      "path": "validation/web_smoke.py",
+      "full": [
+        "100644",
+        "blob",
+        "a2e039ecf919e51f2cb6e0d500fb2739b33ba7cf"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "d7d9c2561eaf181f5ca633321cc58c7b1a18ff2c"
+      ]
+    }
+  ]
+}

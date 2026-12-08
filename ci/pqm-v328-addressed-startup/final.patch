@@ -1,0 +1,611 @@
+diff --git a/app.js b/app.js
+index ab7edc57b7c66befd0764949582edd3b4fd50c39..21f3ddc7bed9de26f8ff2e03e6be9b2905a74f53 100644
+--- a/app.js
++++ b/app.js
+@@ -252,7 +252,7 @@ function applyRoleCapabilities(me){
+ const presenceLabels={working:'Працюю',away:'Відійшов',vacation:'У відпустці'};
+ function applyAccountAppearance(account){if(globalThis.PqmThemeUI)PqmThemeUI.apply(account?.color_scheme);else{document.documentElement.dataset.theme='light';document.body.dataset.theme='light'}document.body.dataset.density=account?.density||'comfortable';const name=account?.display_name||account?.username||'Мій кабінет';if($('#accountDisplayName'))$('#accountDisplayName').textContent=name;const presence=account?.presence_status||'working';if($('#accountPresence')){$('#accountPresence').textContent=presenceLabels[presence]||presenceLabels.working;$('#accountPresence').dataset.presence=presence}}
+ async function loadAccountSettings(applyStart=false){const account=await request(`${API}/account`);currentAccount=account;applyAccountAppearance(account);showCurrentUserAvatar(account.username,account.has_avatar);if(applyStart&&account.start_view&&!new URLSearchParams(location.search).has('view'))showModule(account.start_view);return account}
+-async function loadAuthenticatedRole(){try{const me=await request(`${API}/auth/me`),select=$('#roleSelect');currentMe=me;if(me.role&&select.querySelector(`option[value="${me.role}"]`))select.value=me.role;select.disabled=Boolean(me.authenticated);select.title=me.authenticated?`Роль визначена обліковим записом: ${me.username}`:'';showCurrentUserAvatar(me.username);applyRoleCapabilities(me);try{await loadAccountSettings(true)}catch{}return me}catch{return null}}
++async function loadAuthenticatedRole(){try{const me=await request(`${API}/auth/me`),select=$('#roleSelect');currentMe=me;if(me.role&&select.querySelector(`option[value="${me.role}"]`))select.value=me.role;select.disabled=Boolean(me.authenticated);select.title=me.authenticated?`Роль визначена обліковим записом: ${me.username}`:'';showCurrentUserAvatar(me.username);applyRoleCapabilities(me);try{await loadAccountSettings(true)}catch{}document.documentElement.dataset.pqmThemeReady='true';return me}catch{return null}}
+ function toastType(text){const value=String(text||'').toLocaleLowerCase('uk-UA');if(/помил|не вдалося|failed|недоступ|пошкоджен/.test(value))return'error';if(/уваг|перевір|неповн|заблок|поперед/.test(value))return'warning';return'info'}
+ function toast(text,type=''){const stack=$('#toast'),kind=type||toastType(text),duration={info:5000,success:5000,warning:7000,error:10000}[kind]||5000,item=document.createElement('div');item.className=`toast toast-${kind}`;item.innerHTML=`<span>${esc(text)}</span><button type="button" aria-label="Закрити повідомлення">×</button>`;stack.append(item);if(stack.showPopover&&!stack.matches(':popover-open'))stack.showPopover();let remaining=duration,started=Date.now(),timer;const close=()=>{clearTimeout(timer);item.classList.remove('show');setTimeout(()=>{item.remove();if(!stack.children.length&&stack.matches(':popover-open'))stack.hidePopover()},250)},start=()=>{started=Date.now();timer=setTimeout(close,remaining)};item.querySelector('button').onclick=close;item.onmouseenter=()=>{clearTimeout(timer);remaining=Math.max(0,remaining-(Date.now()-started))};item.onmouseleave=start;requestAnimationFrame(()=>item.classList.add('show'));start()}
+ async function copyText(value,message='Скопійовано'){try{await navigator.clipboard.writeText(value)}catch{const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();document.execCommand('copy');area.remove()}toast(message)}
+@@ -282,6 +282,7 @@ async function requestData(url,options={}){const headers={...(options.headers||{
+ async function initializeLoginGate(){
+   const gate=$('#loginGate'),shell=$('#applicationShell');
+   try{const me=await request(`${API}/auth/me`);gate.hidden=true;shell.hidden=false;applyRoleCapabilities(me)}catch{gate.hidden=false;shell.hidden=true}
++  window.PqmBoot?.resolveAuthorization?.(!shell.hidden);
+ }
+ $('#loginForm').onsubmit=async event=>{event.preventDefault();const error=$('#loginError');error.textContent='';try{const response=await fetch(`${API}/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#loginUsername').value.trim(),password:$('#loginPassword').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не вдалося увійти');location.reload()}catch(exc){error.textContent=exc.message;$('#loginPassword').value='';$('#loginPassword').focus()}};
+ $('#logoutBtn').onclick=async()=>{await fetch(`${API}/logout`,{method:'POST'});location.reload()};
+@@ -2720,8 +2721,20 @@ function renderWorkQueue(data,query){
+   workQueuePages=data.pages;
+   const k=data.kpi||{};[['Total','total'],['Nazk','nazk'],['Violation','violation_report'],['Waiting','waiting_response'],['Overdue','overdue']].forEach(([id,key])=>{$(`#queueKpi${id}`).textContent=Number(k[key]||0).toLocaleString('uk-UA')});
+   const summary=data.qualification_summary||{total:0,officers:[],categories:[],protocol:{},publication_control:{}};
+-  const renderOfficer=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer ${item.officer==='Не визначено'?'unassigned':''}" data-${prefix}-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span>${esc(formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>${prefix==='protocol'?'у протоколі':'очікує рішення'}</small></button>`;
+-  const renderProtocolOfficer=item=>`<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><button type="button" class="protocol-officer-name" data-protocol-main>${esc(formatOfficerName(item.officer))}</button><button type="button" class="protocol-officer-main" data-protocol-main aria-label="${esc(formatOfficerName(item.officer))}: ${Number(item.applications||0).toLocaleString('uk-UA')}"><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong></button><div class="protocol-officer-progress" data-protocol-progress aria-label="Завантаження прогресу"><div class="protocol-progress-track" aria-hidden="true"><span></span></div><div class="protocol-progress-meta"><span data-progress-percent>—</span><button type="button" class="protocol-pending-count" data-protocol-pending disabled>—</button></div></div></article>`;
++  const renderOfficerCount=count=>{
++    const digits=count.replace(/\s/g,'').length;
++    // Grouped counts need more cells than the three-digit layout allows.
++    const width=digits>3? ` style="--queue-count-width:${digits+(count.length-digits)*.6}ch"` : '';
++    return `<strong${width}>${count}</strong>`;
++  };
++  const renderOfficer=item=>{
++    const count=Number(item.applications||0).toLocaleString('uk-UA');
++    return `<button type="button" class="qualification-summary-officer ${item.officer==='Не визначено'?'unassigned':''}" data-qualification-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span title="${esc(formatOfficerName(item.officer))}">${esc(formatOfficerName(item.officer))}</span>${renderOfficerCount(count)}</button>`;
++  };
++  const renderProtocolOfficer=item=>{
++    const count=Number(item.applications||0).toLocaleString('uk-UA');
++    return `<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span class="protocol-officer-name" title="${esc(formatOfficerName(item.officer))}">${esc(formatOfficerName(item.officer))}</span><button type="button" class="protocol-officer-main" data-protocol-main aria-label="${esc(formatOfficerName(item.officer))}: ${count}">${renderOfficerCount(count)}</button><div class="protocol-officer-progress" data-protocol-progress aria-label="Завантаження прогресу"><div class="protocol-progress-track" aria-hidden="true"><span></span></div><div class="protocol-progress-meta"><span data-progress-percent>—</span><button type="button" class="protocol-pending-count" data-protocol-pending disabled>—</button></div></div></article>`;
++  };
+   const renderCategory=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer qualification-summary-category" data-${prefix}-category="${esc(item.category)}"><span>${esc(item.category)}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>категорія</small></button>`;
+   $('#queueQualificationTotal').textContent=Number(summary.total||0).toLocaleString('uk-UA');$('#queueQualificationCards').innerHTML=(summary.officers||[]).map(item=>renderOfficer(item)).join('')||'<p class="muted">Поточних нерозглянутих заявок немає</p>';
+   $('#queueCategoryCards').innerHTML=(summary.categories||[]).map(item=>renderCategory(item)).join('');
+@@ -2798,9 +2811,11 @@ $('#queueCategoryCards').onclick=e=>{
+   if(card)openQualificationCard(false,{queue_card_category:card.dataset.qualificationCategory},'pending');
+ };
+ $('#queueProtocolOfficerCards').onclick=e=>{
+-  const action=e.target.closest('[data-protocol-main],[data-protocol-pending]'),card=action?.closest('[data-protocol-officer]');
+-  if(card&&!workQueueUnavailable&&action.getAttribute('aria-disabled')!=='true')window.openQueueProtocolApplications?.(card.dataset.protocolOfficer,
+-    action.hasAttribute('data-protocol-pending'),card.dataset.protocolCardKey);
++  const card=e.target.closest('[data-protocol-officer]');
++  if(!card||workQueueUnavailable)return;
++  const pending=e.target.closest('[data-protocol-pending]');
++  if(pending&&(pending.disabled||pending.getAttribute('aria-disabled')==='true'))return;
++  window.openQueueProtocolApplications?.(card.dataset.protocolOfficer,Boolean(pending),card.dataset.protocolCardKey);
+ };
+ $('#queueProtocolCategoryCards').onclick=e=>{
+   const card=e.target.closest('[data-protocol-category]');
+diff --git a/index.html b/index.html
+index 7a01a1382dcd6d0afdfcae98bd6ff2ba030d648f..09245e78aa4b374d4518c90fb37b8a80c3464080 100644
+--- a/index.html
++++ b/index.html
+@@ -60,7 +60,9 @@
+       <button data-queue-status="waiting_response"><span>Очікуємо відповіді</span><strong id="queueKpiWaiting">—</strong></button>
+       <button data-queue-overdue="1"><span>Прострочено</span><strong id="queueKpiOverdue">—</strong></button>
+     </section>
+-    <div id="workQueueSeasonalLane" class="work-queue-seasonal-lane" aria-hidden="true"></div>
++    <div class="work-queue-heading-space" aria-hidden="true">
++      <div id="workQueueSeasonalLane" class="work-queue-seasonal-lane"></div>
++    </div>
+     <section class="work-queue-operational-grid">
+       <div class="work-queue-display-actions">
+       <button type="button" id="queueStatisticsVisibility" class="queue-display-icon pqm-icon-control" data-pqm-tooltip aria-controls="queueStatisticsCard" aria-expanded="true" aria-label="Приховати статистику"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="queue-eye-slash" d="M3 3l18 18"/></svg></button>
+diff --git a/pqm-boot.html b/pqm-boot.html
+index 3afd6db9dfcb01c9540df4f677d07b0200d6ce46..5addbb2f618aa2ac75eb13a146569e769fd4ca8e 100644
+--- a/pqm-boot.html
++++ b/pqm-boot.html
+@@ -9,8 +9,9 @@ html[data-pqm-boot=ready] #pqmBootNotice,#pqmVersionNotice[hidden] {display:none
+ (() => {
+   const root=document.documentElement;
+   const pending=new Set();
+-  let finish,settled=false,checking=false,lastCheck=0;
++  let finish,finishAuthorization,settled=false,checking=false,lastCheck=0;
+   const core=new Promise(resolve=>{finish=resolve});
++  const authorization=new Promise(resolve=>{finishAuthorization=resolve});
+   function fail(){
+     if(settled)return;
+     settled=true;
+@@ -67,6 +68,8 @@ html[data-pqm-boot=ready] #pqmBootNotice,#pqmVersionNotice[hidden] {display:none
+     },true);
+   }
+   window.PqmBoot=Object.freeze({
++    resolveAuthorization(allowed){finishAuthorization(allowed)},
++    async afterAuthorization(){return await core && await authorization},
+     trackRead(){
+       let finishRead;
+       const read=new Promise(resolve=>{finishRead=resolve});
+diff --git a/pqm-public-assets.json b/pqm-public-assets.json
+index fcafaa4783856eb2be2ae04c3e2f875435cbcf86..6b2b6359f227ff6eea435dc0644ce89616d5e230 100644
+--- a/pqm-public-assets.json
++++ b/pqm-public-assets.json
+@@ -1,5 +1,5 @@
+ {
+-  "app.js": "a13ffac1bd0c20d1d48bf00167c20f07adce70546b67301b79cfdb1a94861b62",
++  "app.js": "0d2fa142d8196940a4df51a62c4c8682bfffee5d95d60fd0b2c3dc2a5db01c0d",
+   "application_documents_ui.css": "6c3e6f9e4e66b2f83295d1740b3c325b892f026cb011f43e1182ddda5ee5730d",
+   "application_documents_ui.js": "512839413c2f3ad4bc300cdab7b0a0d915e6de908872fcd73f89f79363886ac4",
+   "application_selection.js": "90f664bbbb819294e5271e3f1e5b9f4f8f0eff636765b4c12dd87321c537ff3e",
+@@ -88,10 +88,10 @@
+   "nav_icons.js": "8078590468fbbab4d315b782549d514feac66763d16edac490aaa760deebc483",
+   "navigation.js": "16dc7d14a54bef992f46c53ae1a1f232f820053cf5ea95b67ce62d4da942b63a",
+   "navigation_admin.js": "bc92f177cc4a3501aa9c04d191551d417dd9aac08f86d9e466ffe77c114ff91b",
+-  "pqm_decorations.js": "8fb0fa05d54f60266da079c59dcb9b0e43e67b481fc57ccc0ef30910494b5eab",
+-  "pqm_winter.css": "131d43b69f079631ca850fd132e1f80b1228747c98cee4eadf40d31d9d86e802",
+-  "pqm_winter.js": "aaf2529dd4f07c2c08a5ac82355e73eb730b506bda527b7a7c545d3c856eb073",
+-  "pqm_winter_render.js": "4f6c61af75a97a3b136cddbd736dc606fa65bfbfbaea8946b4c3ef1070f881db",
++  "pqm_decorations.js": "872fb7bf0b5cf45ad5a39eb12f50bc56ada16acd6d971997456dbc87ef2654c2",
++  "pqm_winter.css": "826df265d87c1fbd3ddb9d1beb5aa0d0679a8af4f2d43755424cddfa6afb8789",
++  "pqm_winter.js": "a4a8350d3d84103bf1cc334da45036559f9ad7a64f5c7ebc624cd591f4f74c2e",
++  "pqm_winter_render.js": "92fb3ce6cbde350e6b900366cea91f8d914e8005365e66abd3675353424bf8e0",
+   "queue_statistics_ui.js": "d792cde4651acaca141a99d2918437c7cb8d25352a1d25585b1bacd0c2c45588",
+   "registry_popovers.js": "1884dc6fc69ec922bb63c3f4546d978edadc8cf48c2e94584f8e41409939efd5",
+   "sandbox_contrast.js": "305b3b6192adec827b1391a0ad436ee138822ddc3890dce8c6c36699972c2281",
+@@ -100,7 +100,7 @@
+   "schema_ui.js": "a3be3ecde99df27a292ed7f6200a3b3858bda0fd18ecbabd6d026724c23336ab",
+   "styles.css": "9ecf90aaba8bb41c2e34291a2fc293abaa8566c47969e0b9c270f8cbd3d7c604",
+   "supplier_classification_ui.js": "6e4087af77be8d5162b4d97d6a07be5b666beeee69fd0d00d2366dc456346d52",
+-  "table_widths_ui.js": "2b54b1085f3a91c5e62d614356f940832b092eedcbaa78814e130b5344d16be8",
++  "table_widths_ui.js": "17ce6d9aa088020ce772c488992a87390a26e102ab19807d3ebe4112ad845979",
+   "template_catalog_ui.js": "a6d9af6bd1f36fc6a3d663e147e92c960d230384a7f58163c7edd99a5106b674",
+   "theme.css": "9e298953eacc96e9422bbb4ae7d08416cae51648b1c29fad0fc5dd7da7e0ead2",
+   "theme_ui.js": "c45061cf7f2d809043f228fdabc96dad3c9e6e116773e1ae44f2085cc0f9a928",
+@@ -111,6 +111,6 @@
+   "ui_improvements_boot.js": "e10fc9d0b3c73975756ad5ba75cb73d7fb60849db1de19d6eec41c3b054d4be6",
+   "ui_tz2.css": "3fb9aa93fcc863958fed7873a621e505bf6cd9960df3cff75c9f3437f5e5f015",
+   "ui_tz2.js": "7dfe2af32ed178b139b74c0de7dd3a320ba18dea514c6742c663861422a7e8d2",
+-  "uo_work_page.css": "082b9c60365311d62e384865df00810e39d560f3989c319f78e9a399ab904f6c",
++  "uo_work_page.css": "91419b09f167bc0c823aef0e696e47f527db7bd32c26ed88c0ecafe89c2a84ea",
+   "working_modal_drag.js": "939394d3af6936c9116159fee5ff4afa4abc87bd66adfe8656c32a33b8a1324d"
+ }
+diff --git a/pqm_decorations.js b/pqm_decorations.js
+index 9fe9f274b939bbcea411e1f6b515fee7efe26754..784e8d3656db635557b12ff50d612d1f202d9b18 100644
+--- a/pqm_decorations.js
++++ b/pqm_decorations.js
+@@ -1,12 +1,12 @@
+-/* Start the existing decorations after foreground reads. */
++/* Initialize the static decorations with the authorized shell. */
+ (async()=>{
+-  if(!await window.PqmBoot?.afterForeground())return;
+-  const urls=["/halloween_season.js?sha256=ad799ef80123f8df49b8c5b7f0240a47344a1a4298cadde18e99723320fa53ff", "/halloween.js?sha256=275be90fa75cf84a4157379e9ff6365414aa53ae82649b3498625077a8010e92", "/halloween_motion.js?sha256=b36d2168158297e46f33ee7589bafedd14b1c00a56efcc3cdf2cb30f9af5bd34", "/pqm_winter.js?sha256=aaf2529dd4f07c2c08a5ac82355e73eb730b506bda527b7a7c545d3c856eb073"];
+-  for(const url of urls){
+-    const ok=await new Promise(resolve=>{
+-      const script=document.createElement('script');script.src=url;script.dataset.pqmOptional='';
+-      script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.append(script);
+-    });
+-    if(!ok)break;
+-  }
++  if(!await window.PqmBoot?.afterAuthorization())return;
++  const load=url=>new Promise(resolve=>{
++    const script=document.createElement('script');script.src=url;script.dataset.pqmOptional='';
++    script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.append(script);
++  });
++  if(!await load("/halloween_season.js?sha256=ad799ef80123f8df49b8c5b7f0240a47344a1a4298cadde18e99723320fa53ff"))return;
++  if(!await load("/halloween.js?sha256=275be90fa75cf84a4157379e9ff6365414aa53ae82649b3498625077a8010e92"))return;
++  void load("/pqm_winter.js?sha256=a4a8350d3d84103bf1cc334da45036559f9ad7a64f5c7ebc624cd591f4f74c2e");
++  if(await window.PqmBoot.afterForeground())void load("/halloween_motion.js?sha256=b36d2168158297e46f33ee7589bafedd14b1c00a56efcc3cdf2cb30f9af5bd34");
+ })();
+diff --git a/pqm_winter.css b/pqm_winter.css
+index 6d3f69cd056bc8e71d8dcbfeba145ad8e87b79f5..0cdbcf0baca9f8b9467e9f0756f429ef6d681234 100644
+--- a/pqm_winter.css
++++ b/pqm_winter.css
+@@ -1,5 +1,5 @@
+ #winter-landscape{display:none}
+-html[data-pqm-winter=on] #applicationShell > #winter-landscape{
++html[data-pqm-winter=on][data-pqm-theme-ready] #applicationShell > #winter-landscape{
+   --winter-crop-top:48px;
+   position:fixed;inset:var(--winter-nav-bottom,0px) 0 var(--winter-service-height,0px);
+   display:block;overflow:hidden;pointer-events:none;
+@@ -40,7 +40,6 @@ html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-ligh
+ .pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
+ .pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
+ .pqm-appearance-preferences .halloween-preference {padding:4px 0}
+-#workQueueSeasonalLane {position:relative;overflow:hidden;pointer-events:none}
+ #winter-sleigh {position:absolute;left:0;top:16px;width:min(168px,32vw);height:auto;pointer-events:none;
+   animation:winter-flight 180s linear infinite;
+ }
+@@ -78,17 +77,6 @@ html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-ligh
+ #winter-snow {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+ #winter-tree-light {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+ #winter-tree-light .winter-particle {background:#fff0ad;box-shadow:0 0 7px 2px #ffb849;animation:winter-fade 4s ease-in-out infinite}
+-/* Leave space beside the bell for the full greeting animation. */
+-@media (min-width:1061px) {
+-  html[data-pqm-winter=on] .topbar #mainNav {margin-inline-end:100px}
+-}
+-@media (min-width:1061px) and (max-width:1680px) {
+-  html[data-pqm-winter=on] .topbar {gap:12px}
+-  html[data-pqm-winter=on] .topbar .brand {margin-inline-end:6px}
+-  html[data-pqm-winter=on] .topbar .back-slot {flex-basis:106px;width:106px;min-width:106px}
+-  html[data-pqm-winter=on] .topbar #mainNav {gap:2px}
+-  html[data-pqm-winter=on] .topbar #mainNav button:not(.main-nav-icon) {padding-inline:5px}
+-}
+ #winter-snowman {position:fixed;width:80px;height:73.25px;z-index:30;padding:0;border:0;background:transparent;overflow:visible;cursor:pointer}
+ #winter-snowman:disabled {pointer-events:none;opacity:1}
+ #winter-snowman img {position:absolute;top:0;left:0;width:100%;height:auto;max-width:none;pointer-events:none}
+@@ -118,9 +106,9 @@ html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-baub
+ }
+ .winter-cat-hat {position:absolute;left:calc(var(--cat-x) + var(--cat-w)*.615);top:calc(var(--cat-y) + var(--cat-w)*.095);
+   width:calc(var(--cat-w)*.35);aspect-ratio:510/639;z-index:3;pointer-events:none}
+-.winter-cat-hat span {position:absolute;inset:0;background:var(--hat) center / contain no-repeat}
++.winter-cat-hat img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ .winter-cat-hat canvas {position:absolute;top:0;left:-1.5625%;width:103.125%;height:100%;display:none}
+-.winter-cat-hat.winter-hat-moving span {visibility:hidden}
++.winter-cat-hat.winter-hat-moving img {visibility:hidden}
+ .winter-cat-hat.winter-hat-moving canvas {display:block}
+ html[data-pqm-cat=off] .winter-cat-hat {display:none}
+ 
+@@ -128,6 +116,8 @@ html[data-pqm-cat=off] .winter-cat-hat {display:none}
+   #winter-sleigh,#winter-snow,#winter-tree-light .winter-particle{display:none}
+ }
+ #winter-snowman[hidden],#winter-nav-star[hidden],#winter-nav-cap[hidden]{display:none}
+-@media(max-width:1199px){html[data-pqm-winter=on] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
++@media(max-width:1199px){html[data-pqm-winter=on][data-pqm-theme-ready] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
+ 
+ #winter-sleigh[hidden]{display:none}
++
++html:not([data-pqm-winter-motion=on]) #winter-nav-star {animation:none}
+diff --git a/pqm_winter.js b/pqm_winter.js
+index fb24860307fa99d3a76a48ef8239ff311731d412..81b56b36feb7ca9f4c5d5e57eb0d66e61fb65a6c 100644
+--- a/pqm_winter.js
++++ b/pqm_winter.js
+@@ -1,5 +1,6 @@
+ /* PQM winter season and browser-local display preference. */
+-(()=>{
++(async()=>{
++  if(window.PqmBoot&&!await window.PqmBoot.afterAuthorization())return;
+   const root=document.documentElement;
+   // Kyiv uses UTC+02:00 at both boundaries of this season.
+   const seasonStart=Date.parse('2026-12-06T00:00:00+02:00');
+@@ -34,7 +35,7 @@
+       node.onerror=reject;
+       document.head.append(node);
+     });
+-    await Promise.all([load('/pqm_winter_render.js?sha256=4f6c61af75a97a3b136cddbd736dc606fa65bfbfbaea8946b4c3ef1070f881db',false),load('/pqm_winter.css?sha256=131d43b69f079631ca850fd132e1f80b1228747c98cee4eadf40d31d9d86e802',true)]);
++    await Promise.all([load('/pqm_winter_render.js?sha256=92fb3ce6cbde350e6b900366cea91f8d914e8005365e66abd3675353424bf8e0',false),load('/pqm_winter.css?sha256=826df265d87c1fbd3ddb9d1beb5aa0d0679a8af4f2d43755424cddfa6afb8789',true)]);
+     renderer=window.PqmWinterRender();
+   })().catch(()=>{root.dataset.pqmWinter='off'});
+   const view=document.querySelector('#workQueueView');
+diff --git a/pqm_winter_render.js b/pqm_winter_render.js
+index a9e850a45cfe7b987f1dab04bf7447d977337504..e4b38187db7d724683a6b8777a6989e5c895e210 100644
+--- a/pqm_winter_render.js
++++ b/pqm_winter_render.js
+@@ -6,32 +6,37 @@ window.PqmWinterRender=()=>{
+   const cat=document.querySelector('img.halloween-cat');
+   const nav=document.querySelector('#mainNav');
+   const messages=document.querySelector('#messagesNav');
+-  if(!view||!shell||!lane||!cat||!nav||!messages)return;
++  if(!view||!shell||!lane||!cat||!nav||!messages||document.getElementById('winter-landscape'))return;
+   const sleigh=new Image();sleigh.alt='';
+   const snowmanIdle='/assets/pqm-seasonal/snowman.webp?sha256=fa37dc3008117cbd95187bd3a2fffa80429efd7c9927692b11e075d7aca5deb8';
+   const decor=(tag,id,parent)=>{const el=document.createElement(tag);el.id=id;el.setAttribute('aria-hidden','true');parent.append(el);return el};
+-  const flight=decor('div','winter-sleigh',lane);
+-  const sleighWave=decor('div','winter-sleigh-wave',flight);
+-  sleighWave.append(sleigh);
+-  const particle=(parent,kind,left,top,size,delay,duration)=> {
+-    const p=document.createElement('i');p.className='winter-particle '+kind;
+-    Object.assign(p.style,{left,top,width:size,height:size,animationDelay:delay,animationDuration:duration});
+-    parent.append(p);
+-    return p;
+-  };
+-  for(let i=0;i<24;i++){
+-    const spark=particle(sleighWave,'winter-spark',`${87+i%4*4}%`,`${52+i%3*7}%`,`${2+i%4}px`,`${-i*.103}s`,`${.8+i%6*.17}s`);
+-    spark.style.setProperty('--spark-x',`${24+i*3.5}px`);
+-    spark.style.setProperty('--spark-y',`${(i*11%39)-16}px`);
+-  }
+   const landscape=decor('div','winter-landscape',shell);
+   shell.prepend(landscape);
+   const topbar=nav.closest('.topbar');
+-  const snow=decor('div','winter-snow',landscape);
+-  for(let i=0;i<27;i++)particle(snow,'winter-flake',(i*29.17%100)+'%','0',(i%3===0?2:1)+'px',-i*.87+'s',(11+i%7)+'s');
+-  const lights=decor('div','winter-tree-light',landscape);
+   const points=[[.847,.191],[.867,.237],[.837,.264],[.856,.282],[.825,.31]];
+-  for(let i=0;i<points.length;i++)particle(lights,'','0','0','3px',-i*.73+'s','4s');
++  let lights,ambientReady=false,ambientRequest;
++  function mountAmbient(){
++    const flight=decor('div','winter-sleigh',lane);
++    const sleighWave=decor('div','winter-sleigh-wave',flight);
++    sleighWave.append(sleigh);
++    const particle=(parent,kind,left,top,size,delay,duration)=> {
++      const p=document.createElement('i');p.className='winter-particle '+kind;
++      Object.assign(p.style,{left,top,width:size,height:size,animationDelay:delay,animationDuration:duration});
++      parent.append(p);
++      return p;
++    };
++    for(let i=0;i<24;i++){
++      const spark=particle(sleighWave,'winter-spark',`${87+i%4*4}%`,`${52+i%3*7}%`,`${2+i%4}px`,`${-i*.103}s`,`${.8+i%6*.17}s`);
++      spark.style.setProperty('--spark-x',`${24+i*3.5}px`);
++      spark.style.setProperty('--spark-y',`${(i*11%39)-16}px`);
++    }
++    const snow=decor('div','winter-snow',landscape);
++    for(let i=0;i<27;i++)particle(snow,'winter-flake',(i*29.17%100)+'%','0',(i%3===0?2:1)+'px',-i*.87+'s',(11+i%7)+'s');
++    lights=decor('div','winter-tree-light',landscape);
++    for(let i=0;i<points.length;i++)particle(lights,'','0','0','3px',-i*.73+'s','4s');
++    sleigh.onerror=()=>{flight.hidden=true};
++    ambientReady=true;
++  }
+   const snowman=document.createElement('button');
+   snowman.id='winter-snowman';
+   snowman.type='button';
+@@ -72,11 +77,11 @@ window.PqmWinterRender=()=>{
+   const onIdle=callback=>typeof requestIdleCallback==='function'
+     ?requestIdleCallback(callback,{timeout:600}):requestAnimationFrame(callback);
+   function preloadSnowman(immediate=false){
+-    if(!winterActive||framesReady||framesFailed)return;
++    if(!winterActive||framesReady||framesFailed||(!ambientReady&&!immediate))return;
+     // Ambient preparation is serial. An explicit greeting can fill four slots.
+     const decodeNext=()=>{
+       frameIdlePending=false;
+-      if(!winterActive||framesReady||framesFailed||nextFrame===snowmanFrameURLs.length)return;
++      if(!winterActive||framesReady||framesFailed||(!wantsGreeting&&document.hidden)||nextFrame===snowmanFrameURLs.length)return;
+       const index=nextFrame++;
+       const image=new Image();
+       image.fetchPriority=wantsGreeting?'auto':'low';
+@@ -148,11 +153,9 @@ window.PqmWinterRender=()=>{
+   const starImage=new Image();starImage.alt='';star.append(starImage);
+   const headwear=decor('span','winter-cat-hat',cat.parentElement);
+   headwear.className='winter-cat-hat';
+-  headwear.style.setProperty('--hat','url(/assets/pqm-seasonal/hat.webp?sha256=b96aa877a7b0a0850e4d44f1aec8ace421564d232e41bc34fb09a48bd3077ca0)');
+-  headwear.append(document.createElement('span'));
+-  const hat = new Image();
+-  const cloth = document.createElement('canvas');
+-  const brush = cloth.getContext('2d');
++  const hat = new Image();hat.alt='';
++  headwear.append(hat);
++  let cloth,brush;
+   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+   let clothFrame = 0;
+   function swayCloth(time) {
+@@ -172,28 +175,32 @@ window.PqmWinterRender=()=>{
+   }
+   function updateClothMotion() {
+     cancelAnimationFrame(clothFrame);
+-    const animate=Boolean(brush&&hat.naturalWidth&&!reducedMotion.matches&&!document.hidden&&root.dataset.pqmWinter==='on'&&root.dataset.pqmCat!=='off');
+-    headwear.classList.toggle('winter-hat-moving',animate);
+-    if(animate)clothFrame=requestAnimationFrame(swayCloth);
++    const animate=ambientReady&&hat.naturalWidth&&!reducedMotion.matches&&!document.hidden&&winterActive&&root.dataset.pqmCat!=='off';
++    if(animate&&!cloth){
++      cloth=document.createElement('canvas');
++      cloth.width=132;
++      cloth.height=160;
++      brush=cloth.getContext('2d');
++      if(brush)headwear.append(cloth);
++    }
++    headwear.classList.toggle('winter-hat-moving',Boolean(animate&&brush));
++    if(animate&&brush)clothFrame=requestAnimationFrame(swayCloth);
+   }
+-  hat.addEventListener('load',()=>{
+-    cloth.width=132;
+-    cloth.height=160;
+-    headwear.append(cloth);
+-    updateClothMotion();
+-  },{once:true});
++  hat.addEventListener('load',updateClothMotion,{once:true});
+   reducedMotion.addEventListener('change',()=>{updateClothMotion();schedule()});
+   new MutationObserver(()=>{updateClothMotion();schedule()}).observe(root,{attributes:true,attributeFilter:['data-pqm-cat']});
+   function position(){
+     landscape.style.setProperty('--winter-nav-bottom',Math.max(0,topbar?.getBoundingClientRect().bottom||0)+'px');
+-    const rect=landscape.getBoundingClientRect();
+-    const crop=parseFloat(getComputedStyle(landscape).getPropertyValue('--winter-crop-top'))||0;
+-    const scale=Math.max(rect.width/1376,(rect.height+crop)/768);
+-    const width=1376*scale,height=768*scale;
+-    const x=(rect.width-width)/2;
+-    [...lights.querySelectorAll('.winter-particle')].forEach((p,i)=>{
+-      p.style.left=x+points[i][0]*width+'px';p.style.top=points[i][1]*height-crop+'px';
+-    });
++    if(lights){
++      const rect=landscape.getBoundingClientRect();
++      const crop=parseFloat(getComputedStyle(landscape).getPropertyValue('--winter-crop-top'))||0;
++      const scale=Math.max(rect.width/1376,(rect.height+crop)/768);
++      const width=1376*scale,height=768*scale;
++      const x=(rect.width-width)/2;
++      lights.querySelectorAll('.winter-particle').forEach((p,i)=>{
++        p.style.left=x+points[i][0]*width+'px';p.style.top=points[i][1]*height-crop+'px';
++      });
++    }
+     const bell=messages.getBoundingClientRect();
+     const navRect=nav.getBoundingClientRect();
+     const {width:snowmanWidth,height:snowmanHeight}=getComputedStyle(snowman);
+@@ -219,12 +226,8 @@ window.PqmWinterRender=()=>{
+     Object.assign(snowman.style,{left:snowmanLeft+'px',top:snowmanTop+'px'});
+     setSnowmanInteractive(Boolean(!framesFailed&&!snowman.hidden&&root.dataset.pqmWinter==='on'));
+     if(!winterActive)return;
+-    if(!reducedMotion.matches&&!sleigh.hasAttribute('src'))sleigh.src='/assets/pqm-seasonal/sleigh.webp?sha256=0d644a73ccab58d005a2c166779cfba8f13bf8a6b95a97283daac9f41c992ce7';
+     if(root.dataset.pqmCat!=='off'&&!hat.hasAttribute('src'))hat.src='/assets/pqm-seasonal/hat.webp?sha256=b96aa877a7b0a0850e4d44f1aec8ace421564d232e41bc34fb09a48bd3077ca0';
+-    if(!snowman.hidden&&!snowmanImage.hasAttribute('src')){
+-      snowmanImage.src=snowmanIdle;
+-      preloadSnowman();
+-    }
++    if(!snowman.hidden&&!snowmanImage.hasAttribute('src'))snowmanImage.src=snowmanIdle;
+     const active=nav.querySelector('button.nav-active');
+     cap.hidden=star.hidden=!active;
+     if(active){
+@@ -260,21 +263,41 @@ window.PqmWinterRender=()=>{
+   let frame=0;
+   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;position()})};
+   const observer=new ResizeObserver(schedule);
+-  for(const el of [view,shell,cat,nav,messages,topbar].filter(Boolean))observer.observe(el);
++  for(const el of [cat,nav,messages,topbar].filter(Boolean))observer.observe(el);
+   new MutationObserver(schedule).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+   new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-theme']});
+   nav.addEventListener('scroll',schedule,{passive:true});
+   window.addEventListener('scroll',schedule,{passive:true});
+   window.addEventListener('resize',schedule,{passive:true});
+-  sleigh.onerror=()=>{flight.hidden=true};
+   cap.onerror=()=>{cap.dataset.assetFailed='1';cap.hidden=true};
+   starImage.onerror=()=>{star.dataset.assetFailed='1';star.hidden=true};
++  function startAmbientWhenIdle(){
++    if(ambientReady||ambientRequest||!winterActive||document.hidden||reducedMotion.matches)return;
++    ambientRequest=(async()=>{
++      if(window.PqmBoot&&!await window.PqmBoot.afterForeground())return;
++      await new Promise(resolve=>onIdle(resolve));
++      if(!winterActive||document.hidden||reducedMotion.matches)return;
++      mountAmbient();
++      root.dataset.pqmWinterMotion='on';
++      sleigh.src='/assets/pqm-seasonal/sleigh.webp?sha256=0d644a73ccab58d005a2c166779cfba8f13bf8a6b95a97283daac9f41c992ce7';
++      updateClothMotion();
++      if(!snowman.hidden)preloadSnowman();
++      schedule();
++    })().finally(()=>{ambientRequest=null});
++  }
++  document.addEventListener('visibilitychange',()=>{
++    updateClothMotion();
++    startAmbientWhenIdle();
++    if(ambientReady&&!document.hidden&&!snowman.hidden)preloadSnowman();
++  });
++  reducedMotion.addEventListener('change',startAmbientWhenIdle);
+   return enabled=>{
+     winterActive=enabled;
+     updateClothMotion();
+     if(enabled){
+-      if(snowmanImage.hasAttribute('src'))preloadSnowman();
+       schedule();
++      startAmbientWhenIdle();
++      if(ambientReady&&!snowman.hidden)preloadSnowman();
+     }else setSnowmanInteractive(false);
+   };
+ };
+diff --git a/table_widths_ui.js b/table_widths_ui.js
+index 6992cf7c31a1642349f020cc95669c1c50417d0d..1c5282720bfcb4dc3dd7cccde5d4fc2dfb5b7614 100644
+--- a/table_widths_ui.js
++++ b/table_widths_ui.js
+@@ -73,14 +73,20 @@ function applyLogical(table,widths){
+ let suppressClickUntil=0;
+ document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest('th')){e.preventDefault();e.stopImmediatePropagation()}},true);
+ function bindResize(table){
+-  heads(table).forEach(th=>{
+-    const allowed=canResize(table)&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]:not(#supplierRegistrySelectPage)');
+-    if(th.classList.contains('column-resizable')!==allowed)th.classList.toggle('column-resizable',allowed);
++  const resizeAllowed=canResize(table);
++  // Read all computed positions before changing classes, styles, or handles.
++  const headers=heads(table).map(th=>{
++    const allowed=resizeAllowed&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]:not(#supplierRegistrySelectPage)');
+     const handle=th.querySelector(':scope>.column-resize-handle');
+-    if(!allowed){handle?.remove();return}
+-    if(getComputedStyle(th).position==='static')th.style.position='relative';
+-    if(!handle){const grip=document.createElement('span');grip.className='column-resize-handle';grip.setAttribute('aria-hidden','true');th.append(grip)}
++    const needsPosition=allowed&&getComputedStyle(th).position==='static';
++    return {th,allowed,handle,needsPosition};
+   });
++  for(const {th,allowed,handle,needsPosition} of headers){
++    if(th.classList.contains('column-resizable')!==allowed)th.classList.toggle('column-resizable',allowed);
++    if(!allowed){handle?.remove();continue}
++    if(needsPosition)th.style.position='relative';
++    if(!handle){const grip=document.createElement('span');grip.className='column-resize-handle';grip.setAttribute('aria-hidden','true');th.append(grip)}
++  }
+   if(table.dataset.resizeBound)return;table.dataset.resizeBound='1';
+   table.addEventListener('pointerdown',e=>{
+     if(!canResize(table)||e.button!==0||e.target.closest('input,button,select,a'))return;
+diff --git a/uo_work_page.css b/uo_work_page.css
+index 8aeb2b44235136c0417cf702ef822c8ff2e5039f..b27d0eed74b8ceea2d048d4c80721e2d27ff8aea 100644
+--- a/uo_work_page.css
++++ b/uo_work_page.css
+@@ -2,10 +2,12 @@
+ #workQueueView>.module-heading{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0}
+ #workQueueView>.module-heading h1{margin:0;font-size:24px;line-height:1.15}
+ #workQueueView>.module-heading{min-block-size:32px}
+-#workQueueView .work-queue-seasonal-lane{display:none;block-size:126px;pointer-events:none}
+-#workQueueView[data-pqm-winter="on"] .work-queue-seasonal-lane{display:block}
++#workQueueView{position:relative}
++#workQueueView>.module-heading{position:relative;inset-block-start:18px}
++#workQueueView .work-queue-heading-space{position:relative;block-size:114px;pointer-events:none}
++#workQueueView .work-queue-seasonal-lane{position:absolute;inset:0 0 auto;block-size:126px;overflow:hidden;pointer-events:none}
+ #workQueueView .work-queue-operational-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+-#workQueueView .queue-summary-left{display:grid;align-content:start;gap:5px;min-width:0}
++#workQueueView .queue-summary-left{display:grid;align-content:start;gap:17px;min-width:0}
+ #workQueueView .queue-statistics-card{align-self:start;min-width:0}
+ #workQueueView .qualification-summary-card{padding:7px 11px;margin:0;min-width:0}
+ #workQueueView .queue-summary-heading{display:flex;align-items:center;gap:8px;min-height:34px;margin:0 0 5px}
+@@ -23,7 +25,7 @@
+ #workQueueView #queueProtocolCategoryCards>.qualification-summary-category,#workQueueView #queueCategoryCards>.qualification-summary-category{box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0;flex:none!important}
+ #workQueueView #queueProtocolOfficerCards,#workQueueView #queueQualificationCards{display:grid!important;grid-template-columns:repeat(auto-fit,min(100%,102px))!important;align-items:stretch;gap:6px;min-width:0;overflow:visible;padding:0}
+ #workQueueView #queueProtocolOfficerCards{max-inline-size:642px;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(88px,calc((100% - 30px) / 6))),1fr))!important}
+-#workQueueView .qualification-summary-officer{box-sizing:border-box;flex:none!important;width:100%!important;min-width:0;max-width:none;min-height:56px;padding:3px 6px;border-radius:8px;white-space:normal}
++#workQueueView .qualification-summary-officer{box-sizing:border-box;flex:none!important;width:100%!important;min-width:0;max-width:none;min-height:56px;--queue-officer-inline-padding:6px;padding:3px var(--queue-officer-inline-padding);border-radius:8px;white-space:normal}
+ #workQueueView .qualification-summary-officer:not(.unassigned){border:1px solid #8db67a;border-left-width:1px;background:#edf6e8;color:#172b41}
+ #workQueueView .qualification-summary-officer:not(.unassigned):hover{background:#dff0d7;border-color:#8db67a}
+ #workQueueView .qualification-summary-officer.qualification-summary-category{background:#eef3ff;border:1px solid #86a8df;border-left-width:1px;color:#172b41}
+@@ -32,17 +34,34 @@
+ #workQueueView .qualification-summary-officer strong{font-size:24px;line-height:1;margin:0}
+ #workQueueView .qualification-summary-officer small{font-size:10px;white-space:normal;line-height:1.15}
+ #workQueueView .qualification-summary-category{min-height:53px}
+-#workQueueView .queue-protocol-officers>.protocol-officer-card{max-width:102px;justify-self:start;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto 1fr;column-gap:2px;row-gap:1px;min-height:71px;padding:4px}
++#workQueueView .queue-protocol-officers>.protocol-officer-card{max-width:102px;justify-self:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 28px;column-gap:1px;row-gap:1px;min-height:71px;--protocol-officer-inline-padding:1.5px;padding:4px var(--protocol-officer-inline-padding)}
+ #workQueueView .protocol-officer-card[data-protocol-officer="Не призначено"]{background:var(--soft);border-color:var(--line)}
+-#workQueueView :is(.protocol-officer-main,.protocol-officer-name){display:block;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+-#workQueueView .protocol-officer-name{grid-column:1/-1;align-self:start;min-height:2.4em;font-size:11px;font-weight:650;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
++#workQueueView :is(.protocol-officer-main,.protocol-officer-name){display:block;width:100%;min-width:0;padding:0;padding-inline-start:calc(var(--queue-officer-inline-padding) - var(--protocol-officer-inline-padding));border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
++#workQueueView .protocol-officer-name{grid-column:1/-1;align-self:start;min-height:2.4em;padding-inline-end:.5px;font-size:11px;font-weight:650;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+ #workQueueView .qualification-summary-officer strong{overflow-wrap:anywhere}
+-#workQueueView .protocol-officer-main strong{display:block;font-size:21px;margin:0;overflow-wrap:normal}
+-#workQueueView #queueQualificationCards>.qualification-summary-officer span{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
++#workQueueView .protocol-officer-main{container-type:inline-size;text-align:start}
++#workQueueView #queueQualificationCards>.qualification-summary-officer{display:grid;grid-template-rows:1fr auto;min-height:56.7px;container-type:inline-size}
++#workQueueView :is(.protocol-officer-main,#queueQualificationCards>.qualification-summary-officer)>strong{
++  display:block;inline-size:max-content;margin:0;font-size:28px;font-weight:900;line-height:1;
++  font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin: left center;
++  transform:scaleX(min(1,calc(100cqi / var(--queue-count-width,3ch))));
++}
++#workQueueView .protocol-officer-main>strong:not([style*="--queue-count-width:"]){
++  /* Fit the standard three-digit range before using the narrow-card scaling fallback. */
++  --queue-count-tracking:clamp(-1.8px,calc((100cqi - 3ch - 2px) / 3),0px);
++  --queue-count-width:calc(3ch + 2px + 3 * var(--queue-count-tracking));
++  letter-spacing:var(--queue-count-tracking);
++}
++#workQueueView .protocol-officer-card{cursor:pointer}
++#workQueueView :is(.protocol-officer-name,#queueQualificationCards>.qualification-summary-officer>span){
++  display:-webkit-box;align-self:start;-webkit-box-orient:vertical;-webkit-line-clamp:2;
++  overflow:hidden;white-space:normal;overflow-wrap:anywhere;line-height:1.2;
++}
+ #workQueueView .protocol-officer-progress{display:grid;gap:2px;align-self:center;min-width:0}
+ #workQueueView .protocol-progress-track{height:4px;overflow:hidden;border-radius:4px;background:#e1e8e3;cursor:help}
+ #workQueueView .protocol-progress-track>span{display:block;height:100%;background:#43a66d;transition:width .18s ease}
+ #workQueueView .protocol-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:1px;font-size:9px;font-variant-numeric:tabular-nums}
++#workQueueView .protocol-progress-meta>[data-progress-percent]{font-size:inherit}
+ #workQueueView .protocol-pending-count{min-width:18px;min-height:19px;padding:1px 2px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:10px;line-height:1.3}
+ #workQueueView .protocol-pending-count:disabled{opacity:.7}
+ #workQueueView .queue-publication-control{margin-top:5px;padding-top:4px;border-top:1px solid var(--line)}
+@@ -109,6 +128,7 @@ html:not([data-theme="dark"]) #workQueueView .publication-kpi--rejected,html:not
+ 
+ html[data-theme="dark"]{--uo-kpi-ink:#edf3fc;--uo-kpi-admitted-bg:#173e38;--uo-kpi-admitted-border:#386c60;--uo-kpi-rejected-bg:#482932;--uo-kpi-rejected-border:#794552;--uo-kpi-pending-bg:#443b26;--uo-kpi-pending-border:#74653f}
+ html[data-theme="dark"] #workQueueView .protocol-progress-track{background:#34483e}
++html[data-theme="dark"] #workQueueView :is(.protocol-officer-card:is([data-protocol-officer="Не визначено"],[data-protocol-officer="Не призначено"]),#queueQualificationCards>.unassigned)>span{color:var(--ink)}
+ html[data-theme="dark"] #workQueueView .protocol-officer-card[data-protocol-officer="Не призначено"]{background:var(--soft);color:var(--muted);border-color:var(--line)}
+ html[data-theme="dark"] #workQueueView #queueQualificationCards>.qualification-summary-officer:not(.unassigned),html[data-theme="dark"] #workQueueView #queueProtocolOfficerCards>.qualification-summary-officer:not(.unassigned){border:1px solid #3f7b68;border-left-width:1px}
+ html[data-theme="dark"] #workQueueView #queueCategoryCards>.qualification-summary-category,html[data-theme="dark"] #workQueueView #queueProtocolCategoryCards>.qualification-summary-category{border:1px solid #4b79a8;border-left-width:1px}
+@@ -210,11 +230,11 @@ html[data-theme="dark"] #workQueueView .queue-statistics-apply:hover{background:
+ #workQueueView .queue-operations-notices:not(:has(.queue-request-notice:not([hidden]))){display:none}
+ #workQueueView .queue-operations-notices{display:grid;gap:4px}
+ @media(min-width:1101px){
+-  #workQueueView[data-pqm-winter="on"] :is(.queue-summary-left,.queue-statistics-card){position:relative}
+-  #workQueueView[data-pqm-winter="on"] :is(.queue-operations-notices,#queueStatisticsNotice){
++  #workQueueView :is(.queue-summary-left,.queue-statistics-card){position:relative}
++  #workQueueView :is(.queue-operations-notices,#queueStatisticsNotice){
+     position:absolute;inset-inline:0;bottom:calc(100% + 6px);max-height:118px;overflow:auto;
+   }
+-  #workQueueView[data-pqm-winter="on"] #queueStatisticsNotice{inset-inline-end:76px}
++  #workQueueView #queueStatisticsNotice{inset-inline-end:76px}
+ }
+ #workQueueView .queue-statistics-table{flex:1 1 auto;min-height:90px}
+ #workQueueView .queue-statistics-filter-panel{inset:0 0 auto auto;height:calc(100dvh - 40px - env(safe-area-inset-bottom));max-height:none;grid-template-rows:auto minmax(0,1fr);width:min(430px,90vw)}
+@@ -368,7 +388,10 @@ html[data-theme=dark] #workQueueView{--statistics-pending:#f3ca5a}
+ 
+ #workQueueView :is(.queue-statistics-filter-fields,.queue-statistics-dk-options,.queue-statistics-table,.queue-distribution-rows){scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
+ 
+-#workQueueView :is(.protocol-officer-main,.protocol-officer-name):hover {background:var(--green2)}
++#workQueueView .protocol-officer-card:has(.protocol-officer-main:focus-visible){outline:2px solid var(--focus-ring);outline-offset:1px}
++#workQueueView .protocol-officer-main:focus-visible{outline:none}
++#workQueueView .protocol-officer-card:hover{box-shadow:inset 0 0 0 1px var(--accent-panel-border)}
++html[data-theme="dark"] #workQueueView .protocol-officer-card:not(.unassigned):hover{background:var(--green2)}
+ #workQueueView .queue-statistics-name {
+   min-width:0;padding:2px 4px;border:1px solid transparent;background:transparent;color:var(--ink);
+   font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;
+@@ -387,14 +410,26 @@ html[data-theme=dark] #workQueueView{--statistics-pending:#f3ca5a}
+   border-color:var(--statistics-number-selected-border);
+ }
+ #workQueueView .queue-statistics-number-only:is(:disabled,[aria-disabled=true]) {color:var(--muted);cursor:default}
+-#workQueueView :is(.queue-statistics-name,.queue-statistics-number-only,.queue-statistics-kpis button,.protocol-officer-main,.protocol-officer-name):focus-visible {
++#workQueueView :is(.queue-statistics-name,.queue-statistics-number-only,.queue-statistics-kpis button):focus-visible {
+   outline:2px solid var(--focus-ring);outline-offset:1px;
+ }
+ #workQueueView .queue-statistics-kpis button[aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--blue)!important}
+ 
+ @media (min-width:1440px) {
+-  #workQueueView :is(#queueProtocolCategoryCards,#queueCategoryCards,#queueProtocolOfficerCards,#queueQualificationCards):has(> :nth-child(7)) {
++  #workQueueView :is(#queueProtocolCategoryCards,#queueCategoryCards):has(> :nth-child(7)) {
+     --queue-card-tracks:7;
+     --queue-card-gap:5px;
+   }
+ }
++
++/* Reserve the existing navigation geometry before any decoration paints. */
++@media (min-width:1061px) {
++  html:root .topbar #mainNav {margin-inline-end:100px}
++}
++@media (min-width:1061px) and (max-width:1680px) {
++  html:root .topbar {gap:12px}
++  html:root .topbar .brand {margin-inline-end:6px}
++  html:root .topbar .back-slot {flex-basis:106px;width:106px;min-width:106px}
++  html:root .topbar #mainNav {gap:2px}
++  html:root .topbar #mainNav button:not(.main-nav-icon) {padding-inline:5px}
++}
