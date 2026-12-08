@@ -253,7 +253,7 @@ function applyRoleCapabilities(me){
 const presenceLabels={working:'Працюю',away:'Відійшов',vacation:'У відпустці'};
 function applyAccountAppearance(account){if(globalThis.PqmThemeUI)PqmThemeUI.apply(account?.color_scheme);else{document.documentElement.dataset.theme='light';document.body.dataset.theme='light'}document.body.dataset.density=account?.density||'comfortable';const name=account?.display_name||account?.username||'Мій кабінет';if($('#accountDisplayName'))$('#accountDisplayName').textContent=name;const presence=account?.presence_status||'working';if($('#accountPresence')){$('#accountPresence').textContent=presenceLabels[presence]||presenceLabels.working;$('#accountPresence').dataset.presence=presence}}
 async function loadAccountSettings(applyStart=false){const account=await request(`${API}/account`);currentAccount=account;applyAccountAppearance(account);showCurrentUserAvatar(account.username,account.has_avatar);if(applyStart&&account.start_view&&!new URLSearchParams(location.search).has('view'))showModule(account.start_view);return account}
-async function loadAuthenticatedRole(){try{const me=await request(`${API}/auth/me`),select=$('#roleSelect');currentMe=me;if(me.role&&select.querySelector(`option[value="${me.role}"]`))select.value=me.role;select.disabled=Boolean(me.authenticated);select.title=me.authenticated?`Роль визначена обліковим записом: ${me.username}`:'';showCurrentUserAvatar(me.username);applyRoleCapabilities(me);try{await loadAccountSettings(true)}catch{}return me}catch{return null}}
+async function loadAuthenticatedRole(){try{const me=await request(`${API}/auth/me`),select=$('#roleSelect');currentMe=me;if(me.role&&select.querySelector(`option[value="${me.role}"]`))select.value=me.role;select.disabled=Boolean(me.authenticated);select.title=me.authenticated?`Роль визначена обліковим записом: ${me.username}`:'';showCurrentUserAvatar(me.username);applyRoleCapabilities(me);try{await loadAccountSettings(true)}catch{}document.documentElement.dataset.pqmThemeReady='true';return me}catch{return null}}
 function toastType(text){const value=String(text||'').toLocaleLowerCase('uk-UA');if(/помил|не вдалося|failed|недоступ|пошкоджен/.test(value))return'error';if(/уваг|перевір|неповн|заблок|поперед/.test(value))return'warning';return'info'}
 function toast(text,type=''){const stack=$('#toast'),kind=type||toastType(text),duration={info:5000,success:5000,warning:7000,error:10000}[kind]||5000,item=document.createElement('div');item.className=`toast toast-${kind}`;item.innerHTML=`<span>${esc(text)}</span><button type="button" aria-label="Закрити повідомлення">×</button>`;stack.append(item);if(stack.showPopover&&!stack.matches(':popover-open'))stack.showPopover();let remaining=duration,started=Date.now(),timer;const close=()=>{clearTimeout(timer);item.classList.remove('show');setTimeout(()=>{item.remove();if(!stack.children.length&&stack.matches(':popover-open'))stack.hidePopover()},250)},start=()=>{started=Date.now();timer=setTimeout(close,remaining)};item.querySelector('button').onclick=close;item.onmouseenter=()=>{clearTimeout(timer);remaining=Math.max(0,remaining-(Date.now()-started))};item.onmouseleave=start;requestAnimationFrame(()=>item.classList.add('show'));start()}
 async function copyText(value,message='Скопійовано'){try{await navigator.clipboard.writeText(value)}catch{const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();document.execCommand('copy');area.remove()}toast(message)}
@@ -283,6 +283,7 @@ async function requestData(url,options={}){const headers={...(options.headers||{
 async function initializeLoginGate(){
   const gate=$('#loginGate'),shell=$('#applicationShell');
   try{const me=await request(`${API}/auth/me`);gate.hidden=true;shell.hidden=false;applyRoleCapabilities(me)}catch{gate.hidden=false;shell.hidden=true}
+  window.PqmBoot?.resolveAuthorization?.(!shell.hidden);
 }
 $('#loginForm').onsubmit=async event=>{event.preventDefault();const error=$('#loginError');error.textContent='';try{const response=await fetch(`${API}/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#loginUsername').value.trim(),password:$('#loginPassword').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не вдалося увійти');location.reload()}catch(exc){error.textContent=exc.message;$('#loginPassword').value='';$('#loginPassword').focus()}};
 $('#logoutBtn').onclick=async()=>{await fetch(`${API}/logout`,{method:'POST'});location.reload()};
@@ -2767,8 +2768,20 @@ function renderWorkQueue(data,query){
   workQueuePages=data.pages;
   const k=data.kpi||{};[['Total','total'],['Nazk','nazk'],['Violation','violation_report'],['Waiting','waiting_response'],['Overdue','overdue']].forEach(([id,key])=>{$(`#queueKpi${id}`).textContent=Number(k[key]||0).toLocaleString('uk-UA')});
   const summary=data.qualification_summary||{total:0,officers:[],categories:[],protocol:{},publication_control:{}};
-  const renderOfficer=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer ${item.officer==='Не визначено'?'unassigned':''}" data-${prefix}-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span>${esc(formatOfficerName(item.officer))}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>${prefix==='protocol'?'у протоколі':'очікує рішення'}</small></button>`;
-  const renderProtocolOfficer=item=>`<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><button type="button" class="protocol-officer-name" data-protocol-main>${esc(formatOfficerName(item.officer))}</button><button type="button" class="protocol-officer-main" data-protocol-main aria-label="${esc(formatOfficerName(item.officer))}: ${Number(item.applications||0).toLocaleString('uk-UA')}"><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong></button><div class="protocol-officer-progress" data-protocol-progress aria-label="Завантаження прогресу"><div class="protocol-progress-track" aria-hidden="true"><span></span></div><div class="protocol-progress-meta"><span data-progress-percent>—</span><button type="button" class="protocol-pending-count" data-protocol-pending disabled>—</button></div></div></article>`;
+  const renderOfficerCount=count=>{
+    const digits=count.replace(/\s/g,'').length;
+    // Grouped counts need more cells than the three-digit layout allows.
+    const width=digits>3? ` style="--queue-count-width:${digits+(count.length-digits)*.6}ch"` : '';
+    return `<strong${width}>${count}</strong>`;
+  };
+  const renderOfficer=item=>{
+    const count=Number(item.applications||0).toLocaleString('uk-UA');
+    return `<button type="button" class="qualification-summary-officer ${item.officer==='Не визначено'?'unassigned':''}" data-qualification-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span title="${esc(formatOfficerName(item.officer))}">${esc(formatOfficerName(item.officer))}</span>${renderOfficerCount(count)}</button>`;
+  };
+  const renderProtocolOfficer=item=>{
+    const count=Number(item.applications||0).toLocaleString('uk-UA');
+    return `<article class="qualification-summary-officer protocol-officer-card" data-protocol-officer="${esc(item.officer)}" data-protocol-card-key="${esc(item.protocol_card_officer_key||'')}"><span class="protocol-officer-name" title="${esc(formatOfficerName(item.officer))}">${esc(formatOfficerName(item.officer))}</span><button type="button" class="protocol-officer-main" data-protocol-main aria-label="${esc(formatOfficerName(item.officer))}: ${count}">${renderOfficerCount(count)}</button><div class="protocol-officer-progress" data-protocol-progress aria-label="Завантаження прогресу"><div class="protocol-progress-track" aria-hidden="true"><span></span></div><div class="protocol-progress-meta"><span data-progress-percent>—</span><button type="button" class="protocol-pending-count" data-protocol-pending disabled>—</button></div></div></article>`;
+  };
   const renderCategory=(item,prefix='qualification')=>`<button type="button" class="qualification-summary-officer qualification-summary-category" data-${prefix}-category="${esc(item.category)}"><span>${esc(item.category)}</span><strong>${Number(item.applications||0).toLocaleString('uk-UA')}</strong><small>категорія</small></button>`;
   $('#queueQualificationTotal').textContent=Number(summary.total||0).toLocaleString('uk-UA');$('#queueQualificationCards').innerHTML=(summary.officers||[]).map(item=>renderOfficer(item)).join('')||'<p class="muted">Поточних нерозглянутих заявок немає</p>';
   $('#queueCategoryCards').innerHTML=(summary.categories||[]).map(item=>renderCategory(item)).join('');
@@ -2845,9 +2858,11 @@ $('#queueCategoryCards').onclick=e=>{
   if(card)openQualificationCard(false,{queue_card_category:card.dataset.qualificationCategory},'pending');
 };
 $('#queueProtocolOfficerCards').onclick=e=>{
-  const action=e.target.closest('[data-protocol-main],[data-protocol-pending]'),card=action?.closest('[data-protocol-officer]');
-  if(card&&!workQueueUnavailable&&action.getAttribute('aria-disabled')!=='true')window.openQueueProtocolApplications?.(card.dataset.protocolOfficer,
-    action.hasAttribute('data-protocol-pending'),card.dataset.protocolCardKey);
+  const card=e.target.closest('[data-protocol-officer]');
+  if(!card||workQueueUnavailable)return;
+  const pending=e.target.closest('[data-protocol-pending]');
+  if(pending&&(pending.disabled||pending.getAttribute('aria-disabled')==='true'))return;
+  window.openQueueProtocolApplications?.(card.dataset.protocolOfficer,Boolean(pending),card.dataset.protocolCardKey);
 };
 $('#queueProtocolCategoryCards').onclick=e=>{
   const card=e.target.closest('[data-protocol-category]');

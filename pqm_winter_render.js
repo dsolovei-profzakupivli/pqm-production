@@ -6,32 +6,37 @@ window.PqmWinterRender=()=>{
   const cat=document.querySelector('img.halloween-cat');
   const nav=document.querySelector('#mainNav');
   const messages=document.querySelector('#messagesNav');
-  if(!view||!shell||!lane||!cat||!nav||!messages)return;
+  if(!view||!shell||!lane||!cat||!nav||!messages||document.getElementById('winter-landscape'))return;
   const sleigh=new Image();sleigh.alt='';
   const snowmanIdle='/assets/pqm-seasonal/snowman.webp?sha256=fa37dc3008117cbd95187bd3a2fffa80429efd7c9927692b11e075d7aca5deb8';
   const decor=(tag,id,parent)=>{const el=document.createElement(tag);el.id=id;el.setAttribute('aria-hidden','true');parent.append(el);return el};
-  const flight=decor('div','winter-sleigh',lane);
-  const sleighWave=decor('div','winter-sleigh-wave',flight);
-  sleighWave.append(sleigh);
-  const particle=(parent,kind,left,top,size,delay,duration)=> {
-    const p=document.createElement('i');p.className='winter-particle '+kind;
-    Object.assign(p.style,{left,top,width:size,height:size,animationDelay:delay,animationDuration:duration});
-    parent.append(p);
-    return p;
-  };
-  for(let i=0;i<24;i++){
-    const spark=particle(sleighWave,'winter-spark',`${87+i%4*4}%`,`${52+i%3*7}%`,`${2+i%4}px`,`${-i*.103}s`,`${.8+i%6*.17}s`);
-    spark.style.setProperty('--spark-x',`${24+i*3.5}px`);
-    spark.style.setProperty('--spark-y',`${(i*11%39)-16}px`);
-  }
   const landscape=decor('div','winter-landscape',shell);
   shell.prepend(landscape);
   const topbar=nav.closest('.topbar');
-  const snow=decor('div','winter-snow',landscape);
-  for(let i=0;i<27;i++)particle(snow,'winter-flake',(i*29.17%100)+'%','0',(i%3===0?2:1)+'px',-i*.87+'s',(11+i%7)+'s');
-  const lights=decor('div','winter-tree-light',landscape);
   const points=[[.847,.191],[.867,.237],[.837,.264],[.856,.282],[.825,.31]];
-  for(let i=0;i<points.length;i++)particle(lights,'','0','0','3px',-i*.73+'s','4s');
+  let lights,ambientReady=false,ambientRequest;
+  function mountAmbient(){
+    const flight=decor('div','winter-sleigh',lane);
+    const sleighWave=decor('div','winter-sleigh-wave',flight);
+    sleighWave.append(sleigh);
+    const particle=(parent,kind,left,top,size,delay,duration)=> {
+      const p=document.createElement('i');p.className='winter-particle '+kind;
+      Object.assign(p.style,{left,top,width:size,height:size,animationDelay:delay,animationDuration:duration});
+      parent.append(p);
+      return p;
+    };
+    for(let i=0;i<24;i++){
+      const spark=particle(sleighWave,'winter-spark',`${87+i%4*4}%`,`${52+i%3*7}%`,`${2+i%4}px`,`${-i*.103}s`,`${.8+i%6*.17}s`);
+      spark.style.setProperty('--spark-x',`${24+i*3.5}px`);
+      spark.style.setProperty('--spark-y',`${(i*11%39)-16}px`);
+    }
+    const snow=decor('div','winter-snow',landscape);
+    for(let i=0;i<27;i++)particle(snow,'winter-flake',(i*29.17%100)+'%','0',(i%3===0?2:1)+'px',-i*.87+'s',(11+i%7)+'s');
+    lights=decor('div','winter-tree-light',landscape);
+    for(let i=0;i<points.length;i++)particle(lights,'','0','0','3px',-i*.73+'s','4s');
+    sleigh.onerror=()=>{flight.hidden=true};
+    ambientReady=true;
+  }
   const snowman=document.createElement('button');
   snowman.id='winter-snowman';
   snowman.type='button';
@@ -72,11 +77,11 @@ window.PqmWinterRender=()=>{
   const onIdle=callback=>typeof requestIdleCallback==='function'
     ?requestIdleCallback(callback,{timeout:600}):requestAnimationFrame(callback);
   function preloadSnowman(immediate=false){
-    if(!winterActive||framesReady||framesFailed)return;
+    if(!winterActive||framesReady||framesFailed||(!ambientReady&&!immediate))return;
     // Ambient preparation is serial. An explicit greeting can fill four slots.
     const decodeNext=()=>{
       frameIdlePending=false;
-      if(!winterActive||framesReady||framesFailed||nextFrame===snowmanFrameURLs.length)return;
+      if(!winterActive||framesReady||framesFailed||(!wantsGreeting&&document.hidden)||nextFrame===snowmanFrameURLs.length)return;
       const index=nextFrame++;
       const image=new Image();
       image.fetchPriority=wantsGreeting?'auto':'low';
@@ -148,11 +153,9 @@ window.PqmWinterRender=()=>{
   const starImage=new Image();starImage.alt='';star.append(starImage);
   const headwear=decor('span','winter-cat-hat',cat.parentElement);
   headwear.className='winter-cat-hat';
-  headwear.style.setProperty('--hat','url(/assets/pqm-seasonal/hat.webp?sha256=b96aa877a7b0a0850e4d44f1aec8ace421564d232e41bc34fb09a48bd3077ca0)');
-  headwear.append(document.createElement('span'));
-  const hat = new Image();
-  const cloth = document.createElement('canvas');
-  const brush = cloth.getContext('2d');
+  const hat = new Image();hat.alt='';
+  headwear.append(hat);
+  let cloth,brush;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let clothFrame = 0;
   function swayCloth(time) {
@@ -172,28 +175,32 @@ window.PqmWinterRender=()=>{
   }
   function updateClothMotion() {
     cancelAnimationFrame(clothFrame);
-    const animate=Boolean(brush&&hat.naturalWidth&&!reducedMotion.matches&&!document.hidden&&root.dataset.pqmWinter==='on'&&root.dataset.pqmCat!=='off');
-    headwear.classList.toggle('winter-hat-moving',animate);
-    if(animate)clothFrame=requestAnimationFrame(swayCloth);
+    const animate=ambientReady&&hat.naturalWidth&&!reducedMotion.matches&&!document.hidden&&winterActive&&root.dataset.pqmCat!=='off';
+    if(animate&&!cloth){
+      cloth=document.createElement('canvas');
+      cloth.width=132;
+      cloth.height=160;
+      brush=cloth.getContext('2d');
+      if(brush)headwear.append(cloth);
+    }
+    headwear.classList.toggle('winter-hat-moving',Boolean(animate&&brush));
+    if(animate&&brush)clothFrame=requestAnimationFrame(swayCloth);
   }
-  hat.addEventListener('load',()=>{
-    cloth.width=132;
-    cloth.height=160;
-    headwear.append(cloth);
-    updateClothMotion();
-  },{once:true});
+  hat.addEventListener('load',updateClothMotion,{once:true});
   reducedMotion.addEventListener('change',()=>{updateClothMotion();schedule()});
   new MutationObserver(()=>{updateClothMotion();schedule()}).observe(root,{attributes:true,attributeFilter:['data-pqm-cat']});
   function position(){
     landscape.style.setProperty('--winter-nav-bottom',Math.max(0,topbar?.getBoundingClientRect().bottom||0)+'px');
-    const rect=landscape.getBoundingClientRect();
-    const crop=parseFloat(getComputedStyle(landscape).getPropertyValue('--winter-crop-top'))||0;
-    const scale=Math.max(rect.width/1376,(rect.height+crop)/768);
-    const width=1376*scale,height=768*scale;
-    const x=(rect.width-width)/2;
-    [...lights.querySelectorAll('.winter-particle')].forEach((p,i)=>{
-      p.style.left=x+points[i][0]*width+'px';p.style.top=points[i][1]*height-crop+'px';
-    });
+    if(lights){
+      const rect=landscape.getBoundingClientRect();
+      const crop=parseFloat(getComputedStyle(landscape).getPropertyValue('--winter-crop-top'))||0;
+      const scale=Math.max(rect.width/1376,(rect.height+crop)/768);
+      const width=1376*scale,height=768*scale;
+      const x=(rect.width-width)/2;
+      lights.querySelectorAll('.winter-particle').forEach((p,i)=>{
+        p.style.left=x+points[i][0]*width+'px';p.style.top=points[i][1]*height-crop+'px';
+      });
+    }
     const bell=messages.getBoundingClientRect();
     const navRect=nav.getBoundingClientRect();
     const {width:snowmanWidth,height:snowmanHeight}=getComputedStyle(snowman);
@@ -219,12 +226,8 @@ window.PqmWinterRender=()=>{
     Object.assign(snowman.style,{left:snowmanLeft+'px',top:snowmanTop+'px'});
     setSnowmanInteractive(Boolean(!framesFailed&&!snowman.hidden&&root.dataset.pqmWinter==='on'));
     if(!winterActive)return;
-    if(!reducedMotion.matches&&!sleigh.hasAttribute('src'))sleigh.src='/assets/pqm-seasonal/sleigh.webp?sha256=0d644a73ccab58d005a2c166779cfba8f13bf8a6b95a97283daac9f41c992ce7';
     if(root.dataset.pqmCat!=='off'&&!hat.hasAttribute('src'))hat.src='/assets/pqm-seasonal/hat.webp?sha256=b96aa877a7b0a0850e4d44f1aec8ace421564d232e41bc34fb09a48bd3077ca0';
-    if(!snowman.hidden&&!snowmanImage.hasAttribute('src')){
-      snowmanImage.src=snowmanIdle;
-      preloadSnowman();
-    }
+    if(!snowman.hidden&&!snowmanImage.hasAttribute('src'))snowmanImage.src=snowmanIdle;
     const active=nav.querySelector('button.nav-active');
     cap.hidden=star.hidden=!active;
     if(active){
@@ -260,21 +263,41 @@ window.PqmWinterRender=()=>{
   let frame=0;
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;position()})};
   const observer=new ResizeObserver(schedule);
-  for(const el of [view,shell,cat,nav,messages,topbar].filter(Boolean))observer.observe(el);
+  for(const el of [cat,nav,messages,topbar].filter(Boolean))observer.observe(el);
   new MutationObserver(schedule).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
   new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-theme']});
   nav.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',schedule,{passive:true});
-  sleigh.onerror=()=>{flight.hidden=true};
   cap.onerror=()=>{cap.dataset.assetFailed='1';cap.hidden=true};
   starImage.onerror=()=>{star.dataset.assetFailed='1';star.hidden=true};
+  function startAmbientWhenIdle(){
+    if(ambientReady||ambientRequest||!winterActive||document.hidden||reducedMotion.matches)return;
+    ambientRequest=(async()=>{
+      if(window.PqmBoot&&!await window.PqmBoot.afterForeground())return;
+      await new Promise(resolve=>onIdle(resolve));
+      if(!winterActive||document.hidden||reducedMotion.matches)return;
+      mountAmbient();
+      root.dataset.pqmWinterMotion='on';
+      sleigh.src='/assets/pqm-seasonal/sleigh.webp?sha256=0d644a73ccab58d005a2c166779cfba8f13bf8a6b95a97283daac9f41c992ce7';
+      updateClothMotion();
+      if(!snowman.hidden)preloadSnowman();
+      schedule();
+    })().finally(()=>{ambientRequest=null});
+  }
+  document.addEventListener('visibilitychange',()=>{
+    updateClothMotion();
+    startAmbientWhenIdle();
+    if(ambientReady&&!document.hidden&&!snowman.hidden)preloadSnowman();
+  });
+  reducedMotion.addEventListener('change',startAmbientWhenIdle);
   return enabled=>{
     winterActive=enabled;
     updateClothMotion();
     if(enabled){
-      if(snowmanImage.hasAttribute('src'))preloadSnowman();
       schedule();
+      startAmbientWhenIdle();
+      if(ambientReady&&!snowman.hidden)preloadSnowman();
     }else setSnowmanInteractive(false);
   };
 };

@@ -73,14 +73,20 @@ function applyLogical(table,widths){
 let suppressClickUntil=0;
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest('th')){e.preventDefault();e.stopImmediatePropagation()}},true);
 function bindResize(table){
-  heads(table).forEach(th=>{
-    const allowed=canResize(table)&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]:not(#supplierRegistrySelectPage)');
-    if(th.classList.contains('column-resizable')!==allowed)th.classList.toggle('column-resizable',allowed);
+  const resizeAllowed=canResize(table);
+  // Read all computed positions before changing classes, styles, or handles.
+  const headers=heads(table).map(th=>{
+    const allowed=resizeAllowed&&th.colSpan===1&&th.dataset.columnKey!=='marketplaceLink'&&!th.querySelector('input[type="checkbox"]:not(#supplierRegistrySelectPage)');
     const handle=th.querySelector(':scope>.column-resize-handle');
-    if(!allowed){handle?.remove();return}
-    if(getComputedStyle(th).position==='static')th.style.position='relative';
-    if(!handle){const grip=document.createElement('span');grip.className='column-resize-handle';grip.setAttribute('aria-hidden','true');th.append(grip)}
+    const needsPosition=allowed&&getComputedStyle(th).position==='static';
+    return {th,allowed,handle,needsPosition};
   });
+  for(const {th,allowed,handle,needsPosition} of headers){
+    if(th.classList.contains('column-resizable')!==allowed)th.classList.toggle('column-resizable',allowed);
+    if(!allowed){handle?.remove();continue}
+    if(needsPosition)th.style.position='relative';
+    if(!handle){const grip=document.createElement('span');grip.className='column-resize-handle';grip.setAttribute('aria-hidden','true');th.append(grip)}
+  }
   if(table.dataset.resizeBound)return;table.dataset.resizeBound='1';
   table.addEventListener('pointerdown',e=>{
     if(!canResize(table)||e.button!==0||e.target.closest('input,button,select,a'))return;

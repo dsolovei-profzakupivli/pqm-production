@@ -1,5 +1,6 @@
 /* PQM winter season and browser-local display preference. */
-(()=>{
+(async()=>{
+  if(window.PqmBoot&&!await window.PqmBoot.afterAuthorization())return;
   const root=document.documentElement;
   // Kyiv uses UTC+02:00 at both boundaries of this season.
   const seasonStart=Date.parse('2026-12-06T00:00:00+02:00');
@@ -34,8 +35,7 @@
       node.onerror=reject;
       document.head.append(node);
     });
-    if(window.PqmBoot&&!await window.PqmBoot.afterForeground())return;
-    await Promise.all([load('/pqm_winter_render.js?sha256=4f6c61af75a97a3b136cddbd736dc606fa65bfbfbaea8946b4c3ef1070f881db',false),load('/pqm_winter.css?sha256=131d43b69f079631ca850fd132e1f80b1228747c98cee4eadf40d31d9d86e802',true)]);
+    await Promise.all([load('/pqm_winter_render.js?sha256=92fb3ce6cbde350e6b900366cea91f8d914e8005365e66abd3675353424bf8e0',false),load('/pqm_winter.css?sha256=826df265d87c1fbd3ddb9d1beb5aa0d0679a8af4f2d43755424cddfa6afb8789',true)]);
     renderer=window.PqmWinterRender();
   })().catch(()=>{root.dataset.pqmWinter='off'});
   const view=document.querySelector('#workQueueView');
