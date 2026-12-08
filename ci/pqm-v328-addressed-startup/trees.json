@@ -1,0 +1,512 @@
+{
+  "baseCommit": "9ddd59a9ac116468a6ce94b2a24b19d86c64273a",
+  "baseParent": "215427412fb5c6309e2e1667c7bb48b7b34dca58",
+  "variants": {
+    "base": {
+      "productTree": "58ccd462dcf8d3a107102394d75f65050967db4c",
+      "fullTree": "6d3e347b5ef16803e737a57ecbfa4cda515319ff",
+      "patch": null,
+      "patchSha256": null,
+      "changed": []
+    },
+    "pre-bindResize": {
+      "productTree": "46b0eac054524c3650b28ca01222837b6e60e26b",
+      "fullTree": "750faf2cdb4d793e7f2417324c03734212a497d4",
+      "patch": "pre-bindResize.patch",
+      "patchSha256": "2ab9fecc67490e2f7fa0e2fbd5d7e27fe3087a0e3c713df1fecb99ae968aadc4",
+      "changed": [
+        "app.js",
+        "index.html",
+        "pqm-boot.html",
+        "pqm-public-assets.json",
+        "pqm_winter.css",
+        "pqm_winter.js",
+        "pqm_winter_render.js",
+        "uo_work_page.css"
+      ]
+    },
+    "final": {
+      "productTree": "b7c7e37aabfed241258248642871a655032f516b",
+      "fullTree": "e331693eb9722a5ddb07c9d914957a280a2bc68a",
+      "patch": "final.patch",
+      "patchSha256": "2460957f4a8b3ac068a802e83287632b926831941fccb5965b3f0ff121047197",
+      "changed": [
+        "app.js",
+        "index.html",
+        "pqm-boot.html",
+        "pqm-public-assets.json",
+        "pqm_winter.css",
+        "pqm_winter.js",
+        "pqm_winter_render.js",
+        "table_widths_ui.js",
+        "uo_work_page.css"
+      ]
+    }
+  },
+  "ciLayer": [
+    {
+      "path": "test_application_officer_scope.py",
+      "full": [
+        "100644",
+        "blob",
+        "a3f5650664fa03d74421030924f817da7c36b0d6"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "69976841ed581b8962f6ea35a0c8df5a68857e5c"
+      ]
+    },
+    {
+      "path": "test_calendar_resource_gate.py",
+      "full": [
+        "100644",
+        "blob",
+        "e3701e9a49ef3d932f0e341a47f5f9f019c12204"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "dd160d99ff3f102906fc7463ed975bde2855a082"
+      ]
+    },
+    {
+      "path": "test_v27_live_filter_regressions.py",
+      "full": [
+        "100644",
+        "blob",
+        "2bfba32119dea9e9294e19eddd3c6b2893c40601"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "9218f77ed3d4a4f67f229007163c8207b05f72bd"
+      ]
+    },
+    {
+      "path": "validation/appeals_justification_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "c56c4edace53ee49af9cf8b0dcabbfd768f4d160"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "1079badc82115eecb56bd44a5d30f646f68d6ed9"
+      ]
+    },
+    {
+      "path": "validation/application_filter_drawer_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "4b8ecbba11dfb3ea09addb921982301aa5474b2d"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "1d62977fc60b7fdebb26979437efb80b04e83f85"
+      ]
+    },
+    {
+      "path": "validation/chat_messages_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "c25117174d61044a7e4d1be4787dbc1717bef2ea"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "f37971089d9efdc422358092bcdaf4cf570c2e9b"
+      ]
+    },
+    {
+      "path": "validation/edr_monitoring_drawer.test.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "5813b853aa09b3e992f80b60894c64caf38cf2b3"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "fe99c1c5170716fee572dd69eac049526c0c5948"
+      ]
+    },
+    {
+      "path": "validation/filter_panels_context_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "20a332bbb72cd138a3f39b38f395b7478f061191"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "27c6fb67b2f6d97039b802440955266f81f23884"
+      ]
+    },
+    {
+      "path": "validation/filter_panels_unified_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "7349ee3a0451b0cbbdd9ee31652c980035280e2c"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "c3dc52fa20fb4158f555fe1fbba7ac8602e5983f"
+      ]
+    },
+    {
+      "path": "validation/fixtures/v328_original_git_blobs.zip",
+      "full": [
+        "100644",
+        "blob",
+        "593a413067351df87f9785430c9a906a841ff93e"
+      ],
+      "product": null
+    },
+    {
+      "path": "validation/halloween_resource_gate_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "9d904a52f9f1c96fb871d6fb1eba344e6ec8e485"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "5188a99e3c145db7e73df31d69cb6457bcaf188b"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_edr_monitoring.py",
+      "full": [
+        "100644",
+        "blob",
+        "452d71692bb5cead0fe26f5573563806030094e9"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "5d5d75897106afab8271a397a2d198ec0ea5ca5c"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_final_local_stabilization.py",
+      "full": [
+        "100644",
+        "blob",
+        "7bfd854ad17e768d75ae39142188b0be521e335e"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "d334c7dc701f6daf3a28c02dfe6978193e79f8f0"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_history_document_groups.py",
+      "full": [
+        "100644",
+        "blob",
+        "48e5aa9434f8a5b19074cd3e3236701895999cc7"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "46aecff26a80213dafbe3665356f00e86ed7d3e9"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_nazk_workflow.py",
+      "full": [
+        "100644",
+        "blob",
+        "cea9a61d101b15bf6831a624a5d1e8b191bbb0cf"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "34cb479247a660ca324d590e2f97880cf05c8e0c"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_operational_ui_summary.py",
+      "full": [
+        "100644",
+        "blob",
+        "61045989d12c30231422a807967f78285121a3b2"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "05a770e05640a1fd09f3c4207d91a2cddac0c346"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_registry_ux_cleanup.py",
+      "full": [
+        "100644",
+        "blob",
+        "180a3855e884d2274381412252cdb039659f851c"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "c5019f23c2f1610c8b7e952852670904e397730c"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_supplier_history_navigation.py",
+      "full": [
+        "100644",
+        "blob",
+        "3aa6a41817c22b05691fbbe5351f680ca30778a5"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "5c38d73fcbeb557eb81d555def3a845eadd865bb"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_test_web_runtime.py",
+      "full": [
+        "100644",
+        "blob",
+        "9952b422225a40eff84d4a828d523c2d7e7535e1"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "ccdaa2d64cd9276c2a6c7aa4ed9bdae2e7dcdaa1"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_uo_work_queue.py",
+      "full": [
+        "100644",
+        "blob",
+        "9a455bab4a1916fc090233893aca9e0793407c4d"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "2fd9014077bd3ff10d3441f12b4d8567df75ee07"
+      ]
+    },
+    {
+      "path": "validation/local_release_20260911/test_uo_work_queue_http.py",
+      "full": [
+        "100644",
+        "blob",
+        "0bef8d6ebfcafcff77f3e9be82c28f9e99efb819"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "df9adb48c351848b451d3906182556f7409a8e99"
+      ]
+    },
+    {
+      "path": "validation/nazk_scheduler_failure_smoke.py",
+      "full": [
+        "100644",
+        "blob",
+        "57df6b52d4126859386e9bff2564a58ab27163c9"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "e4d117c10f308d8ef584dc5aba1e32b2de3f9faf"
+      ]
+    },
+    {
+      "path": "validation/queue_statistics_ui.test.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "c3f0d3118f967ebb1cfbeee7d385f725d99dba4c"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "7fce56dc68f4b77562d315bcf332e1d2eb85efd8"
+      ]
+    },
+    {
+      "path": "validation/release_0916_smoke.py",
+      "full": [
+        "100644",
+        "blob",
+        "dff50449c220ae1e5502d2c1a37cc04f8e041406"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "8fc68035e8e3bcd0632c45c787c5979e5ccef35d"
+      ]
+    },
+    {
+      "path": "validation/release_test_package.py",
+      "full": [
+        "100644",
+        "blob",
+        "073bafb4c32b40cc2264601abe09f719fbf9b845"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "de192d1658ff4b11b8af3d726b98655b4fe1271a"
+      ]
+    },
+    {
+      "path": "validation/run_integrated_messages_v1_integrity.py",
+      "full": [
+        "100644",
+        "blob",
+        "d84339c145294b9b4ca1c8e2164f2434bdbc7da9"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "84cad447e6b1bd40cbfa2f8a66f97e43706f0f86"
+      ]
+    },
+    {
+      "path": "validation/sandbox_functionality_history.py",
+      "full": [
+        "100644",
+        "blob",
+        "cefda0783ff0cec7f56a12ea5cfa596b289ce77a"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "fd2aadfe40b6db3cfdba18c97a935bdc789bfa54"
+      ]
+    },
+    {
+      "path": "validation/sandbox_functionality_partial_ui.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "80b1e3a0f4bcd5f194fb1cceba0d08c820b5fbc3"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "5a5bbc93d69a23895d3988835bc21a0c69eb3f54"
+      ]
+    },
+    {
+      "path": "validation/supplier_ux_current.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "76051519e8f03b0306ba9cae539c7aa85dd69dfd"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "41f589fda0b88d33c8b390481001e4eaec1e21e0"
+      ]
+    },
+    {
+      "path": "validation/test_sandbox_theme.py",
+      "full": [
+        "100644",
+        "blob",
+        "ee43c2ba64804447646c72a491576665eae7b904"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "063ec396ec1dc1dda4168b4ad3822df455d9bb8b"
+      ]
+    },
+    {
+      "path": "validation/ui_improvements_unit.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "edce19a89b71b5a3e7ca1cde284e7f4b408ab63f"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "20cc9f11135e965ae691876c1d04ec1a5f1fdc8b"
+      ]
+    },
+    {
+      "path": "validation/uo_work_page_layout_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "0557f75e26da2fab18f7be9ea478875652290e6d"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "4504c782662566390ed64ec3c660f055e4cf5cc9"
+      ]
+    },
+    {
+      "path": "validation/v27_live_regressions_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "74ba55937b0aef0a3652fa58ebbbd09b3a0dc799"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "f4c2d613ae638f8e09984929b76155a39c589280"
+      ]
+    },
+    {
+      "path": "validation/v327_ui_browser.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "1bcfd782ef2557aee379e39be759405aa68eb1c8"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "9c22621bfcb841bdb03bb71006701e8047e5073b"
+      ]
+    },
+    {
+      "path": "validation/v32_drilldown_checks.cjs",
+      "full": [
+        "100644",
+        "blob",
+        "66bfe87d0c250ae25d88cfc379de55b9917f3f1f"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "c237e6650b047207151d4028c2b2c4f2784933a4"
+      ]
+    },
+    {
+      "path": "validation/v32_historical_blobs.py",
+      "full": [
+        "100644",
+        "blob",
+        "6f02daec5ec6b5ec4da76de307592b7fb642d2a7"
+      ],
+      "product": [
+        "100644",
+        "blob",
+        "b2580f7db03060b84df3e260b51846a3ff787f1f"
+      ]
+    }
+  ]
+}

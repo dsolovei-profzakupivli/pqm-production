@@ -1,0 +1,127 @@
+name: Sandbox V32.8 addressed startup Linux
+
+on:
+  push:
+    branches:
+      - codex/sandbox-v328-addressed-e331693eb972-r2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-v328-addressed-e331693eb972-r2
+  cancel-in-progress: false
+
+jobs:
+  startup:
+    name: Sandbox startup / ${{ matrix.id }}
+    if: github.repository == 'dsolovei-profzakupivli/pqm-production' && github.ref == 'refs/heads/codex/sandbox-v328-addressed-e331693eb972-r2' && github.event.created == true && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: native-cache
+            mode: cache
+          - id: seasonal-initialization
+            mode: season
+          - id: performance-light-on
+            mode: performance
+            theme: light
+            winter: 'on'
+          - id: performance-light-off
+            mode: performance
+            theme: light
+            winter: 'off'
+          - id: performance-dark-on
+            mode: performance
+            theme: dark
+            winter: 'on'
+          - id: performance-dark-off
+            mode: performance
+            theme: dark
+            winter: 'off'
+    defaults:
+      run:
+        shell: bash
+    env:
+      HARNESS: ci/pqm-v328-addressed-startup
+      PYTHONDONTWRITEBYTECODE: '1'
+      TZ: Europe/Kyiv
+    steps:
+      - name: Initialize evidence directory
+        run: |
+          EVIDENCE="$RUNNER_TEMP/pqm-startup-evidence"
+          printf '%s\n' \
+            "EVIDENCE=$EVIDENCE" \
+            "SOURCES=$RUNNER_TEMP/pqm-startup-sources" \
+            "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/pqm-browser" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE"
+          printf '{"status":"BLOCKED","reason":"CI checkout, setup, or identity did not complete"}\n' > "$EVIDENCE/verdict.json"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+      - name: Verify immutable candidate, comparison trees and CI-only carrier
+        run: python3 -B "$HARNESS/prepare.py" "$GITHUB_WORKSPACE" "$SOURCES" --evidence "$EVIDENCE" --carrier "$GITHUB_SHA"
+      - name: Install the isolated runtime and bundled Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pqm-python"
+          "$RUNNER_TEMP/pqm-python/bin/python" -m pip install -r "$SOURCES/final/requirements.txt"
+          npm install --prefix "$RUNNER_TEMP/pqm-node" --no-save --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/pqm-node/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/pqm-python/bin/python" -m pip freeze > "$EVIDENCE/python-dependencies.txt"
+          { uname -a; lscpu; grep -E 'MemTotal|SwapTotal' /proc/meminfo; node -v; python3 --version; } > "$EVIDENCE/runner.txt"
+      - name: Run the addressed acceptance case
+        env:
+          MODE: ${{ matrix.mode }}
+          THEME: ${{ matrix.theme }}
+          WINTER: ${{ matrix.winter }}
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pqm-node/node_modules"
+          export PQM_PYTHON="$RUNNER_TEMP/pqm-python/bin/python"
+          node "$HARNESS/browser.cjs" "$MODE" "$SOURCES" "$EVIDENCE/browser" "$THEME" "$WINTER"
+      - name: Verify snapshots and finalize evidence
+        if: always()
+        run: |
+          if test -f "$EVIDENCE/snapshot-index.json"; then
+            python3 -B "$HARNESS/prepare.py" "$GITHUB_WORKSPACE" "$SOURCES" --evidence "$EVIDENCE" --recheck || true
+          fi
+          python3 - "$EVIDENCE" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          def read(name):
+              f = p / name
+              return json.loads(f.read_text()) if f.exists() else {}
+          identity = read('identity.json')
+          run = read('browser/verdict.json')
+          after = read('post-snapshot.json')
+          statuses = [identity.get('status'), run.get('status'), after.get('status')]
+          if 'FAIL' in statuses:
+              status = 'FAIL'
+          elif statuses == ['PASS', 'PASS', 'PASS']:
+              status = 'PASS'
+          else:
+              status = 'BLOCKED'
+          details = dict(status=status, trees=statuses[0] or 'BLOCKED', scenario=statuses[1] or 'BLOCKED',
+                         sourceAfter=statuses[2] or 'BLOCKED', reason=run.get('reason') or identity.get('reason') or after.get('reason'))
+          (p/'verdict.json').write_text(json.dumps(details,indent=2)+'\n')
+          rows = [f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(p).as_posix()}\n'
+                  for f in sorted(p.rglob('*')) if f.is_file() and f.name != 'SHA256SUMS.txt']
+          (p/'SHA256SUMS.txt').write_text(''.join(rows))
+          print(json.dumps(details))
+          if status != 'PASS':
+              sys.exit(1 if status == 'FAIL' else 2)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pqm-v328-startup-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
+          path: ${{ runner.temp }}/pqm-startup-evidence
+          if-no-files-found: error
+          retention-days: 14
