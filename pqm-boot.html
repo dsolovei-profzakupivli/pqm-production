@@ -9,8 +9,9 @@ html[data-pqm-boot=ready] #pqmBootNotice,#pqmVersionNotice[hidden] {display:none
 (() => {
   const root=document.documentElement;
   const pending=new Set();
-  let finish,settled=false,checking=false,lastCheck=0;
+  let finish,finishAuthorization,settled=false,checking=false,lastCheck=0;
   const core=new Promise(resolve=>{finish=resolve});
+  const authorization=new Promise(resolve=>{finishAuthorization=resolve});
   function fail(){
     if(settled)return;
     settled=true;
@@ -67,6 +68,8 @@ html[data-pqm-boot=ready] #pqmBootNotice,#pqmVersionNotice[hidden] {display:none
     },true);
   }
   window.PqmBoot=Object.freeze({
+    resolveAuthorization(allowed){finishAuthorization(allowed)},
+    async afterAuthorization(){return await core && await authorization},
     trackRead(){
       let finishRead;
       const read=new Promise(resolve=>{finishRead=resolve});

@@ -1,5 +1,5 @@
 #winter-landscape{display:none}
-html[data-pqm-winter=on] #applicationShell > #winter-landscape{
+html[data-pqm-winter=on][data-pqm-theme-ready] #applicationShell > #winter-landscape{
   --winter-crop-top:48px;
   position:fixed;inset:var(--winter-nav-bottom,0px) 0 var(--winter-service-height,0px);
   display:block;overflow:hidden;pointer-events:none;
@@ -40,7 +40,6 @@ html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-ligh
 .pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
 .pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
 .pqm-appearance-preferences .halloween-preference {padding:4px 0}
-#workQueueSeasonalLane {position:relative;overflow:hidden;pointer-events:none}
 #winter-sleigh {position:absolute;left:0;top:16px;width:min(168px,32vw);height:auto;pointer-events:none;
   animation:winter-flight 180s linear infinite;
 }
@@ -78,17 +77,6 @@ html:not([data-pqm-winter=on]) :is(#winter-sleigh,#winter-snow,#winter-tree-ligh
 #winter-snow {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 #winter-tree-light {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 #winter-tree-light .winter-particle {background:#fff0ad;box-shadow:0 0 7px 2px #ffb849;animation:winter-fade 4s ease-in-out infinite}
-/* Leave space beside the bell for the full greeting animation. */
-@media (min-width:1061px) {
-  html[data-pqm-winter=on] .topbar #mainNav {margin-inline-end:100px}
-}
-@media (min-width:1061px) and (max-width:1680px) {
-  html[data-pqm-winter=on] .topbar {gap:12px}
-  html[data-pqm-winter=on] .topbar .brand {margin-inline-end:6px}
-  html[data-pqm-winter=on] .topbar .back-slot {flex-basis:106px;width:106px;min-width:106px}
-  html[data-pqm-winter=on] .topbar #mainNav {gap:2px}
-  html[data-pqm-winter=on] .topbar #mainNav button:not(.main-nav-icon) {padding-inline:5px}
-}
 #winter-snowman {position:fixed;width:80px;height:73.25px;z-index:30;padding:0;border:0;background:transparent;overflow:visible;cursor:pointer}
 #winter-snowman:disabled {pointer-events:none;opacity:1}
 #winter-snowman img {position:absolute;top:0;left:0;width:100%;height:auto;max-width:none;pointer-events:none}
@@ -118,9 +106,9 @@ html[data-pqm-winter=on] :is(#requestsNav,#operationalTasksNav)[data-winter-baub
 }
 .winter-cat-hat {position:absolute;left:calc(var(--cat-x) + var(--cat-w)*.615);top:calc(var(--cat-y) + var(--cat-w)*.095);
   width:calc(var(--cat-w)*.35);aspect-ratio:510/639;z-index:3;pointer-events:none}
-.winter-cat-hat span {position:absolute;inset:0;background:var(--hat) center / contain no-repeat}
+.winter-cat-hat img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .winter-cat-hat canvas {position:absolute;top:0;left:-1.5625%;width:103.125%;height:100%;display:none}
-.winter-cat-hat.winter-hat-moving span {visibility:hidden}
+.winter-cat-hat.winter-hat-moving img {visibility:hidden}
 .winter-cat-hat.winter-hat-moving canvas {display:block}
 html[data-pqm-cat=off] .winter-cat-hat {display:none}
 
@@ -128,6 +116,8 @@ html[data-pqm-cat=off] .winter-cat-hat {display:none}
   #winter-sleigh,#winter-snow,#winter-tree-light .winter-particle{display:none}
 }
 #winter-snowman[hidden],#winter-nav-star[hidden],#winter-nav-cap[hidden]{display:none}
-@media(max-width:1199px){html[data-pqm-winter=on] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
+@media(max-width:1199px){html[data-pqm-winter=on][data-pqm-theme-ready] #applicationShell > #winter-landscape{--winter-crop-top:0px}}
 
 #winter-sleigh[hidden]{display:none}
+
+html:not([data-pqm-winter-motion=on]) #winter-nav-star {animation:none}
