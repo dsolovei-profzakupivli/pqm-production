@@ -46,10 +46,14 @@ function installQueueNavigation(context, appliedCards){
   vm.runInContext(statistics,context,{filename:'queue_statistics_ui.js'});
 }
 
-function clickQueueCard(node,id,dataset){
+function clickQueueCard(node,id,dataset,{pending=false,disabled=false,ariaDisabled=disabled}={}){
+  const matches=selector=>/^\[data-([a-z-]+)\]$/.exec(selector)?.[1]
+    .replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
   const card={dataset,hasAttribute:()=>false,getAttribute:()=>null};
-  card.closest=()=>card;
-  node('#'+id).onclick({target:{closest:()=>card}});
+  card.closest=selector=>Object.hasOwn(dataset,matches(selector))?card:null;
+  const button={disabled,getAttribute:key=>key==='aria-disabled'&&ariaDisabled?'true':null,
+    closest:selector=>selector==='[data-protocol-pending]'?button:card.closest(selector)};
+  node('#'+id).onclick({target:pending?button:card});
 }
 
 module.exports={installQueueNavigation,navigationNodes,clickQueueCard};
@@ -100,6 +104,20 @@ async function runRegression(){
   snapshots.sync({status:'Очікує рішення'});const pendingScope=snapshots.scope,pendingRevision=snapshots.revision;
   await openOfficer('unassigned','Не призначено');
   assert.equal(snapshots.all([{id:'late-response'}],pendingScope,pendingRevision),false);assert.equal(selected.size,0);
+  // A nested pending button is distinct from the normal protocol card.
+  stale();clickQueueCard(node,'queueProtocolOfficerCards',{protocolOfficer:'Officer B',protocolCardKey:'id:7'},{pending:true});
+  assert.equal(node('#protocolDecisionFilter').value,'__empty__');
+  assert.equal(scope().protocol_card_officer_key,'id:7');assert.equal(scope().reviewed_only,'');
+  assert.equal(node('#dateFromFilter').value,'2026-10-01');assert.equal(node('#dateToFilter').value,'2026-10-08');
+  assert.equal(selected.size,0);assert.equal(snapshots.entries().length,0);assert.equal(c.filterSelections.status.size,0);
+  assert.equal(JSON.stringify(profile),unchanged);
+  stale();const disabledBefore={scope:JSON.stringify(scope()),decision:node('#protocolDecisionFilter').value,
+    selection:snapshots.revision,loaded:c.loaded,invalidated:c.invalidated};
+  for(const flags of [{disabled:true,ariaDisabled:false},{disabled:false,ariaDisabled:true},{disabled:true,ariaDisabled:true}]){
+    clickQueueCard(node,'queueProtocolOfficerCards',{protocolOfficer:'Officer B',protocolCardKey:'id:7'},{pending:true,...flags});
+    assert.equal(JSON.stringify(scope()),disabledBefore.scope);assert.equal(node('#protocolDecisionFilter').value,disabledBefore.decision);
+    assert.equal(snapshots.revision,disabledBefore.selection);assert.equal(c.loaded,disabledBefore.loaded);assert.equal(c.invalidated,disabledBefore.invalidated);
+  }
   // The local decision handler remains additive and does not invoke the external reset.
   const local=src.slice(src.indexOf('const decisionKpiValues='),src.indexOf("$('#clearFiltersBtn').onclick="));
   assert(local.includes('protocolDecisionFilter'));assert(!local.includes('resetApplicationsForExternalKpi'));
