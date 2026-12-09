@@ -1,6 +1,6 @@
 (() => {
   const selector = '.multi-filter,.advanced-filters,.toolbar-settings';
-  const panelSelector = ':scope > .multi-panel,:scope > .advanced-filter-panel,:scope > .edr-monitoring-filter-grid';
+  const panelSelector = ':scope > .multi-panel,:scope > .advanced-filter-panel,:scope > .edr-monitoring-filter-grid,:scope > .application-filter-panel';
 
   function panelFor(details) {
     if (details.matches('.toolbar-settings')) return details.querySelector(':scope > .toolbar-settings-panel');
@@ -21,6 +21,8 @@
   }
 
   function positionPanel(details, bringToFront = false) {
+    // Nested drawer filters participate in layout; only the drawer enters the top layer.
+    if (details.matches('.multi-filter') && details.closest('#applicationFilterPanel,#edrMonitoringFilterPanel')) return;
     const panel = panelFor(details);
     const summary = details.querySelector(':scope > summary');
     if (!panel || !summary) return;
@@ -34,8 +36,8 @@
 
     const size = panel.getBoundingClientRect();
     const margin = 8;
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
+    const viewportWidth = document.documentElement.clientWidth || innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || innerHeight;
     let preferredLeft = details.matches('.toolbar-settings') ? anchor.right - size.width : anchor.left;
     if (details.matches('.toolbar-settings') && preferredLeft < margin) preferredLeft = anchor.left;
     const left = Math.max(margin, Math.min(preferredLeft, viewportWidth - size.width - margin));
@@ -69,7 +71,7 @@
     const details = event.target;
     if (!(details instanceof HTMLDetailsElement) || !details.matches(selector)) {
       const panel = event.target;
-      const owner = panel instanceof HTMLElement && panel.matches('.multi-panel,.advanced-filter-panel,.edr-monitoring-filter-grid,.toolbar-settings-panel')
+      const owner = panel instanceof HTMLElement && panel.matches('.multi-panel,.advanced-filter-panel,.edr-monitoring-filter-grid,.application-filter-panel,.toolbar-settings-panel')
         ? panel.parentElement?.closest(selector) : null;
       if (owner?.open && !panel.matches(':popover-open')) {
         owner.open = false;
@@ -92,7 +94,6 @@
     if (settingsAction) {
       const owner = settingsAction.closest('.toolbar-settings[open]');
       if (owner) owner.open = false;
-      return;
     }
     if (event.detail !== 0) return;
     document.querySelectorAll(`${selector}[open]`).forEach(details => {
@@ -101,6 +102,8 @@
   });
   document.addEventListener('change', event => {
     const details = event.target.closest('.multi-filter.popover-fixed[open]');
+    // Drawer multi-selects keep drafts open until an explicit Apply or dismissal.
+    if (details?.closest('.pqm-filter-panel')) return;
     if (details && event.target.matches('input[type="checkbox"],input[type="radio"]')) details.open = false;
   }, true);
   document.addEventListener('keydown', event => {

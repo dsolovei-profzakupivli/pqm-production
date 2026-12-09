@@ -34,6 +34,7 @@ import mimetypes
 import os
 import re
 import secrets
+import unicodedata
 import shutil
 import socket
 import sqlite3
@@ -98,7 +99,17 @@ from reference_directories import (
     init_reference_tables, list_registry, reference_status,
     refresh_amcu, refresh_nazk, start_reference_refresh,
 )
-from uo_work_queue import get_uo_work_queue
+from uo_work_queue import (CURRENT_QUALIFICATION_SQL, QUALIFICATION_CATEGORY_SQL,
+                           get_uo_work_queue, qualification_card_context)
+import supplier_classification
+import supplier_manual_classification
+import application_officers
+from application_officers import PROTOCOL_OFFICER_SQL, REVIEW_OFFICER_SQL
+from uo_work_progress import (
+    STATUS_SQL as WORK_QUEUE_STATUS_SQL,
+    work_queue_application_statistics as _work_queue_application_statistics,
+    work_queue_statistics_payload as _work_queue_statistics_payload,
+)
 
 ROOT = Path(__file__).resolve().parent
 SUPPLIER_REGISTRY_INTEGRATION_PATH = "/api/integrations/suppliers/full-registry"
@@ -288,11 +299,26 @@ EDITABLE_FIELDS = {
 }
 
 
+def pqm_tcp_backlog():
+    configured = os.environ.get("PQM_TCP_BACKLOG")
+    if configured is None:
+        return ThreadingHTTPServer.request_queue_size
+    try:
+        size = int(configured)
+    except ValueError as error:
+        raise ValueError("PQM_TCP_BACKLOG must be an integer in 1..512") from error
+    if not 1 <= size <= 512:
+        raise ValueError("PQM_TCP_BACKLOG must be an integer in 1..512")
+    return size
+
+
 class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
     """Prevent two PQM processes from sharing port 8080 on Windows."""
     # Render/POSIX restarts must be able to bind after a previous connection
     # enters TIME_WAIT. Windows keeps its exclusive socket binding behavior.
     allow_reuse_address = IS_WEB_ENV and os.name != "nt"
+
+    request_queue_size = pqm_tcp_backlog()
 
     def server_bind(self):
         exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
@@ -456,6 +482,8 @@ def mutation_allowed(role: str, method: str, path: str) -> bool:
         r"^/api/violation-reports/[^/]+/documents/(?:customer|supplier)/[^/]+$",
         r"^/api/suppliers/[^/]+/nazk-check$",
         r"^/api/suppliers/[^/]+/note$",
+        r"^/api/suppliers/[^/]+/classification$",
+        r"^/api/supplier-classifications/bulk/(?:preview|apply)$",
         r"^/api/application-profiles(?:/[^/]+)?$",
         r"^/api/applications/[^/]+/remark-selections$",
     )
@@ -575,13 +603,26 @@ def officer_usage_count(officer_id: int, full_name: str) -> int:
 
 
 def valid_active_officer(value: str) -> bool:
-    normalized = normalized_officer_name(value)
-    if not normalized:
-        return True
     with db() as con:
-        return bool(con.execute(
-            "SELECT 1 FROM authorized_officers WHERE UPPER(full_name)=? AND active=1", (normalized,)
-        ).fetchone())
+        return resolve_protocol_officer_assignment(con, value) is not None
+
+
+def resolve_protocol_officer_assignment(con, value: str | None) -> str | None:
+    """Resolve a name to one active roster entry. An empty value clears the assignment."""
+    if value is not None and not isinstance(value, str):
+        return None
+
+    name_key = application_officers.normalized_officer_name
+    key = name_key(value or "")
+    if not key:
+        return ""
+    if key in {"не визначено", "не призначено", "__unassigned__"}:
+        return None
+    matches = [row for row in con.execute("SELECT full_name, active FROM authorized_officers")
+               if name_key(row["full_name"]) == key]
+    if len(matches) != 1 or not matches[0]["active"]:
+        return None
+    return formatted_officer_name(matches[0]["full_name"])
 
 
 def canonical_officer_identity(con, username: str, officer_id=None) -> str:
@@ -668,17 +709,6 @@ DEFAULT_REMARKS = [
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def effective_officer_sql(q_alias: str = "q", af_alias: str = "af", fo_alias: str = "fo",
-                          undefined: str = "") -> str:
-    """Single business definition used by application lists, cards and filters."""
-    fallback = str(undefined).replace("'", "''")
-    return (f"CASE WHEN COALESCE({q_alias}.status,'pending')='pending' "
-            f"THEN COALESCE(NULLIF({af_alias}.protocol_officer,''),NULLIF({fo_alias}.officer,''),'{fallback}') "
-            f"WHEN {q_alias}.status IN ('active','unsuccessful') "
-            f"THEN COALESCE(NULLIF({af_alias}.protocol_officer,''),'{fallback}') "
-            f"ELSE '{fallback}' END")
 
 
 def legal_reference_sort_key(item: dict) -> tuple:
@@ -847,14 +877,15 @@ def list_application_view_profiles(user: str) -> dict:
     return {"items": items}
 
 
-HISTORY_COLUMN_KEYS = ('supplier','code','manager','date','cpv','framework','decision','officer','contract','remarks','documents')
+HISTORY_COLUMN_KEYS = ('supplier','code','manager','date','cpv','framework','decision','review_officer','officer','contract','remarks','documents')
 
 def history_column_settings(user, columns=None):
     owner = _profile_owner(user)
     identity = 'history-columns:' + hashlib.sha256(owner.encode()).hexdigest()
     with db() as con:
         if columns is not None:
-            if not isinstance(columns,list) or len(columns)!=len(HISTORY_COLUMN_KEYS):
+            legacy_keys = set(HISTORY_COLUMN_KEYS) - {'review_officer'}
+            if not isinstance(columns,list) or len(columns) not in (len(legacy_keys),len(HISTORY_COLUMN_KEYS)):
                 raise ValueError('Передайте налаштування всіх колонок історії')
             result=[]
             for index,c in enumerate(columns):
@@ -862,8 +893,13 @@ def history_column_settings(user, columns=None):
                     raise ValueError('Некоректні налаштування колонок')
                 width=c.get('width')
                 if not isinstance(width,int) or not 60<=width<=1200:raise ValueError('Ширина має бути від 60 до 1200 px')
-                result.append({'key':c['key'],'visible':c['visible'],'width':width,'order':index})
-            if len({c['key'] for c in result})!=len(HISTORY_COLUMN_KEYS):raise ValueError('Повтор колонки')
+                pin=c.get('pin','')
+                if pin not in ('','left'):raise ValueError('Некоректне закріплення колонки')
+                item={'key':c['key'],'visible':c['visible'],'width':width,'order':index}
+                if 'pin' in c:item['pin']=pin
+                result.append(item)
+            keys={c['key'] for c in result}
+            if len(keys)!=len(result) or keys not in (legacy_keys,set(HISTORY_COLUMN_KEYS)):raise ValueError('Повтор або відсутність колонки')
             con.execute('''INSERT INTO application_view_profiles
               (id,owner_key,name,is_system,columns_json,created_at,updated_at,created_by,updated_by)
               VALUES (?,?,?,0,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET columns_json=excluded.columns_json,
@@ -906,7 +942,7 @@ def _validated_profile_kpis(value) -> list[str]:
 
 def validated_application_sorts(value) -> list[dict]:
     keys = {'participant','edrpou','qualificationId','dkCode','receivedDate','documents',
-            'protocolNumber','protocolDate','publicationDate','protocolOfficer','protocolRemarks',
+            'protocolNumber','protocolDate','publicationDate','protocolOfficer','effectiveProtocolOfficer','protocolRemarks',
             'protocolDecision','marketplaceDecision','complianceStatus','complianceComments',
             'managerName','documentPackage','contractDetails','decision','registryStatus',
             'registryValidUntil','registryStatusDate','notes'}
@@ -1883,6 +1919,23 @@ def refresh_framework_metadata_worker() -> None:
                           duration_seconds=round((datetime.now(timezone.utc) - started).total_seconds(), 1))
 
 
+def freeze_protocol_officer(con, submission_id, qualification_id):
+    """Store a known owner on departure from pending within the status transaction."""
+    row = con.execute(f"""SELECT {PROTOCOL_OFFICER_SQL}
+      FROM submissions s LEFT JOIN qualifications q ON q.id=s.qualification_id
+      JOIN application_fields af ON af.submission_id=s.id
+      WHERE s.id=? AND s.qualification_id=? AND {application_officers.PROTOCOL_STATUS_SQL}='pending'
+        AND {application_officers.STORED_PROTOCOL_OFFICER_SQL} IS NULL""",
+        (submission_id, qualification_id)).fetchone()
+    if row is None:
+        return
+    formed = formed_protocols.active(con, submission_id)
+    value = formed["officer"] if formed else row[0]
+    if application_officers.normalized_officer_name(value) not in {"", "не визначено", "не призначено", "__unassigned__"}:
+        con.execute("UPDATE application_fields SET protocol_officer=? WHERE submission_id=?",
+                    (value, submission_id))
+
+
 def sync_one_framework(framework_id: str, framework: dict | None = None, incremental: bool = False) -> dict:
     framework = framework or api_get(f"{API_ROOT}/frameworks/{framework_id}")["data"]
     if not save_framework(framework):
@@ -1892,6 +1945,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
     newly_active_qualification_ids = set()
     with db() as con:
         submissions_cursor = resource_cursor(framework_id, "submissions") if incremental else None
+        new_application_ids = set()
         for batch in scoped_pages(framework_id, "submissions", submissions_cursor):
             for item in batch:
                 tenderer = (item.get("tenderers") or [{}])[0]
@@ -1910,13 +1964,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                     "INSERT OR IGNORE INTO application_fields(submission_id) VALUES (?)", (item["id"],)
                 )
                 if application_cursor.rowcount:
-                    assignment = con.execute("""SELECT responsible_officer FROM framework_service_directory
-                      WHERE framework_id=? AND COALESCE(responsible_officer,'')<>'' LIMIT 1""",
-                      (framework_id,)).fetchone()
-                    if assignment:
-                        con.execute("""UPDATE application_fields SET protocol_officer=?,updated_at=?,updated_by=?
-                          WHERE submission_id=? AND COALESCE(protocol_officer,'')=''""",
-                          (assignment[0], now_iso(), "PQM default from framework", item["id"]))
+                    new_application_ids.add(item["id"])
                 previous_manager = con.execute("""SELECT af.manager_name,s.id
                   FROM submissions s JOIN application_fields af ON af.submission_id=s.id
                   WHERE s.supplier_code=? AND s.id<>? AND COALESCE(af.manager_name,'')<>''
@@ -1974,6 +2022,12 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
             for item in batch:
                 previous_qualification = con.execute(
                     "SELECT status FROM qualifications WHERE id=?", (item["id"],)).fetchone()
+                submission_id = item.get("submissionID", "")
+                if (item.get("status") not in (None, "pending")
+                        and (previous_qualification is None or previous_qualification[0] in (None, "pending"))
+                        and submission_id not in new_application_ids
+                        and not historical_applications.is_read_only(submission_id)):
+                    freeze_protocol_officer(con, submission_id, item["id"])
                 con.execute("""INSERT INTO qualifications
                   (id,framework_id,submission_id,status,decision_date,documents_json,raw_json,synced_at)
                   VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
@@ -2699,6 +2753,13 @@ APPLICATION_SEARCH_FIELDS = (
 )
 
 
+def application_entity_type(params: dict) -> str:
+    entity_type = params.get("entity_type", [""])[0].strip()
+    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
+        raise ValueError("Невідомий тип постачальника")
+    return entity_type
+
+
 def application_filter(params: dict) -> tuple[str, list]:
     search = params.get("search", [""])[0].strip()
     statuses = multi_param(params, "status")
@@ -2708,13 +2769,16 @@ def application_filter(params: dict) -> tuple[str, list]:
     dk_codes = multi_param(params, "dk_code")
     date_from = params.get("date_from", [""])[0].strip()
     date_to = params.get("date_to", [""])[0].strip()
-    officer = params.get("officer", [""])[0].strip()
     category = params.get("category", [""])[0].strip()
     submission_id = params.get("submission_id", [""])[0].strip()
     protocol_decision = params.get("protocol_decision", [""])[0].strip()
     compliance_status = params.get("compliance_status", [""])[0].strip()
     marketplace_decisions = multi_param(params, "marketplace_decision")
     where, args = ["1=1"], []
+    entity_type = application_entity_type(params)
+    if entity_type:
+        where.append("SUPPLIER_ENTITY_TYPE(s.supplier_code)=?")
+        args.append(entity_type)
     protocol_number = params.get("protocol_number", [""])[0].strip()
     if protocol_number:
         where.append("af.protocol_number=?")
@@ -2746,24 +2810,46 @@ def application_filter(params: dict) -> tuple[str, list]:
         where.append(f"s.framework_id IN ({','.join('?' for _ in framework_ids)})")
         args.extend(framework_ids)
     if dk_codes:
-        where.append(f"f.dk_code IN ({','.join('?' for _ in dk_codes)})")
-        args.extend(dk_codes)
+        if "__missing__" in dk_codes:
+            where.append(f"COALESCE(f.dk_code,'') IN ({','.join('?' for _ in dk_codes)})")
+            args.extend('' if code == '__missing__' else code for code in dk_codes)
+        else:
+            where.append(f"f.dk_code IN ({','.join('?' for _ in dk_codes)})")
+            args.extend(dk_codes)
     if date_from:
         where.append("SUBSTR(s.date_published,1,10)>=?")
         args.append(date_from)
     if date_to:
         where.append("SUBSTR(s.date_published,1,10)<=?")
         args.append(date_to)
-    assigned_officer = effective_officer_sql()
-    if officer == "__unassigned__":
-        where.append(f"{assigned_officer}=''")
-    elif officer:
-        where.append(f"{assigned_officer}=?")
-        args.append(officer)
+    review_officer = params.get("review_officer", [""])[0]
+    if review_officer or params.get("reviewed_only") == ["1"]:
+        where.append("af.protocol_decision IN ('admit','reject')")
+    if review_officer:
+        where.append(f"{REVIEW_OFFICER_SQL}=?")
+        args.append(application_officers.UNDEFINED_OFFICER if review_officer == "__unassigned__" else review_officer)
+    owner_clause, owner_args = application_officers.protocol_filter(params)
+    if owner_clause:
+        where.append(owner_clause)
+        args.extend(owner_args)
+    scoped_where, scoped_args = qualification_card_context("", params.get("queue_category", [""])[0])
+    where.extend(scoped_where)
+    args.extend(scoped_args)
+    if params.get("queue_current") == ["1"]:
+        where.append(f"({CURRENT_QUALIFICATION_SQL})")
+        args.append(datetime.now().date().isoformat())
+    card_category = params.get("queue_card_category", [""])[0]
+    if card_category:
+        where.append(f"{QUALIFICATION_CATEGORY_SQL}=?")
+        args.append(card_category)
+    if params.get('actual_status') == ['1']:
+        where.append(f"{WORK_QUEUE_STATUS_SQL} IN ('active','unsuccessful','pending')")
     if category:
         where.append("COALESCE(fo.category,'')=?")
-        args.append(category)
-    status_codes = [{"Допущено": "active", "Відхилено": "unsuccessful", "Очікує рішення": "pending"}[value] for value in statuses if value in {"Допущено", "Відхилено", "Очікує рішення"}]
+        args.append("" if category == "__missing__" else category)
+    status_labels = {"Допущено": "active", "Відхилено": "unsuccessful", "Очікує рішення": "pending"}
+    status_codes = [status_labels.get(value, value) for value in statuses
+                    if status_labels.get(value, value) in {"active", "unsuccessful", "pending"}]
     if status_codes:
         where.append(f"COALESCE(q.status,'pending') IN ({','.join('?' for _ in status_codes)})")
         args.extend(status_codes)
@@ -2776,9 +2862,15 @@ def application_filter(params: dict) -> tuple[str, list]:
 
 def application_stats(params: dict) -> dict:
     clause, args = application_filter(params)
-    # Officer cards describe the same complete filtered set as the application count.
-    officer_clause, officer_args = clause, args
+    other_filters = {key: value for key, value in params.items()
+                     if key not in application_officers.PROTOCOL_FILTER_PARAMETERS}
+    officer_clause, officer_args = application_filter(other_filters)
     with db() as con:
+        if application_entity_type(params):
+            con.execute("BEGIN")
+            require_supplier_classification_schema(con)
+            supplier_manual_classification.register_effective_entity_type_sql(con)
+        application_officers.register_protocol_card_scope(con, params)
         row = con.execute(f"""SELECT COUNT(*) applications,
           COUNT(DISTINCT NULLIF(s.supplier_code,'')) suppliers,
           SUM(CASE WHEN COALESCE(q.status,'pending')='pending' THEN 1 ELSE 0 END) pending,
@@ -2793,16 +2885,58 @@ def application_stats(params: dict) -> dict:
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}""", args).fetchone()
-        officer_expr = effective_officer_sql(undefined="Не визначено")
-        officers = con.execute(f"""SELECT {officer_expr} officer, COUNT(*) applications
+        officers = con.execute(f"""SELECT {PROTOCOL_OFFICER_SQL} officer, COUNT(*) applications
           FROM submissions s JOIN frameworks f ON f.id=s.framework_id
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {officer_clause}
-          GROUP BY {officer_expr} ORDER BY applications DESC""", officer_args).fetchall()
+          GROUP BY 1""", officer_args).fetchall()
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        groups = {}
+        for name, count in officers:
+            key = key_for(name)
+            group = groups.setdefault(key, {"officer": label_for(name),
+                                             "protocol_card_officer_key": key, "applications": 0})
+            group["applications"] += count
+        active_key = next((params[name][0] if name == "protocol_card_officer_key"
+                           else key_for(params[name][0], legacy_label=True)
+                           for name in application_officers.PROTOCOL_FILTER_PARAMETERS
+                           if params.get(name, [""])[0]), "")
     result = {key: (value or 0) for key, value in dict(row).items()}
-    result["officers"] = [dict(item) for item in officers]
+    result["officers"] = sorted(groups.values(), key=lambda group: (-group["applications"], group["officer"]))
+    result["active_protocol_card_officer_key"] = active_key
     return result
+
+
+def work_queue_scope(con, params: dict) -> tuple[str, list]:
+    keys = ("date_from", "date_to", "actual_status", "status", "protocol_card_officer", "protocol_card_officer_key",
+            "queue_officer", "queue_category", "queue_current", "queue_card_category")
+    application_officers.register_protocol_card_scope(con, params)
+    return application_filter({key: params[key] for key in keys if key in params})
+
+
+def work_queue_application_statistics(con, params: dict, *, review_progress: bool,
+                                     group_by: str = "review_officer",
+                                     entity_type: str = "") -> list[dict]:
+    clause, args = work_queue_scope(con, params)
+    return _work_queue_application_statistics(con, clause, args, review_progress=review_progress,
+                                              group_by=group_by, entity_type=entity_type)
+
+
+def work_queue_statistics_payload(con, params: dict) -> dict:
+    scope = {name: value for name, value in params.items() if name != "protocol_card_officer_key"}
+    clause, args = work_queue_scope(con, scope)
+    filters = {
+        "category": params.get("category", [""])[0],
+        "review_officer": params.get("review_officer", [""])[0],
+        "protocol_officer": params.get("protocol_officer", [""])[0],
+        "protocol_card_officer_key": params.get("protocol_card_officer_key", [""])[0],
+        "dk_code": multi_param(params, "dk_code"),
+    }
+    return _work_queue_statistics_payload(con, clause, args,
+        entity_type=application_entity_type(params), filters=filters,
+        decision_statuses=multi_param(params, "decision_status"))
 
 
 def application_selection(params: dict) -> dict:
@@ -2814,6 +2948,10 @@ def application_selection(params: dict) -> dict:
         con.create_function('CASEFOLD', 1, unicode_casefold, deterministic=True)
         con.create_function('DIGITS', 1, lambda value: re.sub(r'\D', '', str(value or '')), deterministic=True)
         con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
+        application_officers.register_protocol_card_scope(con, params)
+        if application_entity_type(params):
+            require_supplier_classification_schema(con)
+            supplier_manual_classification.register_effective_entity_type_sql(con)
         deadline = time.monotonic()+30
         con.set_progress_handler(lambda:int(time.monotonic()>deadline),10000)
         records = [dict(row) for row in con.execute(
@@ -2849,7 +2987,8 @@ def list_applications(params: dict) -> dict:
         "protocolNumber": "af.protocol_number",
         "protocolDate": "af.protocol_date",
         "publicationDate": "af.publication_date",
-        "protocolOfficer": f"CASEFOLD({effective_officer_sql()})",
+        "protocolOfficer": "CASEFOLD(af.protocol_officer)",
+        "effectiveProtocolOfficer": f"CASEFOLD({PROTOCOL_OFFICER_SQL})",
         "protocolRemarks": "CASEFOLD(af.protocol_remarks)",
         "protocolDecision": "CASE af.protocol_decision WHEN '' THEN 1 WHEN 'admit' THEN 2 WHEN 'reject' THEN 3 ELSE 4 END",
         "marketplaceDecision": "CASE af.marketplace_decision WHEN '' THEN 1 WHEN 'admit' THEN 2 WHEN 'reject' THEN 3 ELSE 4 END",
@@ -2869,6 +3008,11 @@ def list_applications(params: dict) -> dict:
     order_sql = ','.join(f"{sort_expressions[item['key']]} {item['direction'].upper()}" for item in sorts)
     if not order_sql: order_sql = f'{order_by} {sort_direction}'
     with db() as con:
+        if application_entity_type(params):
+            con.execute("BEGIN")
+            require_supplier_classification_schema(con)
+            supplier_manual_classification.register_effective_entity_type_sql(con)
+        application_officers.register_protocol_card_scope(con, params)
         total = con.execute(f"""SELECT COUNT(*) FROM submissions s JOIN frameworks f ON f.id=s.framework_id
           LEFT JOIN qualifications q ON q.id=s.qualification_id LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}""", args).fetchone()[0]
@@ -2878,7 +3022,9 @@ def list_applications(params: dict) -> dict:
           (SELECT rc.status FROM registry_contracts rc WHERE rc.qualification_id=q.id ORDER BY rc.synced_at DESC LIMIT 1) registry_status,
           (SELECT rc.milestones_json FROM registry_contracts rc WHERE rc.qualification_id=q.id ORDER BY rc.synced_at DESC LIMIT 1) registry_milestones,
            af.protocol_number,af.protocol_date,af.publication_date,
-           {effective_officer_sql()} protocol_officer,
+           af.protocol_officer,
+            {PROTOCOL_OFFICER_SQL} effective_protocol_officer,
+            {application_officers.PROTOCOL_OFFICER_SOURCE_SQL} protocol_officer_source,
            af.review_officer,
           af.protocol_remarks,af.protocol_decision,af.marketplace_decision,af.compliance_status,af.compliance_comments,
           af.generated_protocol_number,af.generated_protocol_date,af.generated_protocol_decision,af.protocol_generated_at,
@@ -2894,6 +3040,22 @@ def list_applications(params: dict) -> dict:
           LEFT JOIN submission_nazk_controls snc ON snc.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}
           ORDER BY {order_sql}, s.id ASC LIMIT ? OFFSET ?""", (*args, size, (page - 1) * size)).fetchall()]
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        stored_ids = [record["id"] for record in records if record["protocol_officer_source"] == "stored"]
+        audited = {}
+        if stored_ids:
+            placeholders = ",".join("?" for _ in stored_ids)
+            audit_rows = con.execute(f"""SELECT submission_id, new_value FROM audit_log
+              WHERE field_name='protocol_officer' AND submission_id IN ({placeholders})
+              ORDER BY id""", stored_ids)
+            audited = dict(audit_rows)
+        for record in records:
+            value = record["effective_protocol_officer"]
+            record["protocol_card_officer_key"] = key_for(value)
+            record["effective_protocol_officer"] = label_for(value)
+            if record["protocol_officer_source"] == "stored" and audited.get(record["id"]) == record["protocol_officer"]:
+                record["protocol_officer_source"] = "manual"
         formed_protocols.enrich(con, records)
         supplier_codes = sorted({re.sub(r"\D", "", row.get("supplier_code") or "") for row in records
                                  if re.sub(r"\D", "", row.get("supplier_code") or "")})
@@ -2936,6 +3098,7 @@ def list_applications(params: dict) -> dict:
     for row in records:
         item = dict(row)
         decision_status = item.pop("decision_status")
+        item["protocol_assignment_editable"] = decision_status == "pending"
         item["decision"] = decision_label(decision_status)
         item["review_completed"] = decision_status in {"active", "unsuccessful"} or item.get("protocol_decision") in {"admit", "reject"}
         meddata = historical_applications.provenance(item["id"])
@@ -3000,7 +3163,7 @@ HISTORY_SORT_FIELDS = {
     'cpv': 'f.dk_code', 'framework': 'f.title',
     'decision': "CASE COALESCE(q.status,'pending') WHEN 'active' THEN 'Допущено' WHEN 'unsuccessful' THEN 'Відхилено' ELSE 'Очікує рішення' END",
     'contract': 'af.contract_details', 'manager': 'af.manager_name',
-    'officer': 'af.protocol_officer', 'protocol': 'af.protocol_number',
+    'officer': 'af.protocol_officer', 'review_officer': REVIEW_OFFICER_SQL, 'protocol': 'af.protocol_number',
     'protocol_date': 'af.protocol_date', 'remarks': HISTORY_REMARKS_SQL,
 }
 
@@ -3031,12 +3194,23 @@ def application_history(params: dict) -> dict:
         value = params.get(key, [''])[0].strip()
         if value:
             where.append(f'INSTR(CASEFOLD(COALESCE({sql},\'\')),?)>0'); args.append(value.casefold())
-    code = re.sub(r'\D', '', params.get('code', [''])[0])
+    review_officers = [value.strip() for value in params.get('review_officer', []) if value.strip()]
+    if review_officers:
+        where.append(f"{REVIEW_OFFICER_SQL} IN ({','.join('?' for _ in review_officers)})")
+        args.extend(review_officers)
+    code = params.get('code', [''])[0].strip()
+    exact_code = params.get('code_exact') == ['1']
     remarks = params.get('remarks', [''])[0].strip().casefold()
     if remarks:
         where.append(f'INSTR(CASEFOLD({HISTORY_REMARKS_SQL}),?)>0'); args.append(remarks)
     order = history_order_sql(params.get('sorts', ['[]'])[0])
-    if code: where.append('DIGITS(s.supplier_code)=?'); args.append(code)
+    if exact_code:
+        where.append('s.supplier_code=?' if code else '0=1')
+        if code:
+            args.append(code)
+    elif digits := re.sub(r'\D', '', code):
+        where.append('DIGITS(s.supplier_code)=?')
+        args.append(digits)
     for key, op in [('from','>='),('to','<=')]:
         value = params.get(key, [''])[0]
         if value: where.append(f'SUBSTR(s.date_published,1,10){op}?'); args.append(value)
@@ -3057,10 +3231,15 @@ def application_history(params: dict) -> dict:
       LEFT JOIN qualifications q ON q.id=COALESCE(final_q.id,s.qualification_id)
       WHERE """ + ' AND '.join(where)
     with db() as con:
+        review_officer_options = [row[0] for row in con.execute(
+            f"SELECT DISTINCT {REVIEW_OFFICER_SQL} review_officer FROM application_fields af ORDER BY CASEFOLD(review_officer)"
+        )]
         total = con.execute('SELECT COUNT(*)'+source, args).fetchone()[0]
-        items = [dict(row) for row in con.execute("""SELECT s.id,s.supplier_name,s.supplier_code,
+        items = [dict(row) for row in con.execute(f"""SELECT s.id,s.supplier_name,s.supplier_code,
           s.date_published,s.framework_id,f.pretty_id,f.title framework_title,f.dk_code,
-          COALESCE(q.status,'pending') status,af.protocol_decision,af.protocol_officer,
+          COALESCE(q.status,'pending') status,af.protocol_decision,
+          af.protocol_officer,
+          {REVIEW_OFFICER_SQL} review_officer,
           af.protocol_number,af.protocol_date,af.protocol_remarks,af.compliance_comments,
           af.contract_details,af.manager_name,s.documents_json,q.documents_json decision_documents,
           q.status qualification_status,
@@ -3079,7 +3258,8 @@ def application_history(params: dict) -> dict:
         item['documents'], item['decision_documents'], item['registry_documents'] = groups['supplier'], groups['decision'], groups['registry']
         item['document_groups'] = groups
         item['decision'] = decision_label(item['status'])
-    return {'items':items,'total':total,'page':page,'pages':max(1,(total+size-1)//size),'size':size}
+    return {'items':items,'total':total,'page':page,'pages':max(1,(total+size-1)//size),
+            'size':size,'review_officers':review_officer_options}
 
 
 def pqm_schema_metadata() -> dict:
@@ -3108,6 +3288,11 @@ def protocol_readiness(payload: dict) -> dict:
     filter_params = {key: [str(value or "")] for key, value in raw_filters.items()} if isinstance(raw_filters, dict) else {}
     filter_clause, filter_args = application_filter(filter_params)
     with db() as con:
+        if application_entity_type(filter_params):
+            con.execute("BEGIN")
+            require_supplier_classification_schema(con)
+            supplier_manual_classification.register_effective_entity_type_sql(con)
+        application_officers.register_protocol_card_scope(con, filter_params)
         rows = con.execute(f"""SELECT s.id,s.supplier_name,s.supplier_code,s.date_published,
           f.pretty_id,f.dk_code,COALESCE(f.title,'') category_title,COALESCE(af.protocol_number,'') protocol_number,
           COALESCE(af.protocol_decision,'') protocol_decision,
@@ -3115,7 +3300,8 @@ def protocol_readiness(payload: dict) -> dict:
           COALESCE(af.compliance_comments,'') compliance_comments,
           COALESCE(af.document_package,'') document_package,
           COALESCE(af.protocol_remarks,'') protocol_remarks,
-          COALESCE(af.protocol_officer,'') protocol_officer,
+          COALESCE(af.protocol_officer,'') stored_protocol_officer,
+          {PROTOCOL_OFFICER_SQL} protocol_officer,
           COALESCE(af.manager_name,'') manager_name,
           COALESCE(af.protocol_date,'') protocol_date,
           COALESCE(q.status,'pending') source_status
@@ -3124,6 +3310,8 @@ def protocol_readiness(payload: dict) -> dict:
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
           WHERE ({filter_clause}) AND ({' AND '.join(scope)}) ORDER BY s.date_published,s.id""", (*filter_args, *args)).fetchall()
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
         availability_errors = {}
         for raw in rows:
             try:
@@ -3135,6 +3323,12 @@ def protocol_readiness(payload: dict) -> dict:
     items, admitted, rejected, unresolved = [], 0, 0, 0
     for raw in rows:
         row, errors, warnings = dict(raw), [], []
+        row["protocol_card_officer_key"] = key_for(row["protocol_officer"])
+        row["protocol_officer"] = label_for(row["protocol_officer"])
+        if row["protocol_card_officer_key"] == "unassigned":
+            errors.append("Не визначено УО протоколу")
+        elif row["protocol_card_officer_key"].startswith("ambiguous:"):
+            errors.append("Неоднозначна УО протоколу")
         if historical_applications.is_read_only(row["id"]):
             errors.append("Історична заявка MedData доступна лише для перегляду")
         if row['id'] in availability_errors:
@@ -3206,12 +3400,13 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
     items = sorted_protocol_items(result["items"])
     numbers = {str(item.get("protocol_number") or "").strip() for item in items}
     dates = {str(item.get("protocol_date") or "").strip() for item in items}
-    officers = {str(item.get("protocol_officer") or "").strip() for item in items}
+    officer_keys = {item["protocol_card_officer_key"] for item in items}
+    officers = {item["protocol_officer"] for item in items}
     if len(numbers) != 1 or "" in numbers:
         raise ValueError("У заявках мають збігатися номери протоколу")
     if len(dates) != 1 or "" in dates:
         raise ValueError("У заявках мають збігатися дати протоколу")
-    if len(officers) != 1 or "" in officers:
+    if len(officer_keys) != 1 or len(officers) != 1:
         raise ValueError("У заявках має бути визначена одна УО протоколу")
     protocol_number = next(iter(numbers))
     protocol_date = next(iter(dates))
@@ -3225,6 +3420,13 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
     with db() as con:
         con.execute('BEGIN IMMEDIATE')
         assert_protocol_scope(con,[item['id'] for item in items],role,officer_id)
+        key_for = application_officers.protocol_card_keys(con)
+        label_for = application_officers.protocol_card_keys(con, label=True)
+        for item in items:
+            effective = application_officers.effective_officer(con, item["id"])
+            if (key_for(effective) != item["protocol_card_officer_key"]
+                    or label_for(effective) != item["protocol_officer"]):
+                raise ValueError("УО протоколу змінилася. Повторіть перевірку готовності протоколу.")
         return formed_protocols.create(con,items,document_payload,PROTOCOLS_DIR,build_protocol_docx,user)
 
 
@@ -4694,6 +4896,8 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
     version = _clarity_csv_version(csv_version)
     headers = EDR_EXPORT_HEADERS if version == "1" else EDR_EXPORT_HEADERS_V2
     projections = {}
+    monitoring_rows = (filters or {}).get("monitoring_rows", {})
+    normalize_code = str if "monitoring_rows" in (filters or {}) else _digits
     sheet_type = str(sheet_type or "").strip().upper()
     if sheet_type not in {"ФОП", "ЮО", "ALL"}:
         raise ValueError("Оберіть тип експорту: ФОП, ЮО або ALL")
@@ -4703,12 +4907,12 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
     registry_member_codes = set()
     with db() as con:
         for raw in con.execute("SELECT * FROM supplier_edr_profiles"):
-            item = dict(raw); code = _digits(item.get("supplier_code")); supplier_codes.add(code); profiles[code] = item
+            item = dict(raw); code = normalize_code(item.get("supplier_code") or ""); supplier_codes.add(code); profiles[code] = item
         for raw in con.execute("""SELECT s.supplier_code,s.supplier_name,s.date_published,s.synced_at,s.id,
           COALESCE(af.manager_name,'') manager_name FROM submissions s
           LEFT JOIN application_fields af ON af.submission_id=s.id
           ORDER BY COALESCE(NULLIF(s.date_published,''),s.synced_at) DESC,s.id DESC"""):
-            item = dict(raw); code = _digits(item.get("supplier_code"))
+            item = dict(raw); code = normalize_code(item.get("supplier_code") or "")
             if code:
                 supplier_codes.add(code); latest.setdefault(code, item)
         managers = {code: item.get("manager_name", "")
@@ -4716,7 +4920,7 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
         for raw in con.execute("""SELECT s.supplier_code,q.status,
           COALESCE(NULLIF(q.decision_date,''),s.date_published) event_date
           FROM submissions s LEFT JOIN qualifications q ON q.id=s.qualification_id"""):
-            code = _digits(raw["supplier_code"])
+            code = normalize_code(raw["supplier_code"] or "")
             if not code:
                 continue
             active[code] = active.get(code, 0) + (1 if raw["status"] == "active" else 0)
@@ -4727,14 +4931,14 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
                    NULLIF(json_extract(rc.raw_json,'$.date'),''),rc.synced_at) event_date
           FROM registry_contracts rc LEFT JOIN qualifications q ON q.id=rc.qualification_id
           WHERE COALESCE(rc.supplier_code,'')<>''"""):
-            code = _digits(raw["supplier_code"])
+            code = normalize_code(raw["supplier_code"] or "")
             if not code:
                 continue
             registry_member_codes.add(code)
             if raw["status"] == "active" and str(raw["event_date"] or "") > admitted_dates.get(code, ""):
                 admitted_dates[code] = str(raw["event_date"] or "")
         has_code_filter = "supplier_codes" in (filters or {})
-        requested_codes = {_digits(code) for code in (filters or {}).get("supplier_codes", set()) if _digits(code)}
+        requested_codes = {code for value in (filters or {}).get("supplier_codes", set()) if (code := normalize_code(value or ""))}
         export_codes = requested_codes if has_code_filter else registry_member_codes
         canonical_states = edr_sync_v2.canonical_supplier_edr_states(con, export_codes, today=today)
         if version == "2":
@@ -4766,8 +4970,14 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
             "ФОП" if canonical_type == "individual_entrepreneur" or inferred_fop else "ЮО")
         if sheet_type != "ALL" and actual_type != sheet_type:
             continue
+        literal = monitoring_rows.get(row["code"])
         state = canonical_states.get(row["code"], {})
         verification = state.get("verification_event") or {}
+        if literal:
+            # Legacy selected export has no trustworthy normalized key for these identities.
+            state = {"prozorro_status": literal["prozorro_status"], "bucket": literal["freshness"]}
+            verification = {"occurred_at": literal["verification_timestamp"] or literal["verification_date"],
+                            "officer": literal["verification_officer"]}
         checked = _export_date(verification.get("occurred_at") or row["edr_checked_at"])
         effective_checked = checked
         prozorro_status = state.get("prozorro_status", "Неактивний")
@@ -4788,7 +4998,7 @@ def build_supplier_edr_export_rows(sheet_type: str, today=None, filters: dict | 
         precise_event = projection.get("selected_event") or verification
         result.append(dict(zip(headers, [
             row["code"], name, str(row["edr_status"] or ""),
-            row["current_manager"] or row["edr_manager"] or row["latest_manager"],
+            (literal["manager_name"] if literal else row["current_manager"] or row["edr_manager"] or row["latest_manager"]),
             ((_clarity_export_timestamp(precise_event.get("occurred_at") or row["edr_checked_at"]) if effective_checked else "")
              if version == "2" else (effective_checked.strftime("%Y-%m-%d 00:00:00") if effective_checked else "")),
         ] + ([_clarity_prozorro_status(prozorro_status),
@@ -5267,6 +5477,8 @@ def _edr_monitoring_rows() -> list[dict]:
                 if edr_sync_v2.normalized_date(item.get("occurred_at")):
                     ledger.setdefault(code, []).append(item)
             population = edr_sync_v2.monitoring_population_codes(con)
+            automatic_types = supplier_classification.build_index(con)
+            manual_types = supplier_manual_classification.build_index(con)
             card_identities = set(profiles) | set(registry) | set(latest_app)
             card_variants = {}
             for literal in card_identities:
@@ -5285,9 +5497,11 @@ def _edr_monitoring_rows() -> list[dict]:
                 displayed_edr_status = edr_sync_v2.operational_edr_status(
                     status, active_qualification_dates.get(code, ""), ledger.get(code, []),
                     profile.get("edr_status", ""))
-                rows.append({"supplier_code": code,
-                  "supplier_card_available": bool(re.fullmatch(r"[0-9]+", code) and code in card_identities
-                      and card_variants.get(code) == {code}),
+                classification = supplier_manual_classification.apply_effective(
+                    supplier_classification.resolve(automatic_types, code), manual_types.get(code))
+                rows.append({"supplier_code": code, "_entity_type": classification["entity_type"],
+                  "supplier_card_available": code in card_identities,
+                  "_legacy_export_needs_exact_projection": card_variants.get(code) != {code},
                   "supplier_name": profile.get("full_name") or application.get("supplier_name") or reg.get("supplier_name", ""),
                   "edr_full_name": _edr_monitoring_name(profile.get("full_name")),
                   "edr_short_name": _edr_monitoring_name(profile.get("short_name")),
@@ -5333,7 +5547,7 @@ def _edr_monitoring_dk_map() -> dict[str, set[str]]:
 def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_freshness=True) -> list[dict]:
     value = lambda key: str((params.get(key) or [""])[0] or "").strip()
     values = lambda key: {part.strip() for raw in (params.get(key) or []) for part in str(raw or "").split(",") if part.strip()}
-    search, dk_code = value("search").casefold(), value("dk_code")
+    search, dk_codes = value("search").casefold(), values("dk_code")
     entity_type = value("entity_type")
     prozorro_statuses = values("prozorro_status")
     edr_statuses = {_edr_monitoring_status(status) for status in values("edr_status")}
@@ -5344,14 +5558,14 @@ def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_fresh
     full_completeness, short_completeness = value("edr_full_name"), value("edr_short_name")
     if full_completeness not in {"", "filled", "missing"} or short_completeness not in {"", "filled", "missing"}:
         raise ValueError("Невідомий фільтр заповненості назви ЄДР")
-    if entity_type and entity_type not in {"individual_entrepreneur", "legal_entity"}:
+    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
         raise ValueError("Невідомий тип постачальника")
     result = []
-    dk_map = _edr_monitoring_dk_map() if dk_code else {}
+    dk_map = _edr_monitoring_dk_map() if dk_codes else {}
     for row in rows:
         if search and search not in " ".join((row["supplier_code"], row["supplier_name"], row["manager_name"], str(row.get("google_note") or ""))).casefold(): continue
-        if dk_code and dk_code not in dk_map.get(row["supplier_code"], set()): continue
-        if entity_type and supplier_entity_type(row["supplier_code"]) != entity_type: continue
+        if dk_codes and not dk_codes.intersection(dk_map.get(row["supplier_code"], ())): continue
+        if entity_type and row["_entity_type"] != entity_type: continue
         if prozorro_statuses and row["prozorro_status"] not in prozorro_statuses: continue
         if edr_statuses and _edr_monitoring_status(row["edr_status"]) not in edr_statuses: continue
         full_name = bool(_edr_monitoring_name(row.get("edr_full_name")))
@@ -5422,6 +5636,20 @@ def edr_monitoring_filtered_codes(params: dict) -> list[str]:
     return sorted(row["supplier_code"] for row in _filter_edr_monitoring_rows(_edr_monitoring_rows(), params))
 
 
+def _edr_monitoring_export_rows(params: dict, sheet_type="ALL") -> dict:
+    """Use the same effective type scope for all exports from the EDR view."""
+    typed_sheet = {"ФОП": "individual_entrepreneur", "ЮО": "legal_entity"}.get(sheet_type)
+    rows = _filter_edr_monitoring_rows(_edr_monitoring_rows(), params)
+    return {row["supplier_code"]: row for row in rows if typed_sheet is None or row["_entity_type"] == typed_sheet}
+
+
+def _edr_monitoring_selected_filters(selected_codes: set[str], entity_type: str, sheet_type="ALL") -> dict:
+    rows = _edr_monitoring_export_rows({"entity_type": [entity_type]}, sheet_type)
+    codes = selected_codes & rows.keys()
+    return {"supplier_codes": codes,
+            "monitoring_rows": {code: rows[code] for code in codes if rows[code]["_legacy_export_needs_exact_projection"]}}
+
+
 def list_edr_monitoring(params: dict) -> dict:
     """Fast operational EDR register with independent server-side pagination and KPI."""
     page = max(1, int(params.get("page", ["1"])[0] or 1))
@@ -5479,7 +5707,7 @@ def list_qualified_suppliers(params: dict) -> dict:
     admission_from = params.get("admission_from", [""])[0].strip()
     admission_to = params.get("admission_to", [""])[0].strip()
     include_codes = params.get("_include_codes", [""])[0] == "1"
-    if entity_type and entity_type not in {"individual_entrepreneur", "legal_entity"}:
+    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
         raise ValueError("Невідомий тип постачальника")
     page = max(1, int(params.get("page", ["1"])[0] or 1))
     size = min(200, max(10, int(params.get("size", ["100"])[0] or 100)))
@@ -5589,7 +5817,10 @@ def list_qualified_suppliers(params: dict) -> dict:
     source_args = [*scope_args, *scope_args]
     query_args = source_args + args
     with db() as con:
-        con.create_function("SUPPLIER_ENTITY_TYPE", 1, lambda code: supplier_entity_type(str(code or "")), deterministic=True)
+        effective = None
+        if entity_type:
+            require_supplier_classification_schema(con)
+            effective = supplier_manual_classification.register_effective_entity_type_sql(con)
         canonical_states = (edr_sync_v2.canonical_supplier_edr_states(con)
                             if freshness or verification_from or verification_to
                             or admission_from or admission_to else {})
@@ -5637,6 +5868,16 @@ def list_qualified_suppliers(params: dict) -> dict:
             "SELECT DISTINCT full_name FROM nazk_registry WHERE full_name<>''"
         )}
         supplier_codes = [row["code"] for row in rows]
+        effective_labels = {}
+        if supplier_codes and not include_codes:
+            if effective is None:
+                effective = supplier_manual_classification.register_effective_entity_type_sql(con)
+            for supplier_code in supplier_codes:
+                classification = effective(supplier_code)
+                effective_labels[supplier_code] = {
+                    "subject": classification["effective_subject_type_label"],
+                    "residency": classification["residency_label"],
+                }
         page_application_stats = {}
         if supplier_codes:
             placeholders = ",".join("?" for _ in supplier_codes)
@@ -5774,7 +6015,9 @@ def list_qualified_suppliers(params: dict) -> dict:
             item["dk_codes"] = application_stats.get("application_dk_codes") or item.get("dk_codes") or ""
     for item in items:
         code = re.sub(r"\D", "", item.get("code") or "")
-        profile = edr_profiles.get(code) or edr_profiles.get(item.get("code")) or {}
+        profile = edr_profiles.get(item["code"], {})
+        if item["code"] in effective_labels:
+            item["effective_type_labels"] = effective_labels[item["code"]]
         canonical_state = canonical_states.get(code, {})
         verification = canonical_state.get("verification_event")
         if verification:
@@ -5875,24 +6118,80 @@ def supplier_registry_excel(params, *, connection=None):
 
 
 def latest_supplier_submission_name(con, code):
-    row=con.execute('''SELECT supplier_name FROM submissions WHERE DIGITS(supplier_code)=?
+    row=con.execute('''SELECT supplier_name FROM submissions WHERE supplier_code=?
       ORDER BY julianday(date_published) DESC,id DESC LIMIT 1''',(code,)).fetchone()
     return row[0] if row else ''
+
+class SupplierClassificationSchemaUnavailable(RuntimeError):
+    pass
+
+
+def require_supplier_classification_schema(con):
+    names = {row[0] for row in con.execute("""SELECT name FROM sqlite_master
+        WHERE (type='table' AND name IN ('supplier_manual_classifications','supplier_manual_classification_events'))
+           OR (type='index' AND name='ix_supplier_manual_classification_events_code')""")}
+    if len(names) != 3:
+        raise SupplierClassificationSchemaUnavailable("Потрібна міграція класифікації постачальників")
+
+
+def supplier_classification_details(supplier_code: str) -> dict:
+    code = supplier_manual_classification._clean_code(supplier_code)
+    with db() as con:
+        con.execute("BEGIN")
+        require_supplier_classification_schema(con)
+        if code not in supplier_manual_classification.known_codes(con):
+            raise KeyError(code)
+        automatic = supplier_classification.resolve(supplier_classification.build_index(con), code)
+        manual_row = supplier_manual_classification.current_record(con, code)
+        result = supplier_manual_classification.detail(automatic, dict(manual_row) if manual_row else None)
+        result["history"] = supplier_manual_classification.history(con, code)
+        return result
+
+def card_known_manager(con, code: str, profile) -> dict:
+    """Resolve a card's own manager without merging different textual identifiers."""
+    def latest_current():
+        return con.execute("""SELECT * FROM supplier_managers WHERE supplier_code=? AND is_current=1
+            ORDER BY COALESCE(NULLIF(updated_at,''),created_at) DESC,id DESC""", (code,))
+
+    for record in latest_current():
+        if edr_sync_v2.valid_manager_name(record["manager_name"]):
+            return {**dict(record), "resolution_source": "supplier_managers"}
+    if profile and edr_sync_v2.valid_manager_name(profile["manager_name"]):
+        return {"manager_name": edr_sync_v2.clean(profile["manager_name"]),
+                "source": f"Google Sheets: {profile['source_sheet'] or 'ЄДР'}",
+                "observed_at": profile["edr_checked_at"] or profile["synced_at"] or "",
+                "updated_at": profile["synced_at"] or "", "resolution_source": "edr_profile"}
+    records = con.execute("""SELECT s.id, s.date_published, s.synced_at, af.manager_name
+        FROM submissions s JOIN application_fields af ON af.submission_id=s.id
+        WHERE s.supplier_code=? AND TRIM(COALESCE(af.manager_name,''))<>''
+        ORDER BY COALESCE(NULLIF(s.date_published,''),NULLIF(s.synced_at,''),'') DESC,s.id DESC""", (code,))
+    for record in records:
+        if edr_sync_v2.valid_manager_name(record["manager_name"]):
+            return {"manager_name": edr_sync_v2.clean(record["manager_name"]), "source": "application",
+                    "source_submission_id": record["id"], "observed_at": record["date_published"] or record["synced_at"] or "",
+                    "resolution_source": "application"}
+    return {}
+
 
 def supplier_profile(supplier_code: str) -> dict:
     """Full local PQM/Bids/registry card for one supplier."""
     import nazk_registry_evidence
-    code = re.sub(r"\D", "", urllib.parse.unquote(supplier_code or ""))
-    if not code:
-        raise KeyError(supplier_code)
+    try:
+        code = supplier_manual_classification._clean_code(urllib.parse.unquote(supplier_code or ""))
+    except ValueError as exc:
+        raise KeyError(supplier_code) from exc
+    numeric_code = bool(re.fullmatch(r"[0-9]+", code))
     with db() as con:
         con.create_function("PQM_TIMESTAMP_US", 1, _timestamp_us, deterministic=True)
         latest_submission_name = latest_supplier_submission_name(con,code)
-        summary = con.execute("SELECT * FROM supplier_registry_summary WHERE DIGITS(supplier_code)=?", (code,)).fetchone()
-        profile = con.execute("SELECT * FROM supplier_edr_profiles WHERE DIGITS(supplier_code)=?", (code,)).fetchone()
-        supplier_note = con.execute("SELECT * FROM supplier_notes WHERE DIGITS(supplier_code)=?", (code,)).fetchone()
-        current_manager_row = edr_sync_v2.resolve_known_manager(con, code)
-        nazk_review = con.execute("SELECT * FROM supplier_nazk_reviews WHERE DIGITS(supplier_code)=?", (code,)).fetchone()
+        summary = con.execute("SELECT * FROM supplier_registry_summary WHERE supplier_code=?", (code,)).fetchone()
+        profile = con.execute("SELECT * FROM supplier_edr_profiles WHERE supplier_code=?", (code,)).fetchone()
+        supplier_note = con.execute("SELECT * FROM supplier_notes WHERE supplier_code=?", (code,)).fetchone()
+        if summary is None and profile is None and not con.execute(
+                "SELECT 1 FROM submissions WHERE supplier_code=? LIMIT 1", (code,)).fetchone():
+            raise KeyError(supplier_code)
+        current_manager_row = card_known_manager(con, code, profile)
+        nazk_review = con.execute("SELECT * FROM supplier_nazk_reviews WHERE supplier_code=?", (code,)).fetchone()
         nazk_check_history = [dict(row) for row in con.execute("""SELECT
           ctrl.submission_id,ctrl.manager_name,ctrl.checked_at,ctrl.checked_by,ctrl.comment,
           chk.id check_id,chk.workflow_status,chk.result,chk.evidence_date,
@@ -5906,7 +6205,7 @@ def supplier_profile(supplier_code: str) -> dict:
             AND doc.submission_id=ctrl.submission_id
             AND ((COALESCE(doc.prozorro_document_id,'')<>'' AND doc.prozorro_document_id=ctrl.selected_document_id)
               OR (COALESCE(doc.url,'')<>'' AND doc.url=ctrl.selected_document_url))
-          WHERE DIGITS(ctrl.supplier_code)=? AND chk.workflow_status='completed'
+          WHERE ctrl.supplier_code=? AND chk.workflow_status='completed'
             AND chk.result IN ('refuted','confirmed')
           ORDER BY COALESCE(ctrl.checked_at,chk.completed_at,chk.created_at) DESC,chk.id DESC""", (code,))]
         nazk_check_columns = {row[1] for row in con.execute("PRAGMA table_info(supplier_nazk_checks)")}
@@ -5932,7 +6231,7 @@ def supplier_profile(supplier_code: str) -> dict:
           LEFT JOIN supplier_nazk_check_documents doc ON doc.id=(
             SELECT d.id FROM supplier_nazk_check_documents d WHERE d.check_id=chk.id
             ORDER BY d.created_at DESC,d.id DESC LIMIT 1)
-          WHERE DIGITS(chk.supplier_code)=?
+          WHERE chk.supplier_code=?
           ORDER BY COALESCE(chk.completed_at,chk.updated_at,chk.started_at) DESC,chk.id DESC""", (code,))]
         evidence_tables = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         for check in supplier_nazk_checks:
@@ -5971,7 +6270,7 @@ def supplier_profile(supplier_code: str) -> dict:
           FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id
           LEFT JOIN framework_officers fo ON fo.framework_id=rc.framework_id
           LEFT JOIN qualifications q ON q.id=rc.qualification_id
-          WHERE DIGITS(rc.supplier_code)=?), ranked AS (
+          WHERE rc.supplier_code=?), ranked AS (
           SELECT contract_events.*,ROW_NUMBER() OVER (PARTITION BY framework_id
             ORDER BY PQM_TIMESTAMP_US(event_date) DESC,id DESC) rn FROM contract_events)
           SELECT id,status,framework_id,framework_title,dk_code,marketplace_url,event_date,event_label FROM ranked
@@ -5986,13 +6285,13 @@ def supplier_profile(supplier_code: str) -> dict:
         qualification_by_framework = {row["framework_id"]: row for row in qualifications}
         amcu = [dict(row) for row in con.execute("""SELECT offender_name,offender_code,decision_no,
           decision_date,authority,court_case_no FROM amcu_registry
-          WHERE DIGITS(offender_code)=? ORDER BY decision_date DESC""", (code,))]
+          WHERE offender_code=? ORDER BY decision_date DESC""", (code,))]
         manager_names = []
         if profile and profile["manager_name"]:
             manager_names.append(profile["manager_name"])
         manager_names.extend(row[0] for row in con.execute("""SELECT DISTINCT af.manager_name
           FROM submissions s JOIN application_fields af ON af.submission_id=s.id
-          WHERE DIGITS(s.supplier_code)=? AND COALESCE(af.manager_name,'')<>''""", (code,)))
+          WHERE s.supplier_code=? AND COALESCE(af.manager_name,'')<>''""", (code,)))
         normalized_managers = {" ".join(re.sub(r"[’'`\-]+", " ", name.casefold()).split()) for name in manager_names if name}
         nazk = []
         if normalized_managers:
@@ -6006,26 +6305,26 @@ def supplier_profile(supplier_code: str) -> dict:
             (current_manager_row["manager_name"],),
         ).fetchone())
         missing_registry_cancelled = bool(con.execute("""SELECT 1 FROM operational_tasks
-          WHERE task_type='nazk_check' AND DIGITS(supplier_code)=?
+          WHERE task_type='nazk_check' AND supplier_code=?
             AND status='cancelled' AND resolution_code='nazk_record_no_longer_present' LIMIT 1""",
           (code,)).fetchone())
         record_no_longer_present = missing_registry_cancelled and not current_registry_match
-        nazk_application_state = get_supplier_application_nazk_state(con, code)
+        nazk_application_state = get_supplier_application_nazk_state(con, code, exact_code=True)
         violation_reports = [dict(row) for row in con.execute("""SELECT report_id,status,date_published,
           reason,description,decision_resolution,decision_description,decision_date,tender_pretty_id,
-          contract_pretty_id,authority_name FROM violation_reports WHERE DIGITS(defendant_code)=?
+          contract_pretty_id,authority_name FROM violation_reports WHERE defendant_code=?
           ORDER BY COALESCE(NULLIF(decision_date,''),date_published) DESC LIMIT 100""", (code,))]
         violation_summary_row = con.execute("""SELECT COUNT(*) submitted,
           SUM(CASE WHEN status='satisfied' THEN 1 ELSE 0 END) satisfied,
           SUM(CASE WHEN status='satisfied' AND COALESCE(decision_date,'')='' THEN 1 ELSE 0 END) satisfied_without_decision_date
-          FROM violation_reports WHERE DIGITS(defendant_code)=?""", (code,)).fetchone()
+          FROM violation_reports WHERE defendant_code=?""", (code,)).fetchone()
         violation_summary = {
             key: int((violation_summary_row[key] if violation_summary_row else 0) or 0)
             for key in ("submitted", "satisfied", "satisfied_without_decision_date")
         }
         satisfied_decision_dates = [row[0] for row in con.execute(
             "SELECT decision_date FROM violation_reports "
-            "WHERE DIGITS(defendant_code)=? AND status='satisfied' "
+            "WHERE defendant_code=? AND status='satisfied' "
             "AND COALESCE(decision_date,'')<>''",
             (code,),
         )]
@@ -6033,7 +6332,7 @@ def supplier_profile(supplier_code: str) -> dict:
         violation_summary["thresholds_note"] = (
             "П. 52: враховано задоволені звернення за датою рішення; межі періодів включні."
         )
-        contacts = supplier_contacts(con, code)
+        contacts = supplier_contacts(con, code, exact_code=True)
         application_rows = [dict(row) for row in con.execute("""SELECT s.id,s.framework_id,
           COALESCE(NULLIF(f.pretty_id,''),f.id) framework_pretty_id,f.dk_code,f.title framework_title,
           COALESCE(fo.marketplace_url,'') marketplace_url,
@@ -6050,7 +6349,7 @@ def supplier_profile(supplier_code: str) -> dict:
           ),s.qualification_id)
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
-          WHERE DIGITS(s.supplier_code)=?
+          WHERE s.supplier_code=?
           ORDER BY COALESCE(f.dk_code,''),COALESCE(f.title,''),s.framework_id,
             COALESCE(NULLIF(s.date_published,''),s.synced_at) DESC,s.id DESC""", (code,))]
         application_history_groups = []
@@ -6080,6 +6379,8 @@ def supplier_profile(supplier_code: str) -> dict:
                                                             group["framework_pretty_id"] or ""))
     bids_summary = {"participations": 0, "wins": 0, "last_participation_date": ""}
     try:
+        if not numeric_code:
+            raise BidsUnavailableError("Bids потребує числового коду")
         with bids_db() as con:
             row = con.execute("""SELECT COUNT(DISTINCT b.tender_id) participations,
               MAX(COALESCE(t.tender_start,t.date_created,b.bid_date)) last_participation_date
@@ -6116,7 +6417,14 @@ def supplier_profile(supplier_code: str) -> dict:
         profile_data["edr_status"] = edr_sync_v2.compatible_edr_status(
             profile_data.get("edr_status"))
     with db() as event_con:
-        canonical_edr = edr_sync_v2.canonical_supplier_edr_states(event_con, [code]).get(code, {})
+        if numeric_code:
+            canonical_edr = edr_sync_v2.canonical_supplier_edr_states(event_con, [code]).get(code, {})
+        else:
+            projection = edr_sync_v2.current_verification_projections(event_con, [code])[code]
+            prozorro_status = edr_sync_v2.canonical_prozorro_statuses(event_con, [code])[code]
+            canonical_edr = {**edr_sync_v2.freshness_state(prozorro_status, projection["verification_date"]),
+                             "prozorro_status": prozorro_status,
+                             "verification_event": projection["selected_event"]}
         verification = canonical_edr.get("verification_event")
     if verification:
         profile_data.update(edr_checked_at=verification.get("occurred_at") or "",
@@ -6141,9 +6449,9 @@ def supplier_profile(supplier_code: str) -> dict:
 
 def supplier_procurements(supplier_code: str, params: dict) -> dict:
     """On-demand, paged ProzorroBids rows. Supplier profile never calls this."""
-    code = re.sub(r"\D", "", urllib.parse.unquote(supplier_code or ""))
-    if not code:
-        raise KeyError(supplier_code)
+    code = urllib.parse.unquote(supplier_code or "")
+    if not re.fullmatch(r"[0-9]+", code):
+        raise ValueError("Bids доступний лише для цифрового ідентифікатора постачальника")
     page = max(1, int(params.get("page", ["1"])[0] or 1))
     size = min(200, max(10, int(params.get("size", ["50"])[0] or 50)))
     result = params.get("result", [""])[0].strip().lower()
@@ -10789,7 +11097,12 @@ def launch_document_check_job(job_id: str, submission_id: str, selection=None, *
     return True
 
 
-class Handler(BaseHTTPRequestHandler):
+import pqm_static
+from pqm_http_diagnostics import HttpExperiment
+import pqm_startup
+
+
+class Handler(HttpExperiment, BaseHTTPRequestHandler):
     server_version = "PQM/0.1"
 
     def end_headers(self):
@@ -11055,11 +11368,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({'error':'Рядок заблоковано виконаною дією на майданчику','status':409},409)
         try:
             method()
+        except SupplierClassificationSchemaUnavailable as exc:
+            self.send_json({"error": str(exc), "code": "supplier_classification_schema_unavailable"}, 503)
         except BidsUnavailableError as exc:
             self.send_json({"error": str(exc), "code": "bids_unavailable", "available": False}, 503)
         except json.JSONDecodeError:
             self.send_json({"error": "Некоректний JSON у запиті", "status": 400}, 400)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError) as error:
+            self.note_pqm_disconnect(error)
             return
         except Exception as exc:
             path = urllib.parse.urlparse(self.path).path
@@ -11082,6 +11398,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/.pqm-static-revision":
+            body = (pqm_static.revision() + "\n").encode("ascii")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=ascii")
+            self.send_header("Cache-Control", pqm_static.NO_STORE)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path in {'/api/operational-tasks/summary', '/api/violation-reports/summary'}:
             result = ui_action_summary.summary(DB_PATH,
                 'tasks' if parsed.path.startswith('/api/operational-tasks/') else 'appeals',
@@ -11095,7 +11420,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers();self.wfile.write(raw)
             return
         if parsed.path == '/api/applications/selection':
-            result = application_selection(urllib.parse.parse_qs(parsed.query))
+            try:
+                result = application_selection(urllib.parse.parse_qs(parsed.query))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
             raw = json.dumps(result,ensure_ascii=False).encode('utf-8')
             self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8')
             self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(raw)))
@@ -11392,9 +11720,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Забагато одночасних перевірок. Спробуйте пізніше."}, 429)
             return self.send_json({"job_id": job_id, "status": "running"}, 202)
         if parsed.path == "/api/applications":
-            return self.send_json(list_applications(urllib.parse.parse_qs(parsed.query)))
+            try:
+                return self.send_json(list_applications(urllib.parse.parse_qs(parsed.query)))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
         if parsed.path == "/api/suppliers-registry":
-            return self.send_json(list_qualified_suppliers(urllib.parse.parse_qs(parsed.query)))
+            try:
+                return self.send_json(list_qualified_suppliers(urllib.parse.parse_qs(parsed.query)))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
+            except SupplierClassificationSchemaUnavailable as exc:
+                return self.send_json({"error": str(exc)}, 503)
         if parsed.path == "/api/suppliers-registry-risk-counts":
             return self.send_json(supplier_risk_counts())
         if parsed.path == "/api/edr-monitoring":
@@ -11448,10 +11784,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(supplier_profile(code))
             except KeyError:
                 return self.send_json({"error": "Постачальника не знайдено"}, 404)
+        if parsed.path.startswith("/api/supplier-classifications/"):
+            code = urllib.parse.unquote(parsed.path.removeprefix("/api/supplier-classifications/"))
+            try:
+                return self.send_json(supplier_classification_details(code))
+            except KeyError:
+                return self.send_json({"error": "Постачальника не знайдено"}, 404)
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
         if parsed.path.startswith("/api/supplier-procurements/"):
             code = parsed.path.removeprefix("/api/supplier-procurements/")
             try:
                 return self.send_json(supplier_procurements(code, urllib.parse.parse_qs(parsed.query)))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
             except KeyError:
                 return self.send_json({"error": "Постачальника не знайдено"}, 404)
         if parsed.path == "/api/admin/frameworks":
@@ -11499,7 +11845,22 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/violation-reports":
             return self.send_json(list_violation_reports(urllib.parse.parse_qs(parsed.query)))
         if parsed.path == "/api/uo-work-queue":
-            query = {key: values[0] if values else "" for key, values in urllib.parse.parse_qs(parsed.query).items()}
+            params = urllib.parse.parse_qs(parsed.query)
+            summary = params.get("summary", [""])[0]
+            if summary in {"review-progress", "application-statistics"}:
+                try:
+                    with db() as con:
+                        con.execute("BEGIN")
+                        require_supplier_classification_schema(con)
+                        if summary == "application-statistics":
+                            return self.send_json(work_queue_statistics_payload(con, params))
+                        return self.send_json({"items": work_queue_application_statistics(
+                            con, params, review_progress=summary == "review-progress",
+                            group_by=params.get("group_by", ["review_officer"])[0],
+                            entity_type=params.get("entity_type", [""])[0])})
+                except ValueError as exc:
+                    return self.send_json({"error": str(exc)}, 400)
+            query = {key: values[0] if values else "" for key, values in params.items()}
             with db() as con:
                 return self.send_json(get_uo_work_queue(
                     con, query, self.auth_user, violation_report_owned_by_pqm))
@@ -11568,7 +11929,10 @@ class Handler(BaseHTTPRequestHandler):
             except KeyError:
                 return self.send_json({"error": "Звернення не знайдено"}, 404)
         if parsed.path == "/api/stats":
-            return self.send_json(application_stats(urllib.parse.parse_qs(parsed.query)))
+            try:
+                return self.send_json(application_stats(urllib.parse.parse_qs(parsed.query)))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
         if parsed.path.startswith("/api/applications/") and parsed.path.endswith("/archive"):
             submission_id = urllib.parse.unquote(parsed.path.split("/")[3])
             result = build_application_archive(submission_id)
@@ -11686,14 +12050,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(supplier_edr_sync_status())
         if parsed.path == "/api/supplier-edr-export":
             query = urllib.parse.parse_qs(parsed.query)
+            monitoring = query.get("view") == ["edr_monitoring"]
             try:
-                csv_version = _clarity_csv_version((query.get("csv_version") or ["1"])[0])
+                csv_version = _clarity_csv_version((query.get("csv_version") or ["2" if monitoring else "1"])[0])
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
             sheet_type = (query.get("type") or ["ALL"])[0].upper()
             mode = (query.get("mode") or ["filtered"])[0]
-            selected_codes = {_digits(value) for raw in query.get("codes", [])
-                              for value in raw.split(",") if _digits(value)}
+            normalize_code = str if monitoring else _digits
+            selected_codes = {normalize_code(value) for raw in query.get("codes", [])
+                              for value in raw.split(",") if normalize_code(value)}
             if mode == "selected" and not selected_codes:
                 return self.send_json({"error": "Оберіть щонайменше одного постачальника"}, 400)
             status_map = {"active": "Активний", "suspended": "Призупинений",
@@ -11705,7 +12071,7 @@ class Handler(BaseHTTPRequestHandler):
                 status_values = {monitoring_status}
             if not status_values and (mode == "selected" or (query.get("freshness") or [""])[0] in {"not_current", "not_checked"}):
                 status_values = set(status_map.values())
-            if not status_values and query.get("view") == ["edr_monitoring"]:
+            if not status_values and monitoring:
                 status_values = set(status_map.values())
             filtered_codes = selected_codes
             if mode != "selected":
@@ -11713,11 +12079,7 @@ class Handler(BaseHTTPRequestHandler):
                                   if key in {"search", "entity_type", "status", "prozorro_status", "edr_status", "edr_names", "edr_full_name", "edr_short_name", "freshness",
                                              "verification_from", "verification_to", "application_from",
                                              "application_to", "admission_from", "admission_to", "dk_code", "risk"}}
-                if query.get("view") == ["edr_monitoring"]:
-                    if "status" in listing_params:
-                        listing_params["prozorro_status"] = listing_params.pop("status")
-                    filtered_codes = set(edr_monitoring_filtered_codes(listing_params))
-                else:
+                if not monitoring:
                     if sheet_type == "ФОП":
                         listing_params["entity_type"] = ["individual_entrepreneur"]
                     elif sheet_type == "ЮО":
@@ -11735,9 +12097,20 @@ class Handler(BaseHTTPRequestHandler):
                 "selected_mode": mode == "selected",
             }
             try:
-                raw = (edr_monitoring_export_csv(filtered_codes, csv_version=csv_version)
-                       if mode != "selected" and query.get("view") == ["edr_monitoring"]
-                       else supplier_edr_export_csv(sheet_type, filters, csv_version=csv_version))
+                if monitoring and sheet_type not in {"ALL", "ФОП", "ЮО"}:
+                    raise ValueError("Невідомий тип постачальника: ФОП, ЮО або ALL")
+                if monitoring and mode == "selected":
+                    entity_type = (query.get("entity_type") or [""])[0]
+                    filters.update(_edr_monitoring_selected_filters(selected_codes, entity_type, sheet_type))
+                    raw = supplier_edr_export_csv("ALL", filters, csv_version=csv_version)
+                elif monitoring:
+                    if "status" in listing_params:
+                        listing_params["prozorro_status"] = listing_params.pop("status")
+                    codes = (edr_monitoring_filtered_codes(listing_params) if sheet_type == "ALL"
+                             else _edr_monitoring_export_rows(listing_params, sheet_type))
+                    raw = edr_monitoring_export_csv(codes, csv_version=csv_version)
+                else:
+                    raw = supplier_edr_export_csv(sheet_type, filters, csv_version=csv_version)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
             filename = (f"{sheet_type}_ЄДР.csv" if sheet_type in {"ФОП", "ЮО"}
@@ -11800,12 +12173,22 @@ class Handler(BaseHTTPRequestHandler):
                 or not (path in {"index.html"} or (target.parent == ROOT and target.suffix in {".js", ".css"})
                         or (ROOT / "assets") in target.parents)):
             return self.send_error(404)
-        raw = target.read_bytes()
-        if SANDBOX_MODE and path == "index.html":
-            raw = sandbox_runtime.decorate_html(raw)
+        raw = pqm_static.read_public(target)
+        if path == "index.html":
+            if SANDBOX_MODE:
+                raw = sandbox_runtime.decorate_html(raw)
+            raw = pqm_startup.guard(pqm_static.version_html(raw))
+            cache = pqm_static.NO_STORE
+        else:
+            cache = pqm_static.cache_control(path, parsed.query, raw)
+            if cache is None:
+                self.send_response(404)
+                self.send_header("Cache-Control", pqm_static.NO_STORE)
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
         self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream")
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.send_header("Cache-Control", cache)
         self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
 
     def _do_POST(self):
@@ -12539,17 +12922,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"started": True}, 202)
         if parsed.path == "/api/supplier-edr-export":
             payload = self.read_json()
-            selected_codes = {_digits(value) for value in (payload.get("supplier_codes") or []) if _digits(value)}
+            monitoring = payload.get("view") == "edr_monitoring"
+            normalize_code = str if monitoring else _digits
+            selected_codes = {normalize_code(value) for value in (payload.get("supplier_codes") or [])
+                              if value and normalize_code(value)}
             if not selected_codes:
                 return self.send_json({"error": "Оберіть щонайменше одного постачальника"}, 400)
             if len(selected_codes) > 5000:
                 return self.send_json({"error": "За один раз можна експортувати до 5000 вибраних постачальників"}, 400)
+            filters = {"supplier_codes": selected_codes, "selected_mode": True,
+                       "prozorro_statuses": {"Активний", "Призупинений", "Неактивний", "Ще не в реєстрі"}}
             try:
-                csv_version = _clarity_csv_version(payload.get("csv_version", "1"))
+                csv_version = _clarity_csv_version(payload.get("csv_version", "2" if monitoring else "1"))
+                if monitoring:
+                    filters.update(_edr_monitoring_selected_filters(selected_codes, payload.get("entity_type") or ""))
+                raw = supplier_edr_export_csv("ALL", filters, csv_version=csv_version)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
-            raw = supplier_edr_export_csv("ALL", {"supplier_codes": selected_codes, "selected_mode": True,
-                                                   "prozorro_statuses": {"Активний", "Призупинений", "Неактивний", "Ще не в реєстрі"}}, csv_version=csv_version)
             filename = "ClarityChecker_вибрані_v2.csv" if csv_version == "2" else "ClarityChecker_вибрані.csv"
             self.send_response(200)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
@@ -12732,6 +13121,77 @@ class Handler(BaseHTTPRequestHandler):
             if not start_amcu_registry_refresh(raw, str(payload.get("filename") or filename or "АМКУ.xlsx")):
                 return self.send_json({"error": "Оновлення довідника АМКУ уже виконується"}, 409)
             return self.send_json({"started": True}, 202)
+        classification_single = re.fullmatch(r"/api/suppliers/([^/]+)/classification", parsed.path)
+        classification_bulk_preview = parsed.path == "/api/supplier-classifications/bulk/preview"
+        classification_bulk_apply = parsed.path == "/api/supplier-classifications/bulk/apply"
+        if classification_single or classification_bulk_preview or classification_bulk_apply:
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1_000_000:
+                    return self.send_json({"error": "Розмір запиту класифікації некоректний"}, 413)
+                payload = self.read_json()
+                if not isinstance(payload, dict):
+                    raise ValueError("Некоректний запит класифікації")
+                if classification_bulk_preview:
+                    cancel = payload.get("operation") == "cancel"
+                    expected = {"supplier_codes", "operation"} if cancel else {"supplier_codes", "subject_type", "residency"}
+                    if set(payload) != expected:
+                        raise ValueError("Набір полів попереднього перегляду некоректний")
+                    with db() as con:
+                        con.execute("BEGIN")
+                        require_supplier_classification_schema(con)
+                        rows = supplier_manual_classification.preview_many(
+                            con, payload["supplier_codes"], payload.get("subject_type", ""), payload.get("residency", ""), cancel=cancel)
+                    return self.send_json({"items": rows, "selected_count": len(rows),
+                        "manual_replacements": sum(bool(row["manual_decision_exists"]) for row in rows)})
+                if self.auth_officer_id is None:
+                    return self.send_json({"error": "Для рішення потрібно визначити УО в обліковому записі"}, 403)
+                with db() as con:
+                    require_supplier_classification_schema(con)
+                    officer = con.execute("SELECT full_name,active FROM authorized_officers WHERE id=?",
+                                          (self.auth_officer_id,)).fetchone()
+                    if not officer or not officer["active"]:
+                        return self.send_json({"error": "УО не знайдено або її обліковий запис неактивний"}, 403)
+                    if classification_single:
+                        if set(payload) - {"operation", "expected_revision", "subject_type", "residency", "confirm_replace"}:
+                            raise ValueError("Набір полів рішення некоректний")
+                        code = urllib.parse.unquote(classification_single.group(1))
+                        operation = payload.get("operation")
+                        cancel = operation == "cancel"
+                        if operation not in {"set", "cancel"}:
+                            raise ValueError("Невідома дія з ручною класифікацією")
+                        decisions = [{"supplier_code": code,
+                                      "expected_revision": payload.get("expected_revision"),
+                                      **({} if cancel else {"subject_type": payload.get("subject_type"),
+                                                           "residency": payload.get("residency")})}]
+                        confirm_replace = payload.get("confirm_replace") is True
+                    else:
+                        operation = payload.get("operation", "set")
+                        if (set(payload) - {"decisions", "confirm_replace", "operation"}
+                            or not isinstance(payload.get("decisions"), list) or operation not in {"set", "cancel"}):
+                            raise ValueError("Набір полів масового рішення некоректний")
+                        decisions = payload["decisions"]
+                        cancel = operation == "cancel"
+                        confirm_replace = payload.get("confirm_replace") is True
+                        if cancel and not confirm_replace:
+                            raise ValueError("Потрібно підтвердити скасування ручних рішень")
+                    result = supplier_manual_classification.save_many(
+                        con, decisions, actor=self.auth_user, officer_id=self.auth_officer_id,
+                        officer_name=officer["full_name"], confirm_replace=confirm_replace, cancel=cancel)
+                if classification_single:
+                    code = urllib.parse.unquote(classification_single.group(1))
+                    return self.send_json({"saved": True, "item": result[0],
+                                           "classification": supplier_classification_details(code)})
+                return self.send_json({"saved": True, "items": result, "changed_count": sum(x["changed"] for x in result)})
+            except supplier_manual_classification.RevisionConflict as exc:
+                return self.send_json({"error": str(exc), "code": "classification_revision_conflict",
+                                       "current_revision": exc.current_revision}, 409)
+            except supplier_manual_classification.ExistingManualDecision as exc:
+                return self.send_json({"error": str(exc), "code": "manual_classification_exists"}, 409)
+            except KeyError as exc:
+                return self.send_json({"error": "Постачальника не знайдено", "supplier_code": str(exc.args[0])}, 404)
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                return self.send_json({"error": str(exc)}, 400)
         return self.send_error(404)
 
     def _do_PATCH(self):
@@ -12961,13 +13421,14 @@ class Handler(BaseHTTPRequestHandler):
                       (framework_id, officer, marketplace_url, category, "PQM", now_iso()))
             return self.send_json({"saved": True})
         if parsed.path.startswith("/api/suppliers/") and parsed.path.endswith("/nazk-check"):
-            supplier_code = re.sub(r"\D", "", urllib.parse.unquote(parsed.path.split("/")[3]))
+            supplier_code = urllib.parse.unquote(parsed.path.split("/")[3])
             payload = self.read_json()
             try:
+                supplier_manual_classification._clean_code(supplier_code)
                 check_id = int(payload.get("check_id") or 0)
                 with db() as con:
                     owner = con.execute("SELECT supplier_code FROM supplier_nazk_checks WHERE id=?", (check_id,)).fetchone()
-                    if not owner or re.sub(r"\D", "", owner["supplier_code"] or "") != supplier_code:
+                    if not owner or owner["supplier_code"] != supplier_code:
                         raise ValueError("Перевірку НАЗК цього постачальника не знайдено")
                     if payload.get("action") == "request_sent":
                         result = mark_supplier_nazk_request_sent(
@@ -12990,14 +13451,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": str(exc)}, 400)
         supplier_note_match = re.fullmatch(r"/api/suppliers/([^/]+)/note", parsed.path)
         if supplier_note_match:
-            supplier_code = re.sub(r"\D", "", urllib.parse.unquote(supplier_note_match.group(1)))
-            if not supplier_code:
-                return self.send_json({"error": "Не визначено код постачальника"}, 400)
+            try:
+                supplier_code = supplier_manual_classification._clean_code(
+                    urllib.parse.unquote(supplier_note_match.group(1)))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
             payload = self.read_json()
             note = str(payload.get("note") or "").strip()
             changed_at = now_iso()
             with db() as con:
-                current = con.execute("SELECT note FROM supplier_notes WHERE DIGITS(supplier_code)=?",
+                current = con.execute("SELECT note FROM supplier_notes WHERE supplier_code=?",
                                       (supplier_code,)).fetchone()
                 old_note = str(current["note"] or "") if current else ""
                 if old_note != note:
@@ -13088,8 +13551,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'error': 'Некоректні очікувані значення'}, 400)
         role = self.auth_role
         user = self.auth_user
-        if "protocol_officer" in payload and not valid_active_officer(payload["protocol_officer"]):
-            return self.send_json({"error": "Невідома відповідальна особа протоколу"}, 400)
         if "protocol_decision" in payload and payload["protocol_decision"] not in PROTOCOL_DECISIONS:
             return self.send_json({"error": "Невідоме рішення до протоколу"}, 400)
         if "marketplace_decision" in payload and payload["marketplace_decision"] not in MARKETPLACE_DECISIONS:
@@ -13110,6 +13571,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({'error': 'БД зайнята; потрібна звірка збереження',
                                            'code': 'bulk_database_busy'}, 503)
                 raise
+            if "protocol_officer" in payload:
+                officer = resolve_protocol_officer_assignment(con, payload["protocol_officer"])
+                if officer is None:
+                    return self.send_json({"error": "Невідома або неоднозначна відповідальна особа протоколу"}, 400)
+                status = con.execute(f"""SELECT {application_officers.PROTOCOL_STATUS_SQL} FROM submissions s
+                  LEFT JOIN qualifications q ON q.id=s.qualification_id WHERE s.id=?""", (submission_id,)).fetchone()[0]
+                current_officer = con.execute("SELECT protocol_officer FROM application_fields WHERE submission_id=?",
+                                              (submission_id,)).fetchone()
+                if status != "pending" and (not current_officer or (current_officer[0] or "") != officer):
+                    return self.send_json({"error": "Призначення УО завершеної заявки зафіксовано"}, 409)
+                payload["protocol_officer"] = officer
             try: formed_protocols.guard_edit(con,submission_id,payload)
             except ValueError as exc: return self.send_json({'error':str(exc)},409)
             if expected_values is not None:

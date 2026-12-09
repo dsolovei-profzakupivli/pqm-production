@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 import server
 import scheduler_runtime
+from validation.test_sandbox_theme import assert_sandbox_decoration_scope
 
 
 class TestWebRuntimeTests(unittest.TestCase):
@@ -110,7 +111,7 @@ class TestWebRuntimeTests(unittest.TestCase):
         self.assertIn('id="sandboxWarning"', sandbox_html)
         self.assertIn('position:fixed;bottom:0', sandbox_html)
         self.assertIn('SANDBOX · ТЕСТОВІ ДАНІ', sandbox_html)
-        self.assertIn('if SANDBOX_MODE and path == "index.html":', (root / 'server.py').read_text(encoding='utf-8'))
+        assert_sandbox_decoration_scope(self)
         self.assertIn('document.title=`PQM — ${titles[name]', javascript)
 
     def test_local_role_switch_reapplies_admin_capabilities_centrally(self):

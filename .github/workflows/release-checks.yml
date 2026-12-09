@@ -36,7 +36,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --network none --entrypoint python pqm-ci:tested \
+          current_test="$RUNNER_TEMP/pqm-current-supplier-ux.cjs"
+          python3 ci/pqm-v328/adapt-container-gate.py validation/production_documents_supplier_ux.cjs "$current_test"
+          docker run --rm --network none --entrypoint python \
+            -v "$current_test:/app/validation/production_documents_supplier_ux.cjs:ro" pqm-ci:tested \
             -B validation/docker_release_gate.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Production documents browser acceptance
         shell: bash
@@ -64,6 +67,21 @@ jobs:
             -e PQM_MVS_STATUS_EVIDENCE=/evidence/results.json pqm-ci:tested \
             -B -m unittest validation.test_mvs_parameter_analysis
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs/results.json" node validation/production_mvs_status_browser.cjs
+      - name: Production supplier classification browser acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/pqm-documents-playwright/node_modules"
+          export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
+          python3 -m venv "$RUNNER_TEMP/pqm-classification-python"
+          export PQM_PYTHON="$RUNNER_TEMP/pqm-classification-python/bin/python"
+          "$PQM_PYTHON" -m pip install --disable-pip-version-check -r requirements.txt 2>&1 | tee ci-evidence/classification-python-setup.log
+          export PQM_CLASSIFICATION_EVIDENCE="$RUNNER_TEMP/pqm-production-classification"
+          node validation/production_supplier_classification_browser.cjs 2>&1 | tee ci-evidence/classification-browser.log
+          grep -Fx 'PASS protocol card key and Registry exact IDs light' ci-evidence/classification-browser.log
+          grep -Fx 'PASS protocol card key and Registry exact IDs dark' ci-evidence/classification-browser.log
+          grep -Fx 'PASS Registry type, persist on reload, shared cohort after manual decision, history, cancel' ci-evidence/classification-browser.log
+          grep -Fx 'PASS Bulk preview, apply, confirmed cancellation and browser page errors' ci-evidence/classification-browser.log
       - name: Run AMCU polling regression
         shell: bash
         run: |
@@ -105,6 +123,7 @@ jobs:
           set -euo pipefail
           docker run --rm --network none --entrypoint python pqm-ci:tested \
             -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
+          grep -Fx 'PRODUCTION_CLASSIFICATION_PYTHON=5 PASS' ci-evidence/regression.log
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -115,5 +134,6 @@ jobs:
             ${{ runner.temp }}/pqm-production-ui001/
             ${{ runner.temp }}/pqm-production-ui002/
             ${{ runner.temp }}/pqm-production-mvs/
+            ${{ runner.temp }}/pqm-production-classification/
           retention-days: 14
           if-no-files-found: error

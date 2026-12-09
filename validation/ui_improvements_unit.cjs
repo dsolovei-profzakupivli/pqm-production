@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('../ui_improvements.js');
 const buttons=new Map();let syncCalls=0;
 for(const id of [...ui.resetIds,...ui.prozorroIds])buttons.set('#'+id,{textContent:ui.resetIds.includes(id)?'↺':'Оновити з Prozorro',title:'',disabled:true,onclick:()=>syncCalls++,classList:{add(){}},setAttribute(key,value){this[key]=value}});
@@ -28,5 +28,14 @@ assert(css.includes('#applicationsView #officerCards,#applicationsView #kpiCards
 assert(css.includes('overflow-x:auto;overflow-y:auto'));
 assert(!css.includes('>[data-kpi-card]:not('));
 assert(css.includes('.pqm-clear-wrap>input{box-sizing:border-box;width:100%;min-width:0!important;max-width:100%;'));
-assert(app.includes("ui_features?.supplier_bids_ready===true?''"));
+const identitySource = app.match(/^const supportsNumericSupplierSource=.*;$/m);
+assert(identitySource, 'Expected the production supplier identity predicate');
+const supportsNumericSupplierSource = vm.runInNewContext(identitySource[0] + '\n supportsNumericSupplierSource');
+assert.equal(supportsNumericSupplierSource('000001'), true);
+for (const code of ['РР000001', 'АА000001', '']) assert.equal(supportsNumericSupplierSource(code), false);
+assert(app.includes('const numericSource=supportsNumericSupplierSource(code);'));
+assert(app.includes('const bidsReady=currentMe?.ui_features?.supplier_bids_ready===true;'));
+assert.equal(app.split("bidsReady&&numericSource?'':'hidden'").length - 1, 2);
+assert(app.includes("bidsReady&&!numericSource?'<div data-supplier-bids-unavailable>"));
+assert(app.includes("if(bidsReady&&numericSource)body.querySelectorAll('[data-supplier-drill]')"));
 console.log('UI helper/contracts PASS');

@@ -187,7 +187,12 @@ class RegistryUxCleanupTests(unittest.TestCase):
         navigation = (ROOT / "navigation.js").read_text(encoding="utf-8")
         self.assertNotIn("supplierProfile=", self.app)
         self.assertNotIn("openSupplierProfile(new URLSearchParams", self.app)
-        self.assertIn("installSupplierCodeAction(cell,()=>openSupplierProfile(row.dataset.supplierCode))", self.app)
+        self.assertRegex(self.app, r"for\(const row of body\.querySelectorAll\('tr\[data-supplier-code\]'\)\)\{"
+                                   r"\s+const code=row\.dataset\.supplierCode;[\s\S]*?"
+                                   r"if\(currentMe\?\.permissions\?\.\['suppliers\.read'\]\)\{\s+"
+                                   r"installSupplierCodeAction\(row\.querySelector\('\.supplier-code-cell'\),"
+                                   r"\(\)=>openSupplierProfile\(code\)\);")
+        self.assertIn("installSupplierCodeAction(cell,()=>openSupplierProfile(String(item.supplier_code)))", self.app)
         code_action = self.app.split("function installSupplierCodeAction(cell,open){", 1)[1].split(
             "function supplierEdrDatesHtml", 1
         )[0]
@@ -286,21 +291,17 @@ class RegistryUxCleanupTests(unittest.TestCase):
         self.assertIn("toggle('#supplierCodeFilter',filterSelections.supplier.size)", self.app)
         self.assertIn("toggle('#frameworkFilter',filterSelections.framework.size)", self.app)
         self.assertIn("toggle('#dkFilter',filterSelections.dk.size)", self.app)
-        self.assertIn("$('#dateFromFilter').value,$('#dateToFilter').value", self.app)
+        self.assertIn("($('#dateFromFilter').value||$('#dateToFilter').value)", self.app)
+        self.assertIn("application_date:Number(Boolean($('#dateFromFilter').value))+Number(Boolean($('#dateToFilter').value))", self.app)
         self.assertIn("overflow-y:visible", styles)
         self.assertIn("overflow-x:auto", styles)
 
     def test_nested_framework_and_dk_popovers_keep_advanced_filter_open(self):
-        advanced_start = self.html.index('<details class="advanced-filters">')
-        advanced_end = self.html.index('id="profileSelect"', advanced_start)
-        self.assertLess(
-            advanced_start,
-            self.html.index('id="frameworkFilter" class="multi-filter', advanced_start, advanced_end),
-        )
-        self.assertLess(
-            advanced_start,
-            self.html.index('id="dkFilter" class="multi-filter', advanced_start, advanced_end),
-        )
+        panel = self.html.split('id="applicationFilterPanel"', 1)[1].split('</aside>', 1)[0]
+        self.assertIn('aria-controls="applicationFilterPanel"', self.html)
+        for filter_id in ('frameworkFilter', 'dkFilter'):
+            with self.subTest(filter_id=filter_id):
+                self.assertRegex(panel, r'<details\b[^>]*\bid="' + filter_id + r'"[^>]*\bclass="multi-filter\b')
         coordinator = self.app.split("document.addEventListener('toggle'", 1)[1].split(
             "document.addEventListener('pointerdown'", 1)[0]
         self.assertIn("!item.contains(opened)", coordinator)

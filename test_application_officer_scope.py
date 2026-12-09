@@ -1,4 +1,4 @@
-"""Full filtered-set protocol-officer KPIs, never page or review-officer counts."""
+"""Registry totals use the full filter; officer cards omit only the owner filter."""
 from contextlib import contextmanager, nullcontext
 import unittest
 from unittest.mock import patch
@@ -25,7 +25,11 @@ class OfficerScopeTests(unittest.TestCase):
         with patch.object(reference_directories,'_database_connection',side_effect=lambda *_a,**_k:borrowed_database(self.con)):
             reference_directories.init_reference_tables(':memory:')
         with patch.object(server,'db',return_value=self.con),patch.object(server,'DB_PATH',Path('memory-only-fixture.sqlite3')):
-            server.init_db()
+            with patch.object(server, 'INITIAL_AUTHORIZED_OFFICERS', ()):
+                server.init_db()
+        self.con.executemany(
+            "INSERT INTO authorized_officers(id,full_name,active,created_at,updated_at) VALUES (?,?,1,'fixture','fixture')",
+            [(101, 'Олена ЄРЬОМІНА'), (102, 'Тетяна ФЕДЧЕНКО'), (103, 'Дмитро САВВА')])
         self.con.execute("INSERT INTO frameworks(id,pretty_id,title,dk_code,status,raw_json,synced_at) VALUES('f1','UA-F-f1','Відбір f1','03110000-1','active','{}','fixture')")
         for i in range(83):
             officer='Олена ЄРЬОМІНА' if i<2 else 'Тетяна ФЕДЧЕНКО' if i<28 else 'Дмитро САВВА'
@@ -40,13 +44,19 @@ class OfficerScopeTests(unittest.TestCase):
             return server.application_stats({k:[v] for k,v in query.items()})
     def test_search_1531_only_two_yeriomina(self):
         result=self.stats(search='1531');self.assertEqual(result['applications'],2)
-        self.assertEqual(result['officers'],[{'officer':'Олена ЄРЬОМІНА','applications':2}])
+        self.assertEqual(result['officers'],[{'officer':'Олена ЄРЬОМІНА','applications':2,
+                                              'protocol_card_officer_key':'id:101'}])
     def test_active_officer_filter_has_only_its_26_rows(self):
         result=self.stats(officer='Тетяна ФЕДЧЕНКО',page='2',size='10')
         self.assertEqual(result['applications'],26)
-        self.assertEqual(result['officers'],[{'officer':'Тетяна ФЕДЧЕНКО','applications':26}])
+        self.assertEqual(result['active_protocol_card_officer_key'],'id:102')
+        self.assertEqual(self.stats(protocol_card_officer_key='id:102',page='2',size='10'), result)
+        self.assertEqual({card['officer']:card['applications'] for card in result['officers']},
+                         {'Олена ЄРЬОМІНА':2,'Тетяна ФЕДЧЕНКО':26,'Дмитро САВВА':55})
     def test_empty_and_other_filters_combine(self):
-        self.assertEqual(self.stats(search='1531',officer='Дмитро САВВА')['officers'],[])
+        result=self.stats(search='1531',officer='Дмитро САВВА')
+        self.assertEqual(result['applications'],0)
+        self.assertEqual([card['applications'] for card in result['officers']],[2])
         self.assertEqual(self.stats(search='never-exists')['applications'],0)
         self.assertEqual(self.stats(status='Очікує рішення')['officers'],[])
         self.assertEqual(sum(item['applications'] for item in self.stats()['officers']),83)

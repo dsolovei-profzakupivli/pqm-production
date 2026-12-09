@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sqlite3
 import socket
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -133,8 +134,25 @@ class PersonalThemeAccountTests(unittest.TestCase):
 class PersonalThemeSourceTests(unittest.TestCase):
     def test_dark_css_has_no_geometry_or_icon_overrides(self):
         css=Path('theme.css').read_text(encoding='utf-8')
-        for forbidden in ['width:', 'height:', 'padding:', 'margin:', 'display:', 'position:', 'opacity:', 'font-size:', 'fill:', 'stroke:', 'filter:', 'url(', 'data-pqm-environment', 'halloween']:
-            self.assertNotIn(forbidden,css)
+        rules = re.findall(r'([^{}]+)\{([^{}]*)\}', re.sub(r'/\*.*?\*/', '', css, flags=re.S))
+        dark_rules = [(selector, body) for selector, body in rules if re.search(r'\[data-theme\s*=\s*["\x27]?dark\b', selector)]
+        self.assertTrue(dark_rules)
+        forbidden = {
+            'width','height','padding','margin','display','position','opacity',
+            'font-size','fill','stroke','filter',
+        }
+        for selector, body in dark_rules:
+            declarations = dict(re.findall(r'(?:^|;)\s*([\w-]+)\s*:\s*([^;]*)', body))
+            for name in declarations:
+                with self.subTest(selector=selector.strip(), property=name):
+                    self.assertFalse(any(
+                        name == prop or name.startswith(prop + '-') or name.endswith('-' + prop)
+                        for prop in forbidden
+                    ))
+            self.assertNotRegex(body, r'\burl\s*\(')
+        self.assertNotIn('data-pqm-environment', css)
+        seasonal_selectors = [selector.strip() for selector, _ in rules if 'halloween' in selector.lower()]
+        self.assertEqual(seasonal_selectors, ['.pqm-appearance-preferences .halloween-preference'])
         self.assertIn('@media screen',css)
         self.assertIn('html[data-theme="dark"]',css)
 
@@ -151,14 +169,49 @@ class PersonalThemeSourceTests(unittest.TestCase):
         self.assertCountEqual(resources,[
             'halloween.css',
             'halloween_motion.css',
-            'halloween_season.js',
-            'halloween.js',
-            'halloween_motion.js',
         ])
+        self.assertRegex(html, r'<script src="pqm_decorations\.js" defer data-pqm-optional>')
+        loader = Path('pqm_decorations.js').read_text(encoding='utf-8')
+        self.assertIn('if(!await window.PqmBoot?.afterAuthorization())return;', loader)
+        self.assertIn('if(await window.PqmBoot.afterForeground())void load("/halloween_motion.js?sha256=', loader)
+        self.assertEqual(re.findall(r'"(/[^"?]+\.js)\?sha256=[0-9a-f]{64}"', loader),
+                         ['/halloween_season.js', '/halloween.js', '/pqm_winter.js', '/halloween_motion.js'])
+        self.assertIn('script.src=url', loader)
+        self.assertIn("script.dataset.pqmOptional=''", loader)
         for forbidden in ['sandbox_runtime','sandbox_theme','sandbox_contrast','data-pqm-environment="sandbox"','pqm_disable_background_jobs']:
             self.assertNotIn(forbidden,html)
         self.assertIn('theme.css',html)
         self.assertIn('theme_ui.js',html)
+
+    def test_seasonal_loader_authorization_and_independent_winter(self):
+        program = r'''
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('pqm_decorations.js','utf8');
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+async function scenario(authorized,foreground){
+  const loaded=[];let releaseAuth,releaseForeground,foregroundCalls=0;
+  const auth=new Promise(resolve=>releaseAuth=resolve),front=new Promise(resolve=>releaseForeground=resolve);
+  const context={window:{PqmBoot:{afterAuthorization:()=>auth,afterForeground:()=>{foregroundCalls++;return front}}},
+    document:{createElement:()=>({dataset:{}}),head:{append(script){
+      loaded.push(script.src.split('?')[0]);
+      // A stalled winter download must not prevent reaching the motion barrier.
+      if(!script.src.startsWith('/pqm_winter.js'))queueMicrotask(()=>script.onload());
+    }}}};
+  const done=vm.runInNewContext(source,context);
+  await tick();assert.deepEqual(loaded,[]);assert.equal(foregroundCalls,0);
+  releaseAuth(authorized);await tick();
+  if(!authorized){assert.deepEqual(loaded,[]);assert.equal(foregroundCalls,0);await done;return;}
+  assert.deepEqual(loaded,['/halloween_season.js','/halloween.js','/pqm_winter.js']);
+  assert.equal(foregroundCalls,1); // Winter started while foreground is unresolved.
+  releaseForeground(foreground);await done;
+  assert.deepEqual(loaded,foreground?['/halloween_season.js','/halloween.js','/pqm_winter.js','/halloween_motion.js']:
+    ['/halloween_season.js','/halloween.js','/pqm_winter.js']);
+}
+(async()=>{await scenario(false,true);await scenario(true,false);await scenario(true,true);})()
+  .catch(error=>{console.error(error);process.exitCode=1});
+'''
+        result=subprocess.run(['node','-e',program],capture_output=True,text=True,timeout=20)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_halloween_is_client_only_and_separate_from_personal_theme(self):
         halloween='\n'.join(Path(name).read_text(encoding='utf-8').lower() for name in (
@@ -186,7 +239,10 @@ class PersonalThemeSourceTests(unittest.TestCase):
         self.assertIn("current.available?'Керує Halloween-оформленням і котиком':'Керує видимістю котика PQM'",halloween)
         self.assertIn('if(input){input.checked=preferred;',halloween)
         self.assertIn("input.addEventListener('change',()=>{",halloween)
-        self.assertIn("const source=current.available?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png'",halloween)
+        self.assertRegex(halloween, r"if\(!preferred\)catImage\.removeAttribute\('src'\);else\{"
+                                    r"const source=enabled\?'/assets/halloween-witch-cat\.webp\?sha256=[0-9a-f]{64}'"
+                                    r":'/assets/pqm-seasonal/pqm-cat-no-hat\.webp\?sha256=[0-9a-f]{64}'")
+        self.assertIn("if(catImage.getAttribute('src')!==source)catImage.src=source", halloween)
         self.assertIn("window.addEventListener('focus',synchronize)",halloween)
         self.assertNotIn('input.disabled=',halloween)
 

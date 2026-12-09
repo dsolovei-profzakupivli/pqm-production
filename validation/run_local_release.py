@@ -12,13 +12,57 @@ from contextlib import closing
 from pathlib import Path
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 os.environ.setdefault('PQM_PRODUCTION_DOCUMENTS_SOURCE_ROOT', str(ROOT))
+CLASSIFICATION_PATTERN = 'test_production_supplier_classification.py'
+
+
+def run_classification(root):
+    # This fixture owns its own server module, auth state and synthetic DB.
+    program = '''
+from collections import Counter
+import unittest
+from validation.test_production_supplier_classification import ProductionSupplierClassification
+
+prefix = 'validation.test_production_supplier_classification.ProductionSupplierClassification.'
+expected = Counter(prefix + name for name in (
+    'test_actual_status_reuses_registry_scope_in_statistics',
+    'test_migrate_backup_fingerprints_partial_schema_and_rollback',
+    'test_protocol_cards_keep_exact_members_through_formatting_and_roster_collisions',
+    'test_routes_permissions_and_atomic_bulk',
+    'test_statistics_projection_and_drilldowns_match_exact_ids',
+))
+suite = unittest.defaultTestLoader.loadTestsFromTestCase(ProductionSupplierClassification)
+discovered = Counter(test.id() for test in suite)
+if discovered != expected:
+    raise SystemExit('Mandatory Production classification test IDs differ. '
+                     f'Missing: {sorted((expected - discovered).elements())}. '
+                     f'Unexpected: {sorted((discovered - expected).elements())}.')
+
+class ClassificationResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.passed = Counter()
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.passed[test.id()] += 1
+
+result = unittest.TextTestRunner(verbosity=2, resultclass=ClassificationResult).run(suite)
+if result.testsRun != len(expected) or result.passed != expected or not result.wasSuccessful():
+    raise SystemExit(1)
+print(f'PRODUCTION_CLASSIFICATION_PYTHON={result.testsRun} PASS', flush=True)
+'''
+    return subprocess.run([sys.executable, '-B', '-c', program], cwd=root, check=False).returncode
+
+
 def main():
+    pattern = sys.argv[1] if len(sys.argv)>1 else None
     with tempfile.TemporaryDirectory(prefix='pqm-local-suite-') as tmp:
         root=Path(tmp)
         for source in ROOT.iterdir():
@@ -77,7 +121,7 @@ def main():
                 if set(archive.namelist()) != {name}:
                     raise AssertionError('Unexpected historical fixture members')
                 (historical_root/name).write_bytes(archive.read(name))
-            suite=unittest.defaultTestLoader.discover(str(root),pattern=sys.argv[1] if len(sys.argv)>1 else 'test_*.py')
+            suite=unittest.defaultTestLoader.discover(str(root),pattern=pattern or 'test_*.py')
             from validation.production_integrity_routes import route_integrity_suite
             from validation.production_warning_contract_v2 import baseline_root as warning_parent, route_suite as warning_routes
             parent = warning_parent(ROOT)
@@ -85,8 +129,11 @@ def main():
             from validation.production_documents_routes import route_suite as document_routes
             document_routes(suite, parent)
             warning_routes(suite, ROOT)
+            if pattern == CLASSIFICATION_PATTERN:
+                return run_classification(root)
             result=unittest.TextTestRunner(verbosity=2).run(suite)
-            return 0 if result.wasSuccessful() else 1
+            classification_status = run_classification(root) if pattern is None else 0
+            return 0 if result.wasSuccessful() and classification_status == 0 else 1
         finally:
             socket.socket.connect=original_connect
             socket.getfqdn=original_getfqdn

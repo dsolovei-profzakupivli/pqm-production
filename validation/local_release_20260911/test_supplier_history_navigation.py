@@ -22,11 +22,20 @@ class SupplierHistoryNavigationTests(unittest.TestCase):
         self.assertNotIn("historyItems[0]", self.history)
 
     def test_canonical_transition_normalizes_code(self):
-        self.assertIn("String(code||'').trim()", self.history)
-        self.assertIn("syncHistorySupplierCardButton();showModule('history')", self.history)
+        transition = self.history.split("function openSupplierHistory(code)", 1)[1].split(
+            "document.querySelector('#historyHeadingActions')", 1
+        )[0]
+        self.assertIn("showModule('history')", transition)
+        self.assertIn('querySelector(\'[data-history="code"]\').value=String(code||\'\')', transition)
+        self.assertIn("syncHistorySupplierCardButton();loadApplicationHistory()", transition)
+        self.assertIn('querySelector(\'[data-history="code"]\').value.trim()', self.history)
+        self.assertIn("q.set(el.dataset.history,el.value.trim())", self.history)
+        self.assertIn("if(q.get('code'))q.set('code_exact','1')", self.history)
 
     def test_navigation_snapshot_keeps_current_application(self):
-        self.assertIn("activeProfileId,activeRow,selected:[...selected]", self.navigation)
+        snapshot = self.navigation.split("applications:{", 1)[1].split("scope:registryClassificationScope", 1)[0]
+        self.assertRegex(snapshot, r"\bactiveProfileId\s*,\s*activeRow\s*,\s*selected\s*:\s*\[\.\.\.selected\]")
+        self.assertIn("(s.selected||[]).forEach(x=>selected.add(x))", self.navigation)
         self.assertIn("models.applications.set(clone(entry.model));render()", self.navigation)
 
 if __name__ == "__main__":

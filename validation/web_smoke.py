@@ -1,5 +1,6 @@
 """HTTP acceptance on synthetic data only; also used by the Docker STOP/GO gate."""
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -14,6 +15,7 @@ import threading
 import time
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -260,17 +262,20 @@ class WebAcceptance(unittest.TestCase):
         self.assertEqual(200,status)
         links=IconLinks();links.feed(html.decode())
         expected=[
-            ('icon','/assets/pqm-q-favicon-prod-192.png?v=6','192x192'),
-            ('icon','/assets/pqm-q-favicon-prod.svg?v=6','any'),
-            ('icon','/assets/pqm-q-favicon-prod-16.png?v=6','16x16'),
-            ('icon','/assets/pqm-q-favicon-prod-32.png?v=6','32x32'),
-            ('apple-touch-icon','/assets/pqm-q-favicon-prod-180.png?v=6',None),
+            ('icon','/assets/pqm-q-favicon-prod-192.png','192x192'),
+            ('icon','/assets/pqm-q-favicon-prod.svg','any'),
+            ('icon','/assets/pqm-q-favicon-prod-16.png','16x16'),
+            ('icon','/assets/pqm-q-favicon-prod-32.png','32x32'),
+            ('apple-touch-icon','/assets/pqm-q-favicon-prod-180.png',None),
         ]
-        self.assertEqual(expected,[(item['rel'],item['href'],item.get('sizes')) for item in links.items])
+        self.assertEqual(expected,[(item['rel'],urlsplit(item['href']).path,item.get('sizes')) for item in links.items])
         for item in links.items:
             status,raw,headers=self.request(item['href'],None)
             self.assertEqual(200,status)
-            if item['href'].endswith('.png?v=6'):
+            icon_url=urlsplit(item['href'])
+            self.assertEqual(parse_qs(icon_url.query),{'sha256':[hashlib.sha256(raw).hexdigest()]})
+            self.assertIn('immutable', headers.get('Cache-Control', ''))
+            if icon_url.path.endswith('.png'):
                 self.assertEqual('image/png',headers['Content-Type'])
                 self.assertTrue(raw.startswith(b'\x89PNG\r\n\x1a\n'))
                 continue

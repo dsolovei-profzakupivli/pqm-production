@@ -17,7 +17,7 @@
     if(input){input.checked=preferred;input.title=current.available?'Керує Halloween-оформленням і котиком':'Керує видимістю котика PQM'}
     if(caption)caption.textContent=current.available?'Halloween · святкове оформлення':'Котик PQM';
     if(hint)hint.textContent=current.available?'Святкове оформлення й котик у цьому браузері':'Видимість котика в цьому браузері';
-    if(catImage){const source=current.available?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png';if(!catImage.getAttribute('src')?.endsWith(source))catImage.src=source}
+    if(catImage){if(!preferred)catImage.removeAttribute('src');else{const source=enabled?'/assets/halloween-witch-cat.webp?sha256=62991ef629660918e07247008cbae56a1ebe7ef4a6beb87199d745f86acdb528':'/assets/pqm-seasonal/pqm-cat-no-hat.webp?sha256=fd3431e6c499bc211317e2350af288506a09f351622012f0bf713dce3b9601b5';if(catImage.getAttribute('src')!==source)catImage.src=source}}
     refreshSpider();refreshHat();refreshQueueBackground();
     // Minute checks handle clock adjustments; the final callback targets midnight.
     const delay=Math.max(1,Math.min(60000,(current.nextTransitionAt??(Date.now()+60000))-Date.now()));
@@ -27,7 +27,7 @@
   if(title){
   title.classList.add('halloween-title');
   catImage=document.createElement('img');catImage.className='halloween-cat';catImage.width=720;catImage.height=389;catImage.alt='';catImage.setAttribute('aria-hidden','true');catImage.draggable=false;
-  catImage.src=season().available?'assets/halloween-witch-cat.webp':'assets/pqm-cat-no-hat.png';title.append(catImage);
+  title.append(catImage);
   }
   const nav=document.querySelector('#mainNav');
   if(nav){

@@ -1,0 +1,170 @@
+{
+  "strict_schema": true,
+  "tables": [
+    {
+      "name": "supplier_manual_classification_events",
+      "sql": "CREATE TABLE supplier_manual_classification_events (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        supplier_code TEXT NOT NULL,\n        revision INTEGER NOT NULL,\n        action TEXT NOT NULL CHECK(action IN ('set','change','cancel')),\n        old_value_json TEXT NOT NULL,\n        new_value_json TEXT NOT NULL,\n        changed_by TEXT NOT NULL,\n        changed_officer_id INTEGER NOT NULL,\n        changed_officer_name TEXT NOT NULL,\n        changed_at TEXT NOT NULL,\n        UNIQUE(supplier_code, revision)\n      )",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "notnull": 0,
+          "default": null,
+          "pk": 1
+        },
+        {
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "revision",
+          "type": "INTEGER",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "old_value_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "new_value_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_by",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_officer_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_officer_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        }
+      ]
+    },
+    {
+      "name": "supplier_manual_classifications",
+      "sql": "CREATE TABLE supplier_manual_classifications (\n        supplier_code TEXT PRIMARY KEY,\n        subject_type TEXT NOT NULL,\n        residency TEXT NOT NULL,\n        google_group TEXT NOT NULL,\n        revision INTEGER NOT NULL CHECK(revision > 0),\n        is_active INTEGER NOT NULL CHECK(is_active IN (0,1)),\n        changed_by TEXT NOT NULL,\n        changed_officer_id INTEGER NOT NULL,\n        changed_officer_name TEXT NOT NULL,\n        changed_at TEXT NOT NULL,\n        prior_value_json TEXT NOT NULL DEFAULT '{}'\n      )",
+      "columns": [
+        {
+          "name": "supplier_code",
+          "type": "TEXT",
+          "notnull": 0,
+          "default": null,
+          "pk": 1
+        },
+        {
+          "name": "subject_type",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "residency",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "google_group",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "revision",
+          "type": "INTEGER",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "is_active",
+          "type": "INTEGER",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_by",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_officer_id",
+          "type": "INTEGER",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_officer_name",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "changed_at",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": null,
+          "pk": 0
+        },
+        {
+          "name": "prior_value_json",
+          "type": "TEXT",
+          "notnull": 1,
+          "default": "'{}'",
+          "pk": 0
+        }
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "name": "ix_supplier_manual_classification_events_code",
+      "sql": "CREATE INDEX ix_supplier_manual_classification_events_code\n        ON supplier_manual_classification_events(supplier_code, revision)"
+    }
+  ]
+}

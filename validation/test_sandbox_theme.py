@@ -2,9 +2,34 @@ import os
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sandbox_runtime as sandbox
+
+
+def assert_sandbox_decoration_scope(testcase):
+    """Exercise the static GET handler without opening a socket or a database."""
+    import server
+
+    for sandbox_mode in (False, True):
+        for path in ("/", "/index.html", "/theme.css"):
+            with testcase.subTest(sandbox=sandbox_mode, path=path), (
+                patch.dict(os.environ, PQM_SANDBOX="1" if sandbox_mode else "0")
+            ), patch.object(server, "SANDBOX_MODE", sandbox_mode), patch.object(
+                server, "sandbox_runtime", sandbox, create=True
+            ), patch.object(sandbox, "decorate_html", wraps=sandbox.decorate_html) as decorate:
+                handler = Mock(path=path)
+                server.Handler._do_GET(handler)
+                handler.send_response.assert_called_once_with(200)
+                body = handler.wfile.write.call_args.args[0]
+                sandbox_html = sandbox_mode and path != "/theme.css"
+                testcase.assertEqual(decorate.call_count, int(sandbox_html))
+                testcase.assertEqual(b'id="pqmSandboxTheme"' in body, sandbox_html)
+                testcase.assertEqual(b'data-pqm-environment="sandbox"' in body, sandbox_html)
+                if path == "/theme.css":
+                    testcase.assertEqual(body, (sandbox.ROOT / "theme.css").read_bytes())
+                else:
+                    handler.send_header.assert_any_call("Cache-Control", server.pqm_static.NO_STORE)
 
 
 def luminance(value):
@@ -75,8 +100,7 @@ class Theme(unittest.TestCase):
         self.assertNotIn(b'sandbox_theme.css', raw)
         self.assertNotIn(b'id="pqmSandboxTheme"', raw)
         self.assertNotIn(b'id="sandboxWarning"', raw)
-        self.assertIn('if SANDBOX_MODE and path == "index.html":',
-                      (sandbox.ROOT / 'server.py').read_text(encoding='utf-8'))
+        assert_sandbox_decoration_scope(self)
     def test_navbar_brand_is_sandbox_only(self):
         raw = (sandbox.ROOT / 'index.html').read_bytes()
         with patch.dict(os.environ, PQM_SANDBOX='1'):
