@@ -952,8 +952,6 @@ def outbound_audit(event, args):
             return
         if sandbox_amcu.enabled() and sandbox_amcu.permitted_process(event, args):
             return
-        if sandbox_documents.enabled() and sandbox_documents.permitted_process(event, args):
-            return
         raise RuntimeError('Sandbox safe smoke does not launch child processes')
 
 

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime, timezone
+from zoneinfo import ZoneInfo
 import math
 
 from application_officers import (PROTOCOL_OFFICER_SQL, protocol_card_keys, protocol_filter, register_protocol_card_scope)
@@ -91,9 +92,46 @@ def _qualification_tasks(con) -> list[dict]:
     } for row in rows]
 
 
-CURRENT_QUALIFICATION_SQL = """COALESCE(q.status,'pending')='pending'
+CURRENT_QUALIFICATION_SQL = """q.status='pending'
     AND LOWER(COALESCE(f.status,''))='active'
-    AND COALESCE(SUBSTR(JSON_EXTRACT(f.raw_json,'$.qualificationPeriod.endDate'),1,10),'9999-12-31')>=?"""
+    AND julianday(JSON_EXTRACT(f.raw_json,'$.qualificationPeriod.endDate'))>julianday(?)"""
+
+
+def receipt_not_after(received,as_of):
+    """Exact instant comparison: SQLite julianday rounds sub-millisecond values.
+    Keep SQLite's existing UTC interpretation for offset-less legacy timestamps.
+    """
+    try:
+        parsed=datetime.fromisoformat(str(received).replace('Z','+00:00'))
+        cutoff=datetime.fromisoformat(str(as_of).replace('Z','+00:00'))
+        if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=timezone.utc)
+        if cutoff.tzinfo is None:cutoff=cutoff.replace(tzinfo=timezone.utc)
+        return int(parsed<=cutoff)
+    except (ValueError,TypeError,OverflowError):return 0
+
+
+def register_current_clock(con):
+    con.create_function('PQM_RECEIPT_NOT_AFTER',2,receipt_not_after,deterministic=True)
+
+
+def current_qualification_scope(current_from, now=None):
+    """Explicit period lower bound; exact receipt cutoff, no calendar upper bound."""
+    try:
+        first = date.fromisoformat(current_from)
+        if first.isoformat() != current_from:
+            raise ValueError()
+    except (TypeError, ValueError):
+        raise ValueError("Потрібна коректна початкова дата поточних заявок; відкрийте картку Роботи УО повторно") from None
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        raise ValueError("Потрібна дата з часовим поясом")
+    start = datetime.combine(first, datetime.min.time(), ZoneInfo('Europe/Kyiv'))
+    # Reuse exact instant comparison in both directions: SQLite julianday rounds
+    # sub-millisecond values and raw ISO prefixes can have a different Kyiv date.
+    clause = f"PQM_RECEIPT_NOT_AFTER(?,s.date_published)=1 AND PQM_RECEIPT_NOT_AFTER(s.date_published,?)=1 AND ({CURRENT_QUALIFICATION_SQL})"
+    return clause, [start.isoformat(), current.isoformat(), current.isoformat()], first.isoformat()
+
+
 QUALIFICATION_CATEGORY_SQL = "COALESCE(NULLIF(fo.category,''),'Без категорії')"
 
 
@@ -111,16 +149,20 @@ def qualification_card_context(officer, category):
 
 def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
     """Operational qualification dashboard, kept separate from the service task queue."""
-    today = date.today().isoformat()
+    register_current_clock(con)
+    moment = datetime.now(timezone.utc)
+    today = moment.astimezone(ZoneInfo('Europe/Kyiv')).date().isoformat()
     filters = filters or {}
-    default_from, default_to = default_protocol_period()
+    default_from, default_to = default_protocol_period(date.fromisoformat(today))
     protocol_from = _text(filters.get("protocol_from")) or default_from
     protocol_to = _text(filters.get("protocol_to")) or default_to
     try:
+        if date.fromisoformat(protocol_from).isoformat() != protocol_from or date.fromisoformat(protocol_to).isoformat() != protocol_to or protocol_from > protocol_to:
+            raise ValueError()
         current_from = (date.fromisoformat(protocol_to) + timedelta(days=1)).isoformat()
-    except ValueError:
-        protocol_to = (date.today() - timedelta(days=1)).isoformat()
-        current_from = today
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("Некоректний протокольний період") from None
+    current_clause, current_args, _ = current_qualification_scope(current_from, moment)
     selected_officer = _text(filters.get("officer"))
     selected_category = _text(filters.get("category"))
     extra, filter_args = qualification_card_context(selected_officer, selected_category)
@@ -136,10 +178,10 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
           LEFT JOIN qualifications q ON q.id=s.qualification_id
           LEFT JOIN application_fields af ON af.submission_id=s.id
           LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id
-          WHERE SUBSTR(s.date_published,1,10)>=? AND ({CURRENT_QUALIFICATION_SQL}) {suffix}
+          WHERE {current_clause} {suffix}
           GROUP BY {PROTOCOL_OFFICER_SQL},{QUALIFICATION_CATEGORY_SQL}
           ORDER BY applications DESC, officer""",
-        [current_from, today, *filter_args],
+        [*current_args, *filter_args],
     ).fetchall()
     officers, categories = {}, {}
     for row in rows:
@@ -173,7 +215,7 @@ def get_current_qualification_summary(con, filters: dict | None = None) -> dict:
         [protocol_from, protocol_to, *filter_args],
     ).fetchone())
     return {"total": sum(item["applications"] for item in officers.values()),
-            "from": current_from, "to": "", "date": current_from,
+            "from": current_from, "to": "", "date": current_from, "as_of": current_args[1],
             "officers": list(officers.values()),
             "categories": [{"category": key, "applications": value} for key, value in categories.items()],
             "protocol": {"from": protocol_from, "to": protocol_to,

@@ -75,7 +75,7 @@ from document_semantics import supplier_code_label, supplier_entity_type
 from supplier_contacts import supplier_contacts
 from declension import decline_name, infer_entity_type, normalize_document_name
 from declension_overrides import (OverrideConflictError, delete_override,
-                                  ensure_pending_overrides, list_overrides, save_override)
+                                  ensure_pending_overrides, list_overrides, save_override, storage_diagnostic)
 import formed_protocols
 import operational_tasks
 import nazk_evidence
@@ -86,7 +86,8 @@ import template_runtime
 import template_catalog
 import scheduler_runtime
 import winner_decisions
-import protocol_pdf
+import stored_pdf
+import pdf_document_form
 import historical_applications
 from violation_text import normalize_justification_text
 from violation_protocol_docx import (TEMPLATES, build_violation_protocol_docx,
@@ -462,6 +463,7 @@ def auth_accounts() -> dict[str, dict]:
 def mutation_allowed(role: str, method: str, path: str) -> bool:
     if path in {"/api/account", "/api/account/avatar"} or path == "/api/chats" or re.fullmatch(r"/api/chats/\d+/(?:messages|read|messages/\d+/marks)", path):
         return role in AUTH_ROLES
+    if method=='POST' and path in {'/api/framework-registry/export.xlsx','/api/framework-registry/export-count'}:return role in AUTH_ROLES
     # Account-owned presentation preferences only; never a business-data mutation.
     if method == 'POST' and path == '/api/history-columns' and role in AUTH_ROLES:
         return True
@@ -935,6 +937,7 @@ APPLICATION_PROFILE_KPIS = {
     "applications", "suppliers", "pending", "admitted", "rejected",
     "registry_active", "registry_inactive", "officers",
     "decision_yes", "decision_no", "decision_undefined",
+    "marketplace_empty", "marketplace_admit", "marketplace_reject",
 }
 
 
@@ -1084,6 +1087,8 @@ def db() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=60, factory=runtime_memory.ClosingConnection)
     try:
         con.row_factory = sqlite3.Row
+        from uo_work_queue import register_current_clock
+        register_current_clock(con)
         con.create_function("CASEFOLD", 1, unicode_casefold, deterministic=True)
         con.create_function("DIGITS", 1, lambda value: re.sub(r"\D", "", str(value or "")), deterministic=True)
         edr_sync_v2.register_verification_sql_functions(con)
@@ -2053,6 +2058,8 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                   (item["id"], framework_id, item.get("submissionID", ""), item.get("status", ""),
                    item.get("dateModified") or item.get("date", ""),
                    json.dumps(item.get("documents", []), ensure_ascii=False), json.dumps(item, ensure_ascii=False), now_iso()))
+                import marketplace_sync
+                marketplace_sync.apply(con, framework_id, item, now_iso())
                 if (item.get("status") == "active" and
                         (previous_qualification is None or previous_qualification[0] != "active")):
                     newly_active_qualification_ids.add(item["id"])
@@ -3132,16 +3139,18 @@ def application_filter(params: dict) -> tuple[str, list]:
     if dk_codes:
         where.append(f"COALESCE(f.dk_code,'') IN ({','.join('?' for _ in dk_codes)})")
         args.extend("" if code == "__missing__" else code for code in dk_codes)
-    if date_from:
+    if date_from and params.get("queue_current") != ["1"]:
         where.append("SUBSTR(s.date_published,1,10)>=?")
         args.append(date_from)
     if date_to:
         where.append("SUBSTR(s.date_published,1,10)<=?")
         args.append(date_to)
     review_officer = params.get("review_officer", [""])[0]
-    if review_officer or params.get("reviewed_only") == ["1"]:
+    if (review_officer and review_officer != "Ще не розглянуто") or params.get("reviewed_only") == ["1"]:
         where.append("af.protocol_decision IN ('admit','reject')")
-    if review_officer:
+    if review_officer == "Ще не розглянуто":
+        where.append("COALESCE(af.protocol_decision,'')=''")
+    elif review_officer:
         where.append(f"{REVIEW_OFFICER_SQL}=?")
         args.append(application_officers.UNDEFINED_OFFICER if review_officer == "__unassigned__" else review_officer)
     owner_clause, owner_args = application_officers.protocol_filter(params)
@@ -3152,8 +3161,13 @@ def application_filter(params: dict) -> tuple[str, list]:
     where.extend(scoped_where)
     args.extend(scoped_args)
     if params.get("queue_current") == ["1"]:
-        where.append(f"({CURRENT_QUALIFICATION_SQL})")
-        args.append(datetime.now().date().isoformat())
+        from uo_work_queue import current_qualification_scope
+        as_of=params.get('queue_as_of',[''])[0]
+        moment=datetime.fromisoformat(as_of.replace('Z','+00:00')) if as_of else None
+        if moment is not None and (moment.tzinfo is None or moment>datetime.now(timezone.utc)):raise ValueError('Некоректний момент поточних заявок')
+        current_clause, current_args, _ = current_qualification_scope(date_from, moment)
+        where.append(current_clause)
+        args.extend(current_args)
     card_category = params.get("queue_card_category", [""])[0]
     if card_category:
         where.append(f"{QUALIFICATION_CATEGORY_SQL}=?")
@@ -3177,55 +3191,44 @@ def application_filter(params: dict) -> tuple[str, list]:
 
 
 def application_stats(params: dict) -> dict:
-    clause, args = application_filter(params)
-    other_filters = {key: value for key, value in params.items()
-                     if key not in application_officers.PROTOCOL_FILTER_PARAMETERS}
-    officer_clause, officer_args = application_filter(other_filters)
+    source = """ FROM submissions s JOIN frameworks f ON f.id=s.framework_id
+      LEFT JOIN qualifications q ON q.id=s.qualification_id
+      LEFT JOIN application_fields af ON af.submission_id=s.id
+      LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE """
+    groups = [
+      ((), {'applications':'1=1', 'suppliers':None}),
+      (('status',), {'pending':"COALESCE(q.status,'pending')='pending'",'admitted':"q.status='active'",'rejected':"q.status='unsuccessful'"}),
+      (('protocol_decision','reviewed_only'), {'decision_yes':"af.protocol_decision='admit'",'decision_no':"af.protocol_decision='reject'",'decision_undefined':"COALESCE(af.protocol_decision,'')=''"}),
+      (('marketplace_decision',), {'marketplace_empty':"COALESCE(af.marketplace_decision,'')=''",'marketplace_admit':"af.marketplace_decision='admit'",'marketplace_reject':"af.marketplace_decision='reject'"}),
+      (('registry_status',), {key:f"EXISTS (SELECT 1 FROM registry_contracts rc WHERE rc.qualification_id=q.id AND rc.status='{status}')" for key,status in [('registry_active','active'),('registry_inactive','terminated')]}),
+    ]
+    result = {}
     with db() as con:
         application_officers.register_protocol_card_scope(con, params)
-        if params.get("entity_type", [""])[0].strip():
+        if params.get('entity_type',[''])[0].strip():
             supplier_manual_classification.register_effective_entity_type_sql(con)
-        row = con.execute(f"""SELECT COUNT(*) applications,
-          COUNT(DISTINCT NULLIF(s.supplier_code,'')) suppliers,
-          SUM(CASE WHEN COALESCE(q.status,'pending')='pending' THEN 1 ELSE 0 END) pending,
-          SUM(CASE WHEN q.status='active' THEN 1 ELSE 0 END) admitted,
-          SUM(CASE WHEN q.status='unsuccessful' THEN 1 ELSE 0 END) rejected,
-          SUM(CASE WHEN af.protocol_decision='admit' THEN 1 ELSE 0 END) decision_yes,
-          SUM(CASE WHEN af.protocol_decision='reject' THEN 1 ELSE 0 END) decision_no,
-          SUM(CASE WHEN COALESCE(af.protocol_decision,'')='' THEN 1 ELSE 0 END) decision_undefined,
-          SUM(CASE WHEN EXISTS (SELECT 1 FROM registry_contracts rc WHERE rc.qualification_id=q.id AND rc.status='active') THEN 1 ELSE 0 END) registry_active,
-          SUM(CASE WHEN EXISTS (SELECT 1 FROM registry_contracts rc WHERE rc.qualification_id=q.id AND rc.status='terminated') THEN 1 ELSE 0 END) registry_inactive
-          FROM submissions s JOIN frameworks f ON f.id=s.framework_id
-          LEFT JOIN qualifications q ON q.id=s.qualification_id
-          LEFT JOIN application_fields af ON af.submission_id=s.id
-          LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {clause}""", args).fetchone()
-        officers = con.execute(f"""SELECT {PROTOCOL_OFFICER_SQL} officer, COUNT(*) applications
-          FROM submissions s JOIN frameworks f ON f.id=s.framework_id
-          LEFT JOIN qualifications q ON q.id=s.qualification_id
-          LEFT JOIN application_fields af ON af.submission_id=s.id
-          LEFT JOIN framework_officers fo ON fo.framework_id=s.framework_id WHERE {officer_clause}
-          GROUP BY 1""", officer_args).fetchall()
-        key_for = application_officers.protocol_card_keys(con)
-        label_for = application_officers.protocol_card_keys(con, label=True)
-        groups = {}
-        for name, count in officers:
-            key = key_for(name)
-            group = groups.setdefault(key, {"officer": label_for(name),
-                                             "protocol_card_officer_key": key, "applications": 0})
-            group["applications"] += count
-        active_key = next((params[name][0] if name == "protocol_card_officer_key"
-                           else key_for(params[name][0], legacy_label=True)
-                           for name in application_officers.PROTOCOL_FILTER_PARAMETERS
-                           if params.get(name, [""])[0]), "")
-    result = {key: (value or 0) for key, value in dict(row).items()}
-    result["officers"] = sorted(groups.values(), key=lambda group: (-group["applications"], group["officer"]))
-    result["active_protocol_card_officer_key"] = active_key
+        for excluded, metrics in groups:
+            clause,args=application_filter({k:v for k,v in params.items() if k not in excluded})
+            columns = [f"COUNT(DISTINCT CASE WHEN {condition} THEN s.id END) {key}" if condition else "COUNT(DISTINCT NULLIF(s.supplier_code,'')) suppliers" for key,condition in metrics.items()]
+            result.update(dict(con.execute('SELECT '+','.join(columns)+source+clause,args).fetchone()))
+        other={k:v for k,v in params.items() if k not in application_officers.PROTOCOL_FILTER_PARAMETERS}
+        clause,args=application_filter(other)
+        officers=con.execute(f"SELECT {PROTOCOL_OFFICER_SQL} officer, COUNT(DISTINCT s.id) applications"+source+clause+' GROUP BY 1',args)
+        key_for=application_officers.protocol_card_keys(con)
+        label_for=application_officers.protocol_card_keys(con,label=True)
+        merged={}
+        for name,count in officers:
+            key=key_for(name)
+            group=merged.setdefault(key,{'officer':label_for(name),'protocol_card_officer_key':key,'applications':0})
+            group['applications']+=count
+        result['officers']=sorted(merged.values(),key=lambda item:(-item['applications'],item['officer']))
+        result['active_protocol_card_officer_key']=next((params[name][0] if name=='protocol_card_officer_key' else key_for(params[name][0],legacy_label=True) for name in application_officers.PROTOCOL_FILTER_PARAMETERS if params.get(name,[''])[0]),'')
     return result
 
 
 def work_queue_scope(con, params: dict) -> tuple[str, list]:
     keys = ("date_from", "date_to", "actual_status", "status", "protocol_card_officer", "protocol_card_officer_key",
-            "queue_officer", "queue_category", "queue_current", "queue_card_category")
+            "queue_officer", "queue_category", "queue_current", "queue_as_of", "queue_card_category")
     application_officers.register_protocol_card_scope(con, params)
     return application_filter({key: params[key] for key in keys if key in params})
 
@@ -3259,6 +3262,9 @@ def application_selection(params: dict) -> dict:
     fields = sorted(EDITABLE_FIELDS)
     with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro', uri=True, timeout=5)) as con:
         con.row_factory = sqlite3.Row
+        if params.get('queue_current') == ['1']:
+            from uo_work_queue import register_current_clock
+            register_current_clock(con)
         con.create_function('CASEFOLD', 1, unicode_casefold, deterministic=True)
         con.create_function('DIGITS', 1, lambda value: re.sub(r'\D', '', str(value or '')), deterministic=True)
         if params.get("entity_type", [""])[0].strip():
@@ -3763,12 +3769,13 @@ def pending_directory_framework_rows(con: sqlite3.Connection) -> list[dict]:
         "id": "", "pretty_id": row["pretty_id"], "title": row["source_title"] or "",
         "dk_code": row["dk_code"] or "", "status": "", "agreement_id": "",
         "date_modified": "", "raw_json": "{}", "applications_count": 0,
-    } for row in con.execute("""SELECT pretty_id,dk_code,source_title
+        "responsible_officer": row["responsible_officer"] or "",
+    } for row in con.execute("""SELECT pretty_id,dk_code,source_title,responsible_officer
       FROM framework_service_directory
       WHERE framework_id IS NULL AND source='PQM' ORDER BY pretty_id""")]
 
 
-def framework_registry(params, con):
+def framework_registry_items(params, con):
     """Operational agreement cache only: no Bids connection, sync or writes."""
     import supplier_selection
     counts=supplier_selection.registry_counts(con)
@@ -3791,14 +3798,53 @@ def framework_registry(params, con):
         if get('date_to') and (not published or published>get('date_to')):continue
         c=counts.get(f['id'],dict(total=0,active=0,suspended=0,terminated=0,other=0,issues=[]))
         items.append({'framework':f,'framework_id':f['id'],'agreement_id':f.get('agreement_id') or '',
-          'cpv_code':f.get('dk_code') or '', 'source_status':state,'counts':c})
+          'cpv_code':f.get('dk_code') or '', 'source_status':state,'counts':c,
+          'selection_id':f['id'] or f['pretty_id'],
+          'category':'; '.join(dict.fromkeys(categories.get(f['id'] or f['pretty_id'],[]))),
+          'responsible_officer':application_officers.assigned_officer(con,f['id']) if f['id'] else f.get('responsible_officer',''),
+          'valid_until':(body.get('qualificationPeriod') or {}).get('endDate') or ''})
     sort=get('sort');direction=get('direction')=='desc'
     key=(lambda x:x['counts']['total']) if sort=='supplier_count' else ((lambda x:x['source_status']) if sort=='status' else (lambda x:x['cpv_code']))
     items.sort(key=lambda x:x['framework_id']);items.sort(key=key,reverse=direction)
+    if sort=='valid_until':
+        from supplier_xlsx import qualification_instant
+        valid=[];missing=[]
+        for item in items:
+            instant=qualification_instant(item['valid_until'])
+            (valid if instant else missing).append((instant,item))
+        valid.sort(key=lambda pair:pair[0],reverse=direction)
+        items=[item for _,item in valid]+[item for _,item in missing]
+    return items
+
+
+def framework_registry(params, con):
+    items=framework_registry_items(params,con)
+    get=lambda k:params.get(k,[''])[0].strip()
     total=len(items);page=max(1,int(get('page') or 1));size=min(100,max(1,int(get('size') or 10)))
     issues=[{'framework_id':x['framework_id'],**issue} for x in items for issue in x['counts']['issues']]
     return {'items':items[(page-1)*size:page*size],'total':total,'pages':max(1,(total+size-1)//size),
       'bids_available':BIDS_MODE!='disabled','status_issues':issues,'source':'registry_contracts.raw_json; frameworks.raw_json'}
+
+
+def framework_export_items(params,con,selected=None):
+    items=framework_registry_items(params,con)
+    if selected is not None:
+        if not isinstance(selected,list) or len(selected)>5000 or any(not isinstance(value,str) or not value for value in selected):raise ValueError('Неприпустимий вибір відборів')
+        if selected:
+            keys=set(selected);items=[item for item in items if item['selection_id'] in keys]
+    return items
+
+
+def framework_registry_excel(params,con,selected=None):
+    import supplier_xlsx
+    items=framework_export_items(params,con,selected)
+    labels={'active':'Активний' ,'inactive':'Неактивний','closed':'Закритий','complete':'Закритий','cancelled':'Скасований'}
+    rows=[]
+    for item in items:
+        f=item['framework'];identifier=f.get('pretty_id') or f.get('id') or ''
+        url='https://prozorro.gov.ua/uk/framework/'+urllib.parse.quote(identifier,safe='') if identifier else ''
+        rows.append({'values':[item['cpv_code'],f.get('title') or '',f.get('pretty_id') or '',item['category'],item['responsible_officer'],labels.get(item['source_status'],item['source_status']),item['valid_until'],url,item['agreement_id']]})
+    return supplier_xlsx.workbook(rows,headers=('Код ДК','Назва відбору','Ідентифікатор оголошення','Категорія','Відповідальна особа','Статус','Діє до','Посилання на Prozorro','ID agreement'),widths=(18,55,32,35,30,20,18,55,38),date_column=6,wrap_columns=(1,3,4,7),sheet_name='Відбори',table_name='PqmFrameworks',preserve_order=True,hyperlink_column=7)
 
 
 def base_framework_analytics(params: dict) -> dict:
@@ -6728,7 +6774,10 @@ def supplier_registry_excel(params, *, connection=None):
             rows=supplier_selection.export_rows(con,scope,{r['supplier_code'] for r in members})
             expected={r['supplier_code'] for r in members}
             if {r['values'][0] for r in rows}!=expected:raise ValueError('Неповний експорт реєстру')
-            return supplier_xlsx.workbook(rows)
+            effective=supplier_manual_classification.register_effective_entity_type_sql(con)
+            for row in rows:
+                row['values'].append(effective(row['values'][0])['supplier_type_compact'])
+            return supplier_xlsx.workbook(rows,headers=(*supplier_xlsx.HEADERS,'Тип постачальника'),widths=(*supplier_xlsx.WIDTHS,24),wrap_columns=(1,4,5,6))
         listing=list_qualified_suppliers({**scope,'status':['']},connection=con)
         if listing.get('building'):
             raise ValueError('База постачальників ще не підготовлена; експорт зупинено')
@@ -9954,14 +10003,13 @@ def generate_violation_protocol(report_id: str, payload: dict, generated_by: str
     return {**gate, "filename": filename,
             "download_filename": download_filename,
             "download_url": "/api/protocol/files/" + urllib.parse.quote(filename),
-            "pdf_download_url": f"/api/violation-reports/{urllib.parse.quote(str(item['id']))}/protocol/pdf",
             "metadata": protocol_metadata,
             "resolved_metadata": document_metadata.resolved_items(protocol_metadata),
             "review_status": review.get("review_status") or "in_review"}
 
 
-def violation_protocol_pdf(report_id: str) -> tuple[Path, str]:
-    """Resolve the current generated protocol and export its cached PDF copy."""
+def stored_violation_protocol_pdf(report_id: str) -> tuple[Path, str]:
+    """Resolve an existing saved PDF only; never invoke conversion."""
     with db() as con:
         row = con.execute("""SELECT v.id,v.report_id,r.internal_decision,r.protocol_number,
           r.generated_protocol_filename FROM violation_reports v
@@ -9971,13 +10019,13 @@ def violation_protocol_pdf(report_id: str) -> tuple[Path, str]:
         raise FileNotFoundError("Сформований протокол не знайдено")
     protocols_root = PROTOCOLS_DIR.resolve()
     source = (protocols_root / Path(row["generated_protocol_filename"]).name).resolve()
-    if protocols_root not in source.parents or not source.is_file():
+    if protocols_root not in source.parents:
         raise FileNotFoundError("DOCX протоколу не знайдено")
     filename = violation_protocol_output_name(
         row["report_id"] or row["id"], row["protocol_number"], row["internal_decision"]
     ) + ".pdf"
     output = protocols_root / "_pdf" / filename
-    return protocol_pdf.ensure_pdf(source, output), filename
+    return stored_pdf.existing(output, protocols_root), filename
 
 
 def safe_archive_name(value: str, fallback: str) -> str:
@@ -11106,6 +11154,8 @@ def analyze_application_documents(submission_id: str, selection: dict | None = N
             item["size"] = len(data)
             item["content_sha256"] = hashlib.sha256(data).hexdigest()
             if title.casefold().endswith(".pdf") or data[:4] == b"%PDF":
+                if "mvs" in (selection.get(str(index)) or selection.get(index) or []):
+                    item["document_form"] = pdf_document_form.inspect(data)
                 text = pdf_text(data)
                 if not text.strip() or _needs_ukrainian_ocr(text) or pdf_has_unreadable_pages(data):
                     try:
@@ -11210,6 +11260,7 @@ def analyze_application_documents(submission_id: str, selection: dict | None = N
         {"key": "authority", "label": "Повноваження підписанта", "status": "warning" if not signature.get("signer") or (authority_required and row["authority_review"] != "approved") else "ok", "detail": "Спочатку визначте підписанта через перевірку КЕП" if not signature.get("signer") else "Потрібна ручна перевірка" if authority_required and row["authority_review"] != "approved" else "Підтверджено"},
         {"key": "mvs_extract", "label": "Витяг МВС", "status": "ok" if mvs_docs else "warning", "detail": ", ".join(item["title"] for item in mvs_docs) or "Не вибрано"},
         {"key": "mvs_extract_type", "label": "Тип витягу МВС", "status": "ok" if mvs_extract["type"] == "full" else "error" if mvs_extract["type"] in {"short", "other"} else "warning", "detail": mvs_extract.get("type_value") or ("ПОВНИЙ" if mvs_extract["type"] == "full" else "СКОРОЧЕНИЙ" if mvs_extract["type"] == "short" else "Не вдалося визначити тип витягу")},
+        pdf_document_form.check([item.get("document_form",{}) for item in mvs_docs]),
         {"key": "mvs_person", "label": "ПІБ у витягу МВС", "status": "ok" if mvs_extract["person_matches_manager"] else "error" if mvs_extract["person_name"] and manager_name else "warning", "detail": f"{mvs_extract['person_name'] or 'Не прочитано'} · керівник: {manager_name or 'не визначений'}"},
         {"key": "mvs_age", "label": "Строк дії витягу — 30 к.д.", "status": "ok" if mvs_extract["within_30_days"] else "error" if mvs_extract["age_days"] is not None and mvs_extract["age_days"] > 30 else "warning", "detail": (f"{mvs_extract['age_days']} к.д. · {mvs_extract['issue_date']} → {mvs_extract['submitted_date']}" if mvs_extract["age_days"] is not None else "Не вдалося визначити дату витягу або подання документів")},
     ]
@@ -12264,6 +12315,16 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
     def do_DELETE(self):
         return self._dispatch(self._do_DELETE)
 
+    def _framework_export(self,params,selected=None):
+        try:
+            with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro',uri=True,timeout=5)) as con:
+                con.row_factory=sqlite3.Row;con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
+                raw=framework_registry_excel(params,con,selected)
+        except ValueError as exc:return self.send_json({'error':str(exc)},400)
+        self.send_response(200);self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        self.send_header('Content-Disposition','attachment; filename="PQM_Frameworks.xlsx"');self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store')
+        self.end_headers();self.wfile.write(raw)
+
     def _do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/.pqm-static-revision":
@@ -12709,6 +12770,11 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             try:
                 return self.send_json(catalog(pqm_schema_metadata(),query.get('document_type',[''])[0],query.get('search',[''])[0]))
             except ValueError as exc:return self.send_json({'error':str(exc)},400)
+        storage_match=re.fullmatch(r"/api/admin/declension-overrides/([^/]+)/storage",parsed.path)
+        if storage_match:
+            if self.auth_role!='admin':return self.send_json({'error':'Потрібні права адміністратора'},403)
+            try:return self.send_json(storage_diagnostic(urllib.parse.unquote(storage_match.group(1))))
+            except KeyError:return self.send_json({'error':'Запис не знайдено'},404)
         if parsed.path == "/api/declension-overrides":
             return self.send_json({"items": list_overrides()})
         template_download = re.fullmatch(r"/api/admin/templates/([^/]+)/download", parsed.path)
@@ -12738,9 +12804,12 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 except ValueError as exc:
                     return self.send_json({"error": str(exc)}, 400)
             query = {key: values[0] if values else "" for key, values in params.items()}
-            with db() as con:
-                return self.send_json(get_uo_work_queue(
-                    con, query, self.auth_user, violation_report_owned_by_pqm))
+            try:
+                with db() as con:
+                    return self.send_json(get_uo_work_queue(
+                        con, query, self.auth_user, violation_report_owned_by_pqm))
+            except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
         if parsed.path == "/api/operational-tasks/nazk-preview":
             if IS_WEB_ENV and not SANDBOX_MODE:
                 return self.send_json({"error": "Not found"}, 404)
@@ -12768,6 +12837,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 with db() as con:
                     item=operational_tasks.detail(con, operational_detail.group(1))
                     if item['task_type']=='nazk_check':
+                        item['identity_correction_allowed']=bool(self.auth_access['permissions'].get('tasks.identity.correct'))
+                        item['identity_audit_allowed']=bool(self.auth_access['permissions'].get('tasks.identity.audit'))
                         item['document_generation']=task_documents.readiness(con,item,pqm_schema_metadata())
                         item['document_generation']['can_manage']=bool(self.auth_access['permissions'].get('tasks.manage'))
                     elif item['task_type']=='amcu_exclusion':
@@ -12776,8 +12847,14 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     elif item['task_type']=='termination_exclusion':
                         item['document_generation']=task_documents.termination_readiness(con,item,pqm_schema_metadata())
                         item['document_generation']['can_manage']=bool(self.auth_access['permissions'].get('tasks.manage'))
+                    task_documents.attach_saved_pdf_links(con,item,GENERATED_DOCUMENTS_DIR)
                     return self.send_json(item)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
+        identity_audit=re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/identity-audit',parsed.path)
+        if identity_audit:
+            try:
+                with db() as con:return self.send_json({'items':operational_tasks.identity_audit(con,identity_audit.group(1)),'source_context':operational_tasks.identity_audit_source_context(con,identity_audit.group(1))})
+            except KeyError:return self.send_json({'error':'Задачу не знайдено'},404)
         generated_download=re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/documents/([a-f0-9]{32})/download",parsed.path)
         if generated_download:
             try:
@@ -12792,17 +12869,12 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         if generated_pdf:
             try:
                 with db() as con:
-                    source,filename=task_documents.amcu_pdf_source(con,*generated_pdf.groups(),GENERATED_DOCUMENTS_DIR)
-                target=protocol_pdf.ensure_pdf(source,source.with_suffix('.pdf'))
+                    target,filename=task_documents.saved_pdf_download(con,*generated_pdf.groups(),GENERATED_DOCUMENTS_DIR)
                 raw=target.read_bytes();self.send_response(200)
                 self.send_header('Content-Type','application/pdf')
                 self.send_header('Content-Disposition',"attachment; filename=protocol.pdf; filename*=UTF-8''"+urllib.parse.quote(filename))
                 self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
-            except KeyError:return self.send_json({'error':'Документ не знайдено'},404)
-            except RuntimeError as exc:
-                SERVER_LOG.exception('AMCU protocol PDF generation failed task=%s document=%s error=%s',*generated_pdf.groups(),exc)
-                return self.send_json({'error':'Не вдалося сформувати PDF. Повторіть спробу або зверніться до адміністратора.',
-                  'code':'protocol_pdf_generation_failed'},503)
+            except (KeyError,FileNotFoundError):return self.send_json({'error':'Збережений PDF не знайдено','code':'stored_pdf_not_found'},404)
         violation_sheets_json = re.fullmatch(
             r"/api/violation-reports/([^/]+)/sheets-json", parsed.path)
         if violation_sheets_json:
@@ -12817,7 +12889,11 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         if violation_detail:
             report_id = urllib.parse.unquote(violation_detail.group(1))
             try:
-                return self.send_json(violation_report_detail(report_id))
+                item=violation_report_detail(report_id)
+                try:stored_violation_protocol_pdf(report_id)
+                except FileNotFoundError:pass
+                else:item.setdefault('review',{})['stored_pdf_url']=f'/api/violation-reports/{urllib.parse.quote(str(report_id))}/protocol/pdf'
+                return self.send_json(item)
             except KeyError:
                 return self.send_json({"error": "Звернення не знайдено"}, 404)
         if parsed.path == "/api/stats":
@@ -12868,18 +12944,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         violation_pdf = re.fullmatch(r"/api/violation-reports/([^/]+)/protocol/pdf", parsed.path)
         if violation_pdf:
             try:
-                target, filename = violation_protocol_pdf(urllib.parse.unquote(violation_pdf.group(1)))
+                target, filename = stored_violation_protocol_pdf(urllib.parse.unquote(violation_pdf.group(1)))
             except FileNotFoundError as exc:
                 return self.send_json({"error": str(exc)}, 404)
-            except RuntimeError as exc:
-                SERVER_LOG.exception(
-                    "Protocol PDF generation failed report=%s error=%s",
-                    urllib.parse.unquote(violation_pdf.group(1)), exc,
-                )
-                return self.send_json({
-                    "error": "Не вдалося сформувати PDF. Повторіть спробу або зверніться до адміністратора.",
-                    "code": "protocol_pdf_generation_failed",
-                }, 503)
             raw = target.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/pdf")
@@ -12908,6 +12975,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             return self.send_json(list_frameworks())
         if parsed.path == "/api/framework-analytics":
             return self.send_json(framework_analytics(urllib.parse.parse_qs(parsed.query)))
+        if parsed.path == '/api/framework-registry/export.xlsx':
+            return self._framework_export(urllib.parse.parse_qs(parsed.query))
         if parsed.path == "/api/framework-registry":
             with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro',uri=True,timeout=5)) as con:
                 con.row_factory=sqlite3.Row
@@ -13231,6 +13300,23 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
 
     def _do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == '/api/framework-registry/export-count':
+            payload=self.read_json()
+            if not isinstance(payload,dict) or not isinstance(payload.get('filters',{}),dict):return self.send_json({'error':'Неприпустимі фільтри'},400)
+            params={str(k):[str(v)] for k,v in payload.get('filters',{}).items()}
+            try:
+                with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro',uri=True,timeout=5)) as con:
+                    con.row_factory=sqlite3.Row;con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
+                    items=framework_export_items(params,con,payload.get('framework_ids'))
+                return self.send_json({'export_count':len(items)})
+            except ValueError as exc:return self.send_json({'error':str(exc)},400)
+        if parsed.path == '/api/framework-registry/export.xlsx':
+            payload=self.read_json()
+            if not isinstance(payload,dict) or not isinstance(payload.get('filters',{}),dict):return self.send_json({'error':'Неприпустимі фільтри'},400)
+            params={key:[str(value)] for key,value in payload.get('filters',{}).items() if isinstance(value,(str,int))}
+            selected=payload.get('framework_ids',[])
+            if not isinstance(selected,list):return self.send_json({'error':'Неприпустимий вибір відборів'},400)
+            return self._framework_export(params,selected)
         if parsed.path == '/api/admin/background-jobs':
             if not SANDBOX_MODE:return self.send_json({'error':'SANDBOX only'},404)
             if not getattr(self,'auth_access',{}).get('permissions',{}).get('admin.manage'):
@@ -13968,11 +14054,26 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
             except ValueError as exc: return self.send_json({"error":str(exc)},400)
+        identity_action=re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/(manager-tax-correction|nazk-record-selection)',parsed.path)
+        if identity_action:
+            try:
+                payload=self.read_json()
+                if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів')
+                with db() as con:
+                    con.execute('BEGIN IMMEDIATE')
+                    if identity_action.group(2)=='nazk-record-selection':result=operational_tasks.select_nazk_record(con,identity_action.group(1),payload,self.auth_user)
+                    else:result=operational_tasks.set_task_manager_tax_id(con,identity_action.group(1),payload.get('manager_tax_id'),self.auth_user,payload=payload,administrative=True)
+                return self.send_json(result)
+            except KeyError:return self.send_json({'error':'Задачу не знайдено'},404)
+            except ValueError as exc:return self.send_json({'error':str(exc)},400)
         operational_manager_tax = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/manager-tax-id", parsed.path)
         if operational_manager_tax:
             try:
                 payload=self.read_json()
-                with db() as con: result=operational_tasks.set_task_manager_tax_id(con,operational_manager_tax.group(1),payload.get("manager_tax_id"),self.auth_user)
+                if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів')
+                with db() as con:
+                    con.execute('BEGIN IMMEDIATE')
+                    result=operational_tasks.set_task_manager_tax_id(con,operational_manager_tax.group(1),payload.get("manager_tax_id"),self.auth_user,payload=payload)
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
             except ValueError as exc: return self.send_json({"error":str(exc)},400)
@@ -14465,7 +14566,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             try:
                 return self.send_json({"saved": True, "item": save_override(self.read_json())}, 201)
             except OverrideConflictError as exc:
-                return self.send_json({"error": str(exc), "code": "duplicate_declension"}, 409)
+                return self.send_json({"error": str(exc), "code": exc.code, "current": exc.current}, exc.http_status)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
         if parsed.path == "/api/admin/document-metadata":
@@ -14749,12 +14850,14 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         declension_match = re.fullmatch(r"/api/admin/declension-overrides/([^/]+)", parsed.path)
         if declension_match:
             try:
-                item = save_override(self.read_json(), urllib.parse.unquote(declension_match.group(1)))
+                payload=self.read_json()
+                if isinstance(payload,dict) and payload.get('repair_storage') and self.auth_role!='admin':return self.send_json({'error':'Відновлення доступне адміністратору'},403)
+                item = save_override(payload, urllib.parse.unquote(declension_match.group(1)))
                 return self.send_json({"saved": True, "item": item})
             except KeyError:
                 return self.send_json({"error": "Запис відмінювання не знайдено"}, 404)
             except OverrideConflictError as exc:
-                return self.send_json({"error": str(exc), "code": "duplicate_declension"}, 409)
+                return self.send_json({"error": str(exc), "code": exc.code, "current": exc.current}, exc.http_status)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
         profile_match = re.fullmatch(r"/api/application-profiles/([^/]+)", parsed.path)

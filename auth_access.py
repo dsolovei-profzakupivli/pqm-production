@@ -25,6 +25,8 @@ PERMISSIONS = [
  ('appeals.review','Звернення','Розгляд і протокол',True,True,r'/api/violation-reports/[^/]+/(?:review(?:/complete)?|protocol/generate|documents/.*)'),
  ('appeals.update','Звернення','Оновлення звернень',False,True,r'/api/violation-reports/sync'),
  ('work.read','Робота УО','Перегляд робочої черги',True,False,r'/api/uo-work-queue'),
+ ('tasks.identity.correct','Операційні задачі','Адміністративна корекція особи НАЗК',False,True,r'/api/operational-tasks/[a-f0-9]{32}/manager-tax-correction'),
+ ('tasks.identity.audit','Операційні задачі','Захищений аудит корекції особи НАЗК',False,False,r'/api/operational-tasks/[a-f0-9]{32}/identity-audit'),
  ('tasks.read','Операційні задачі','Перегляд операційних задач',True,False,r'/api/operational-tasks(?:/.*)?'),
  ('tasks.manage','Операційні задачі','Опрацювання операційних задач',True,True,r'/api/operational-tasks(?:/.*)?'),
  ('frameworks.read','Відбори','Перегляд відборів',True,False,r'/api/(?:framework-analytics(?:/.*)?|admin/frameworks|admin/officers)'),
@@ -107,6 +109,7 @@ def effective(con, username, base):
     return {'code':code,'base_role':base,'active':True,'permissions':rights}
 
 def permission_key(method,path):
+    if method in {'GET','POST'} and path in {'/api/framework-registry/export.xlsx','/api/framework-registry/export-count'}:return 'frameworks.read'
     if method=='GET' and path=='/api/framework-registry':return 'frameworks.read'
     if method=='GET' and path in {'/api/edr-monitoring','/api/suppliers-registry-risk-counts','/api/suppliers-registry/export.xlsx','/api/google-writer/status'}:
         return 'suppliers.read'

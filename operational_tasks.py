@@ -1047,8 +1047,39 @@ def amcu_target_ui_rows(con, item):
     return rows
 
 
+def _public_rnokpp_source(value):
+    """Only fixed labels may enter ordinary views; historical free text is private."""
+    labels={"Ручне уточнення УО":"Ручне уточнення УО",
+            "operational_manual":"Ручне уточнення УО",
+            "operational_unknown":"Невідомо",
+            "Невідомо":"Невідомо",
+            "Захищене джерело РНОКПП":"Захищене джерело РНОКПП"}
+    if value is None or value=="":return ""
+    return labels.get(value,"Захищене джерело РНОКПП") if isinstance(value,str) else "Захищене джерело РНОКПП"
+
+
+def _public_source_context(value,depth=0):
+    """Pure read projection. Never persist this projection back into source_context."""
+    if depth>32:return None
+    if isinstance(value,dict):
+        return {key:(_public_rnokpp_source(item) if key.casefold()=="rnokpp_source"
+                     else _public_source_context(item,depth+1))
+                for key,item in value.items() if key.casefold()!="_protected"}
+    if isinstance(value,list):return [_public_source_context(item,depth+1) for item in value]
+    return value
+
+
+def _raw_source_context(con,task_id):
+    # Private mutation/audit input: public detail is deliberately a lossy projection.
+    row=con.execute("SELECT source_context FROM operational_tasks WHERE id=?",(task_id,)).fetchone()
+    if not row:raise KeyError(task_id)
+    source=_loads(row["source_context"])
+    if not isinstance(source,dict):raise ValueError("Некоректний контекст задачі")
+    return source
+
+
 def _task(con,row,detail=False):
-    item=dict(row); item["source_context"]=_loads(item["source_context"]); item["document_context"]=_loads(item["document_context"]); item["metadata"]=_loads(item["metadata"])
+    item=dict(row); item["source_context"]=_public_source_context(_loads(item["source_context"])); item["document_context"]=_loads(item["document_context"]); item["metadata"]=_loads(item["metadata"])
     item["overdue"]=bool(item.get("due_at") and item["due_at"]<now_iso() and item["status"] not in TERMINAL)
     item["needs_action"]=item["status"] in {"new","in_progress","ready_for_document"}
     if "_assigned_officer_name" in item:
@@ -1099,7 +1130,7 @@ def _task(con,row,detail=False):
             item["target_qualifications"]=[{**snap,**by_qualification.get(snap.get("qualification_id"),{})} for snap in snapshot]
             item["termination_evidence"]=item.get("source_context",{}).get("termination") or {}
             item["supplier_snapshot"]=item.get("source_context",{}).get("supplier") or {}
-        item["events"]=[{**dict(r),"metadata":_loads(r["metadata"])} for r in con.execute("SELECT * FROM operational_task_events WHERE task_id=? ORDER BY id",(item["id"],))]
+        item["events"]=[_public_identity_event(r) for r in con.execute("SELECT * FROM operational_task_events WHERE task_id=? ORDER BY id",(item["id"],))]
         item["channels"]={r["channel"]:dict(r) for r in con.execute(
             "SELECT * FROM operational_task_channels WHERE task_id=? ORDER BY channel",(item["id"],))}
         item["responses"]=[dict(r) for r in con.execute(
@@ -1126,6 +1157,8 @@ def _task(con,row,detail=False):
             item["assigned_officer_name"]=evidence.get("responsible_uo_name") or ""
             check_manager=item.get("nazk_current_state",{}).get("manager_name") or item["source_context"].get("person_name") or ""
             check_manager_id=con.execute("SELECT manager_id FROM supplier_nazk_checks WHERE id=?",(check_id,)).fetchone()
+            edit_manager=con.execute("SELECT id,manager_name,manager_tax_id,manager_tax_id_source FROM supplier_managers WHERE id=? AND DIGITS(supplier_code)=?",(check_manager_id[0] if check_manager_id else None,_digits(item['supplier_code']))).fetchone()
+            item['identity_edit_context']=({'manager_id':edit_manager['id'],'person_name':edit_manager['manager_name'],'value':evidence.get('person_tax_id') or edit_manager['manager_tax_id'] or '', 'manager_value':edit_manager['manager_tax_id'] or '', 'source':_public_rnokpp_source(item['source_context'].get('rnokpp_source') or edit_manager['manager_tax_id_source'] or '')} if edit_manager and con.execute('SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)',(edit_manager['manager_name'],check_manager)).fetchone()[0] else {})
             item["task_person_is_current"]=bool(current and ((check_manager_id and check_manager_id[0] is not None and check_manager_id[0]==current["id"])
                 or (check_manager_id and check_manager_id[0] is None and con.execute("SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)",(check_manager,current["manager_name"])).fetchone()[0])))
             resolved_rnokpp=(current_manager_rnokpp(con,item["supplier_code"],item["current_manager"])
@@ -1486,22 +1519,93 @@ def set_nazk_result(con,task_id,result,actor,comment=""):
     return detail(con,task_id)
 
 
-def set_task_manager_tax_id(con,task_id,value,actor):
+def _public_identity_event(row):
+    item=dict(row);metadata=_loads(item.get('metadata'))
+    metadata.pop('_protected',None)
+    if item.get('event_type') in {'manager_identity_corrected','manager_identity_admin_corrected'}:
+        metadata={key:metadata[key] for key in ('manager_id','unknown','review_required') if key in metadata and (type(metadata[key]) is bool if key!='manager_id' else type(metadata[key]) is int)}
+        item['old_value']='';item['new_value']=''
+    item['metadata']=metadata
+    return item
+
+
+def identity_audit_source_context(con,task_id):
+    # Called only by the existing tasks.identity.audit-authorized route.
+    row=con.execute("SELECT task_type FROM operational_tasks WHERE id=?",(task_id,)).fetchone()
+    if not row:raise KeyError(task_id)
+    return _raw_source_context(con,task_id) if row["task_type"]=="nazk_check" else {}
+
+
+def identity_audit(con,task_id):
+    # Only the separate, centrally authorized audit route exposes full values.
+    detail(con,task_id)
+    return [dict(row,metadata=_loads(row['metadata'])) for row in con.execute(
+      "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected') ORDER BY id",(task_id,))]
+
+
+def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
+    current=detail(con,task_id);payload=payload or {}
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів корекції')
+    if current['task_type']!='nazk_check':raise ValueError('Дія доступна лише для НАЗК')
+    terminal=current['status'] in TERMINAL
+    if terminal and not administrative:raise ValueError('Завершена картка доступна лише для перегляду')
+    if administrative and not terminal:raise ValueError('Адміністративна корекція призначена для завершеної картки')
+    reason=str(payload.get('reason') or '').strip()
+    correction_source=str(payload.get('source') or 'Ручне уточнення УО').strip()
+    if len(correction_source)>500:raise ValueError('Опис джерела надто довгий')
+    if len(reason)>2000:raise ValueError('Причина корекції надто довга')
+    if administrative and not reason:raise ValueError('Зазначте причину адміністративної корекції')
+    source=_raw_source_context(con,task_id)
+    check_id=int(source.get('nazk_check_id') or 0)
+    check=con.execute('SELECT manager_id,manager_name,person_tax_id FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone()
+    if not check:raise ValueError('Не підтверджено зв’язок із перевіркою НАЗК')
+    manager_id=check['manager_id']
+    if manager_id is None and current.get('task_person_is_current'):manager_id=current.get('current_manager',{}).get('id')
+    manager=con.execute('SELECT * FROM supplier_managers WHERE id=? AND DIGITS(supplier_code)=?',(manager_id,_digits(current['supplier_code']))).fetchone()
+    if not manager or not con.execute('SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)',(manager['manager_name'],check['manager_name'])).fetchone()[0]:raise ValueError('Особу перевірки не підтверджено')
+    if not terminal and (not manager['is_current'] or not current.get('task_person_is_current')):raise ValueError('Поточний керівник змінився. Оновіть картку.')
+    old=check['person_tax_id'] or manager['manager_tax_id'] or ''
+    if payload:
+        if payload.get('expected_manager_id')!=manager_id or payload.get('expected_version')!=current['version'] or payload.get('expected_tax_id')!=old:
+            raise ValueError('Дані змінилися. Оновіть картку перед збереженням.')
+        manager_value=manager['manager_tax_id'] or ''
+        if ('expected_manager_tax_id' in payload and payload['expected_manager_tax_id']!=manager_value) or ('expected_manager_tax_id' not in payload and manager_value and manager_value!=payload.get('expected_tax_id')):
+            raise ValueError('Дані керівника змінилися. Оновіть картку.')
+    elif old:
+        raise ValueError('Для зміни збереженого РНОКПП потрібне підтвердження актуальних даних')
+    unknown=payload.get('unknown') is True
+    digits='' if unknown else _digits(value)
+    if not unknown and (len(digits)!=10 or len(set(digits))==1):raise ValueError('Зазначте дійсний РНОКПП із 10 цифр або явно оберіть «Невідомо»')
+    if digits==old and unknown==bool(source.get('rnokpp_unknown')) and correction_source==source.get('rnokpp_source','Ручне уточнення УО'):return current
+    con.execute("""UPDATE supplier_managers SET manager_tax_id=?,manager_tax_id_source=?,
+      manager_tax_id_verified_at=?,manager_tax_id_verified_by=?,updated_at=? WHERE id=?""",
+      (digits,'operational_unknown' if unknown else 'operational_manual',now_iso(),actor,now_iso(),manager_id))
+    # Do not use the old helper that puts a full tax ID in an ordinary event.
+    con.execute('UPDATE supplier_nazk_checks SET person_tax_id=?,updated_at=?,updated_by=? WHERE id=?',(digits,now_iso(),actor,check_id))
+    source['rnokpp_unknown']=unknown
+    source['rnokpp_source']='Ручне уточнення УО'
+    if terminal:source['identity_review_required']=True
+    con.execute('UPDATE operational_tasks SET source_context=?,version=version+1,updated_at=? WHERE id=?',(_json(source),now_iso(),task_id))
+    _event(con,task_id,'manager_identity_admin_corrected' if administrative else 'manager_identity_corrected',actor,
+      metadata={'manager_id':manager_id,'unknown':unknown,'review_required':terminal,
+                '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source}})
+    return detail(con,task_id)
+
+
+def select_nazk_record(con,task_id,payload,actor):
+    import task_documents
     current=detail(con,task_id)
-    if current["task_type"]!="nazk_check" or current["status"] in TERMINAL: raise ValueError("РНОКПП недоступний для редагування")
-    digits=_digits(value)
-    if len(digits)!=10: raise ValueError("РНОКПП повинен містити 10 цифр")
-    manager=current.get("current_manager") or {}
-    if not manager.get("id"): raise ValueError("Поточного керівника не визначено")
-    con.execute("""UPDATE supplier_managers SET manager_tax_id=?,manager_tax_id_source='operational_manual',
-      manager_tax_id_verified_at=?,manager_tax_id_verified_by=?,updated_at=? WHERE id=? AND is_current=1""",
-      (digits,now_iso(),actor,now_iso(),manager["id"]))
-    # Runtime NAZK tasks always carry nazk_check_id. Keep isolated legacy/import
-    # rows compatible without inventing a canonical relation for them.
-    check_id=int((current.get("source_context") or {}).get("nazk_check_id") or 0)
-    if check_id:
-        nazk_evidence.set_person_tax_id(con,check_id,digits,actor)
-    _event(con,task_id,"manager_tax_id_added",actor,metadata={"manager_id":manager["id"]})
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів вибору')
+    if current['task_type']!='nazk_check' or current['status'] in TERMINAL:raise ValueError('Вибір запису недоступний у завершеній картці')
+    if not current.get('task_person_is_current'):raise ValueError('Особа задачі більше не є поточним керівником')
+    if payload.get('expected_version')!=current['version']:raise ValueError('Картка змінилася. Оновіть дані.')
+    source=_raw_source_context(con,task_id);source['selected_nazk_record']=str(payload.get('source_id') or '')
+    record=next((r for r in current.get('nazk_records',[]) if str(r.get('source_id'))==source['selected_nazk_record']),None)
+    if not record:raise ValueError('Запис більше не пов’язаний з перевіркою')
+    source['selected_nazk_record_fingerprint']=task_documents.record_fingerprint(record)
+    task_documents._authority_record({**current,'source_context':source})
+    con.execute('UPDATE operational_tasks SET source_context=?,version=version+1,updated_at=? WHERE id=?',(_json(source),now_iso(),task_id))
+    _event(con,task_id,'nazk_authority_record_selected',actor,metadata={'source_id':source['selected_nazk_record'],'fingerprint':source['selected_nazk_record_fingerprint']})
     return detail(con,task_id)
 
 

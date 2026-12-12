@@ -1,0 +1,178 @@
+{
+  "schema": 2,
+  "status": "PROPOSAL_REQUIRES_SEPARATE_OWNER_APPROVAL_BEFORE_CI",
+  "baselineCommit": "7770d11b8168eea7d92a3a592cc80bff3ac50db7",
+  "frozenProductBaseTree": "2e4c26bce8e1ea0f4c9e4e8361589660eccd9cef",
+  "startup": {
+    "groups": 4,
+    "pairedBlocksPerGroup": 6,
+    "versions": 2,
+    "F5Total": 48,
+    "records": 40,
+    "windowSeconds": 10,
+    "maximumWindowDriftSeconds": 0.3,
+    "apiReadRequestsAfterEachF5": 4
+  },
+  "session": {
+    "secondsPerVersionPerGroup": 3600,
+    "cyclesMinimum": 120,
+    "records": 5000,
+    "checkpointMinutes": [
+      0,
+      5,
+      15,
+      30,
+      60
+    ],
+    "concurrency": [
+      1,
+      4,
+      8
+    ],
+    "readRequestsPerLevel": 40,
+    "documentOperationsPerKind": 8,
+    "queueJobs": 8,
+    "queueWorkers": 2
+  },
+  "limits": {
+    "backendCPU": 1,
+    "backendMemoryBytes": 2147483648,
+    "swapExtraBytes": 0,
+    "databaseBudgetBytes": 67108864,
+    "browserOutsideBackendCgroup": true,
+    "backendPIDLimit": 256,
+    "actualKernelAttestation": [
+      "cpu.max quota=period",
+      "memory.max=2147483648",
+      "memory.swap.max=0",
+      "cpuset.cpus.effective=0",
+      "pids.max=256"
+    ]
+  },
+  "absoluteBlockingProposals": {
+    "backendColdReadyP95Seconds": 15,
+    "shellP95Ms": 5000,
+    "dataP95Ms": 10000,
+    "API40RowsP95Ms": 1000,
+    "API5000RowsP95Ms": 3000,
+    "API5000RowsP99Ms": 10000,
+    "DOCX100RowsP95Seconds": 10,
+    "XLSX5000RowsP95Seconds": 10,
+    "HTTPTimeoutSeconds": 30,
+    "unexpectedHTTPFailures": 0,
+    "browserRuntimeErrors": 0,
+    "OOMEvents": 0,
+    "unfinishedQueueAfterQuiescence": 0,
+    "quiescenceSeconds": 3,
+    "cleanupFailures": 0
+  },
+  "observationOnly": [
+    "60-minute no-growth evidence cannot exclude long-term leak",
+    "post-GC plateau not established by restart",
+    "small-device browser RAM not represented by backend 2GiB",
+    "real external integration queues require separate representative operational evidence"
+  ],
+  "snowman": {
+    "resize600to1536Preload": "NONBLOCKING_OWNER_DECISION",
+    "smileWhileNotReady": "EXPECTED",
+    "neutralAfterReadyWithoutHover": "REQUIRED",
+    "animationOnInteraction": "REQUIRED",
+    "fifteenSecondReadySLA": false
+  },
+  "scope": {
+    "cohorts": "40/5000 are controlled load points only; not Live/PQM2 representativeness",
+    "baseline": "V32.8 frozen candidate; no inherited waiver",
+    "version": "V32.9 prospective contract only; never reclassify V32.8",
+    "browserAndBackendSeparate": true
+  },
+  "practicalRegressionProposal": {
+    "combination": "AND: material worsening requires absolute AND relative excess; per-pair margin=max(A,r*baseline)",
+    "minimumPairsPerThemeSeason": 6,
+    "effect": "median of paired excess_i = final_i - base_i - max(A,r*base_i)",
+    "interval": "exact distribution-free sample-range median interval for n=6; coverage >=0.96875 under independent paired-block assumptions",
+    "startupOnly": true,
+    "PASS": "upper excess bound <=0 AND complete comparable native samples; conditional per-metric verdict only",
+    "FAIL": "lower excess bound >0 OR any hard blocking criterion failed",
+    "INDETERMINATE": "interval crosses 0, n<6, missing/noncomparable data, unjustified block-independence, or unresolved monotonic memory/DOM/listener growth",
+    "baselineZero": "relative N/A; margin=A; absolute differences retained; never divide by epsilon",
+    "CPUWindow": "raw native CPU retained; normalize actual delta to 10 seconds using actual measured window; max drift 0.3s",
+    "bootstrapZeroReference": "retain old 2000-draw/seed85881 descriptive zero-margin comparison separately; no retrospective change",
+    "simultaneousInference": "each condition uses its exact interval; no 96.875% family-wide confidence claim",
+    "thresholds": {
+      "retainedJsHeapBytes": {
+        "absolute": 524288,
+        "relative": 0.05,
+        "scope": "browser"
+      },
+      "browserSampledRssBytes": {
+        "absolute": 33554432,
+        "relative": 0.05,
+        "scope": "browser"
+      },
+      "browserSampledPssBytes": {
+        "absolute": 33554432,
+        "relative": 0.05,
+        "scope": "browser"
+      },
+      "backendSampledRssBytes": {
+        "absolute": 33554432,
+        "relative": 0.05,
+        "scope": "backend"
+      },
+      "backendSampledPssBytes": {
+        "absolute": 33554432,
+        "relative": 0.05,
+        "scope": "backend"
+      },
+      "browserCpuMs": {
+        "absolute": 250,
+        "relative": 0.05,
+        "scope": "browser"
+      },
+      "pythonCpuMs": {
+        "absolute": 250,
+        "relative": 0.05,
+        "scope": "backend"
+      }
+    }
+  },
+  "serverRAMReserveProposal": {
+    "scope": "whole backend cgroup including synthetic document-worker processes and cache",
+    "maximumPeakFraction": 0.75,
+    "maximumPeakBytes": 1610612736,
+    "minimumFreeReserveBytes": 536870912,
+    "OOMMaximum": 0,
+    "requiredPlanRAMFormula": "round_up_supported_plan((max_observed_backend_cgroup_peak + additional_unmodelled_concurrent_peak_bytes)/0.75)",
+    "actualRequiredRAM": "UNKNOWN until workload observed; no Live capacity claim",
+    "renderLimitsVerified": false,
+    "unmodelledLoadDefinition": "Additional simultaneous peak not already included in measured cgroup peak; unknown means Live capacity remains unestablished. Reserve applies to the entire combined load."
+  },
+  "sessionMemoryProposal": {
+    "singleSessionPerVersionGroup": "observational, not independent confidence sample",
+    "checkpointsMinutes": [
+      0,
+      5,
+      15,
+      30,
+      60
+    ],
+    "unexplainedMonotonicGrowth": "last 4 post-GC checkpoints strictly increasing in heap, DOM nodes, or listeners => INDETERMINATE pending explanation even below startup margins",
+    "noResetAsPlateau": true,
+    "noLongTermLeakExclusion": true,
+    "startupMarginsDoNotAuthorizeHourlyGrowth": true
+  },
+  "statisticsSources": [
+    "https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/signtest.htm",
+    "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2119.pdf"
+  ],
+  "measurementRetention": {
+    "longTasks": "Stream exact native entries to host JSONL; drain page array before post-GC snapshots; no numeric subtraction",
+    "readinessObserver": "Disconnect after both actual marks exist",
+    "missingNativeData": "BLOCKED, never estimate zero"
+  },
+  "browserNetworkIsolationProposal": {
+    "nativeHTTPCache": "No Playwright routing/request interception or cache-disable override; exact product hashed URLs and native Resource Timing retained",
+    "externalIsolation": "Reserved non-listening loopback proxy for non-loopback URLs; explicit loopback proxy/DNS bypass; no synthetic response fulfillment",
+    "negativeProbe": "Anonymous browser context without Authorization/cookies; exact native network failure required"
+  }
+}

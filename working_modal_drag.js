@@ -6,7 +6,7 @@ window.installViewportDrag=function(dialog,target,header,{enabled=()=>true,reset
   const position=(x,y)=>{const r=target.getBoundingClientRect(),bounded=target.dataset?.keepViewport==='true',scale=bounded?(Number(getComputedStyle(document.body).zoom)||1):1;target.style.left=`${Math.max(8,Math.min(x,Math.max(8,innerWidth-r.width-8)))/scale}px`;target.style.top=`${Math.max(8,Math.min(y,Math.max(8,innerHeight-(bounded?r.height:Math.min(r.height,80))-12)))/scale}px`};
   const end=e=>{if(drag&&header.hasPointerCapture(drag.id))header.releasePointerCapture(drag.id);drag=null;header.classList.remove('is-dragging')};
   header.addEventListener('pointerdown',e=>{
-    if(!enabled()||e.button!==0||!e.isPrimary||e.target.closest('button,input,select,textarea,a,label,[contenteditable],[role="button"]'))return;
+    if(!enabled()||e.button!==0||!e.isPrimary||e.target.closest('button,input,select,textarea,a,label,summary,[contenteditable],[role="button"]'))return;
     const r=target.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
     if(target===dialog){target.style.position='fixed';target.style.margin='0';target.style.right='auto';target.style.bottom='auto'}position(r.left,r.top);moved=true;
     header.setPointerCapture(e.pointerId);header.classList.add('is-dragging');e.preventDefault();

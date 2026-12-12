@@ -35,7 +35,7 @@
       node.onerror=reject;
       document.head.append(node);
     });
-    await Promise.all([load('/pqm_winter_render.js?sha256=92fb3ce6cbde350e6b900366cea91f8d914e8005365e66abd3675353424bf8e0',false),load('/pqm_winter.css?sha256=826df265d87c1fbd3ddb9d1beb5aa0d0679a8af4f2d43755424cddfa6afb8789',true)]);
+    await Promise.all([load('/pqm_winter_render.js?sha256=2ead914b6483cc557606c90e7c5dfc3428a161f388dfd22c86cb39921857398f',false),load('/pqm_winter.css?sha256=cd1da84229ff902d6ff4381161598d3a73c61f793526a367807f2508369053c3',true)]);
     renderer=window.PqmWinterRender();
   })().catch(()=>{root.dataset.pqmWinter='off'});
   const view=document.querySelector('#workQueueView');

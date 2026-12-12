@@ -9,7 +9,7 @@ The default is **read-only safe mode**. After backup and acceptance,
 - Git branch initially `codex/sandbox-bootstrap-20260916`, manual deployment.
 - Frankfurt, 1 CPU / 2 GB RAM ($25/month), own 10 GB disk ($2.50/month).
 - Dockerfile/context unchanged: `./Dockerfile` / `.`.
-- Pre-deploy command: `python -B validation/docker_release_gate_csv_ui_v3.py`.
+- Pre-deploy command: `python -B validation/docker_release_gate_v329.py`.
 - Docker command: `python sandbox_runtime.py`.
 - `/var/data` persistent disk, `/api/health` health path.
 - Use `sandbox.env.example`; **do not link production environment groups**.
@@ -56,8 +56,8 @@ for admin. `PQM_SAFE_MODE=1` remains mandatory. Do not copy working records or
 credentials into the sandbox to bypass this staged setup.
 
 Python outbound sockets/DNS and child processes are denied as defense in depth;
-this is not a network firewall. DOCX→PDF is checked by pre-deploy on a synthetic
-file outside persistent storage, not by invoking a business action in safe mode.
+this is not a network firewall. The V32.9 gate checks DOCX and read-only access
+to saved PDF artifacts on disposable synthetic storage; conversion is retired.
 The current container has no production integration secrets. Network isolation
 between Render environments and broader workflow fixtures are separate follow-up
 steps; local edits do not claim OS-level network isolation.
@@ -65,7 +65,7 @@ steps; local edits do not claim OS-level network isolation.
 ## Acceptance and STOP
 
 1. Container gate GO (includes `validation/sandbox_smoke.py`, existing regression,
-   NAZK guards/UI tests and synthetic PDF conversion).
+   NAZK guards/UI tests, DOCX and read-only archived PDF access).
 2. Live SHA matches the sandbox branch; working main/service remain unchanged.
 3. Health, private API 401 without auth; admin/officer/viewer login works.
 4. SANDBOX warning visible before/after login; noindex HTTP header/meta present.
@@ -94,3 +94,8 @@ approved data recovery; never restore sandbox data into production.
 Compute/disk costs exclude tax, usage and shared Performance build minutes. Do
 not increase the workspace's current $100 pipeline spending limit. A new build
 uses the existing workspace allowance; stop if that allowance is exhausted.
+
+
+## V32.9 local candidate: DOCX-only generated documents
+
+PDF conversion has been retired by the product owner. The V32.9 gate preserves DOCX and non-converter checks; archived PDF URLs only read existing artifacts. External PDF parsing/OCR remains supported. LibreOffice and its dedicated PDF seccomp worker are no longer image requirements. Historical v3 gates/results stay unchanged. Updating a live Pre-Deploy command requires separate owner approval; this document does not perform it.

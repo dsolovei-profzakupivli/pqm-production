@@ -46,7 +46,7 @@ jobs:
             scripts/pqm-google-writer/mirror-alignment/sandbox/legacy-reconciliation-evidence-v2.test.cjs \
             validation/google_writer_apply_result_ui.test.cjs \
             validation/google_writer_continuation_preview_ui.test.cjs \
-            validation/queue_statistics_ui.test.cjs \
+            validation/queue_statistics_ui_v329.test.cjs \
             validation/sandbox_functionality_partial_ui.cjs \
             validation/sandbox_eds_transport.test.mjs \
             validation/edr_monitoring_drawer.test.cjs
@@ -266,13 +266,13 @@ jobs:
           mkdir -p "$PQM_UI001_EVIDENCE" "$PQM_UI002_EVIDENCE"
           cp "$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" "$PQM_UI001_EVIDENCE/sandbox-index.html"
           cp "$PQM_LIVE_FIX_EVIDENCE/sandbox-index.html" "$PQM_UI002_EVIDENCE/sandbox-index.html"
-          node --test validation/application_documents_ui.test.cjs validation/document_check_ui.test.cjs
+          node --test validation/application_documents_ui.test.cjs validation/document_check_ui_v329.test.cjs
           node validation/document_partial_selection_browser.cjs
           node validation/document_check_partial_browser.cjs
           "$RUNNER_TEMP/pqm-release-python/bin/python" -B validation/document_release_history_v2.py --accepted-browser
           mkdir -p "$RUNNER_TEMP/pqm-mvs-status-evidence"
           cp "$PQM_UI002_EVIDENCE/sandbox-index.html" "$RUNNER_TEMP/pqm-mvs-status-evidence/sandbox-index.html"
-          PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest validation.test_mvs_parameter_analysis
+          PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" "$RUNNER_TEMP/pqm-release-python/bin/python" -B -m unittest validation.test_v329_mvs_parameter_analysis
           PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-mvs-status-evidence/results.json" node validation/mvs_parameter_statuses_browser.cjs
 
       - name: Build release image
@@ -286,7 +286,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint python pqm-ci:tested \
-            -B validation/docker_release_gate_csv_ui_v3.py 2>&1 | tee ci-evidence/container-gate.log
+            -B validation/docker_release_gate_v329.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Run AMCU polling regression
         shell: bash
         run: |
@@ -400,7 +400,7 @@ jobs:
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE=/tmp/pqm-integrated-v20-snapshot.zip \
             -e PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256="$PQM_INTEGRATED_V20_SNAPSHOT_ARCHIVE_SHA256" \
             --entrypoint python pqm-ci:tested \
-            -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
+            -B validation/run_local_release_v329.py 2>&1 | tee ci-evidence/regression.log
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

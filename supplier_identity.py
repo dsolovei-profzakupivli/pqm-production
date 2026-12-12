@@ -32,13 +32,15 @@ def current_manager_rnokpp(con, supplier_code, manager):
         return {"value": "", "source": "", "identity_confirmed": False}
     saved = _digits(row["manager_tax_id"])
     if saved:
-        if len(saved) != 10:
+        if len(saved) != 10 or len(set(saved)) == 1:
             return {"value": "", "source": "invalid_manager_value", "identity_confirmed": True}
         return {
             "value": saved,
             "source": row["manager_tax_id_source"] or "supplier_managers.manager_tax_id",
             "identity_confirmed": True,
         }
+    if row["manager_tax_id_source"] == "operational_unknown":
+        return {"value":"","source":"explicit_unknown","identity_confirmed":True}
     if len(code) != 10:
         return {"value": "", "source": "", "identity_confirmed": True}
     columns = {item[1] for item in con.execute("PRAGMA table_info(supplier_edr_profiles)")}

@@ -249,3 +249,12 @@ def public_fields(result):
       'identifier_not_literal_text':'У заявці немає ідентифікатора в точному текстовому форматі'}
     return {**{k:v for k,v in result.items() if k!='supplier_code'},
             'classification_reason_label':labels.get(result['classification_reason'],'Потрібна перевірка типу постачальника')}
+
+
+def compact_presentation(result):
+    country=result.get('automatic_registration_country',result.get('registration_country',''))
+    country=country if country in _COUNTRIES else ''
+    subject=result.get('effective_subject_type') or ('individual_entrepreneur' if result.get('subject_nature')=='fop' else 'legal_entity' if result.get('subject_nature')=='not_fop' else 'unknown')
+    label={'legal_entity':'ЮО','individual_entrepreneur':'ФОП','physical_person':'ФО','individual':'ФО','person':'ФО'}.get(subject,result.get('effective_subject_type_label') if subject!='unknown' else 'Не визначено') or 'Не визначено'
+    return {'supplier_type_compact':label+' · '+(country or '—'),
+            'registration_country_name':_COUNTRIES.get(country,{}).get('name_uk') or 'Країну реєстрації не визначено'}

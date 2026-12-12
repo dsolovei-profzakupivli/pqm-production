@@ -17,6 +17,7 @@ from application_officers import (
 
 STATUS_SQL = "CASE WHEN q.id IS NULL OR q.status IS NULL THEN 'pending' ELSE q.status END"
 REVIEWED_SQL = "af.protocol_decision IN ('admit','reject')"
+REVIEW_GROUP_SQL = f"CASE WHEN COALESCE(af.protocol_decision,'')='' THEN 'Ще не розглянуто' ELSE {REVIEW_OFFICER_SQL} END"
 
 
 def officer_dimensions(con, filters):
@@ -61,9 +62,9 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
             group_key = "protocol_officer"
         else:
             # Preserve the existing response field and default grouping.
-            group_expr = REVIEW_OFFICER_SQL
+            group_expr = REVIEW_GROUP_SQL
             group_key = "review_officer"
-            source += f" AND {REVIEWED_SQL}"
+
         sql = f"""SELECT {group_expr} {group_key},
             COUNT(DISTINCT s.id) total,
             COUNT(DISTINCT CASE WHEN {REVIEWED_SQL} THEN s.id END) reviewed,
@@ -82,14 +83,14 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
             for field in ("total", "reviewed", "pending"):
                 target[field] += int(row[field] or 0)
         return sorted(merged.values(), key=lambda item: item[group_key].casefold())
-    officers = f"{REVIEW_OFFICER_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
+    officers = f"{REVIEW_GROUP_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
     status = STATUS_SQL
     where = []
     values = list(args)
     filters = filters or {}
     dimensions = {
         "category": "COALESCE(fo.category,'')",
-        "review_officer": REVIEW_OFFICER_SQL,
+        "review_officer": REVIEW_GROUP_SQL,
     }
     for key, expression in dimensions.items():
         value = str(filters.get(key) or "").strip()
@@ -97,8 +98,7 @@ def work_queue_application_statistics(con, clause: str, args: list, *, review_pr
             where.append(f"{expression}=?")
             values.append(UNDEFINED_OFFICER if key.endswith("_officer") and value == "__unassigned__"
                           else "" if key == "category" and value == "__missing__" else value)
-            if key == "review_officer":
-                where.append(REVIEWED_SQL)
+
     for expression, value in officer_dimensions(con, filters):
         where.append(expression)
         values.append(value)
@@ -131,7 +131,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
     status = STATUS_SQL
     dimensions = {
         "category": "COALESCE(fo.category,'')",
-        "review_officer": REVIEW_OFFICER_SQL,
+        "review_officer": REVIEW_GROUP_SQL,
     }
 
     # Filter options are computed from the same date/type cohort, before the
@@ -145,7 +145,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
     options["protocol_officer"] = sorted({row["protocol_officer"] for row in protocol_options})
     options["protocol_officer_choices"] = list({row["protocol_card_officer_key"]: row for row in protocol_options}.values())
     options["review_officer"] = [row[0] for row in con.execute(
-        f"SELECT DISTINCT {REVIEW_OFFICER_SQL}" + source + f" AND {REVIEWED_SQL} ORDER BY 1", args)]
+        f"SELECT DISTINCT {REVIEW_GROUP_SQL}" + source + " ORDER BY 1", args)]
     options["dk_code"] = [row[0] or "" for row in con.execute(
         "SELECT DISTINCT COALESCE(f.dk_code,'') value" + source + " GROUP BY value ORDER BY value", args)]
 
@@ -157,8 +157,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
             where.append(f"{expression}=?")
             values.append(UNDEFINED_OFFICER if key.endswith("_officer") and value == "__unassigned__"
                           else "" if key == "category" and value == "__missing__" else value)
-            if key == "review_officer":
-                where.append(REVIEWED_SQL)
+
     for expression, value in officer_dimensions(con, filters):
         where.append(expression)
         values.append(value)
@@ -168,7 +167,7 @@ def work_queue_statistics_payload(con, clause: str, args: list, *, entity_type: 
         values.extend(dk_codes)
     filtered_source = source + (" AND " + " AND ".join(where) if where else "")
 
-    officers = f"{REVIEW_OFFICER_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
+    officers = f"{REVIEW_GROUP_SQL} review_officer, {PROTOCOL_OFFICER_SQL} protocol_officer"
     sql = f"""SELECT {officers}, COALESCE(f.dk_code,'') dk_code, COALESCE(fo.category,'') category,
         {status} status, SUPPLIER_ENTITY_TYPE(s.supplier_code) entity_type, COUNT(DISTINCT s.id) total,
         COUNT(DISTINCT CASE WHEN {REVIEWED_SQL} THEN s.id END) reviewed"""
