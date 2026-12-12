@@ -78,7 +78,7 @@
             "PQM_PYTHON": "${{ runner.temp }}/pqm-release-python/bin/python",
             "PQM_V32_EVIDENCE": "ci-evidence/v32"
           },
-          "run": "set -euo pipefail\nmkdir -p \"$PQM_V32_EVIDENCE\"\nnode validation/release_gate_v32_browser.cjs 2>&1 | tee \"$PQM_V32_EVIDENCE/browser.log\"\n\"$PQM_PYTHON\" -B -m unittest -v \\\n  validation.local_release_20260911.test_uo_work_queue \\\n  validation.local_release_20260911.test_uo_work_queue_http \\\n  2>&1 | tee \"$PQM_V32_EVIDENCE/http.log\"\n"
+          "run": "set -euo pipefail\nmkdir -p \"$PQM_V32_EVIDENCE\"\nnode validation/release_gate_v32_browser.cjs 2>&1 | tee \"$PQM_V32_EVIDENCE/browser.log\"\n\"$PQM_PYTHON\" -B validation/run_v329_document_history_v1.py -v \\\n  validation.local_release_20260911.test_uo_work_queue \\\n  validation.local_release_20260911.test_uo_work_queue_http \\\n  2>&1 | tee \"$PQM_V32_EVIDENCE/http.log\"\n"
         },
         {
           "name": "Run Appeals browser regressions on the checked-out revision",
@@ -99,6 +99,7 @@
         },
         {
           "name": "Build release image",
+          "id": "release_image",
           "shell": "bash",
           "run": "set -euo pipefail\ndocker build --tag pqm-ci:tested . 2>&1 | tee ci-evidence/build.log\ndocker image inspect pqm-ci:tested --format '{{.Id}}' > ci-evidence/image-id.txt\n"
         },
@@ -139,7 +140,7 @@
         },
         {
           "name": "Current Git-free UI closure and full role matrix",
-          "if": "${{ always() }}",
+          "if": "${{ always() && steps.release_image.outcome == 'success' }}",
           "shell": "bash",
           "run": "set -euo pipefail\ndocker image inspect pqm-ci:tested >/dev/null\npython3 -m venv \"$RUNNER_TEMP/pqm-gate-browser\"\n\"$RUNNER_TEMP/pqm-gate-browser/bin/python\" -m pip install playwright==1.61.0\n\"$RUNNER_TEMP/pqm-gate-browser/bin/python\" -m playwright install --with-deps chromium\ndelivery=\"$RUNNER_TEMP/pqm-gitfree-ui\"\nmkdir -p \"$delivery\"\ncontainer=$(docker create pqm-ci:tested)\ntrap 'docker rm -f \"$container\" >/dev/null 2>&1 || true' EXIT\ndocker cp \"$container:/app/.\" \"$delivery\"\ntest ! -e \"$delivery/.git\"\nfor entry in v329_targeted_ui_v2 v329_remaining_ui_v2; do\n  \"$RUNNER_TEMP/pqm-gate-browser/bin/python\" -B \"$delivery/validation/$entry.py\" --root \"$delivery\" --out \"ci-evidence/$entry\"\ndone\ntest \"$delivery\" = \"$RUNNER_TEMP/pqm-gitfree-ui\"\nrm -rf -- \"$delivery\"\n"
         },
