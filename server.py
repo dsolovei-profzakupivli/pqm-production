@@ -3817,8 +3817,11 @@ def framework_registry_items(params, con):
     return items
 
 
-def framework_registry(params, con):
-    items=framework_registry_items(params,con)
+def framework_registry(params, con, *, display_ids=None):
+    display_params={k:v for k,v in params.items() if k in {'page','size','sort','direction'}} if display_ids is not None else params
+    items=framework_registry_items(display_params,con)
+    if display_ids is not None:
+        keys=set(display_ids);items=[item for item in items if item['selection_id'] in keys]
     get=lambda k:params.get(k,[''])[0].strip()
     total=len(items);page=max(1,int(get('page') or 1));size=min(100,max(1,int(get('size') or 10)))
     issues=[{'framework_id':x['framework_id'],**issue} for x in items for issue in x['counts']['issues']]
@@ -5270,6 +5273,28 @@ EDR_EXPORT_HEADERS = [
 ]
 
 
+
+EDR_EXPORT_EXTENDED_HEADERS = [*EDR_EXPORT_HEADERS, "Повна назва з ЄДР", "Скорочена назва з ЄДР"]
+
+
+def extend_clarity_csv(raw: bytes) -> bytes:
+    """Append current exact-ID EDR names; never use an application-name fallback."""
+    reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig'),newline=''))
+    if reader.fieldnames!=EDR_EXPORT_HEADERS:raise ValueError('Невідомий базовий формат ClarityChecker')
+    rows=list(reader)
+    with db() as con:
+        profiles={str(row['supplier_code']):dict(row) for row in con.execute('SELECT supplier_code,full_name,short_name FROM supplier_edr_profiles')}
+    stream=io.StringIO(newline='')
+    writer=csv.DictWriter(stream,fieldnames=EDR_EXPORT_EXTENDED_HEADERS,delimiter=',',lineterminator='\r\n');writer.writeheader()
+    for row in rows:
+        profile=profiles.get(row[EDR_EXPORT_HEADERS[0]],{})
+        for key,column in [('full_name',EDR_EXPORT_EXTENDED_HEADERS[8]),('short_name',EDR_EXPORT_EXTENDED_HEADERS[9])]:
+            value=str(profile.get(key) or '')
+            row[column]='' if value.strip() in {'','—','-'} else value
+        writer.writerow(row)
+    return ('\ufeff'+stream.getvalue()).encode('utf-8')
+
+
 def _clarity_export_timestamp(value) -> str:
     """Retain supplied time, fraction and offset; preserve the legacy day-only format."""
     text = str(value or "").strip()
@@ -6312,8 +6337,10 @@ def supplier_registry_exact_read_states(con, codes):
     } for code, snapshot in current.items()}
 
 
-def list_qualified_suppliers(params: dict, *, connection=None) -> dict:
+def list_qualified_suppliers(params: dict, *, connection=None, display_codes=None) -> dict:
     """Return registered suppliers and applicants that have not entered a register yet."""
+    if display_codes is not None:
+        params={k:v for k,v in params.items() if k in {'page','size'}}
     search = params.get("search", [""])[0].strip().casefold()
     status = params.get("status", [""])[0].strip()
     risk = params.get("risk", [""])[0].strip()
@@ -6354,6 +6381,10 @@ def list_qualified_suppliers(params: dict, *, connection=None) -> dict:
     amcu_match_codes = risk_projection["amcu_codes"]
     nazk_match_codes = risk_projection["nazk_codes"]
     where, args = ["1=1"], []
+    if display_codes is not None:
+        codes=sorted(set(display_codes))
+        where.append("combined.supplier_code IN ("+",".join("?" for _ in codes)+")" if codes else "0=1")
+        args.extend(codes)
     if search:
         where.append("(INSTR(CASEFOLD(supplier_code),?)>0 OR INSTR(CASEFOLD(supplier_name),?)>0 OR EXISTS "
           "(SELECT 1 FROM supplier_edr_profiles ep WHERE ep.supplier_code=combined.supplier_code "
@@ -12664,7 +12695,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json({"error": str(exc)}, 400)
         if parsed.path == "/api/suppliers-registry":
             try:
-                return self.send_json(list_qualified_suppliers(urllib.parse.parse_qs(parsed.query)))
+                params=urllib.parse.parse_qs(parsed.query)
+                display_codes=params.get('display_code',[]) if params.get('display_selected')==['1'] else None
+                return self.send_json(list_qualified_suppliers(params,display_codes=display_codes))
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
             except SupplierClassificationSchemaUnavailable as exc:
@@ -12775,6 +12808,16 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             if self.auth_role!='admin':return self.send_json({'error':'Потрібні права адміністратора'},403)
             try:return self.send_json(storage_diagnostic(urllib.parse.unquote(storage_match.group(1))))
             except KeyError:return self.send_json({'error':'Запис не знайдено'},404)
+        if parsed.path == "/api/declension-overrides/preview":
+            from declension import CASES, ENTITY_TYPES, decline_short_name
+            params=urllib.parse.parse_qs(parsed.query)
+            original=params.get('original',[''])[0].strip()
+            entity_type=params.get('entity_type',[''])[0]
+            if not original or len(original)>2000 or entity_type not in ENTITY_TYPES:
+                return self.send_json({'error':'Вкажіть коректні тип і називну форму'},400)
+            forms={case:decline_name(original,entity_type,case).as_dict() for case in CASES}
+            short={case:decline_short_name(original,entity_type,case).as_dict() for case in CASES} if entity_type=='fop' else {}
+            return self.send_json({'forms':forms,'short_forms':short})
         if parsed.path == "/api/declension-overrides":
             return self.send_json({"items": list_overrides()})
         template_download = re.fullmatch(r"/api/admin/templates/([^/]+)/download", parsed.path)
@@ -12981,7 +13024,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro',uri=True,timeout=5)) as con:
                 con.row_factory=sqlite3.Row
                 con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
-                return self.send_json(framework_registry(urllib.parse.parse_qs(parsed.query),con))
+                params=urllib.parse.parse_qs(parsed.query)
+                display_ids=params.get('display_id',[]) if params.get('display_selected')==['1'] else None
+                return self.send_json(framework_registry(params,con,display_ids=display_ids))
         if parsed.path == "/api/bids-sync-status":
             query = urllib.parse.parse_qs(parsed.query)
             return self.send_json(bids_sync_status(force=query.get("refresh") == ["1"]))
@@ -13165,6 +13210,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             return self.send_json(supplier_edr_sync_status())
         if parsed.path == "/api/supplier-edr-export":
             query = urllib.parse.parse_qs(parsed.query)
+            csv_columns=(query.get('columns') or ['8'])[0]
+            if csv_columns not in {'8','10'}:return self.send_json({'error':'Оберіть формат ClarityChecker: 8 або 10 колонок'},400)
             sheet_type = (query.get("type") or ["ALL"])[0].upper()
             mode = (query.get("mode") or ["filtered"])[0]
             selected_codes = _edr_export_supplier_codes(value for raw in query.get("codes", []) for value in raw.split(","))
@@ -13222,6 +13269,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     raw = supplier_edr_export_csv(sheet_type, filters)
             except ValueError as exc:
                 return self.send_json({"error": str(exc)}, 400)
+            if csv_columns=='10':raw=extend_clarity_csv(raw)
             filename = (f"{sheet_type}_ЄДР.csv" if sheet_type in {"ФОП", "ЮО"}
                         else "ClarityChecker_відфільтровані.csv")
             self.send_response(200)
@@ -14472,6 +14520,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             self.end_headers(); self.wfile.write(raw); return
         if parsed.path == "/api/supplier-edr-export":
             payload = self.read_json()
+            csv_columns=str(payload.get('columns','8'))
+            if csv_columns not in {'8','10'}:return self.send_json({'error':'Оберіть формат ClarityChecker: 8 або 10 колонок'},400)
             selected_codes = _edr_export_supplier_codes(payload.get("supplier_codes") or ())
             if not selected_codes:
                 return self.send_json({"error": "Оберіть щонайменше одного постачальника"}, 400)
@@ -14492,6 +14542,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             else:
                 raw = supplier_edr_export_csv("ALL", {"supplier_codes": selected_codes, "selected_mode": True,
                                                        "prozorro_statuses": {"Активний", "Призупинений", "Неактивний", "Ще не в реєстрі"}})
+            if csv_columns=='10':raw=extend_clarity_csv(raw)
             filename = "ClarityChecker_вибрані.csv"
             self.send_response(200)
             self.send_header("Content-Type", "text/csv; charset=utf-8")

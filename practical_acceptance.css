@@ -1,0 +1,120 @@
+/* Compact record workspaces. Semantic colors come from the common theme. */
+.pqm-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.pqm-framework-heading{align-items:center;gap:12px;margin-bottom:8px}
+#frameworkAnalyticsView>.module-heading h1{margin:0;font-size:26px}
+#frameworkAnalyticsView>.module-heading .eyebrow{margin:0 0 3px}
+.pqm-heading-actions,.pqm-compact-metrics{display:flex;align-items:stretch;gap:8px;flex:0 0 auto}
+.pqm-heading-actions{margin-left:auto;align-items:center;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.pqm-compact-kpi{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:88px;min-height:62px;box-sizing:border-box;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);text-align:center}
+.pqm-compact-kpi>span,.pqm-selection-card>button>span{font-size:11px;font-weight:600;color:var(--muted)}
+.pqm-compact-kpi strong{display:block;font-size:23px;line-height:1.1;font-weight:750;color:var(--ink)}
+.pqm-selection-card{padding:0}
+.pqm-selection-card>button:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:60px;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:5px 20px;box-shadow:none}
+.pqm-selection-card>button:first-child:disabled{opacity:.65;cursor:default}
+.pqm-selection-card>button>small{font-size:10px;color:var(--muted);white-space:nowrap}
+.pqm-selection-card.active{border-color:var(--blue);background:var(--accent-panel)}
+.pqm-selection-card .pqm-selection-clear{position:absolute;right:2px;top:1px;min-width:20px;min-height:20px;padding:0;border:0;background:transparent;color:var(--muted);font-size:16px;line-height:20px}
+.pqm-selection-clear:hover{color:var(--red)}
+.pqm-excel-export{display:inline-flex!important;align-items:center;justify-content:center;width:36px;min-width:36px;height:36px;padding:6px!important;box-sizing:border-box;color:var(--green)!important;background:var(--control-bg);border:1px solid var(--control-border);border-radius:7px;vertical-align:middle}
+.pqm-excel-export svg{width:23px;height:23px;flex:none}
+#frameworkAnalyticsView .frameworks-toolbar{padding:8px 10px;margin-bottom:3px;gap:8px}
+#frameworksSyncStatus{margin:3px 2px 6px;font-size:11px;line-height:1.3}
+#frameworkAnalyticsView .frameworks-table :is(th,td):last-child{width:66px;min-width:66px;max-width:66px;text-align:center;padding-left:4px;padding-right:4px}
+#frameworkAnalyticsView>.table-card{margin-top:0}
+#suppliersView .module-heading{gap:10px;align-items:center;flex-wrap:wrap}
+#suppliersView .module-kpis{gap:6px;margin-left:auto}
+#suppliersView .module-kpis article{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;padding:5px 10px;gap:3px;text-align:center}
+#suppliersView .module-kpis article span{font-size:11px;line-height:1.2;font-weight:600;color:var(--muted)}
+#suppliersView .module-kpis article strong{font-size:23px;line-height:1.1;color:var(--ink)}
+#supplierRegistryBody td:nth-child(5),#supplierRegistryBody td:nth-child(6){text-align:center}
+/* The dialog/form/central area share a single constrained grid, rather than
+   two independent max-heights plus a sibling Back row. Content stays reachable. */
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog):not([data-detail-window="floating"]){padding:0;max-height:calc(100dvh - 24px);overflow:hidden;box-sizing:border-box}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto;height:auto;max-height:calc(100dvh - 24px);min-height:0;box-sizing:border-box;overflow:hidden}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form>header{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:10px 16px;background:var(--surface)}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form>header>div:first-child{min-width:0;flex:1}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form>header h2{font-size:19px;line-height:1.2;margin:0}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form>header p{margin:4px 0 0;font-size:12px}
+:is(#supplierProfileDialog,#operationalTaskDialog,#requestDetailsDialog,#submissionNazkDialog)>form>footer{position:relative;min-height:0;margin:0;padding:9px 16px;background:var(--surface);flex-wrap:wrap}
+:is(#supplierProfileBody,#operationalTaskBody,#requestDetailsBody,#submissionNazkBody){min-height:0;max-height:none!important;height:auto;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px 14px}
+#pqmDialogBack{margin:0!important;white-space:nowrap;order:0}
+#supplierProfileDialog>form>header .detail-window-toggle{margin-left:0;order:1}
+#supplierProfileDialog>form>header .dialog-close{order:2}
+body:has(dialog[open]:not([data-detail-window="floating"])){overflow:hidden}
+:is(#supplierProfileBody,#operationalTaskBody) :is(.supplier-profile-table,.operational-table){max-height:none;height:auto}
+#supplierProfileBody .supplier-profile-overview{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,3fr);gap:10px;align-items:stretch;padding:8px}
+#supplierProfileBody .supplier-profile-overview>.supplier-profile-section{min-width:0;margin:0;padding:8px}
+#supplierProfileBody .supplier-profile-overview p{margin:4px 0;font-size:12px;line-height:1.35}
+#supplierProfileBody .supplier-profile-overview h3{font-size:13px;margin-bottom:5px}
+#supplierProfileBody .supplier-profile-stats>:is(button,div){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:8px;min-height:65px}
+#supplierProfileBody .supplier-profile-stats strong{font-size:23px;line-height:1.1}
+#supplierProfileBody .supplier-profile-stats span{font-size:12px;font-weight:600}
+#supplierClassificationBody .supplier-classification-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#supplierClassificationBody .supplier-classification-facts>div{min-width:0;margin:0;padding:8px 10px}
+#supplierClassificationBody .supplier-classification-facts>div:nth-child(-n+3){display:flex;flex-direction:column;gap:5px;justify-content:flex-start;min-height:72px}
+#supplierClassificationBody .supplier-classification-facts dt{font-size:11px;color:var(--muted);font-weight:600}
+#supplierClassificationBody .supplier-classification-facts dd{margin:0;font-size:14px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+#supplierClassificationBody .supplier-classification-facts dd small{display:block;margin-top:3px;font-size:11px;font-weight:400;color:var(--muted)}
+#supplierClassificationBody .supplier-classification-effective{background:var(--accent-panel);border-color:var(--blue)}
+#supplierClassificationBody .supplier-classification-reason{padding:2px 0;margin:8px 0;background:none;border:0;font-size:12px}
+#supplierClassificationBody .supplier-classification-reason br{display:none}
+#supplierClassificationBody .supplier-classification-reason strong{margin-right:6px}
+#supplierClassificationBody .supplier-classification-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-width:0;padding:8px 10px}
+#supplierClassificationBody .supplier-classification-fields label{display:flex;flex-direction:column;gap:5px;min-width:0}
+#supplierClassificationBody .supplier-classification-fields select{width:100%;min-width:0;box-sizing:border-box}
+#requestDetailsBody .violation-top-row{grid-template-columns:minmax(0,35fr) minmax(0,35fr) minmax(0,30fr);gap:8px;align-items:stretch;position:sticky;top:0;z-index:6;background:var(--surface)}
+#requestDetailsBody .violation-top-row>div{min-width:0;padding:8px 10px;background:var(--surface)}
+#requestDetailsBody .violation-top-row h3{font-size:13px;line-height:1.25;margin:0 0 4px}
+#requestDetailsBody .violation-top-row p{margin:4px 0;line-height:1.3;font-size:12px}
+#requestDetailsBody .violation-top-row :is(small,label){font-size:11px;font-weight:500;color:var(--muted);line-height:1.25}
+#requestDetailsBody .violation-top-row label{display:block;margin:4px 0}
+#requestDetailsBody .violation-top-row input{display:block;width:100%;height:29px;box-sizing:border-box;margin-top:3px;padding:4px 7px;font-family:inherit;font-size:12px;line-height:1.3;font-weight:400;color:var(--ink);min-width:0}
+#requestDetailsBody .violation-top-row strong{font-size:12px;font-weight:600;color:var(--ink)}
+#requestDetailsBody .violation-object-links{grid-template-columns:76px minmax(0,1fr);gap:4px 7px;font-size:11px}
+#requestDetailsBody .violation-object-links :is(dt,dd){margin:0;min-width:0}
+#requestDetailsBody .violation-object-links a{white-space:nowrap;overflow-wrap:normal;font-size:11px}
+.declension-dialog .declension-form{padding:10px 18px;gap:6px;max-height:calc(100dvh - 220px);overflow-y:auto}
+.declension-dialog .declension-form label{grid-template-columns:80px minmax(0,1fr);gap:10px}
+.declension-dialog .declension-form :is(input,select,textarea){box-sizing:border-box;font-family:inherit;font-size:13px;padding:6px 8px;min-height:30px}
+.declension-dialog .declension-form textarea{min-height:48px}
+.declension-dialog .declension-form .required-case{padding:5px}
+.declension-dialog #declensionAutoStatus{font-size:11px;margin:0;line-height:1.35}
+.declension-dialog #declensionGenerate,.declension-dialog #declensionOtherCases{align-self:flex-start;min-height:28px;padding:4px 8px;font-size:12px}
+html[data-pqm-winter="on"]:not([data-theme="dark"]) .module-view :is(.module-heading p,.sync-note,.module-sync,.muted,.supplier-toolbar,.queue-next-sync){color:var(--ink);font-weight:500}
+@media(max-width:1000px){#supplierProfileBody .supplier-profile-overview{grid-template-columns:1fr 1fr}#supplierProfileBody .manual-classification-profile{grid-column:1/-1}#requestDetailsBody .violation-top-row{grid-template-columns:1fr 1fr}#requestDetailsBody .violation-top-row>div:last-child{grid-column:1/-1}}
+@media(max-width:650px){.pqm-heading-actions{margin-left:0;flex-wrap:wrap}#supplierProfileBody .supplier-profile-overview,#requestDetailsBody .violation-top-row{grid-template-columns:1fr}#supplierClassificationBody .supplier-classification-fields{grid-template-columns:1fr}}
+
+/* B10: shared shell for all dialogs. Small forms retain intrinsic height. */
+dialog.pqm-modal-shell:not([data-detail-window="floating"]){max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);padding:0;overflow:hidden;box-sizing:border-box}
+dialog .pqm-modal-frame{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;height:auto!important;min-height:0;max-height:calc(100dvh - 24px)!important;overflow:hidden!important;box-sizing:border-box}
+dialog .pqm-modal-content{min-height:0!important;max-height:none!important;height:auto!important;overflow-y:auto!important;overscroll-behavior:contain;box-sizing:border-box}
+dialog .pqm-modal-header,dialog .pqm-modal-footer{position:relative!important;min-height:0;flex-shrink:0;box-sizing:border-box;background:var(--surface);color:var(--ink);z-index:2}
+dialog .pqm-modal-header{display:flex;align-items:center;gap:8px}
+dialog .pqm-modal-header>div:first-child{min-width:0;flex:1}
+dialog .pqm-modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0}
+body:has(dialog[open]){overflow:hidden}
+
+.clarity-csv-format{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.clarity-csv-format select{font:inherit;color:var(--ink);background:var(--control-bg);max-width:240px}
+dialog .pqm-modal-frame{max-height:calc(100dvh - 28px)!important}
+dialog .pqm-modal-header>:is(h1,h2,h3){min-width:0;flex:1;overflow-wrap:anywhere}
+dialog .pqm-modal-footer>button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* The shell owns its maximum; a form must inherit that limit, including audit's
+   existing viewport fit. Its border belongs outside the content box. */
+dialog.pqm-modal-shell:has(>form){height:fit-content!important;box-sizing:content-box;max-height:calc(100dvh - 28px)}
+dialog.pqm-modal-shell>form.pqm-modal-frame{max-height:inherit!important}
+dialog .pqm-modal-content :is(.audit-wrap,.formed-protocol-items,.columns-list){max-height:none;overflow-y:visible}
+
+/* Native dialogs without an inner form are themselves the grid frame. */
+dialog[open].pqm-modal-frame{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;height:fit-content!important;min-height:0;overflow:hidden!important}
+
+#supplierClassificationBody{display:block}
+
+.pqm-excel-export[hidden]{display:none!important}
+
+/* Final visual alignment: classification action beside the two summary rows. */
+#supplierProfileBody .supplier-type-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+#supplierProfileBody .supplier-type-summary>div{min-width:0}
+#supplierProfileBody .supplier-type-summary>button{justify-self:end;margin:0}
+#requestDetailsBody .violation-top-row .violation-short-name{margin-top:0}

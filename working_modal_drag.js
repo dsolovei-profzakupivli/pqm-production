@@ -21,3 +21,25 @@ for(const id of ['columnsDialog','remarksDialog']){
   dialog.classList.add('working-draggable-dialog');
   installViewportDrag(dialog,dialog,dialog.querySelector('form>header'));
 }
+
+/* One layout contract for every native PQM modal, including nested/dynamic ones.
+   Move existing nodes only: IDs, controls, listeners and form ownership survive. */
+window.installPqmModalLayout=function(dialog){
+ if(!(dialog instanceof HTMLDialogElement))return;
+ const frame=dialog.querySelector(':scope>form')||dialog;
+ const header=frame.querySelector(':scope>header'),footer=frame.querySelector(':scope>footer');
+ if(!header||!footer)return;
+ const middle=[...frame.children].filter(node=>node!==header&&node!==footer&&!(node.tagName==='INPUT'&&node.type==='hidden')&&node.tagName!=='SCRIPT'&&node.tagName!=='STYLE');
+ let content;
+ if(middle.length===1){content=middle[0]}
+ else if(!frame.querySelector(':scope>.pqm-modal-content')){
+  content=document.createElement('div');frame.insertBefore(content,footer);
+  for(const node of middle)content.append(node);
+ }else{content=frame.querySelector(':scope>.pqm-modal-content')}
+ if(!content)return;
+ dialog.classList.add('pqm-modal-shell');frame.classList.add('pqm-modal-frame');frame.dataset.keepViewport='true';
+ header.classList.add('pqm-modal-header');footer.classList.add('pqm-modal-footer');content.classList.add('pqm-modal-content');
+};
+function installPqmModalLayouts(){document.querySelectorAll('dialog').forEach(installPqmModalLayout)}
+installPqmModalLayouts();document.addEventListener('DOMContentLoaded',installPqmModalLayouts,{once:true});
+document.addEventListener('beforetoggle',event=>{if(event.target instanceof HTMLDialogElement&&event.newState==='open')installPqmModalLayout(event.target)},true);

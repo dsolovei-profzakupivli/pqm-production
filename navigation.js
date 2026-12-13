@@ -15,7 +15,7 @@
   const button=document.createElement('button');button.type='button';button.textContent='← Назад';button.id='pqmBack';button.hidden=true;
   button.style.cssText='margin:4px 0;flex:0 0 auto';const header=document.querySelector('header.topbar');const backSlot=document.getElementById('pqmBackSlot');(backSlot||header)?.append(button);
   if(!button.isConnected)document.body.prepend(button);
-  const dialog=document.getElementById('supplierProfileDialog'),dialogButton=button.cloneNode(true);dialogButton.id='pqmDialogBack';dialog.prepend(dialogButton);
+  const dialog=document.getElementById('supplierProfileDialog'),dialogButton=button.cloneNode(true);dialogButton.id='pqmDialogBack';dialog.querySelector('form>header').insertBefore(dialogButton,dialog.querySelector('.detail-window-toggle')||dialog.querySelector('.dialog-close'));
   function canShowBack(entry){return Boolean(entry?.previous)&&(entry.route.module!=='applications'||Boolean(entry.route.chatApplication||entry.route.protocolCard))}
   function update(){button.hidden=!canShowBack(current);button.disabled=restoring;
     // The sibling Back button is not part of a floating form or a nested task card.
