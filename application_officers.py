@@ -121,3 +121,14 @@ def effective_officer(con, submission_id):
       LEFT JOIN qualifications q ON q.id=s.qualification_id
       LEFT JOIN application_fields af ON af.submission_id=s.id WHERE s.id=?""", (submission_id,)).fetchone()
     return row[0] if row else UNDEFINED_OFFICER
+
+
+def assigned_officer(con, framework_id: str) -> str:
+    """Read the current assigned officer from the authoritative service directory."""
+    row = con.execute(
+        """SELECT NULLIF(TRIM(responsible_officer),'') FROM framework_service_directory
+           WHERE framework_id=? ORDER BY CASE WHEN source='PQM' THEN 0 ELSE 1 END,
+             synced_at DESC,pretty_id LIMIT 1""",
+        (framework_id,),
+    ).fetchone()
+    return str(row[0] or "") if row else ""

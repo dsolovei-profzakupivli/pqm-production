@@ -53,39 +53,23 @@
     try{await navigator.clipboard.writeText(button.dataset.copyFrameworkNumber);toast('Номер відбору скопійовано')}
     catch{toast('Не вдалося скопіювати номер відбору','error')}
   });
-  const expired=document.createElement('button');expired.type='button';expired.id='requestsExpiredFilter';
-  expired.textContent='Строк відповіді сплив';expired.setAttribute('aria-pressed','false');
-  expired.onclick=()=>{
-    const next=!PqmUi.responseExpired;
-    PqmUi.clearRequestCounterFilter();
-    PqmUi.responseExpired=next;
-    updateExpiredControl();
-    requestsPage=1;loadViolationReports();
-  };
-  document.querySelector('#requestQuickFilters').append(expired);
   const counts=new Map();let refreshing=false;
   const expiredResponseAuthority='40996564';
-  let requestCounterActive=false,taskCounterOrigin=null;
-  function updateExpiredControl(){
-    expired.classList.toggle('active',Boolean(PqmUi.responseExpired));
-    expired.setAttribute('aria-pressed',String(Boolean(PqmUi.responseExpired)));
-  }
+  let taskCounterNavigation=null;
   PqmUi.clearRequestCounterFilter=()=>{
-    if(!requestCounterActive)return;
-    requestCounterActive=false;
+    if(!PqmUi.responseExpired)return;
     PqmUi.responseExpired=false;
     if(selectedRequestAuthority===expiredResponseAuthority)selectedRequestAuthority='';
-    updateExpiredControl();
-    clearTimeout(requestsTimer);
   };
-  PqmUi.releaseTaskCounterStatus=()=>{
-    if(taskCounterOrigin!=='counter')return false;
-    taskCounterOrigin='manual';
+  function releaseTaskCounterStatus(){
+    if(taskCounterNavigation!=='counter')return false;
+    taskCounterNavigation='replaced';
     return true;
-  };
+  }
+  PqmUi.releaseTaskCounterStatus=releaseTaskCounterStatus;
   PqmUi.preserveTaskFiltersOnCardSelection=()=>{
-    PqmUi.releaseTaskCounterStatus();
-    return taskCounterOrigin!==null;
+    releaseTaskCounterStatus();
+    return taskCounterNavigation!==null;
   };
   function badge(id,count){
     const target=document.getElementById(id);if(!target)return;
@@ -105,7 +89,8 @@
     ].map(async([permission,id,path])=>{
       if(!me.permissions?.[permission]){counts.set(id,0);badge(id,0);return}
       try{const result=await request(`${API}${path}`,{cache:'no-store'});if(currentMe!==me)return;
-        const value=Number.isInteger(result.count)&&result.count>=0?result.count:null;counts.set(id,value);badge(id,value)}
+        const value=Number.isInteger(result.count)&&result.count>=0?result.count:null;counts.set(id,value);badge(id,value);
+      }
       catch{counts.set(id,null);badge(id,null)}
     }))}finally{refreshing=false}
   }
@@ -122,18 +107,23 @@
       if(target.id==='operationalTasksNav'){
         const status=document.getElementById('operationalTaskStatus');
         if(fromCounter){
-          resetOperationalKpiFilters();status.value='needs_action';clearState();
-        }else if(taskCounterOrigin==='counter'&&status.value==='needs_action'){
-          clearTimeout(operationalTaskTimer);status.value='active';
+          resetOperationalKpiFilters();
+          status.value='needs_action';
+          clearState();
+        }else if(taskCounterNavigation==='counter'&&status.value==='needs_action'){
+          clearTimeout(operationalTaskTimer);
+          status.value='active';
         }
-        taskCounterOrigin=fromCounter?'counter':null;
+        taskCounterNavigation=fromCounter?'counter':null;
       }else if(fromCounter){
         clearTimeout(requestsTimer);
         for(const id of ['requestsSearch','requestsStatus','requestsReason','requestsDateFrom','requestsDateTo'])document.getElementById(id).value='';
         selectedRequestAuthority=expiredResponseAuthority;requestsPage=1;PqmUi.responseExpired=true;
-        requestCounterActive=true;updateExpiredControl();clearState();
-      }else if(requestCounterActive){
-        PqmUi.clearRequestCounterFilter();requestsPage=1;
+        clearState();
+      }else if(PqmUi.responseExpired){
+        clearTimeout(requestsTimer);
+        PqmUi.clearRequestCounterFilter();
+        requestsPage=1;
       }
     }
     // The existing tab callback performs navigation and exactly one list load.

@@ -154,7 +154,7 @@ async function jsonResult(page, method, url) {
     await dialog.getByRole('button', {name:'Закрити',exact:true}).last().click();
     assert.deepEqual(errors,[]);
     log('PASS Bulk preview, apply, confirmed cancellation and browser page errors');
-    await require('./production_supplier_classification_edr_browser.cjs')(browser);
+    await require('./production_supplier_classification_edr_v329_browser.cjs')(browser);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;})
   .finally(()=>{fixture.stdin.end();fixture.kill();});

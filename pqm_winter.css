@@ -86,10 +86,10 @@ html[data-theme=light] #winter-snowman img {
 #winter-snowman[data-frame] img {top:-1.75px;left:-13.875px;width:93.75px;height:75px}
 #winter-snowman:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
 @keyframes pqm-spider-sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-#winter-nav-star {position:fixed;z-index:32;width:20px;pointer-events:none;transform-origin:50% 0;animation:pqm-spider-sway 4.5s ease-in-out infinite}
-#winter-nav-star::before {content:"";position:absolute;left:9px;top:0;bottom:0;width:1px;background:#bd9750}
-#winter-nav-star img {position:absolute;width:60px;height:auto;max-width:none;left:-20.5px;top:calc(100% - 4px);
-  clip-path:polygon(50.2% 11%,52.1% 15%,51% 18%,53.7% 39%,61.8% 31%,57.1% 46%,69% 51.7%,57.2% 57%,61.8% 72%,53.6% 64.5%,50.3% 96.8%,47% 64.5%,38.8% 72%,43.1% 57%,31.5% 51.7%,43.1% 46%,38.8% 31%,47% 39%,49% 18%,48.4% 15%)}
+@keyframes pqm-bauble-sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+#winter-nav-star {position:fixed;z-index:32;width:26px;height:30px;pointer-events:none;transform-origin:50% 0;animation:pqm-bauble-sway 5.5s ease-in-out infinite}
+#winter-nav-star::before {content:none}
+#winter-nav-star img {position:static;display:block;width:26px;height:30px;max-width:none;object-fit:contain;clip-path:none}
 @media(prefers-reduced-motion:reduce){#winter-nav-star{animation:none}}
 #winter-nav-cap {position:fixed;z-index:31;pointer-events:none;height:18px;object-fit:fill}
 html[data-theme=light] #winter-nav-cap {

@@ -262,3 +262,8 @@ html[data-theme="dark"] .topbar .service-nav .service-nav-button:disabled{backgr
 .pqm-appearance-preferences {min-width:0;margin:0 24px 12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px}
 .pqm-appearance-preferences legend {padding:0 4px;font-weight:600}
 .pqm-appearance-preferences .halloween-preference {padding:4px 0}
+
+/* V32.9 filter-card interaction in both themes. */
+.kpi-card[role="button"]{cursor:pointer}
+.kpi-card[role="button"]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.kpi-card[role="button"].active{background:var(--control-active);border-color:var(--blue)}

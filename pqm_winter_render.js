@@ -235,13 +235,13 @@ window.PqmWinterRender=()=>{
       cap.hidden=star.hidden=button.left<navRect.left||button.right>navRect.right+1;
       if(!cap.hidden){
         if(!cap.hasAttribute('src'))cap.src='/assets/pqm-seasonal/snow-cap-wide.webp?sha256=f661814d569d9638aeae1fa2ec455ac6ec311c79ef934bd7abb7c8fd0d358672';
-        if(!starImage.hasAttribute('src'))starImage.src='/assets/winter/star.jpg?sha256=6ef6ba3b0041c4d22343d31b48e22bfc42052ecd4895b94aba570aa1fe91d57d';
+        if(!starImage.hasAttribute('src'))starImage.src='/assets/pqm-seasonal/blue-snowflake-bauble.png?sha256=a5b48d25b1029d73aa739188bf55adddfbf1fd6a97b2d60016e54ccf049f0776';
         if(cap.dataset.assetFailed)cap.hidden=true;
         if(star.dataset.assetFailed)star.hidden=true;
       }
       const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
-      // Match the visible Production Halloween thread: button height + 19 - 9.
-      Object.assign(star.style,{left:(button.left-5)/zoom+'px',top:(button.top+2)/zoom+'px',height:((button.height+19)/zoom-9)+'px'});
+      // Compact reference bauble is decorative and does not alter navigation geometry.
+      Object.assign(star.style,{left:(button.left-8)/zoom+'px',top:(button.bottom-6)/zoom+'px'});
       // The opaque snow band meets the button edge 6px below the artwork's top.
       Object.assign(cap.style,{left:(button.left+1)/zoom+'px',top:button.top/zoom-6+'px',width:Math.max(1,button.width/zoom-2)+'px'});
     }

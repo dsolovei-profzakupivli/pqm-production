@@ -145,6 +145,7 @@ def apply_effective(automatic: dict, manual_row: dict | None) -> dict:
                    google_sheet_group=group, google_sheet_group_label=GROUP_LABELS[group],
                    effective_subject_type_label=SUBJECT_LABELS[subject],
                    residency_label=RESIDENCY_LABELS[residency])
+        out.update(supplier_classification.compact_presentation(out))
         return out
 
     subject = manual["subject_type"]
@@ -174,6 +175,7 @@ def apply_effective(automatic: dict, manual_row: dict | None) -> dict:
         out.update(entity_type="unknown", classification_status="needs_review",
                    classification_reason="manual_classification_incomplete", target_sheet=None,
                    append_allowed=False)
+    out.update(supplier_classification.compact_presentation(out))
     return out
 
 
@@ -206,6 +208,7 @@ def detail(automatic: dict, manual_row: dict | None) -> dict:
         },
         "manual": manual,
         "effective": {
+            **supplier_classification.compact_presentation(effective),
             "subject_type": effective["effective_subject_type"],
             "subject_type_label": effective["effective_subject_type_label"],
             "residency": effective["residency_status"],

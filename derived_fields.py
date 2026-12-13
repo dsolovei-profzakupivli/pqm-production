@@ -70,6 +70,8 @@ def resolve(keys, fields, document_type, base_resolver):
                 entity_type=get(b['entity_type_field']) if b.get('entity_type_field') else b['entity_type']
                 if entity_type=='individual_entrepreneur':entity_type='fop'
                 if entity_type=='legal_entity':original=normalize_document_name(original)
+                if entity_type=='fop' and b.get('preserve_fop_abbreviation') and b.get('source_field')=='supplier.short_name' and 'supplier.name' in lookup:
+                    original=get('supplier.name')
                 resolver=decline_short_name if b.get('preserve_fop_abbreviation') else decline_name
                 result = resolver(original, entity_type, b['grammatical_case'])
                 value = result.value if result.status == 'resolved' else None

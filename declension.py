@@ -1,7 +1,7 @@
 """Controlled Ukrainian name declension for PQM document contexts.
 
-Automatic genitive/accusative behaviour intentionally mirrors the approved
-Google Apps Script ``ВІДМІНОК_УКР``.  Dative is override-only.
+Seven cases with reviewed overrides taking priority. Controlled personal and
+legal-form rules preserve literal source names; uncertain forms stay unresolved.
 """
 from __future__ import annotations
 
@@ -56,9 +56,9 @@ def ensure_default_overrides() -> None:
             pass
     finally:
         temporary.unlink(missing_ok=True)
-CASES = {"genitive": "Р", "accusative": "З", "dative": "Д"}
+CASES = {"nominative":"Н", "genitive":"Р", "dative":"Д", "accusative":"З", "instrumental":"О", "locative":"М", "vocative":"К"}
 ENTITY_TYPES = {"legal_entity", "fop", "person", "other"}
-LEGAL_MARKERS = ("ТОВАРИСТВО", "ПІДПРИЄМСТВО", "ТОВ ", "ПП ", "МКСП")
+LEGAL_MARKERS = ("ТОВАРИСТВО", "ПІДПРИЄМСТВО", "ГОСПОДАРСТВО", "ТОВ ", "ТДВ ", "АТ ", "ПАТ ", "ПРАТ ", "ФГ ", "КП ", "ДП ", "КНП ", "ПП ", "МКСП")
 _QUOTE_TRANSLATION = str.maketrans({
     '"': '"', "'": "'", "“": '"', "”": '"', "„": '"', "‟": '"',
     "«": '"', "»": '"', "‹": '"', "›": '"',
@@ -123,16 +123,24 @@ class OverrideStore:
             if signature is not None:
                 with self.path.open("r", encoding="utf-8-sig", newline="") as handle:
                     for row in csv.DictReader(handle, delimiter=";"):
+                        from declension_overrides import decode_forms
+                        row=decode_forms(row)
                         entity_type = str(row.get("entity_type") or "other").strip().casefold()
                         original = str(row.get("original") or "").strip()
                         if entity_type not in ENTITY_TYPES or not original:
                             continue
                         rows[(entity_type, normalize_lookup(original))] = {
-                            key: str(row.get(key) or "").strip()
-                            for key in ("genitive", "dative", "accusative", "comment")
+                            **{key: str(row.get(key) or "").strip() for key in (*CASES, "comment")},
+                            "_storage_error": bool(row.get("storage_error")),
                         }
             self._rows = rows
             self._signature = signature
+
+    def storage_error(self, original: str, entity_type: str) -> bool:
+        self._reload_if_needed()
+        key=normalize_lookup(original)
+        row=self._rows.get((entity_type,key)) or self._rows.get(('other',key)) or {}
+        return bool(row.get('_storage_error'))
 
     def form(self, original: str, entity_type: str, grammatical_case: str) -> str:
         self._reload_if_needed()
@@ -158,26 +166,43 @@ def infer_entity_type(original: str, identifier: str = "") -> str:
     return "other"
 
 
-def _legal(original: str, grammatical_case: str) -> str | None:
-    value = original.strip().upper()
-    if not any(marker in value for marker in LEGAL_MARKERS):
-        return None
-    if grammatical_case == "accusative":
-        return value
-    if grammatical_case != "genitive":
-        return None
-    quoted = re.search(r'"[^"«»“”„‟‹›\r\n]+"|«[^"«»“”„‟‹›\r\n]+»', original)
+LEGAL_FORMS = {
+ 'ТОВАРИСТВО':('ТОВАРИСТВА','ТОВАРИСТВУ','ТОВАРИСТВО','ТОВАРИСТВОМ','ТОВАРИСТВІ','ТОВАРИСТВО'),
+ 'ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ':('ТОВАРИСТВА З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВУ З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВОМ З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВІ З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ'),
+ 'ТОВАРИСТВО З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ':('ТОВАРИСТВА З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВУ З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВО З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВОМ З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВІ З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ','ТОВАРИСТВО З ДОДАТКОВОЮ ВІДПОВІДАЛЬНІСТЮ'),
+ 'ФЕРМЕРСЬКЕ ГОСПОДАРСТВО':('ФЕРМЕРСЬКОГО ГОСПОДАРСТВА','ФЕРМЕРСЬКОМУ ГОСПОДАРСТВУ','ФЕРМЕРСЬКЕ ГОСПОДАРСТВО','ФЕРМЕРСЬКИМ ГОСПОДАРСТВОМ','ФЕРМЕРСЬКОМУ ГОСПОДАРСТВІ','ФЕРМЕРСЬКЕ ГОСПОДАРСТВО'),
+}
+for adjective in ('ПРИВАТНЕ','КОМУНАЛЬНЕ','ДЕРЖАВНЕ','КАЗЕННЕ','КОЛЕКТИВНЕ'):
+    stem=adjective[:-1]
+    LEGAL_FORMS[adjective+' ПІДПРИЄМСТВО']=(stem+'ОГО ПІДПРИЄМСТВА',stem+'ОМУ ПІДПРИЄМСТВУ',adjective+' ПІДПРИЄМСТВО',stem+'ИМ ПІДПРИЄМСТВОМ',stem+'ОМУ ПІДПРИЄМСТВІ',adjective+' ПІДПРИЄМСТВО')
+for adjective in ('','ПРИВАТНЕ ','ПУБЛІЧНЕ '):
+    endings=('ОГО','ОМУ','','ИМ','ОМУ','')
+    prefix=[adjective[:-2]+ending+' ' if adjective and ending else adjective for ending in endings]
+    LEGAL_FORMS[adjective+'АКЦІОНЕРНЕ ТОВАРИСТВО']=tuple(prefix[i]+v for i,v in enumerate(('АКЦІОНЕРНОГО ТОВАРИСТВА','АКЦІОНЕРНОМУ ТОВАРИСТВУ','АКЦІОНЕРНЕ ТОВАРИСТВО','АКЦІОНЕРНИМ ТОВАРИСТВОМ','АКЦІОНЕРНОМУ ТОВАРИСТВІ','АКЦІОНЕРНЕ ТОВАРИСТВО')))
+LEGAL_ABBREVIATIONS=('ТОВ','ТЗОВ','ТДВ','ПП','АТ','ПАТ','ПРАТ','ФГ','КП','ДП','КНП','МКСП')
+
+def _legal(original, grammatical_case):
+    if grammatical_case=='nominative':return original
+    quoted=re.search(r'"[^"«»“”„‟‹›\r\n]+"|«[^"«»“”„‟‹›\r\n]+»',original)
     if any(c in original for c in '\"«»“”„‟‹›'):
-        if not quoted or any(c in original[:quoted.start()]+original[quoted.end():] for c in '\"«»“”„‟‹›'):
-            return None
-        # Preserve the proper name exactly; inflect only the external legal form.
-        value=original[:quoted.start()].upper()+'\x00'+original[quoted.end():].upper()
-    result = (value.replace("ТОВАРИСТВО", "ТОВАРИСТВА")
-                 .replace("ПІДПРИЄМСТВО", "ПІДПРИЄМСТВА")
-                 .replace("КОМУНАЛЬНЕ", "КОМУНАЛЬНОГО")
-                 .replace("ДЕРЖАВНЕ", "ДЕРЖАВНОГО")
-                 .replace("ПРИВАТНЕ", "ПРИВАТНОГО"))
-    return result.replace('\x00',quoted.group(0)) if quoted else result
+        if not quoted or any(c in original[:quoted.start()]+original[quoted.end():] for c in '\"«»“”„‟‹›'):return None
+        outer=original[:quoted.start()].strip().upper()
+        suffix=original[quoted.end():]
+        if suffix.strip():return None
+        proper=quoted.group(0)
+    else:
+        outer=original.strip().upper();proper=''
+    if outer in LEGAL_ABBREVIATIONS:return outer+(' '+proper if proper else '')
+    if not proper:
+        for abbreviation in LEGAL_ABBREVIATIONS:
+            if outer.startswith(abbreviation+' '):return original.strip().upper()
+        for prefix in sorted(LEGAL_FORMS,key=len,reverse=True):
+            if outer.startswith(prefix+' '):
+                return LEGAL_FORMS[prefix][('genitive','dative','accusative','instrumental','locative','vocative').index(grammatical_case)]+' '+original.strip()[len(prefix)+1:]
+    forms=LEGAL_FORMS.get(outer)
+    if forms:return forms[('genitive','dative','accusative','instrumental','locative','vocative').index(grammatical_case)]+(' '+proper if proper else '')
+    # Unknown forms require a reviewed override; no partial inflection of a name.
+    return None
 
 
 def _person(original: str, grammatical_case: str, is_fop: bool) -> str | None:
@@ -266,6 +291,52 @@ def _person(original: str, grammatical_case: str, is_fop: bool) -> str | None:
     return (prefix + " ".join(part for part in (last, first, middle) if part)).strip().upper()
 
 
+FOP_PREFIXES={'nominative':'ФІЗИЧНА ОСОБА — ПІДПРИЄМЕЦЬ','genitive':'ФІЗИЧНОЇ ОСОБИ — ПІДПРИЄМЦЯ','dative':'ФІЗИЧНІЙ ОСОБІ — ПІДПРИЄМЦЮ','accusative':'ФІЗИЧНУ ОСОБУ — ПІДПРИЄМЦЯ','instrumental':'ФІЗИЧНОЮ ОСОБОЮ — ПІДПРИЄМЦЕМ','locative':'ФІЗИЧНІЙ ОСОБІ — ПІДПРИЄМЦІ','vocative':'ФІЗИЧНА ОСОБО — ПІДПРИЄМЦЮ'}
+
+def personal_name(original):
+    return re.sub(r'^(?:ФОП\s+|ФІЗИЧНА\s+ОСОБА\s*[—–-]?\s*ПІДПРИЄМЕЦЬ\s+)','',original.strip().upper())
+
+def _extended_person(original,case,is_fop):
+    parts=personal_name(original).split()
+    if len(parts)!=3 or any('.' in p or not re.fullmatch(r"[А-ЯІЇЄҐ’ʼ'\-]+",p) for p in parts):return None
+    last,first,middle=parts
+    female=middle.endswith('НА');male=middle.endswith('ИЧ')
+    if not (female or male):return None
+    if case in ('genitive','accusative'):
+        value=_person(' '.join(parts),case,False)
+        return (FOP_PREFIXES[case]+' '+value) if value and is_fop else value
+    if case not in ('dative','instrumental','locative','vocative'):return None
+    idx=('dative','instrumental','locative','vocative').index(case)
+    def word(value,kind):
+        if '-' in value:return None # Manual exception rather than a guessed compound.
+        if kind=='middle':
+            if female:return value[:-1]+('І','ОЮ','І','О')[idx]
+            return value+('У','ЕМ','У','У')[idx]
+        if female:
+            if kind=='last':
+                for ending in ('СЬКА','ЬКА','ОВА','ЕВА','ЄВА','ИНА','ІНА'):
+                    if value.endswith(ending):return value[:-1]+('ІЙ','ОЮ','ІЙ','А')[idx]
+                if not value.endswith(('А','Я')):return value
+            if value.endswith('ІЯ'):return value[:-1]+('Ї','ЄЮ','Ї','Є')[idx]
+            if value.endswith('А') and value[-2:] not in ('ГА','КА','ХА'):return value[:-1]+('І','ОЮ','І','О')[idx]
+            if value.endswith('Я'):return value[:-1]+('І','ЕЮ','І','Е')[idx]
+            return None
+        if kind=='last' and value.endswith(('ИЙ','ІЙ')):
+            return value[:-2]+('ОМУ','ИМ','ОМУ',value[-2:])[idx]
+        if value.endswith('ІЙ'):return value[:-1]+('Ю','ЄМ','Ю','Ю')[idx]
+        if value=='ОЛЕГ':return ('ОЛЕГОВІ','ОЛЕГОМ','ОЛЕГОВІ','ОЛЕЖЕ')[idx]
+        if value.endswith('Ь'):return value[:-1]+('Ю','ЕМ','Ю','Ю')[idx]
+        if value.endswith('О'):return value[:-1]+('ОВІ','ОМ','ОВІ','Е' if kind=='first' else 'О')[idx]
+        if value.endswith('А'):return value[:-1]+('І','ОЮ','І','О')[idx]
+        if value.endswith(('Й','Я','Е','І','У','Ю')):return None
+        if kind=='last':return value+('ОВІ','ОМ','ОВІ','У')[idx]
+        if value.endswith(('Г','К','Х','Ж','Ш','Ч','Щ')):return None
+        return value+('ОВІ','ОМ','ОВІ','Е')[idx]
+    declined=[word(v,k) for v,k in zip(parts,('last','first','middle'))]
+    if any(v is None for v in declined):return None
+    return (FOP_PREFIXES[case]+' ' if is_fop else '')+' '.join(declined)
+
+
 def decline_name(original: str, entity_type: str, grammatical_case: str,
                  override_store: OverrideStore | None = None) -> DeclensionResult:
     original = str(original or "").strip()
@@ -277,12 +348,16 @@ def decline_name(original: str, entity_type: str, grammatical_case: str,
     override = store.form(original, entity_type, grammatical_case)
     if override:
         return DeclensionResult(override, "resolved", "override", original, entity_type)
-    if grammatical_case == "dative":
-        return DeclensionResult("", "unresolved", "unresolved", original, entity_type)
+    if grammatical_case == "nominative":
+        return DeclensionResult(original,"resolved","original",original,entity_type)
+    if store.storage_error(original,entity_type):
+        return DeclensionResult("","unresolved","storage_error",original,entity_type)
     if entity_type == "legal_entity":
         value = _legal(original, grammatical_case)
     elif entity_type in {"fop", "person"}:
-        value = _person(original, grammatical_case, entity_type == "fop")
+        value = _extended_person(original, grammatical_case, entity_type == "fop")
+        if value is None and grammatical_case in {"genitive","accusative"}:
+            value = _person(original, grammatical_case, entity_type == "fop")
     else:
         value = None
     return DeclensionResult(value or "", "resolved" if value else "unresolved",
@@ -294,18 +369,26 @@ def decline_short_name(original: str, entity_type: str, grammatical_case: str,
     """Decline a canonical short name while preserving the literal FOP prefix."""
     original=str(original or '').strip()
     result=decline_name(original,entity_type,grammatical_case,override_store)
-    if result.source=='override' or entity_type!='fop' or not original.upper().startswith('ФОП '):
+    if entity_type!='fop' or not re.match(r'^(ФОП\s|ФІЗИЧНА\s+ОСОБА)',original.upper()):
         return result
+    full=personal_name(original).split()
+    if len(full)==3 and all('.' not in part for part in full):
+        result=decline_name(original,entity_type,grammatical_case,override_store)
+        if result.status!='resolved':return result
+        name=result.value
+        for prefix in (*FOP_PREFIXES.values(),'ФІЗИЧНОЇ ОСОБИ-ПІДПРИЄМЦЯ','ФІЗИЧНУ ОСОБУ-ПІДПРИЄМЦЯ'):
+            if name.startswith(prefix+' '):name=name[len(prefix)+1:];break
+        name=re.sub(r'^(?:ФОП|ФІЗИЧН\w+\s+ОСОБ\w+\s*[—–-]?\s*ПІДПРИЄМ\w+)\s+','',name,flags=re.I)
+        surname=name.split()[0]
+        return DeclensionResult('ФОП '+surname+' '+full[1][0]+'.'+full[2][0]+'.',result.status,result.source,original,entity_type)
+    # Existing initial-only override keys remain compatible. Never inflect initials.
+    if result.source in {'override','storage_error'}:return result
     short_original=re.sub(r'^ФОП\s+','',original,flags=re.I)
-    if grammatical_case=='dative':
-        parts=re.split(r'\s+',short_original.strip().upper())
-        surname=parts[0] if parts else ''
-        replacements=(('СЬКА','СЬКІЙ'),('ЬКА','ЬКІЙ'),('ОВА','ОВІЙ'),('ИНА','ИНІЙ'),('ІНА','ІНІЙ'))
-        transformed=next((surname[:-len(source)]+target for source,target in replacements
-                          if surname.endswith(source)),None)
-        value='ФОП '+' '.join([transformed,*parts[1:]]) if transformed else ''
-        return DeclensionResult(value,result.status if not value else 'resolved',
-                                result.source if not value else 'automatic',original,entity_type)
-    short=decline_name(short_original,'person',grammatical_case,override_store)
-    value=('ФОП '+short.value) if short.status=='resolved' else ''
-    return DeclensionResult(value,short.status,short.source,original,entity_type)
+    if re.search(r'\b[А-ЯІЇЄҐ]\.',short_original):
+        surname=short_original.split()[0]
+        if surname.endswith(('СЬКА','ЬКА','ОВА','ИНА','ІНА')):
+            synthetic='ФОП '+surname+' ТЕСТОВА ТЕСТІВНА'
+            value=_extended_person(synthetic,grammatical_case,False)
+            if value:return DeclensionResult('ФОП '+value.split()[0]+' '+re.sub(r'\s+','',short_original[len(surname):]),'resolved','automatic',original,entity_type)
+        return DeclensionResult('','unresolved','unresolved',original,entity_type)
+    return result

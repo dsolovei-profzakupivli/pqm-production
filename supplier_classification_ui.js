@@ -53,13 +53,16 @@ const PqmSupplierClassification = (() => {
   }
 
   function historyLabel(value) {
-    return [subjects[value?.subject_type] || value?.subject_type,
-      residencies[value?.residency] || value?.residency].filter(Boolean).join(' · ') || '—';
+    if(!value)return '—';
+    if(value.supplier_type_compact)return value.supplier_type_compact;
+    const labels={legal_entity:'ЮО',individual_entrepreneur:'ФОП',foreign_legal_entity:'ЮО',branch:'Філія',representative_office:'Представництво',joint_activity:'Спільна діяльність',association:'Об’єднання',other:'Інше',unknown:'Не визначено'};
+    const country=value.registration_country_code|| (/^[A-Z]{2}$/.test(value.residency||'')?value.residency:value.residency==='nonresident'?'нерезидент':'—');
+    return [labels[value.subject_type]||value.subject_type||'Не визначено',country].join(' · ');
   }
 
-  async function openSingle(code) {
+  async function openSingle(code, supplierName = '') {
     const current = { code };
-    show(current, `Код ${code}`);
+    show(current, [supplierName, `Код ${code}`].filter(Boolean).join(' · '));
     body.innerHTML = '<p class="muted">Завантаження класифікації…</p>';
     try {
       const data = await request(`${API}/supplier-classifications/${encodeURIComponent(code)}`);
@@ -69,12 +72,11 @@ const PqmSupplierClassification = (() => {
       const events = history.map(event => `<li>№${event.revision} · ${esc({set:'Встановлено',change:'Змінено',cancel:'Скасовано'}[event.action])}
         · ${esc(historyLabel(event.old_value))} → ${esc(historyLabel(event.new_value))}
         · ${esc(event.changed_officer_name)} · ${esc(displayDate(event.changed_at))}</li>`).join('');
-      const manualLabel = manual ? [historyLabel(manual), manual.changed_officer_name,
-        displayDate(manual.changed_at)].filter(Boolean).join(' · ') : 'Немає';
+      const manualLabel = manual ? `${esc(historyLabel(manual))}<small>${esc(manual.changed_officer_name||manual.changed_by||'—')}</small><small>${esc(displayDate(manual.changed_at))}</small>` : 'Немає';
       body.innerHTML = `<dl class="operational-facts supplier-classification-facts">
         <div><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))}</dd></div>
-        <div><dt>Ручне рішення</dt><dd>${esc(manualLabel)}</dd></div>
-        <div><dt>Ефективний тип</dt><dd>${esc(historyLabel(effective))}</dd></div>
+        <div><dt>Ручне рішення</dt><dd>${manualLabel}</dd></div>
+        <div class="supplier-classification-effective"><dt>Ефективний тип</dt><dd><span title="${esc(effective.registration_country_name||'')}">${esc(historyLabel(effective))}</span></dd></div>
         <div><dt>Підсумкова група</dt><dd>${esc(effective.google_group_label)}</dd></div>
         <div><dt>Цільовий аркуш</dt><dd>${esc(effective.target_sheet || 'Не визначено')}</dd></div>
         <div><dt>Ревізія</dt><dd>${Number(effective.revision)}</dd></div></dl>
@@ -200,7 +202,7 @@ const PqmSupplierClassification = (() => {
     }), 'Масове уточнення збережено');
   }
 
-  function addAction(container, code, { profile = false, selectionSlot = null, compact = false } = {}) {
+  function addAction(container, code, { profile = false, selectionSlot = null, compact = false, supplierName = '' } = {}) {
     if (!container || !code || !allowed('read') || container.querySelector('.supplier-classification-action')) return;
     const action = document.createElement('button');
     action.type = 'button';
@@ -212,7 +214,7 @@ const PqmSupplierClassification = (() => {
       action.title = label;
       action.setAttribute('aria-label', label);
     }
-    action.onclick = event => { event.stopPropagation(); void openSingle(code); };
+    action.onclick = event => { event.stopPropagation(); void openSingle(code, supplierName); };
     if (selectionSlot && canEdit) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -247,5 +249,5 @@ const PqmSupplierClassification = (() => {
   save.onclick = () => state?.codes ? applyBulk() : changeSingle('set');
   cancel.onclick = () => changeSingle('cancel');
   dialog.addEventListener('close', () => { if (!dialog.open) state = null; });
-  return { addAction, updateBulk, updateRegistrySelection };
+  return { compact:historyLabel, openSingle, addAction, updateBulk, updateRegistrySelection };
 })();

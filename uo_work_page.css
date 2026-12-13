@@ -433,3 +433,12 @@ html[data-theme="dark"] #workQueueView .protocol-officer-card:not(.unassigned):h
   html:root .topbar #mainNav {gap:2px}
   html:root .topbar #mainNav button:not(.main-nav-icon) {padding-inline:5px}
 }
+
+/* V32.9 K3a: seven categories at the agreed desktop viewport; other grids retain their behavior. */
+@media(min-width:1280px){
+  #workQueueView #queueProtocolCategoryCards,#workQueueView #queueCategoryCards{grid-template-columns:repeat(var(--category-columns,4),minmax(0,1fr))!important;gap:5px}
+  #workQueueView .category-summary-cards>.qualification-summary-category{padding:3px 4px;min-height:48px}
+  #workQueueView .category-summary-cards>.qualification-summary-category>span{font-size:11px;overflow-wrap:anywhere}
+  #workQueueView .category-summary-cards>.qualification-summary-category>strong{font-size:20px;line-height:1.15}
+}
+#workQueueView :is(.queue-statistics-display-options,.queue-statistics-filter-panel) label:has(input[type=checkbox]){align-items:center}
