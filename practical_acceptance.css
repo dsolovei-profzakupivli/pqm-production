@@ -118,3 +118,6 @@ dialog[open].pqm-modal-frame{display:grid!important;grid-template-rows:auto minm
 #supplierProfileBody .supplier-type-summary>div{min-width:0}
 #supplierProfileBody .supplier-type-summary>button{justify-self:end;margin:0}
 #requestDetailsBody .violation-top-row .violation-short-name{margin-top:0}
+
+/* Final V32.9 appeal fix: the sticky cards meet the modal header. */
+#requestDetailsBody{padding-top:0}
