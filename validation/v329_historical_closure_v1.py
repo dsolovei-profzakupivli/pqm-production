@@ -1,7 +1,7 @@
 """Additive exact-byte sources for all missing historical pairs; old pins untouched."""
 import base64,hashlib,json
 from pathlib import Path
-PIN='32cb59954da8014b424ed73410c4b55516e18c4df264cf879cbdf6675a3b4c15'
+PIN='1e0eaf6019600cef2178354b4dfdd474f84fe7144c96a40003042bfd1fb088c2'
 _installed=False
 def install(root=None):
  global _installed

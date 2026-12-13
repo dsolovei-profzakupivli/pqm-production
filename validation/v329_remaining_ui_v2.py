@@ -47,12 +47,40 @@ def route(r):
  return env['route'](r)
 def close(page):page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
 def drag_text(page,selector):
- loc=page.locator(selector);loc.scroll_into_view_if_needed();rect=loc.bounding_box();assert rect
- page.evaluate('window.getSelection().removeAllRanges()')
- page.mouse.move(rect['x']+3,rect['y']+rect['height']/2);page.mouse.down();page.mouse.move(rect['x']+min(rect['width']-3,130),rect['y']+rect['height']/2,steps=16);page.mouse.up()
- value=page.evaluate('window.getSelection().toString()');assert len(value)>3,(selector,value)
+ loc=page.locator(selector);loc.scroll_into_view_if_needed()
+ geometry=loc.evaluate(r"""node=>{
+  const rect=r=>({x:r.x,y:r.y,width:r.width,height:r.height,right:r.right});
+  const lines=[],walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+   const text=walker.currentNode;if(!text.textContent.trim())continue;
+   const range=document.createRange();range.selectNodeContents(text);
+   for(const r of range.getClientRects())if(r.width>0&&r.height>0)lines.push(rect(r));
+  }
+  lines.sort((a,b)=>a.y-b.y||a.x-b.x);const intervals=[];
+  for(const r of lines){
+   const y=r.y+r.height/2;let start=null;
+   for(let x=Math.max(0,r.x+1);x<=Math.min(innerWidth-1,r.right-1);x+=1){
+    const hit=document.elementFromPoint(x,y),safe=hit&&(hit===node||node.contains(hit))&&!hit.closest('button,a,input,select,textarea');
+    if(safe&&start===null)start=x;
+    if(start!==null&&(!safe||x+1>r.right-1)){
+     const right=safe?x:x-1;if(right-start>8)intervals.push({x:start,right,y,width:right-start});start=null;
+    }
+   }
+  }
+  const line=intervals.find(r=>r.width>=32)||intervals[0];
+  const points=line?{start:{x:line.x+1,y:line.y},end:{x:Math.min(line.right-1,line.x+130),y:line.y}}:null;
+  const target=p=>{const e=p&&document.elementFromPoint(p.x,p.y);return e?{tag:e.tagName,id:e.id,class:e.className}:null};
+  const style=getComputedStyle(node);
+  return {box:rect(node.getBoundingClientRect()),lines,intervals,points,startTarget:target(points?.start),endTarget:target(points?.end),userSelect:style.userSelect,font:style.font,lineHeight:style.lineHeight};
+ }""")
+ assert geometry['points'],(selector,geometry)
+ points=geometry['points'];page.evaluate('window.getSelection().removeAllRanges()')
+ page.mouse.move(**points['start']);page.mouse.down();page.mouse.move(**points['end'],steps=16);page.mouse.up()
+ value=page.evaluate('window.getSelection().toString()')
+ (out/'native-selection-latest.json').write_text(json.dumps({'selector':selector,'geometry':geometry,'nativeSelection':value},ensure_ascii=False,indent=2),encoding='utf-8')
+ assert len(value)>3,(selector,value,geometry)
  page.keyboard.press('Control+c');assert page.evaluate('navigator.clipboard.readText()')==value
- page.mouse.click(rect['x']+15,rect['y']+rect['height']/2,button='right');page.keyboard.press('Escape')
+ page.mouse.click((points['start']['x']+points['end']['x'])/2,points['start']['y'],button='right');page.keyboard.press('Escape')
  assert page.evaluate('window.getSelection().toString()')==value
  return value
 with sync_playwright() as p:
