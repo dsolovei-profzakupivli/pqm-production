@@ -8,7 +8,7 @@ const codes=['03210000-6','03220000-9','45000000-7'];
 const frameworks=codes.map((dk_code,i)=>({id:'f'+i,pretty_id:'F'+i,title:'Synthetic',category:'Овочі',dk_code,applications_count:3}));
 const records=Array.from({length:9},(_,i)=>({id:'s'+i,supplier_code:'9900322'+i,supplier_name:'Синтетичний '+i,dk_code:codes[i%3],status:'active',fields:{},documents:[]}));
 const reads=[],mutations=[],errors=[],checks=[],assets=[];
-let theme='light',assetFault='';
+let theme='light',assetFault='',releaseCatController=null,catControllerHeld=null;
 function fixture(url){
  const p=url.pathname;
  if(p==='/api/auth/me')return{username:'synthetic',role:'admin',authenticated:true,permissions:{'applications.read':true,'suppliers.read':true,'work.read':true},ui_features:{}};
@@ -42,13 +42,62 @@ const server=http.createServer(async(req,res)=>{
  const relative=u.pathname==='/'?'index.html':u.pathname.slice(1),file=path.resolve(ROOT,relative);
  if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)){res.writeHead(404);return res.end();}
  if((assetFault==='missing-cat-css'&&relative==='pqm_cat.css')||(assetFault==='missing-dark-logo'&&relative==='assets/pqm-brand-mark-prod-dark.svg')){assets.push({path:relative,status:503});res.writeHead(503);return res.end();}
- if(assetFault==='delayed-cat-controller'&&relative==='halloween.js')await new Promise(r=>setTimeout(r,1800));
- await new Promise(r=>setTimeout(r,(relative.length*17+reads.length*11)%65));
+ if(assetFault==='delayed-cat-controller'&&relative==='pqm_cat.js')await new Promise(r=>{releaseCatController=r;catControllerHeld()});
+ if(assetFault!=='fast-cat-controller'||relative!=='pqm_cat.js')await new Promise(r=>setTimeout(r,(relative.length*17+reads.length*11)%65));
  const data=relative==='index.html'?fs.readFileSync(path.join(OUT,'sandbox-index.html')):fs.readFileSync(file);
  assets.push({path:relative,status:200,sha256:crypto.createHash('sha256').update(data).digest('hex'),cacheControl:'no-store, no-cache, must-revalidate'});
  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store, no-cache, must-revalidate'});res.end(data);
 });
 async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegExp(process.env.PQM_BROWSER_CHECK_FILTER).test(name))return;try{const detail=await fn();checks.push({name,result:'PASS',detail});console.log('PASS',name);}catch(e){checks.push({name,result:'FAIL',error:e.stack});console.log('FAIL',name,e.message);}}
+// Observe both product phases; never infer controller readiness from visibility.
+async function catControllerPhases(page,origin,mode='delayed'){
+ const catPath='assets/pqm-seasonal/pqm-cat-no-hat.webp';
+ const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'pqm-public-assets.json'),'utf8'));
+ const digest=crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,catPath))).digest('hex');
+ assert.equal(manifest[catPath],digest,'manifest pins the exact first-frame WebP');
+ const expected='/'+catPath+'?sha256='+digest;
+ assetFault=mode==='delayed'?'delayed-cat-controller':mode==='fast'?'fast-cat-controller':'';
+ const held=mode==='delayed'?new Promise(r=>{catControllerHeld=r}):null;
+ const controllerRequest=page.waitForRequest(r=>new URL(r.url()).pathname==='/pqm_cat.js');
+ try{
+  await page.goto(origin,{waitUntil:'commit'});
+  await controllerRequest;
+  let early=null;
+  if(mode==='delayed'){
+   await held;
+   await page.waitForSelector('img.halloween-cat',{state:'visible'});
+   await page.waitForFunction(()=>{
+    const e=document.querySelector('img.halloween-cat');
+    return e?.complete&&e.naturalWidth>0&&getComputedStyle(e).display==='block';
+   });
+   early=await page.locator('img.halloween-cat').evaluate(e=>({width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height,display:getComputedStyle(e).display,src:e.getAttribute('src'),loaded:e.complete&&e.naturalWidth>0,bridgeStarted:document.documentElement.dataset.pqmCatController==='on'}));
+   assert.equal(typeof releaseCatController,'function','actual ordinary controller is held');
+   assert.equal(early.bridgeStarted,false,'initial phase precedes ordinary controller');
+   assert.equal(early.src,'assets/pqm-cat-no-hat.png');
+   assert.equal(early.loaded,true,'initial PNG loads without an image error');
+   assert.equal(early.display,'block');assert.equal(early.width,180);
+   releaseCatController();releaseCatController=null;
+  }
+  await page.waitForFunction(url=>{
+   const e=document.querySelector('img.halloween-cat');
+   return document.documentElement.dataset.pqmCatController==='on'&&e?.getAttribute('src')===url&&e.complete&&e.naturalWidth>0;
+  },expected);
+  await page.waitForSelector('img.halloween-cat',{state:'visible'});
+  const ready=await page.locator('img.halloween-cat').evaluate(e=>({width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height,display:getComputedStyle(e).display,src:e.getAttribute('src'),loaded:e.complete&&e.naturalWidth>0,bridgeStarted:document.documentElement.dataset.pqmCatController==='on'}));
+  assert.equal(ready.bridgeStarted,true,'ordinary controller finishes initialization');
+  assert.equal(ready.src,expected);assert.equal(ready.loaded,true);
+  assert.equal(ready.display,'block');assert.equal(ready.width,180);
+  await page.waitForLoadState('networkidle');
+  assert.ok(assets.some(a=>a.path===catPath&&a.status===200&&a.sha256===digest),'served WebP matches the manifest hash');
+  assert.equal(assets.filter(a=>a.path==='halloween.js'&&a.status===200).length,0,'November never requests the seasonal controller');
+  return{mode,early,ready,digest};
+ }finally{
+  if(releaseCatController){releaseCatController();releaseCatController=null;}
+  assetFault='';
+  catControllerHeld=null;
+ }
+}
+
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,executablePath:process.env.PQM_CHROMIUM_EXECUTABLE});
@@ -158,19 +207,7 @@ async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegE
    return{edrCodes:await page.locator('#edrMonitoringDkFilter .multi-options input').evaluateAll(nodes=>nodes.map(n=>n.value))};
   });
   await check(theme+' first cat frame is stable before the late controller',async()=>{
-   assetFault='delayed-cat-controller';
-   try{
-    await page.goto(origin,{waitUntil:'commit'});
-    await page.waitForSelector('img.halloween-cat',{state:'visible'});
-    const early=await page.locator('img.halloween-cat').evaluate(e=>({width:e.getBoundingClientRect().width,display:getComputedStyle(e).display,src:e.getAttribute('src'),bridgeStarted:document.documentElement.dataset.pqmCatController==='on'}));
-    // Static ordinary markup must be correct even before its controller starts.
-    assert.equal(early.display,'block');assert.equal(early.width,180);const catPath='assets/pqm-seasonal/pqm-cat-no-hat.webp';
-    const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'pqm-public-assets.json'),'utf8'));
-    const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,catPath))).digest('hex');
-    assert.equal(manifest[catPath],digest,'manifest pins the exact first-frame WebP');
-    assert.equal(early.src,'/'+catPath+'?sha256='+digest);
-    await page.waitForLoadState('networkidle');assert.equal(await page.evaluate(()=>document.documentElement.dataset.pqmCatController),'on','ordinary controller finishes initialization');assert.equal(assets.filter(a=>a.path==='halloween.js'&&a.status===200).length,0,'November never requests the seasonal controller');return early;
-   }finally{assetFault='';}
+   return catControllerPhases(page,origin);
   });
   await context.close();
  }
