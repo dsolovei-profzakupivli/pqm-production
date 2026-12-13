@@ -24,13 +24,15 @@ PERMISSIONS = [
  ('appeals.review','Звернення','Розгляд і протокол',True,True,r'/api/violation-reports/[^/]+/(?:review(?:/complete)?|protocol/generate|documents/.*)'),
  ('appeals.update','Звернення','Оновлення звернень',False,True,r'/api/violation-reports/sync'),
  ('work.read','Робота УО','Перегляд робочої черги',True,False,r'/api/uo-work-queue'),
+ ('tasks.identity.correct','Операційні задачі','Адміністративна корекція особи НАЗК',False,True,r'/api/operational-tasks/[a-f0-9]{32}/manager-tax-correction'),
+ ('tasks.identity.audit','Операційні задачі','Захищений аудит корекції особи НАЗК',False,False,r'/api/operational-tasks/[a-f0-9]{32}/identity-audit'),
  ('tasks.read','Операційні задачі','Перегляд операційних задач',True,False,r'/api/operational-tasks(?:/.*)?'),
  ('tasks.manage','Операційні задачі','Опрацювання операційних задач',True,True,r'/api/operational-tasks(?:/.*)?'),
  ('frameworks.read','Відбори','Перегляд відборів',True,False,r'/api/(?:framework-analytics(?:/.*)?|admin/frameworks|admin/officers)'),
  ('remarks.read','Довідники','Перегляд конструктора зауважень',True,False,r'/api/remarks-catalog'),
  ('remarks.edit','Довідники','Керування пунктами зауважень',False,True,r'/api/remarks-catalog(?:/[^/]+)?'),
  ('references.read','Довідники','Перегляд реєстрів',True,False,r'/api/(?:reference-status|nazk-registry|amcu-registry|references|nazk|amcu)(?:/.*)?'),
- ('declension.read','Довідники','Перегляд довідника відмінювання',True,False,r'/api/declension-overrides'),
+ ('declension.read','Довідники','Перегляд довідника відмінювання',True,False,r'/api/declension-overrides(?:/preview)?'),
  ('declension.manage','Довідники','Керування відмінюванням',True,True,r'/api/admin/declension-overrides(?:/.*)?'),
  ('references.update','Довідники','Оновлення та імпорт реєстрів',False,True,r'/api/(?:nazk-registry|amcu-registry|references|nazk|amcu)(?:/.*)?'),
  ('bids.read','Bids','Перегляд статусу',True,False,r'/api/bids-sync-status'),
@@ -106,6 +108,7 @@ def effective(con, username, base):
     return {'code':code,'base_role':base,'active':True,'permissions':rights}
 
 def permission_key(method,path):
+    if method in {'GET','POST'} and path in {'/api/framework-registry/export.xlsx','/api/framework-registry/export-count'}:return 'frameworks.read'
     if method=='GET' and path=='/api/framework-registry':return 'frameworks.read'
     if method=='GET' and path=='/api/suppliers-registry/export.xlsx':return 'suppliers.read'
     if method=='GET' and path in {'/api/edr-monitoring','/api/suppliers-registry-risk-counts'}:

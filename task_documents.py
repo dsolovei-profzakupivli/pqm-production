@@ -83,8 +83,6 @@ def public_document(row):
     if item.get('document_type')==AMCU_PROTOCOL_KEY:
         item['display_filename']=amcu_business_filename(item)
     item['download_url']=f"/api/operational-tasks/{item['task_id']}/documents/{item['id']}/download"
-    if item.get('document_type') in {AMCU_PROTOCOL_KEY,TERMINATION_PROTOCOL_KEY,KEY,AUTHORITY_KEY}:
-        item['pdf_url']=f"/api/operational-tasks/{item['task_id']}/documents/{item['id']}/pdf"
     return item
 
 
@@ -108,13 +106,23 @@ def amcu_business_filename(item,suffix='.docx'):
 def documents(con,task_id):
     return [public_document(r) for r in con.execute('SELECT * FROM generated_documents WHERE task_id=? ORDER BY created_at DESC,id DESC',(task_id,))]
 
+def record_fingerprint(record):
+    return hashlib.sha256(json.dumps(record,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
 def _authority_record(item):
-    records=list(item.get('nazk_records') or [])
+    records=[r for r in item.get('nazk_records') or [] if r.get('current_registry_present') is not False]
+    person=(item.get('current_manager') or {}).get('manager_name') or (item.get('source_context') or {}).get('person_name')
+    if person:
+        from nazk_workflow import normalize_name
+        if any(r.get('full_name') and normalize_name(r['full_name'])!=normalize_name(person) for r in records):raise ValueError('Запис НАЗК належить іншій особі. Перевірте актуальність даних.')
     if not records:raise ValueError('Неможливо сформувати запит до НАЗК: відсутній пов’язаний запис Реєстру')
     ids=[str(record.get('source_id') or '').strip() for record in records]
     if any(not source_id for source_id in ids) or len(ids)!=len(set(ids)):
         raise ValueError('Неможливо визначити пов’язані записи НАЗК: відсутній або дубльований ID')
-    if len(records)==1:return records[0]
+    if len(records)==1:
+        selected=(item.get('source_context') or {}).get('selected_nazk_record')
+        if selected and (selected!=ids[0] or (item.get('source_context') or {}).get('selected_nazk_record_fingerprint')!=record_fingerprint(records[0])):raise ValueError('Обраний запис НАЗК змінився. Повторіть вибір.')
+        return records[0]
     dated=[]
     for record in records:
         raw=str(record.get('sentence_date') or '').strip()[:10]
@@ -123,9 +131,15 @@ def _authority_record(item):
         effective_raw=str(record.get('punishment_start') or '').strip()[:10]
         try:effective_date=datetime.strptime(effective_raw,'%Y-%m-%d').date() if effective_raw else datetime.min.date()
         except ValueError:effective_date=datetime.min.date()
-        dated.append((decision_date,effective_date,record))
-    newest=max((decision_date,effective_date) for decision_date,effective_date,_ in dated)
-    candidates=[record for decision_date,effective_date,record in dated if (decision_date,effective_date)==newest]
+        dated.append((decision_date,effective_date,str(record.get('source_id')),record))
+    newest=max((decision_date,effective_date) for decision_date,effective_date,_,_ in dated)
+    candidates=[record for decision_date,effective_date,_,record in dated
+                if (decision_date,effective_date)==newest]
+    source=item.get('source_context') or {}
+    if source.get('selected_nazk_record'):
+        chosen=next((r for r in candidates if str(r.get('source_id'))==source['selected_nazk_record']),None)
+        if not chosen or source.get('selected_nazk_record_fingerprint')!=record_fingerprint(chosen):raise ValueError('Обраний запис НАЗК змінився або більше не є актуальним. Повторіть вибір.')
+        return chosen
     if len(candidates)!=1:
         raise ValueError('Неможливо однозначно визначити найновіший запис НАЗК: дати пов’язаних записів збігаються')
     return candidates[0]
@@ -152,7 +166,9 @@ def resolve_context(con,item,fields,config,keys=None,document_type=KEY):
     data['document_name']=normalize_document_name(name) if semantics['entity_type']=='legal_entity' else name
     short_name=supplier_document_short_name(con,code)
     data['document_short_name']=normalize_document_name(short_name) if semantics['entity_type']=='legal_entity' else short_name
+    explicit_unknown=bool((item.get('source_context') or {}).get('rnokpp_unknown'))
     resolved_rnokpp=current_manager_rnokpp(con,code,manager)
+    if explicit_unknown:manager={**manager,'manager_tax_id':''};resolved_rnokpp={**resolved_rnokpp,'value':''}
     if resolved_rnokpp['value']:
         manager={**manager,'manager_tax_id':resolved_rnokpp['value'],
                  'manager_tax_id_resolved_source':resolved_rnokpp['source']}
@@ -161,7 +177,8 @@ def resolve_context(con,item,fields,config,keys=None,document_type=KEY):
         if not row:raise ValueError('Поточний керівник змінився. Оновіть картку.')
         result=dict(row)
         current_value=current_manager_rnokpp(con,code,result)
-        if current_value['value']:
+        if explicit_unknown:result['manager_tax_id']=''
+        if current_value['value'] and not explicit_unknown:
             result['manager_tax_id']=current_value['value']
             result['manager_tax_id_resolved_source']=current_value['source']
         return result
@@ -177,13 +194,16 @@ def resolve_context(con,item,fields,config,keys=None,document_type=KEY):
     def base_resolver(field):
         key=field['key']
         value=resolve_binding(field)
+        if key=='manager.rnokpp':
+            if explicit_unknown and key not in config['required_fields']:return '—'
+            if not resolved_rnokpp['value']:raise ValueError('Потрібен підтверджений актуальний РНОКПП або шаблон, який допускає його відсутність')
         if value is None or not str(value).strip():
             if document_type==AUTHORITY_KEY and key in AUTHORITY_OPTIONAL_RECORD_KEYS:return '—'
             if key=='supplier.email':raise ValueError('Неможливо сформувати запит: в останній заявці постачальника не зазначено електронну адресу.')
             raise ValueError('Неможливо сформувати запит: не заповнено «'+field['label']+'» ('+key+')')
         if document_type==AUTHORITY_KEY and key=='manager.rnokpp':
             digits=re.sub(r'\D','',str(value))
-            if len(digits)!=10:raise ValueError('Формування запиту до НАЗК заблоковано: потрібен підтверджений РНОКПП перевірюваної особи з 10 цифр')
+            if len(digits)!=10 or len(set(digits))==1:raise ValueError('Формування запиту до НАЗК заблоковано: потрібен підтверджений РНОКПП перевірюваної особи з 10 цифр')
             value=digits
         if field['value_type']=='enum' and field.get('enum_values') and value not in field['enum_values']:raise ValueError('Невідоме значення: '+key)
         return value
@@ -218,7 +238,7 @@ def resolve_amcu_protocol_context(con,item,fields,keys):
     entity_type='fop' if semantics['entity_type']=='individual_entrepreneur' else semantics['entity_type']
     for key,(name_source,grammatical_case,subject_label) in AMCU_SUPPLIER_DECLENSIONS.items():
         if key not in keys:continue
-        original=data['document_short_name' if name_source=='short_name' else 'document_name']
+        original=data['document_name' if entity_type=='fop' else 'document_short_name' if name_source=='short_name' else 'document_name']
         result=(decline_short_name(original,entity_type,grammatical_case)
                 if name_source=='short_name' else
                 decline_name(original,entity_type,grammatical_case))
@@ -480,6 +500,10 @@ def readiness(con,item,schema):
 def _generate_template(con,item,schema,storage,actor,document_type,event_type):
     """Caller holds BEGIN IMMEDIATE until commit, including task identity read."""
     config,fields,context,metadata=_prepared_template(con,item,schema,document_type)
+    if document_type==AUTHORITY_KEY:
+        record=_authority_record(item)
+        metadata['__pqm_v329_nazk_record_snapshot']={'label':'Запис НАЗК, використаний у документі','value':'ID '+str(record['source_id'])+' · справа '+str(record.get('court_case_number') or '—')+' · рішення '+str(record.get('sentence_date') or '—')+' · набрання чинності '+str(record.get('punishment_start') or '—'),'source_id':str(record['source_id']),'fingerprint':record_fingerprint(record)}
+    metadata['__pqm_v329_identity_snapshot']={'manager_id':item.get('current_manager',{}).get('id'),'rnokpp_unknown':bool(item.get('source_context',{}).get('rnokpp_unknown')),'rnokpp_sha256':hashlib.sha256(str(current_manager_rnokpp(con,item['supplier_code'],item.get('current_manager',{})).get('value') or '').encode()).hexdigest()}
     source=template_runtime.template_path(document_type)
     reference=hashlib.sha256(source.read_bytes()).hexdigest()
     stamp=datetime.now(timezone.utc).isoformat();day=datetime.now(ZoneInfo('Europe/Kyiv')).date().isoformat()
@@ -522,8 +546,32 @@ def download(con,task_id,doc_id,storage):
     return path,filename
 
 
-def amcu_pdf_source(con,task_id,doc_id,storage):
+
+def saved_pdf_download(con,task_id,doc_id,storage):
+    """Keep the old authenticated URL usable only when a saved artifact exists."""
+    import stored_pdf
     row=con.execute('SELECT * FROM generated_documents WHERE id=? AND task_id=?',(doc_id,task_id)).fetchone()
-    if not row or row['document_type'] not in {AMCU_PROTOCOL_KEY,TERMINATION_PROTOCOL_KEY,KEY,AUTHORITY_KEY}:raise KeyError(doc_id)
-    source,filename=download(con,task_id,doc_id,storage)
-    return source,Path(filename).with_suffix('.pdf').name
+    if not row or row['document_type'] not in {AMCU_PROTOCOL_KEY,TERMINATION_PROTOCOL_KEY,KEY,AUTHORITY_KEY}:
+        raise KeyError(doc_id)
+    root=Path(storage).resolve()
+    path=stored_pdf.existing((root/row['storage_name']).with_suffix('.pdf'),root)
+    filename=amcu_business_filename(dict(row)) if row['document_type']==AMCU_PROTOCOL_KEY else row['filename']
+    return path,Path(filename).with_suffix('.pdf').name
+
+def attach_saved_pdf_links(con,item,storage):
+    """Reuse document identities in detail payloads; no conversion or new records."""
+    found={}
+    def visit(node):
+        if isinstance(node,list):
+            for value in node:visit(value)
+        elif isinstance(node,dict):
+            if node.get('download_url') and node.get('id') and node.get('task_id'):
+                pair=(str(node['task_id']),str(node['id']))
+                if pair not in found:
+                    try:saved_pdf_download(con,*pair,storage)
+                    except (KeyError,FileNotFoundError):found[pair]=False
+                    else:found[pair]=True
+                if found[pair]:node['stored_pdf_url']=f'/api/operational-tasks/{pair[0]}/documents/{pair[1]}/pdf'
+            for value in list(node.values()):visit(value)
+    visit(item)
+    return item

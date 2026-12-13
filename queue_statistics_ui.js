@@ -68,7 +68,7 @@
     kpis, trend:$('.queue-statistics-trend'), table:$('.queue-statistics-officers'),
     distribution:$('.queue-statistics-distribution'),
   };
-  const defaultDisplay = {statistics:true,kpis:true,trend:true,table:true,distribution:true};
+  const defaultDisplay = {statistics:true,kpis:true,trend:true,table:false,distribution:true};
   let display = {...defaultDisplay};
   let preferenceAccount;
 
@@ -181,7 +181,7 @@
 
   group.value = 'review_officer';
   const periodParams = (start, end) => ({date_from:start.value, date_to:end.value});
-  const officerName = name => !name||['unassigned','__unassigned__','Не визначено'].includes(name)?'Не визначено':formatOfficerName(name);
+  const officerName = name => name==='Ще не розглянуто'?name:!name||['unassigned','__unassigned__','Не визначено'].includes(name)?'Не визначено':formatOfficerName(name);
   const protocolKey = value => value==='unassigned'||/^(id|name|ambiguous):/.test(value||'');
   const protocolLabel = value => statisticsPayload?.filter_options?.protocol_officer_choices?.find(item=>item.protocol_card_officer_key===value)?.protocol_officer||officerName(value);
   const number = n => Number(n || 0).toLocaleString('uk-UA');
@@ -199,7 +199,7 @@
     const entityType=filters.entity_type||filters.supplier_type||'';
     setAppliedFilterValue('applicationEntityTypeFilter',entityType);
     for (const key of ['review_officer','protocol_officer','protocol_card_officer','protocol_card_officer_key',
-                       'actual_status','queue_officer','queue_category','queue_current','queue_card_category']) {
+                       'actual_status','queue_officer','queue_category','queue_current','queue_as_of','queue_card_category']) {
       if (filters[key]) registryClassificationScope[key]=filters[key];
     }
     const registerStatuses=status?[status]:filters.decision_status||[];
@@ -328,7 +328,7 @@
 
   function emptyCounts() { return {active:0,unsuccessful:0,pending:0,total:0}; }
   function addCounts(counts,row,reviewOnly=false) {
-    const count=Number((reviewOnly?row.reviewed??row.total:row.total)||0);
+    const count=Number(row.total||0);
     counts.total+=count;
     if (statuses.some(([code])=>code===row.status)) counts[row.status]+=count;
   }
@@ -594,14 +594,14 @@
     const tableTotals=reviewOnly?emptyCounts():totals;
     for(const row of statistics){
       const name=String((reviewOnly?row[key]:row.protocol_card_officer_key||row[key])||'');
-      if(reviewOnly&&Number(row.reviewed??row.total)===0)continue;
+
       if(!groups.has(name))groups.set(name,emptyCounts());
-      addCounts(groups.get(name),row,reviewOnly);
-      if(reviewOnly)addCounts(tableTotals,row,true);
+      addCounts(groups.get(name),row,false);
+      if(reviewOnly)addCounts(tableTotals,row,false);
     }
     actions=[];
     const filters=renderedFilters;
-    const totalFilters=reviewOnly&&!filters.review_officer?{...filters,reviewed_only:'1'}:filters;
+    const totalFilters=filters;
     const kpiTotals=statisticsPayload?.kpi_totals||totals;
     kpis.innerHTML=[['','Надійшло','submitted'],...statuses].map(([code,label,tone])=>
       '<button type="button" class="ghost publication-kpi '+tone+'" data-decision-kpi="'+code+
@@ -643,7 +643,7 @@
     const reviewOnly=field==='review_officer';
     for(const row of statistics){
       const key=String((field==='protocol_officer'?row.protocol_card_officer_key||row[field]:row[field])||'');
-      const count=Number((reviewOnly?row.reviewed??row.total:row.total)||0);
+      const count=Number(row.total||0);
       if(count)groups.set(key,(groups.get(key)||0)+count);
     }
     const denominator=reviewOnly?[...groups.values()].reduce((sum,value)=>sum+value,0):totals.total;

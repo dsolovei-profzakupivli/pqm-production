@@ -115,7 +115,7 @@ function tableKey(table,index){
   const identity=table.id||table.querySelector('tbody[id]')?.id;
   if(identity)return `${scope}:${identity}`;
   // Anonymous dynamic tables use their semantic headings, not row data or task IDs.
-  const signature=`${table.parentElement.closest('[id]')?.id||''}:${heads(table).map(th=>th.textContent.trim()).join('|')}`;
+  const signature=`${table.parentElement.closest('[id]')?.id||''}:${table.dataset.widthLegacyHeadings||heads(table).map(th=>th.textContent.trim()).join('|')}`;
   let hash=2166136261;for(const ch of signature)hash=Math.imul(hash^ch.charCodeAt(0),16777619)>>>0;
   return `${scope}:${table.classList[1]||'table'}:${slug(signature).slice(0,70)}:${hash.toString(16)}`.slice(0,120);
 }

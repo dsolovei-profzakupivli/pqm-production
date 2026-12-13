@@ -5,8 +5,8 @@
       ['code',2,1,1],['organization',2,2,2],['signer_drfo',3,1,1],['signer',3,2,2],
       ['authority',4,1,1],['certificate_issuer',4,2,2]],
     mvs:[['mvs_extract',1,1,1],['mvs_extract_type',1,2,1],['mvs_age',1,3,1],
-      ['mvs_person',2,1,3],['mvs_criminal_liability',3,1,1],
-      ['mvs_unspent_conviction',3,2,1],['mvs_wanted_status',3,3,1]],
+      ['mvs_document_form',2,1,3],['mvs_person',3,1,3],['mvs_criminal_liability',4,1,1],
+      ['mvs_unspent_conviction',4,2,1],['mvs_wanted_status',4,3,1]],
   };
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const category=item=>item.key==='contract_experience'?'experience':String(item.key||'').startsWith('mvs_')?'mvs':'signature';

@@ -36,11 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          current_test="$RUNNER_TEMP/pqm-current-supplier-ux.cjs"
-          python3 ci/pqm-v328/adapt-container-gate.py validation/production_documents_supplier_ux.cjs "$current_test"
-          docker run --rm --network none --entrypoint python \
-            -v "$current_test:/app/validation/production_documents_supplier_ux.cjs:ro" pqm-ci:tested \
-            -B validation/docker_release_gate.py 2>&1 | tee ci-evidence/container-gate.log
+          docker run --rm --network none --entrypoint python pqm-ci:tested \
+            -B validation/production_release_gate_v329.py 2>&1 | tee ci-evidence/container-gate.log
       - name: Production documents browser acceptance
         shell: bash
         run: |
@@ -49,31 +46,17 @@ jobs:
           "$RUNNER_TEMP/pqm-documents-playwright/node_modules/.bin/playwright" install --with-deps chromium
           export NODE_PATH="$RUNNER_TEMP/pqm-documents-playwright/node_modules"
           export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
-          export PQM_UI001_EVIDENCE="$RUNNER_TEMP/pqm-production-ui001"
-          export PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-production-ui002"
-          mkdir -p "$PQM_UI001_EVIDENCE" "$PQM_UI002_EVIDENCE" "$RUNNER_TEMP/pqm-production-mvs"
-          cp index.html "$PQM_UI001_EVIDENCE/sandbox-index.html"
-          cp index.html "$PQM_UI002_EVIDENCE/sandbox-index.html"
-          cp index.html "$RUNNER_TEMP/pqm-production-mvs/sandbox-index.html"
-          node --test validation/application_documents_ui.test.cjs validation/document_check_ui.test.cjs validation/document_partial_selection.test.cjs
-          node validation/production_documents_browser.cjs
-          node validation/production_document_results_browser.cjs
-          node validation/production_csv_versions_browser.cjs
-          docker run --rm --network none --entrypoint python \
-            -v "$RUNNER_TEMP/pqm-production-mvs:/evidence" \
-            -e PQM_SANDBOX=0 -e PQM_ENV=local -e PQM_DATA_DIR=/tmp/pqm-doc-fixture \
-            -e PQM_DB_PATH=/tmp/pqm-doc-fixture/synthetic.sqlite3 -e PQM_RELEASE_SCHEMA_ONLY=1 \
-            -e PQM_ENABLE_GOOGLE=0 -e PQM_ENABLE_SCHEDULER=0 \
-            -e PQM_MVS_STATUS_EVIDENCE=/evidence/results.json pqm-ci:tested \
-            -B -m unittest validation.test_mvs_parameter_analysis
-          PQM_UI002_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs" PQM_MVS_STATUS_EVIDENCE="$RUNNER_TEMP/pqm-production-mvs/results.json" node validation/production_mvs_status_browser.cjs
+          python3 -m venv "$RUNNER_TEMP/pqm-classification-python"
+          export PQM_PYTHON="$RUNNER_TEMP/pqm-classification-python/bin/python"
+          "$PQM_PYTHON" -m pip install --disable-pip-version-check -r requirements.txt playwright==1.61.0 2>&1 | tee ci-evidence/browser-python-setup.log
+          node --test validation/application_documents_ui.test.cjs validation/document_check_ui_v329.test.cjs validation/document_partial_selection.test.cjs
+          "$PQM_PYTHON" -B validation/production_v329/targeted_checks.py --root "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/pqm-production-v329-browser" --browser 2>&1 | tee ci-evidence/production-v329-browser.log
       - name: Production supplier classification browser acceptance
         shell: bash
         run: |
           set -euo pipefail
           export NODE_PATH="$RUNNER_TEMP/pqm-documents-playwright/node_modules"
           export PQM_CHROMIUM_EXECUTABLE="$(node -p "require('playwright').chromium.executablePath()")"
-          python3 -m venv "$RUNNER_TEMP/pqm-classification-python"
           export PQM_PYTHON="$RUNNER_TEMP/pqm-classification-python/bin/python"
           "$PQM_PYTHON" -m pip install --disable-pip-version-check -r requirements.txt 2>&1 | tee ci-evidence/classification-python-setup.log
           export PQM_CLASSIFICATION_EVIDENCE="$RUNNER_TEMP/pqm-production-classification"
@@ -122,8 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none --entrypoint python pqm-ci:tested \
-            -B validation/run_local_release.py 2>&1 | tee ci-evidence/regression.log
-          grep -Fx 'PRODUCTION_CLASSIFICATION_PYTHON=5 PASS' ci-evidence/regression.log
+            -B validation/production_contract_checks.py 2>&1 | tee ci-evidence/regression.log
       - name: Save evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -131,6 +113,7 @@ jobs:
           name: pqm-checks-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ci-evidence/
+            ${{ runner.temp }}/pqm-production-v329-browser/
             ${{ runner.temp }}/pqm-production-ui001/
             ${{ runner.temp }}/pqm-production-ui002/
             ${{ runner.temp }}/pqm-production-mvs/

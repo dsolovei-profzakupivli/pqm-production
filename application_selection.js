@@ -27,6 +27,10 @@
       remove(id){selected.delete(id);snapshots.delete(id);revision++}
     };
   }
-  const api={signature,create};
+  // Shared ClarityChecker semantics: explicit literal IDs survive paging,
+  // sorting and filters; the export backend intersects selected IDs and filters.
+  function pageState(selected,ids){const keys=ids.map(String).filter(Boolean),on=keys.filter(id=>selected.has(id)).length;return {checked:!!keys.length&&on===keys.length,indeterminate:on>0&&on<keys.length}}
+  function togglePage(selected,ids,on){ids.map(String).filter(Boolean).forEach(id=>on?selected.add(id):selected.delete(id))}
+  const api={signature,create,pageState,togglePage};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PqmApplicationSelection=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
