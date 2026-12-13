@@ -1,21 +1,15 @@
 """Linux-only paired native measurements. Missing data is BLOCKED, never invented."""
-import argparse,base64,json,os,platform,selectors,subprocess,time,urllib.request,statistics,hashlib,socket
+import argparse,base64,json,os,platform,subprocess,time,urllib.request,statistics,hashlib,socket,sys,uuid
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from cohort_contract import (make_context,save_context,ClockGuard,API,collect_api_cohorts,compare_cohorts,observe_response,ready_module,apply_statistics_period,preflight_extra_ui,require)
+from driver_support import bind_mount,read_control,validate_setup,validate_cpu,finish_profile,validate_native_pair
+
 def docker_command(image,name,here,out,theme,records):
- return ['docker','run','--rm','-i','--name',name,'--network','host','--cpuset-cpus','0','--cpus','1','--memory','2g','--memory-swap','2g','--pids-limit','256','-v',str(here)+':/ci:ro','-v',str(out)+':/evidence','-e','PQM_CI_RECORDS='+str(records),'-e','PYTHONDONTWRITEBYTECODE=1','-e','TZ=Europe/Kyiv','-e','PQM_COHORT_CONTEXT=/evidence/cohort-context.json','--entrypoint','python',image,'-B','/ci/fixture.py','/app','/evidence',theme,'none']
-def read_control(process,timeout=60):
- sel=selectors.DefaultSelector();sel.register(process.stdout,selectors.EVENT_READ)
- try:
-  if not sel.select(timeout):raise TimeoutError('Backend control timeout')
-  line=process.stdout.readline()
-  if not line:raise RuntimeError('Backend exited before control reply')
-  return json.loads(line)
- finally:sel.close()
+ return ['docker','run','--rm','-i','--name',name,'--network','host','--cpuset-cpus','0','--cpus','1','--memory','2g','--memory-swap','2g','--pids-limit','256','--mount',bind_mount(here,'/ci',True),'--mount',bind_mount(out,'/evidence'),'-e','PQM_CI_RECORDS='+str(records),'-e','PYTHONDONTWRITEBYTECODE=1','-e','TZ=Europe/Kyiv','-e','PQM_COHORT_CONTEXT=/evidence/cohort-context.json','--entrypoint','python',image,'-B','/ci/fixture.py','/app','/evidence',theme,'none']
 def exec_json(name,kind,count=4):
  r=subprocess.run(['docker','exec',name,'python','-B','/ci/workload.py','--kind',kind,'--count',str(count),*(['--context','/evidence/cohort-context.json']if kind!='sample'else[])],capture_output=True,text=True,timeout=180)
- if r.returncode:raise RuntimeError('Workload '+kind+' failed: '+r.stderr[-4000:])
+ if r.returncode:raise RuntimeError('Workload '+kind+' failed; exit='+str(r.returncode)+'; stderr='+r.stderr[-4000:]+'; stdout='+r.stdout[-4000:])
  return json.loads(r.stdout)
 def browser_memory(processes):
  out={}
@@ -36,21 +30,27 @@ def browser_flags(blocked_proxy_port):
 def calendar_script():
  return """(()=>{window.ciTasks=[];window.ciMarks={};const readiness=new MutationObserver(()=>{if(document.querySelector('#mainNav button')?.getClientRects().length>0&&window.ciMarks.shellMs===undefined)window.ciMarks.shellMs=performance.now();if(document.querySelector('#applicationsTable [data-column-key=participant] .cell-main')&&window.ciMarks.dataMs===undefined)window.ciMarks.dataMs=performance.now();if(window.ciMarks.shellMs!==undefined&&window.ciMarks.dataMs!==undefined)readiness.disconnect()});readiness.observe(document,{subtree:true,childList:true,attributes:true});if(PerformanceObserver.supportedEntryTypes.includes('longtask'))new PerformanceObserver(l=>window.ciTasks.push(...l.getEntries().map(x=>({startTime:x.startTime,duration:x.duration})))).observe({type:'longtask',buffered:true})})()"""
 def main():
- p=argparse.ArgumentParser();p.add_argument('--theme',choices=['light','dark'],required=True);p.add_argument('--winter',choices=['on','off'],required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--baseline-image',default='pqm-ci:baseline');p.add_argument('--candidate-image',default='pqm-ci:tested');p.add_argument('--session-seconds',type=int,default=3600);p.add_argument('--cycles',type=int,default=120);p.add_argument('--criteria-sha');p.add_argument('--plan',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True);here=Path(__file__).resolve().parent
+ p=argparse.ArgumentParser();p.add_argument('--theme',choices=['light','dark'],required=True);p.add_argument('--winter',choices=['on','off'],required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--baseline-image',default='pqm-ci:baseline');p.add_argument('--candidate-image',default='pqm-ci:tested');p.add_argument('--session-seconds',type=int,default=3600);p.add_argument('--cycles',type=int,default=120);p.add_argument('--criteria-sha');p.add_argument('--plan',action='store_true');p.add_argument('--preflight-only',action='store_true');a=p.parse_args();a.out=a.out.resolve();a.out.mkdir(parents=True,exist_ok=True);here=Path(__file__).resolve().parent
+ if any(a.out.iterdir()):raise SystemExit('BLOCKED: resource output must be new/empty; preserve previous evidence')
  if a.session_seconds!=3600 or a.cycles<120:raise SystemExit('Approved session requires 3600 seconds and >=120 cycles')
  if a.plan:print(json.dumps(dict(command=docker_command('IMAGE','NAME',here,a.out,a.theme,5000),F5=12,sessionSeconds=a.session_seconds,cycles=a.cycles)));return
  if not a.criteria_sha or hashlib.sha256((here/'criteria-proposal.json').read_bytes()).hexdigest()!=a.criteria_sha:raise SystemExit('BLOCKED: exact approved criteria SHA256 is required')
  if platform.system()!='Linux'or(os.cpu_count()or 0)<2:raise SystemExit('BLOCKED: Linux and >=2 CPUs required')
  # Keep Chromium/load driver outside the backend cgroup and off its reserved CPU.
- os.sched_setaffinity(0,set(range(1,os.cpu_count())))
+ allowed=os.sched_getaffinity(0)
+ if 0 not in allowed or not (allowed-{0}):raise SystemExit('BLOCKED: CPU0 backend and separate driver CPUs must be available')
+ os.sched_setaffinity(0,allowed-{0})
  from playwright.sync_api import sync_playwright
  context=make_context();clock=ClockGuard(context);save_context(context,a.out/'cohort-context.json');preflight={}
  results=dict(cohortContext=context,theme=a.theme,winter=a.winter,platform=platform.platform(),hostCPUs=os.cpu_count(),driverAllowedCPUs=sorted(os.sched_getaffinity(0)),criteriaSHA256=a.criteria_sha,f5=[],sessions=[],errors=[])
  def persist():(a.out/'results.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
  def run_profile(pw,version,image,records,label,soak=False,preflight_only=False):
-  clock.check();out=a.out/label;out.mkdir();save_context(context,out/'cohort-context.json');(out/'phase.txt').write_text(label);name='pqm-v329-'+str(os.getpid())+'-'+label.replace('_','-');log=(out/'backend.log').open('w');start=time.monotonic();process=subprocess.Popen(docker_command(image,name,here,out,a.theme,records),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,text=True,bufsize=1);row=dict(version=version,records=records,label=label)
+  clock.check();out=a.out/label;out.mkdir();save_context(context,out/'cohort-context.json');(out/'phase.txt').write_text(label);name='pqm-v329-'+uuid.uuid4().hex+'-'+label.replace('_','-');log=(out/'backend.log').open('w');start=time.monotonic();process=None;row=dict(version=version,records=records,label=label,image=image,containerName=name)
   try:
-   setup=read_control(process);row['backendColdReadySeconds']=time.monotonic()-start;origin=setup['origin'];auth='Basic '+base64.b64encode(('sandbox.admin:'+setup['password']).encode()).decode();isolation=socket.socket();isolation.bind(('127.0.0.1',0))
+   command=docker_command(image,name,here,out,a.theme,records);row['dockerCommand']=command;process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,text=True,bufsize=1)
+   setup=validate_setup(read_control(process));row['backendColdReadySeconds']=time.monotonic()-start;origin=setup['origin'];auth='Basic '+base64.b64encode(('sandbox.admin:'+setup['password']).encode()).decode();isolation=socket.socket()
+   try:isolation.bind(('127.0.0.1',0))
+   except BaseException:isolation.close();raise
    try:browser=pw.chromium.launch(headless=True,args=browser_flags(isolation.getsockname()[1]))
    except BaseException:isolation.close();raise
    row['browserVersion']=browser.version;row['networkIsolation']='Reserved non-listening loopback proxy; local bypass; no Playwright routes/cache override'
@@ -68,7 +68,7 @@ def main():
       evidence.write(json.dumps(dict(hostMonotonic=time.monotonic(),entries=batch))+'\n')
      return batch
     def sample():
-     cdp.send('HeapProfiler.collectGarbage');process.stdin.write('cpu\n');process.stdin.flush();python=read_control(process,20);chrome=system.send('SystemInfo.getProcessInfo');return dict(monotonic=time.monotonic(),pythonCPU=python['cpu'],heap=cdp.send('Runtime.getHeapUsage'),dom=cdp.send('Memory.getDOMCounters'),metrics=cdp.send('Performance.getMetrics'),chromeProcesses=chrome,browserMemory=browser_memory(chrome),backend=exec_json(name,'sample'))
+     cdp.send('HeapProfiler.collectGarbage');process.stdin.write('cpu\n');process.stdin.flush();python=read_control(process,20);validate_cpu(python);chrome=system.send('SystemInfo.getProcessInfo');return dict(monotonic=time.monotonic(),pythonCPU=python['cpu'],heap=cdp.send('Runtime.getHeapUsage'),dom=cdp.send('Memory.getDOMCounters'),metrics=cdp.send('Performance.getMetrics'),chromeProcesses=chrome,browserMemory=browser_memory(chrome),backend=exec_json(name,'sample'))
     if preflight_only:
      row['cohorts']=collect_api_cohorts(API(origin,auth),context,records)
      row['UIReadiness']=[]
@@ -78,6 +78,11 @@ def main():
        page.wait_for_function('typeof renderedWorkQueue!=="undefined"&&renderedWorkQueue!==null&&!workQueueUnavailable');apply_statistics_period(page,context)
       row['UIReadiness'].append(ready_module(page,module,context,records,observed));clock.check()
      row['richUI']=preflight_extra_ui(page,context,records,observed)
+     if a.preflight_only:
+      # Disposable setup checks; never enter F5/session samples or scoring.
+      row['nativeBefore']=sample();page.wait_for_timeout(200);row['nativeAfter']=sample();validate_native_pair(row['nativeBefore'],row['nativeAfter'])
+      row['operationSmoke']=[dict(kind=kind,result=exec_json(name,kind,2))for kind in ['docx','excel','queue']]
+      require(page.evaluate("PerformanceObserver.supportedEntryTypes.includes('longtask')"),'Native longtask measurement unavailable')
      row['preflightOnly']=True
     elif not soak:
      before=sample();deadline=time.monotonic()+10;page.reload(wait_until='commit')
@@ -122,14 +127,17 @@ def main():
     if errors or HTTPFailures:raise RuntimeError('Browser runtime or unexpected HTTP errors')
     ctx.close()
    finally:
+    active=sys.exception()
     try:browser.close()
+    except Exception as ex:
+     row['browserCleanupError']=repr(ex)
+     if active is None:raise
+     active.add_note('Secondary browser cleanup error: '+repr(ex))
     finally:isolation.close()
    row['status']='OBSERVED'
   except Exception as ex:row['status']='ERROR';row['error']=repr(ex);raise
   finally:
-   try:process.stdin.close();rc=process.wait(timeout=45)
-   except Exception:subprocess.run(['docker','stop','--time','10',name],capture_output=True);rc=process.wait(timeout=20)
-   log.close();row['fixtureExit']=rc;teardown=out/'fixture-teardown.json';row['teardown']=json.loads(teardown.read_bytes())if teardown.exists()else None;(out/'sample.json').write_text(json.dumps(row,indent=2));assert rc==0 and row['teardown']and row['teardown']['status']=='PASS','Fixture cleanup failed'
+   finish_profile(process,name,log,out,row,sys.exception())
   return row
  with sync_playwright()as pw:
   try:
@@ -139,6 +147,8 @@ def main():
      proof=run_profile(pw,version,image,records,f'preflight-{records}-{version}',preflight_only=True)
      preflight[(version,records)]=proof['cohorts'];results['preflight'].append(proof);persist()
     compare_cohorts(preflight[('v328',records)],preflight[('v329',records)])
+   if a.preflight_only:
+    results['verdict']='PREFLIGHT_PASS_NOT_RESOURCE_ACCEPTANCE';persist();return
    for block in range(6):
     order=[('v328',a.baseline_image),('v329',a.candidate_image)]
     if block%2:order.reverse()
