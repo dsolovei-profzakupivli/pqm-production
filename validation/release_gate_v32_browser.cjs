@@ -70,6 +70,14 @@ async function period(page, days, count) {
  await period(page,1,6);
  const stats=page.locator('#queueStatisticsCard'), toggle=page.locator('#queueStatisticsVisibility');
  const controls=page.locator('.queue-display-settings summary');
+ const defaultDisplay={statistics:true,kpis:true,trend:true,table:false,distribution:true};
+ assert.equal(await stats.isVisible(),defaultDisplay.statistics,theme+' default statistics');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+ for(const [key,checked] of Object.entries(defaultDisplay).filter(([key])=>key!=='statistics')){
+   assert.equal(await page.locator('[data-queue-display='+key+']').isChecked(),checked,theme+' default '+key);
+ }
+ assert.equal(await page.locator('.queue-statistics-officers').isVisible(),false,theme+' table hidden by default');
+ console.log(theme+' default table hidden PASS');
  const snap=()=>page.evaluate(()=>{
   const box=el=>{const {x,y,width,height}=el.getBoundingClientRect();return {x,y,width,height}};
   const left=document.querySelector('.queue-summary-left');
@@ -127,6 +135,11 @@ async function period(page, days, count) {
  await toggle.click();await stats.waitFor();
  const panelMap={trend:'.queue-statistics-trend',table:'.queue-statistics-officers',distribution:'.queue-statistics-distribution',kpis:'#queueStatisticsKpis'};
  await controls.click();
+ // Establish the matrix precondition through the same controls used by the UO.
+ for(const [key,selector] of Object.entries(panelMap)){
+   await page.locator('[data-queue-display='+key+']').check();
+   await page.locator(selector).waitFor();
+ }
  for(const [key,selector] of Object.entries(panelMap)){
    const input=page.locator('[data-queue-display='+key+']');
    await input.uncheck();await page.locator(selector).waitFor({state:'hidden'});
@@ -157,6 +170,11 @@ async function period(page, days, count) {
  await controls.click();
  await page.locator('#queueStatisticsDisplayReset').click();
  await page.locator('.queue-statistics-trend').waitFor();
+ assert.equal(await stats.isVisible(),defaultDisplay.statistics,theme+' reset statistics');
+ for(const [key,checked] of Object.entries(defaultDisplay).filter(([key])=>key!=='statistics')){
+   assert.equal(await page.locator('[data-queue-display='+key+']').isChecked(),checked,theme+' reset '+key);
+ }
+ assert.equal(await page.locator('.queue-statistics-officers').isVisible(),false,theme+' reset keeps default table hidden');
  assert.equal((await saved()).filters.selection.supplier_type,'legal_entity');
  await controls.click();
  await page.locator('#queueStatisticsFilterToggle').click();

@@ -10,6 +10,11 @@ const rows=[
   {id:'foreign',date:end,status:'active',entity_type:'foreign_legal_entity',review_officer:'Інша УО',protocol_officer:'Віра  Архів',category:'Паритет Б',dk_code:'98765432-1'},
 ];
 const ids = items => items.map(row=>row.id).sort();
+// Local fixture decisions are independent of official Prozorro status.
+const localDecisions={manual:'admit',fop:'reject',foreign:'admit'};
+const reviewRows=rows.map(row=>({...row,review_officer:localDecisions[row.id]?row.review_officer:'Ще не розглянуто'}));
+const reviewedRows=rows.filter(row=>localDecisions[row.id]);
+
 const params = response => new URL(response.url()).searchParams;
 const isRegistry = response => new URL(response.url()).pathname==='/api/applications'&&response.ok();
 const isStats = response => params(response).get('summary')==='application-statistics'&&response.ok();
@@ -23,6 +28,10 @@ async function get(page,path,query) {
 }
 
 async function verifyDrilldowns(page, theme, roster) {
+  // Current default hides the table; its drilldowns explicitly opt in.
+  await page.locator('.queue-display-settings summary').click();
+  await page.locator('[data-queue-display=table]').check();
+  await page.locator('.queue-display-settings summary').click();
   const visits=[];
   async function open(action, expected, label, check=()=>{}) {
     const [response]=await Promise.all([page.waitForResponse(isRegistry),action()]);
@@ -68,7 +77,7 @@ async function verifyDrilldowns(page, theme, roster) {
   await page.locator('#queueProtocolTo').fill('2026-11-28');
   await open(()=>protocol(firstKey).locator('button.protocol-officer-main[data-protocol-main]').click(),['legal','manual'],'protocol card, applied period',
     query=>assert.equal(query.get('date_to'),end));
-  await open(()=>protocol(firstKey).locator('button.protocol-officer-name[data-protocol-main]').click(),
+  await open(()=>protocol(firstKey).locator('span.protocol-officer-name').click(),
     ['legal','manual'],'protocol name, exact applied scope',query=>assert.equal(query.get('protocol_card_officer_key'),firstKey));
   await open(()=>protocol(firstKey).locator('[data-protocol-pending]').click(),['legal'],'protocol card, unreviewed',
     query=>assert.equal(query.get('protocol_decision'),'__empty__'));
@@ -101,7 +110,7 @@ async function verifyDrilldowns(page, theme, roster) {
     await group.selectOption(field);
     const table=page.locator('#queueStatisticsRows tr');
     const count=await table.count();
-    const cohort=field==='review_officer'?rows.filter(row=>['active','unsuccessful'].includes(row.status)):rows;
+    const cohort=field==='review_officer'?reviewRows:rows;
     assert.equal(count,new Set(cohort.map(row=>row[field])).size);
     for(let index=0;index<count;index++){
       const row = table.nth(index);
@@ -110,9 +119,9 @@ async function verifyDrilldowns(page, theme, roster) {
         query=>checkDimension(cohort,field,expectedOfficer,query),'officer table '+field+' '+index);
     }
     if(field==='review_officer'){
-      await open(()=>tableTotals.locator('td').first().getByRole('button').click(),ids(cohort),'reviewed total, all officers',query=>{
+      await open(()=>tableTotals.locator('td').first().getByRole('button').click(),ids(cohort),'review total includes unreviewed and all officers',query=>{
         assert.equal(query.get('review_officer')||'','','the aggregate is not scoped to any officer');
-        assert.equal(query.get('reviewed_only'),'1','without an officer the aggregate must keep the reviewed filter');
+        assert.equal(query.get('reviewed_only')||'','','the aggregate includes the unreviewed group');
       });
     }
   }
@@ -120,7 +129,7 @@ async function verifyDrilldowns(page, theme, roster) {
     await page.locator('#queueDistributionGroup').selectOption(field);
     const groups=page.locator('#queueDistributionRows .queue-distribution-row');
     const count=await groups.count();
-    const cohort=field==='review_officer'?rows.filter(row=>['active','unsuccessful'].includes(row.status)):rows;
+    const cohort=field==='review_officer'?reviewRows:rows;
     assert.equal(count,new Set(cohort.map(row=>row[field])).size);
     for(let index=0;index<count;index++){
       const item=groups.nth(index);
@@ -173,6 +182,11 @@ async function verifyDrilldowns(page, theme, roster) {
     assert.equal(query.get('status'),'Допущено');
   });
 
+  // Registry uses the canonical local-decision filter for reviewed rows.
+  const reviewedQuery=new URLSearchParams({date_from:start,date_to:end,reviewed_only:'1'});
+  assert.deepEqual(ids((await get(page,'/api/applications',reviewedQuery)).items),ids(reviewedRows));
+  assert.deepEqual(ids((await get(page,'/api/applications/selection',reviewedQuery)).items),ids(reviewedRows));
+  assert.equal((await get(page,'/api/stats',reviewedQuery)).applications,reviewedRows.length);
   const statusScopes=[
     [{},rows],
     [{actual_status:'1'},rows.filter(row=>row.status!=='withdrawn')],

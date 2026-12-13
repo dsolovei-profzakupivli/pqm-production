@@ -71,6 +71,9 @@ async function check(name,fn){if(process.env.PQM_BROWSER_CHECK_FILTER&&!new RegE
   await check(theme+' transferred DK applied/draft/checkbox state is idempotent',async()=>{
    await page.locator('#workQueueNav').click();
    await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows [data-statistics-action]'));
+   await page.locator('.queue-display-settings summary').click();
+   await page.locator('[data-queue-display=table]').check();
+   await page.locator('.queue-display-settings summary').click();
    await page.locator('#queueStatisticsFilterToggle').click();
    await page.locator('[data-statistics-filter-section="supplier_type"] .queue-statistics-section-toggle').click();
    await page.locator('[data-statistics-filter="supplier_type"]').selectOption('legal_entity');

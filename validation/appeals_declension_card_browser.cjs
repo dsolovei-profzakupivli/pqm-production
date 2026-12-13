@@ -21,7 +21,14 @@ const API='/api',declensionTypeLabels={legal_entity:'Юридична особа
 const $=selector=>document.querySelector(selector),$$=selector=>Array.from(document.querySelectorAll(selector));
 const toast=()=>{};
 async function loadDeclensionOverrides(){declensionItems=__overrides.map(row=>({...row}));return true}
-async function request(url,options){const row={...JSON.parse(options.body),id:editingDeclensionId||'override-'+(__overrides.length+1)};if(editingDeclensionId)__overrides=__overrides.map(old=>old.id===editingDeclensionId?row:old);else __overrides.push(row);return row}
+async function requestData(url,options){
+ const patch=JSON.parse(options.body),prior=__overrides.find(row=>row.id===editingDeclensionId);
+ if(editingDeclensionId&&patch.expected_revision!==prior?.revision)throw Object.assign(new Error('stale declension'),{code:'stale_declension',current:prior});
+ const row={...prior,...patch,id:editingDeclensionId||'override-'+(__overrides.length+1),revision:(prior?.revision||0)+1};
+ delete row.expected_revision;
+ if(editingDeclensionId)__overrides=__overrides.map(old=>old.id===editingDeclensionId?row:old);else __overrides.push(row);
+ return row;
+}
 function violationDetailHtml(item){return '<section class="violation-top-row"><div><h3>Замовник</h3><p>Замовник</p></div><div><h3>Постачальник <span class="violation-thresholds">0/3 · 0/5</span></h3><p>Постачальник</p></div><textarea data-review="review_notes">unsaved draft</textarea></section>'}
 async function openViolationReportById(){renderCard(__item);return __item}
 `;

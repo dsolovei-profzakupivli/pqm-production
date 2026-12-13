@@ -91,6 +91,14 @@ async function makePage(browser,theme='light',width=1920,height=1080){
     window.addEventListener('resize',fitTableViewport);
     fitTableViewport();
   })();`});
+  const presentation=read('ui_final.js');
+  const layoutSource=presentation.slice(presentation.indexOf('  function layoutCards(group){'),presentation.indexOf('  const resize=new ResizeObserver'));
+  assert.ok(layoutSource.includes('--category-columns'),'fixture uses the current production category layout helper');
+  await page.addScriptTag({content:`(()=>{${layoutSource}
+    const layout=()=>document.querySelectorAll('#queueProtocolCategoryCards,#queueCategoryCards').forEach(layoutCards);
+    new MutationObserver(layout).observe(document.querySelector('.queue-summary-left'),{childList:true,subtree:true});
+    new ResizeObserver(layout).observe(document.querySelector('.queue-summary-left'));layout();
+  })();`});
   await page.addScriptTag({path:path.join(ROOT,'filter_panels_ui.js')});
   return page;
 }
@@ -156,6 +164,9 @@ async function setupStatisticsPage(page){
   await page.addScriptTag({path:path.join(ROOT,'queue_statistics_ui.js')});
   await page.evaluate(()=>window.refreshQueueApplicationStatistics());
   await page.waitForFunction(()=>document.querySelector('#queueStatisticsRows [data-statistics-action]')!==null);
+  await page.locator('.queue-display-settings summary').click();
+  await page.locator('[data-queue-display=table]').check();
+  await page.locator('.queue-display-settings summary').click();
 }
 
 async function verifyRealStatisticsSelection(browser,theme){
@@ -185,8 +196,8 @@ async function verifyRealStatisticsSelection(browser,theme){
     const total=page.locator('.queue-statistics-table tfoot td').first().getByRole('button');
     await total.click();
     assert.deepEqual(await page.evaluate(()=>registryVisits.slice(1)),[{
-      status:[],protocol_decision:'__reviewed__',date_from:'2026-10-01',date_to:'2026-10-03'
-    }],'the total opens the reviewed decision filter without fixing an officer');
+      status:[],protocol_decision:'',date_from:'2026-10-01',date_to:'2026-10-03'
+    }],'the total includes unreviewed applications without fixing an officer');
   }finally{await page.close();}
 }
 
@@ -248,12 +259,13 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       }
       const layout=await page.evaluate(()=>{
         const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
-        return{protocol:rect('.queue-protocol-summary'),current:rect('.queue-current-summary'),left:rect('.queue-summary-left'),statistics:rect('.queue-statistics-card'),grid:rect('.work-queue-operational-grid'),statsAlign:getComputedStyle(document.querySelector('.queue-statistics-card')).alignSelf,heading:document.querySelector('#workQueueView .module-heading').innerText.trim(),kpisNext:document.querySelector('#workQueueKpis').nextElementSibling.id,lane:rect('#workQueueSeasonalLane')};
+        return{protocol:rect('.queue-protocol-summary'),current:rect('.queue-current-summary'),left:rect('.queue-summary-left'),statistics:rect('.queue-statistics-card'),grid:rect('.work-queue-operational-grid'),statsAlign:getComputedStyle(document.querySelector('.queue-statistics-card')).alignSelf,heading:document.querySelector('#workQueueView .module-heading').innerText.trim(),kpisNext:document.querySelector('#workQueueKpis').nextElementSibling.querySelector('#workQueueSeasonalLane')?.id,lane:rect('#workQueueSeasonalLane'),headingSpace:rect('.work-queue-heading-space')};
       });
       assert.match(layout.heading,/^Робота УО$/,'page heading contains only the approved title');
       assert.equal(layout.kpisNext,'workQueueSeasonalLane','seasonal lane follows the existing KPI section');
       assert.equal(layout.lane.height,126,'approved seasonal lane has a stable 126px height');
-      assert.ok(layout.grid.y>=layout.lane.bottom,'operational content starts below the seasonal lane');
+      assert.equal(layout.headingSpace.height,114,'accepted V32.8 heading spacer remains 114px');
+      assert.ok(layout.grid.y>=layout.headingSpace.bottom,'operational content starts below the heading spacer');
       assert.ok(Math.abs(layout.protocol.x-layout.current.x)<2,'protocol and current summaries share the left column');
       assert.ok(layout.current.y>=layout.protocol.bottom,'current applications are stacked below the protocol summary');
       assert.ok(layout.current.y-layout.protocol.bottom<24,'left summaries keep a compact vertical gap');
@@ -377,7 +389,7 @@ async function verifyEdrHeaderGeometry(page,theme,width,failures){
       const screenshot=path.join(OUT,`work-uo-${theme}-wide-closed.png`);
       await page.screenshot({path:screenshot,fullPage:true});evidence.push(screenshot);
       for(const selector of ['#queueCategoryCards','#queueQualificationCards'])for(const count of [1,2,3,4,5,6]){
-        const rows=await page.locator(selector).evaluate((container,count)=>{const originals=[...container.children],template=originals[0];container.replaceChildren(...Array.from({length:count},()=>template.cloneNode(true)));const cards=[...container.children],rects=cards.map(node=>{const r=node.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,width:r.width,height:r.height}}),lineTops=[...new Set(rects.map(item=>Math.round(item.top)))],result={width:container.getBoundingClientRect().width,scroll:container.scrollWidth,rects,lineTops};container.replaceChildren(...originals);return result;},count);
+        const rows=await page.locator(selector).evaluate(async(container,count)=>{const originals=[...container.children],template=originals[0];container.replaceChildren(...Array.from({length:count},()=>template.cloneNode(true)));await new Promise(requestAnimationFrame);const cards=[...container.children],rects=cards.map(node=>{const r=node.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,width:r.width,height:r.height}}),lineTops=[...new Set(rects.map(item=>Math.round(item.top)))],result={width:container.getBoundingClientRect().width,scroll:container.scrollWidth,rects,lineTops};container.replaceChildren(...originals);return result;},count);
         assert.ok(rows.scroll<=rows.width+1,`${selector} has no horizontal overflow with ${count} cards`);
         for(const top of rows.lineTops){const line=rows.rects.filter(card=>Math.round(card.top)===top);assert.ok(line.every(card=>Math.abs(card.width-line[0].width)<=1&&Math.abs(card.height-line[0].height)<=1),`${selector} cards share equal dimensions in each ${count}-card row`);}
         if(count<=4)assert.equal(rows.lineTops.length,1,`${count} cards fill one row`);
