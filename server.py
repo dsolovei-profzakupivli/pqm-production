@@ -6537,7 +6537,9 @@ def supplier_profile(supplier_code: str) -> dict:
         profile_data.update(edr_checked_at=verification.get("occurred_at") or "",
                             edr_officer=verification.get("officer") or "",
                             verification_event_type=verification.get("event_type") or "")
+    classification_details = supplier_classification_details(code)
     return {"code": code, "latest_submission_name": latest_submission_name, "summary": dict(summary) if summary else {}, "edr_profile": profile_data,
+            "supplier_classification": classification_details,
             "edr_canonical": canonical_edr,
             "supplier_note": dict(supplier_note) if supplier_note else {"supplier_code": code, "note": "", "updated_at": None, "updated_by": ""},
             "current_manager": dict(current_manager_row) if current_manager_row else {},
