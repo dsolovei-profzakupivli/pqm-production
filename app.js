@@ -1291,11 +1291,50 @@ function formatLegacyCardDates(root,values){
     while(walker.nextNode())walker.currentNode.nodeValue=walker.currentNode.nodeValue.replaceAll(raw,formatted);
   }
 }
+function validSupplierCardClassification(data){
+  const object=value=>Boolean(value)&&typeof value==='object'&&!Array.isArray(value);
+  const kind=value=>object(value)&&typeof value.subject_type==='string'&&Boolean(value.subject_type)&&typeof value.residency==='string'&&Boolean(value.residency);
+  return object(data)&&kind(data.automatic)&&kind(data.effective)&&Number.isSafeInteger(data.effective.revision)&&data.effective.revision>=0
+    &&Object.hasOwn(data,'manual')&&(data.manual===null||(kind(data.manual)&&data.manual.revision===data.effective.revision))&&Array.isArray(data.history);
+}
+function installSupplierCardClassification(section,initial,code,supplierName,isCurrent){
+  let revision=-1,last=null,pending=null;
+  const permitted=()=>currentMe?.permissions?.['suppliers.classification']===true;
+  function paint(state,data){
+    section.dataset.classificationState=state;
+    section.dataset.supplierCode=String(code);
+    if(state==='ready')section.dataset.classificationRevision=String(data.effective.revision);
+    else delete section.dataset.classificationRevision;
+    const action=permitted()?`<button type="button" class="ghost" data-edit-supplier-classification ${state==='loading'?'disabled':''}>Змінити тип</button>`:'';
+    if(state==='ready'){
+      const {automatic,effective,manual}=data;
+      section.innerHTML=`<h3>Тип постачальника</h3><div class="supplier-type-summary"><div><p><span>Автоматично:</span> <strong>${esc(PqmSupplierClassification.compact(automatic))}</strong></p><p><span>Підсумково:</span> <strong>${esc(PqmSupplierClassification.compact(effective))}</strong></p></div>${action}</div>${manual?`<p class="muted">${esc(manual.changed_officer_name||manual.changed_by||'—')}<br>${esc(displayDate(manual.changed_at))}</p>`:''}`;
+    }else{
+      const loading=state==='loading';
+      section.innerHTML=`<h3>Тип постачальника</h3><div class="supplier-type-summary"><p class="${loading?'muted':'request-warning'}" role="${loading?'status':'alert'}">${loading?'Завантаження класифікації…':'Не вдалося отримати класифікацію. Відкрийте картку повторно.'}</p>${action}</div>`;
+    }
+    section.querySelector('[data-edit-supplier-classification]')?.addEventListener('click',()=>PqmSupplierClassification.openSingle(String(code),supplierName,{onUpdate:update}));
+  }
+  function update(event){
+    if(!isCurrent()||!section.isConnected||event.code!==String(code))return;
+    if(event.state==='loading'){
+      if(event.expectedRevision<revision)return;
+      pending=event.operation;paint('loading');return;
+    }
+    if(pending!==event.operation)return;
+    pending=null;
+    if(event.state==='error'||!validSupplierCardClassification(event.classification)){paint('error');return;}
+    if(event.classification.effective.revision<revision){paint('error');return;}
+    last=event.classification;revision=last.effective.revision;paint('ready',last);
+  }
+  if(validSupplierCardClassification(initial)){last=initial;revision=last.effective.revision;paint('ready',last);}
+  else paint('error');
+}
 let supplierProfileRequest=0;
 openSupplierProfile=async function(code,context={}){
   const ticket=++supplierProfileRequest,dialog=$('#supplierProfileDialog'),body=$('#supplierProfileBody');
   const current=()=>ticket===supplierProfileRequest&&dialog.open;
-  $('#supplierProfileTitle').textContent='Картка постачальника';$('#supplierProfileSubtitle').innerHTML=`ЄДРПОУ / РНОКПП: <strong>${esc(code)}</strong>`;body.innerHTML='<p class="muted">Завантаження картки…</p>';if(!dialog.open)dialog.showModal();
+  $('#supplierProfileTitle').textContent='Картка постачальника';$('#supplierProfileSubtitle').innerHTML=`ЄДРПОУ / РНОКПП: <strong>${esc(code)}</strong>`;body.innerHTML='<p class="muted">Завантаження картки та класифікації…</p>';if(!dialog.open)dialog.showModal();
   try{
     const data=await request(`${API}/supplier-profile/${encodeURIComponent(code)}`),edr=data.edr_profile||{},edrCanonical=data.edr_canonical||{},supplierNote=data.supplier_note||{},currentManager=data.current_manager||{},summary=data.summary||{},stats=data.bids_summary||{},requestStats=data.violation_summary||{},nazkReview=data.nazk_review||{},nazkRegistry=data.nazk||[],nazkHistory=data.nazk_check_history||[],supplierNazkHistory=data.supplier_nazk_checks||[],supplierNazkWorkflow=data.supplier_nazk_workflow||{},contacts=data.contacts||{},contact=contacts.current||{},applicationGroups=data.application_history_groups||[];
     if(!current())return;
@@ -1339,10 +1378,9 @@ openSupplierProfile=async function(code,context={}){
     <section class="supplier-profile-section"><h3>Статистика</h3><div class="supplier-profile-stats"><div><span>Кваліфікації</span><strong>${frameworkNumber(summary.qualifications_count)}</strong></div><div><span>Активні</span><strong>${frameworkNumber(summary.active_count)}</strong></div><div><span>Неактивні</span><strong>${frameworkNumber(summary.inactive_count)}</strong></div><button type="button" class="supplier-stat-drill" ${bidsReady&&numericSource?'':'hidden'} data-supplier-drill="participations"><span>Участей у закупівлях</span><strong>${frameworkNumber(stats.participations)}</strong><small>Остання участь: ${esc(displayDateOnly(stats.last_participation_date))||'—'}</small><small>Відкрити список →</small></button><button type="button" class="supplier-stat-drill" ${bidsReady&&numericSource?'':'hidden'} data-supplier-drill="wins"><span>Перемог</span><strong>${frameworkNumber(stats.wins)}</strong><small>Відкрити перемоги →</small></button>${bidsReady&&!numericSource?'<div data-supplier-bids-unavailable>Bids недоступний для цього ідентифікатора</div>':''}${supplierAppealStatsHtml(requestStats)}</div></section>
     <section class="supplier-profile-section"><h3>Кваліфікації за відборами</h3><div class="supplier-profile-table"><table><thead><tr><th>Назва відбору</th><th>Код ДК</th><th>Технічний ID</th><th>Кваліфікація</th><th>Заявки</th></tr></thead><tbody>${applicationGroups.map(group=>{const q=group.current_qualification||{},url=marketplaceApplicationsUrl(group.marketplace_url||q.marketplace_url,data.code);return`<tr><td><strong>${esc(group.framework_title||'—')}</strong></td><td>${esc(group.dk_code||'—')}</td><td><small>${group.framework_pretty_id?`<a href="${esc(supplierFrameworkProzorroUrl(group.framework_pretty_id,data.code))}" target="_blank" rel="noopener noreferrer">${esc(group.framework_pretty_id)}</a>`:'—'}</small></td><td>${q.id?`<span class="supplier-qualification-badge ${q.status==='active'?'active':'inactive'}">${esc(qStatus(q.status))}</span>${q.event_date?`<small>${esc(displayDate(q.event_date))}</small>`:''}`:'—'}</td><td>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Всі заявки на майданчику</a>`:'<small>Посилання не заповнено у довіднику</small>'}</td></tr>`}).join('')||'<tr><td colspan="5">Відборів не знайдено</td></tr>'}</tbody></table></div></section>
     <section class="supplier-profile-section"><h3>Звернення замовників · ${frameworkNumber(data.violation_reports?.length)}</h3><div class="supplier-profile-table"><table><thead><tr><th>Звернення</th><th>Дата</th><th>Підстава</th><th>Статус</th><th>Результат розгляду</th><th>Дата рішення</th></tr></thead><tbody>${(data.violation_reports||[]).map(x=>`<tr><td><strong>${esc(x.report_id||'—')}</strong><small>${esc(x.authority_name||'')}</small></td><td>${esc(displayDate(x.date_published))||'—'}</td><td>${esc(requestLabel(x.reason,requestReasonLabels))}</td><td>${esc(requestLabel(x.status,requestStatusLabels))}</td><td>${esc(requestLabel(x.decision_resolution,requestStatusLabels))}${x.decision_description?`<small>${esc(x.decision_description)}</small>`:''}</td><td>${esc(displayDate(x.decision_date))||'—'}</td></tr>`).join('')||'<tr><td colspan="6">Звернень не знайдено</td></tr>'}</tbody></table></div></section>`;
-    const classification=data.supplier_classification||{},automatic=classification.automatic||{},manual=classification.manual,effective=classification.effective||{};
     const classificationSection=document.createElement('section');classificationSection.className='supplier-profile-section manual-classification-profile';
-    classificationSection.innerHTML=`<h3>Тип постачальника</h3><div class="supplier-type-summary"><div><p><span>Автоматично:</span> <strong>${esc(PqmSupplierClassification.compact(automatic))}</strong></p><p><span>Підсумково:</span> <strong>${esc(PqmSupplierClassification.compact(effective))}</strong></p></div>${currentMe?.permissions?.['suppliers.classification']===true?'<button type="button" class="ghost" data-edit-supplier-classification>Змінити тип</button>':''}</div>${manual?`<p class="muted">${esc(manual.changed_officer_name||manual.changed_by||'—')}<br>${esc(displayDate(manual.changed_at))}</p>`:''}`;
-    body.querySelector('.supplier-profile-overview').prepend(classificationSection);classificationSection.querySelector('[data-edit-supplier-classification]')?.addEventListener('click',()=>PqmSupplierClassification.openSingle(String(data.code),cardSupplierName));
+    body.querySelector('.supplier-profile-overview').prepend(classificationSection);
+    installSupplierCardClassification(classificationSection,data.supplier_classification,String(data.code),cardSupplierName,current);
     const supplierCompletedNazk=[...body.querySelectorAll('.supplier-nazk-completed-history')].find(node=>node.querySelector('summary')?.textContent.includes('supplier-level'));
     const supplierCompletedSummary=supplierCompletedNazk?.querySelector('summary');
     if(supplierCompletedSummary&&latestFactualSupplierNazkCheck){

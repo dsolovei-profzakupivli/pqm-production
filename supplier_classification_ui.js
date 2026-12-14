@@ -60,8 +60,8 @@ const PqmSupplierClassification = (() => {
     return [labels[value.subject_type]||value.subject_type||'Не визначено',country].join(' · ');
   }
 
-  async function openSingle(code, supplierName = '') {
-    const current = { code };
+  async function openSingle(code, supplierName = '', options = {}) {
+    const current = { code, onUpdate: options.onUpdate };
     show(current, [supplierName, `Код ${code}`].filter(Boolean).join(' · '));
     body.innerHTML = '<p class="muted">Завантаження класифікації…</p>';
     try {
@@ -94,14 +94,19 @@ const PqmSupplierClassification = (() => {
   async function mutate(current, action, message) {
     if (current.busy) return;
     current.busy = save.disabled = cancel.disabled = preview.disabled = true;
+    const operation = {};
+    const notify = event => { if (current.code && typeof current.onUpdate === 'function') current.onUpdate({ ...event, code: current.code, operation }); };
+    let response;
+    notify({ state: 'loading', expectedRevision: current.data?.effective?.revision ?? -1 });
     try {
-      await action();
+      response = await action();
     } catch (error) {
+      notify({ state: 'error' });
       if (state !== current) return;
       toast(manualClassificationErrorMessage(error), 'error');
       if (error.httpStatus === 409) {
         if (current.codes) resetPreview();
-        else if (dialog.open) await openSingle(current.code);
+        else if (dialog.open) await openSingle(current.code, '', { onUpdate: current.onUpdate });
       }
       return;
     } finally {
@@ -111,6 +116,7 @@ const PqmSupplierClassification = (() => {
         cancel.disabled = preview.disabled = false;
       }
     }
+    notify({ state: 'ready', classification: response?.item?.supplier_code === current.code ? response.classification : undefined });
     if (state === current && dialog.open) dialog.close();
     toast(message, 'success');
     statsSignature = '';
