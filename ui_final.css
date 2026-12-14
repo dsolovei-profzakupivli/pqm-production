@@ -371,3 +371,13 @@ html[data-theme="dark"] #applicationFilterPanel .filter-section-heading .filter-
 #supplierClassificationBody .supplier-classification-reason{margin:8px 0;padding:8px;background:var(--soft);color:var(--ink);overflow-wrap:anywhere}
 #supplierClassificationScope{overflow-wrap:anywhere}
 #workQueueView .queue-statistics-display-options input[type=checkbox]{margin:0;vertical-align:middle;flex:0 0 auto}
+
+/* Accepted Sandbox V32.9 status KPI presentation. */
+#requestsView .request-quick-filters button{flex-basis:44px;width:44px;min-width:44px;border-left-width:4px;padding-left:2px}
+#requestsView .request-quick-filters button[data-status="pending"]{border-left-color:#c8a75b}
+#requestsView .request-quick-filters button[data-status="satisfied"]{border-left-color:#77ad8d}
+#requestsView .request-quick-filters button[data-status="declined"]{border-left-color:#E9A5A0}
+html[data-theme="dark"] #requestsView .request-quick-filters button[data-status="pending"]{border-left-color:#c7a747}
+html[data-theme="dark"] #requestsView .request-quick-filters button[data-status="satisfied"]{border-left-color:#63b083}
+html[data-theme="dark"] #requestsView .request-quick-filters button[data-status="declined"]{border-left-color:#d07980}
+@media(max-width:1100px) and (min-width:951px){#requestsView .request-quick-filters button{flex-basis:44px;width:44px;min-width:44px}}
