@@ -1,0 +1,793 @@
+{
+  "sourceWorkflowSHA256": "15d0b5d7924e7a34af8945e3c70e91996fa7334280bc26545114c1ad0ffb47e7",
+  "sourceCommandMapSHA256": "fd920cbc8abc3b4d740e19d10eb762cf7a777fb5ceb65e1a5ee53d04bc150e0b",
+  "commands": {
+    "sandbox": {
+      "build": {
+        "step": "build",
+        "argv": [
+          "docker",
+          "build",
+          "--tag",
+          "pqm-ci:tested",
+          "{CHECKOUT}"
+        ]
+      },
+      "runtime": {
+        "step": "runtime",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/ci.py",
+          "runtime",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--out",
+          "/evidence",
+          "--name",
+          "image-runtime"
+        ]
+      },
+      "native": {
+        "step": "native",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "validation/docker_release_gate_v329.py"
+        ]
+      },
+      "browser-setup": {
+        "step": "setup",
+        "argv": [
+          "bash",
+          "{SERVICE}/browser-setup.sh"
+        ]
+      },
+      "accessor49": {
+        "step": "accessor49",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "accessor49",
+          "--out",
+          "/evidence/accessor49"
+        ]
+      },
+      "excel57": {
+        "step": "excel57",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "excel57",
+          "--out",
+          "/evidence/excel57"
+        ]
+      },
+      "independent7": {
+        "step": "independent7",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "independent7",
+          "--out",
+          "/evidence/independent7"
+        ]
+      },
+      "parallel2": {
+        "step": "parallel2",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "parallel2",
+          "--out",
+          "/evidence/parallel2"
+        ]
+      },
+      "sql": {
+        "step": "sql",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/linux_sql.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--out",
+          "/evidence/sql"
+        ]
+      },
+      "browser41": {
+        "step": "browser41",
+        "argv": [
+          "{PYTHON}",
+          "-B",
+          "{CHECKOUT}/supplier_classification_performance.py",
+          "--out",
+          "{EVIDENCE}/browser41"
+        ]
+      }
+    },
+    "production": {
+      "build": {
+        "step": "build",
+        "argv": [
+          "docker",
+          "build",
+          "--tag",
+          "pqm-ci:tested",
+          "{CHECKOUT}"
+        ]
+      },
+      "runtime": {
+        "step": "runtime",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/ci.py",
+          "runtime",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--out",
+          "/evidence",
+          "--name",
+          "image-runtime"
+        ]
+      },
+      "native": {
+        "step": "native",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/native.sh"
+        ]
+      },
+      "browser-setup": {
+        "step": "setup",
+        "argv": [
+          "bash",
+          "{SERVICE}/browser-setup.sh"
+        ]
+      },
+      "accessor49": {
+        "step": "accessor49",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "accessor49",
+          "--out",
+          "/evidence/accessor49"
+        ]
+      },
+      "excel57": {
+        "step": "excel57",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "excel57",
+          "--out",
+          "/evidence/excel57"
+        ]
+      },
+      "independent7": {
+        "step": "independent7",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "independent7",
+          "--out",
+          "/evidence/independent7"
+        ]
+      },
+      "parallel2": {
+        "step": "parallel2",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/portable.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--group",
+          "parallel2",
+          "--out",
+          "/evidence/parallel2"
+        ]
+      },
+      "sql": {
+        "step": "sql",
+        "argv": [
+          "docker",
+          "run",
+          "--rm",
+          "--network",
+          "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "-e",
+          "PQM_CLASSIFICATION_TEST_ENVIRONMENT={ENV}",
+          "--entrypoint",
+          "python",
+          "{IMAGE}",
+          "-B",
+          "/control/linux_sql.py",
+          "--root",
+          "/app",
+          "--environment",
+          "{ENV}",
+          "--out",
+          "/evidence/sql"
+        ]
+      },
+      "browser41": {
+        "step": "browser41",
+        "argv": [
+          "{PYTHON}",
+          "-B",
+          "{CHECKOUT}/supplier_classification_performance.py",
+          "--out",
+          "{EVIDENCE}/browser41"
+        ]
+      },
+      "documents": {
+        "step": "documents",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/production-documents.sh"
+        ]
+      },
+      "classification": {
+        "step": "classification",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/production-classification.sh"
+        ]
+      },
+      "amcu": {
+        "step": "amcu",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/amcu.sh"
+        ]
+      },
+      "contrast": {
+        "step": "contrast",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/contrast.sh"
+        ]
+      },
+      "oauth": {
+        "step": "oauth",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/oauth.sh"
+        ]
+      },
+      "daily": {
+        "step": "daily",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/daily-sync.sh"
+        ]
+      },
+      "delivered": {
+        "step": "delivered",
+        "argv": [
+          "bash",
+          "{SERVICE}/native/delivered.sh"
+        ]
+      }
+    }
+  },
+  "exporter": {
+    "sourceSHA256": "c6a4897a88abf6e43061337731cefccb07ae4fbda097c81710b28d7cfc03859c",
+    "source": "reference/supplier_xlsx.py",
+    "options": {
+      "sandbox": {
+        "default": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        },
+        "filtered": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        },
+        "registry_only": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0438\u043f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28,
+            24
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5,
+            6
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        }
+      },
+      "production": {
+        "default": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0438\u043f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28,
+            24
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5,
+            6
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        },
+        "filtered": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0438\u043f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28,
+            24
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5,
+            6
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        },
+        "registry_only": {
+          "headers": [
+            "\u0404\u0414\u0420\u041f\u041e\u0423 / \u0420\u041d\u041e\u041a\u041f\u041f",
+            "\u041d\u0430\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430",
+            "\u0414\u0430\u0442\u0430 \u043a\u0432\u0430\u043b\u0456\u0444\u0456\u043a\u0430\u0446\u0456\u0457",
+            "\u0421\u0442\u0430\u0442\u0443\u0441 \u0443 \u0432\u0456\u0434\u0431\u043e\u0440\u0456",
+            "Email \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0456\u0437 \u0437\u0430\u044f\u0432\u043a\u0438",
+            "\u0422\u0438\u043f \u043f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0430"
+          ],
+          "widths": [
+            21,
+            55,
+            20,
+            22,
+            38,
+            28,
+            24
+          ],
+          "date_column": 2,
+          "wrap_columns": [
+            1,
+            4,
+            5,
+            6
+          ],
+          "sheet_name": "\u041f\u043e\u0441\u0442\u0430\u0447\u0430\u043b\u044c\u043d\u0438\u043a\u0438",
+          "table_name": "PqmSuppliers",
+          "preserve_order": false,
+          "hyperlink_column": null
+        }
+      }
+    }
+  },
+  "SQLModes": {
+    "default": {},
+    "filtered": {
+      "framework_id": [
+        "fixture-framework"
+      ],
+      "entity_type": [
+        "legal_entity"
+      ],
+      "status": [
+        "active"
+      ]
+    },
+    "registry_only": {
+      "framework_id": [
+        "fixture-framework"
+      ],
+      "registry_only": [
+        "1"
+      ]
+    }
+  },
+  "supplierSQL": {
+    "prefix": "SELECT s.supplier_code,s.id submission_id,q.id qualification_id,\n          q.status,q.raw_json FROM submissions s CROSS JOIN qualifications q\n          ON q.id=s.qualification_id AND q.submission_id=s.id\n          WHERE q.status='active' AND s.supplier_code IN (",
+    "suffix": ")"
+  }
+}

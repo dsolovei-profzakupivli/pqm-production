@@ -1,0 +1,50 @@
+{
+  "native": {
+    "sourceStep": "Run isolated container gate",
+    "scriptSHA256": "a31abd4fccb0ca39c0445b60323c3e6848871995c6bf02424924866a2778f71a",
+    "deliveredScriptSHA256": "c09bc0c8d836b320f9945ccf627339c65ae6dca2fe25b2e3de90f11006a7c0f8",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "production-documents": {
+    "sourceStep": "Production documents browser acceptance",
+    "scriptSHA256": "35bc7352f09efaabf0af9f3d24bbaadf155187afb39b3fc31dff134fe3a8ab58",
+    "deliveredScriptSHA256": "531615fbc913643526bb3aaa46397393bcd93b67b3b555d48852652e89b7d898",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "production-classification": {
+    "sourceStep": "Production supplier classification browser acceptance",
+    "scriptSHA256": "64e03ca6c3771f9740292ec3466c4b664966605ba5d411441ef1e2bda39fb11c",
+    "deliveredScriptSHA256": "47cda733d380e05c58647b70c9e7fc66e77056e528c52bc8c7b93dbcccd7bade",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "amcu": {
+    "sourceStep": "Run AMCU polling regression",
+    "scriptSHA256": "7c0dbc0b21fef1e0d597c627eeaec5a9c11ed1e68d99bbe43aae6b79ac89f7b4",
+    "deliveredScriptSHA256": "2dac9f651f17ab03cbfca378d628cad9993756e0c88660f76151028e5a8cafb4",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "contrast": {
+    "sourceStep": "Run sandbox contrast regression",
+    "scriptSHA256": "3a2eb72e9f8c1788d05d3e3179662290068fc5b34ed096c1f37fce488d38af0f",
+    "deliveredScriptSHA256": "4477960df56ad49c67605499787d2fc1366fb78143a46d979f09a341896d73aa",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "oauth": {
+    "sourceStep": "Run OAuth callback regression",
+    "scriptSHA256": "b48b46941db4005dc4eae71f75ab15fe87d6c8ffe5142d1b6c635327857db295",
+    "deliveredScriptSHA256": "99c25dbd0a0609eabe8e94de24009748b1c8140fbc405d2fb571d3e363c2902c",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "daily-sync": {
+    "sourceStep": "Run permanent daily-sync regressions",
+    "scriptSHA256": "f7fa93117a33c185e9fa3ee5d4511bf52a5e3047f07ca13ca735cbe712b8f109",
+    "deliveredScriptSHA256": "443bba0c11e4a2ec32d5601ca463aa7bb1515db00e1c92da8b51c54c8a727c6d",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  },
+  "delivered": {
+    "sourceStep": "Run delivered regression suite",
+    "scriptSHA256": "25db2167096c4075c0091a52ed245cfe6bc161dac20980be6f85b18c9da8a0ff",
+    "deliveredScriptSHA256": "964965ab41ebf9edeb5fb44b0a4f8f9c55771bbec8d19c4adb1bbdc0099214de",
+    "adaptation": "evidence paths and exact product checkout root only; documents setup prefix split for shared pinned setup"
+  }
+}

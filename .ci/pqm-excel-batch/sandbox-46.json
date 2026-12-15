@@ -1,0 +1,317 @@
+{
+  "commands": [
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/test_sandbox_theme.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_editable_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_documents_smoke_v329.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_amcu_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_prozorro_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/sandbox_scheduler_smoke.py"
+    ],
+    [
+      "node",
+      "validation/sandbox_prozorro_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/sandbox_appeals_refresh_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/sandbox_appeals_declension_ui_v329.cjs"
+    ],
+    [
+      "node",
+      "validation/sandbox_appeals_contract_controls_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/appeals_p2_chronology_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/appeals_p3_justification_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/appeals_admin_deadline_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/navigation_back_slot_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/sandbox_supplier_ux_v329.cjs"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/release_0916_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/nazk_scheduler_failure_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/nazk_recovery_unit_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/nazk_evidence_migration_smoke.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "validation/local_release_20260911",
+      "-p",
+      "test_nazk_registry_evidence.py",
+      "-v"
+    ],
+    [
+      "node",
+      "validation/nazk_evidence_ui_v329.cjs"
+    ],
+    [
+      "node",
+      "validation/nazk_application_presentation.cjs"
+    ],
+    [
+      "node",
+      "validation/appeals_refresh_ui.cjs"
+    ],
+    [
+      "node",
+      "validation/appeals_declension_ui_v329.cjs"
+    ],
+    [
+      "node",
+      "validation/supplier_ux_current.cjs"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/run_local_release_v329.py",
+      "test_nazk_workflow.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/run_local_release_v329.py",
+      "test_release_gate_infrastructure.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/run_local_release_v329.py",
+      "test_nazk_task_relevance.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/run_local_release_v329.py",
+      "test_historical_applications_read_only.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/csv_ui_gate_history.py",
+      "--supplier-history"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/document_release_history_v2.py",
+      "--accepted-node"
+    ],
+    [
+      "node",
+      "validation/document_partial_selection.test.cjs"
+    ],
+    [
+      "node",
+      "validation/sandbox_functionality_partial_ui.cjs"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/run_local_release_v329.py",
+      "test_document_release_integrity_v1.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "-m",
+      "unittest",
+      "validation.test_document_partial_selection",
+      "validation.test_document_partial_http",
+      "validation.test_mvs_parameter_statuses",
+      "validation.test_v329_mvs_parameter_analysis",
+      "validation.test_v329_document_check_policy"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/test_v329_k11_form.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "/app/validation/test_v329_wave2_targeted.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/test_v329_wave2_remaining_v2.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "-m",
+      "unittest",
+      "validation.test_v329_declension_contract",
+      "validation.test_v329_queue_contract_v2",
+      "validation.test_v329_queue_http_contract"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/test_v329_blockers.py"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/test_v329_residual_b1_b3.py"
+    ],
+    [
+      "node",
+      "--test",
+      "validation/drag_summary_v329.test.cjs"
+    ],
+    [
+      "node",
+      "--test",
+      "validation/document_check_ui_v329.test.cjs"
+    ],
+    [
+      "node",
+      "--test",
+      "validation/queue_statistics_ui_v329.test.cjs"
+    ],
+    [
+      "{python}",
+      "-B",
+      "validation/v329_python_entry.py",
+      "validation/test_v329_docx_only.py"
+    ]
+  ],
+  "markers": [
+    "DOCKER GATE: synthetic check /app/validation/test_sandbox_theme.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_editable_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_documents_smoke_v329.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_amcu_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_prozorro_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/sandbox_scheduler_smoke.py",
+    "DOCKER GATE: synthetic check validation/sandbox_prozorro_ui.cjs",
+    "DOCKER GATE: synthetic check validation/sandbox_appeals_refresh_ui.cjs",
+    "DOCKER GATE: synthetic check validation/sandbox_appeals_declension_ui_v329.cjs",
+    "DOCKER GATE: synthetic check validation/sandbox_appeals_contract_controls_ui.cjs",
+    "DOCKER GATE: synthetic check validation/appeals_p2_chronology_ui.cjs",
+    "DOCKER GATE: synthetic check validation/appeals_p3_justification_ui.cjs",
+    "DOCKER GATE: synthetic check validation/appeals_admin_deadline_ui.cjs",
+    "DOCKER GATE: synthetic check validation/navigation_back_slot_ui.cjs",
+    "DOCKER GATE: synthetic check validation/sandbox_supplier_ux_v329.cjs",
+    "DOCKER GATE: synthetic check /app/validation/release_0916_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/nazk_scheduler_failure_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/nazk_recovery_unit_smoke.py",
+    "DOCKER GATE: synthetic check /app/validation/nazk_evidence_migration_smoke.py",
+    "DOCKER GATE: synthetic check -v",
+    "DOCKER GATE: synthetic check validation/nazk_evidence_ui_v329.cjs",
+    "DOCKER GATE: synthetic check validation/nazk_application_presentation.cjs",
+    "DOCKER GATE: synthetic check validation/appeals_refresh_ui.cjs",
+    "DOCKER GATE: synthetic check validation/appeals_declension_ui_v329.cjs",
+    "DOCKER GATE: synthetic check validation/supplier_ux_current.cjs",
+    "DOCKER GATE: synthetic check test_nazk_workflow.py",
+    "DOCKER GATE: synthetic check test_release_gate_infrastructure.py",
+    "DOCKER GATE: synthetic check test_nazk_task_relevance.py",
+    "DOCKER GATE: synthetic check test_historical_applications_read_only.py",
+    "DOCKER GATE: synthetic check --supplier-history",
+    "DOCKER GATE: synthetic check --accepted-node",
+    "DOCKER GATE: synthetic check validation/document_partial_selection.test.cjs",
+    "DOCKER GATE: synthetic check validation/sandbox_functionality_partial_ui.cjs",
+    "DOCKER GATE: synthetic check test_document_release_integrity_v1.py",
+    "DOCKER GATE: synthetic check validation.test_v329_document_check_policy",
+    "DOCKER GATE: synthetic check /app/validation/test_v329_k11_form.py",
+    "DOCKER GATE: synthetic check /app/validation/test_v329_wave2_targeted.py",
+    "DOCKER GATE: synthetic check validation/test_v329_wave2_remaining_v2.py",
+    "DOCKER GATE: synthetic check validation.test_v329_queue_http_contract",
+    "DOCKER GATE: synthetic check validation/test_v329_blockers.py",
+    "DOCKER GATE: synthetic check validation/test_v329_residual_b1_b3.py",
+    "DOCKER GATE: synthetic check validation/drag_summary_v329.test.cjs",
+    "DOCKER GATE: synthetic check validation/document_check_ui_v329.test.cjs",
+    "DOCKER GATE: synthetic check validation/queue_statistics_ui_v329.test.cjs"
+  ],
+  "footer": "DOCKER GATE V32.9: GO"
+}

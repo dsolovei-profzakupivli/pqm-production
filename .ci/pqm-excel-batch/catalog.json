@@ -1,0 +1,1124 @@
+{
+  "environments": {
+    "sandbox": {
+      "groups": {
+        "accessor49": [
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_warm_result_does_not_call_classify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_warm_result_does_not_call_classify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_country_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_country_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_later_pending_beats_older_decided",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_later_pending_beats_older_decided"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_status_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_status_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_edr_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_edr_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_policy_version_change_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_policy_version_change_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_multilingual_country_matches_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_multilingual_country_matches_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_rollback_does_not_poison_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_rollback_does_not_poison_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_minimal_schema_without_publication_date",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_minimal_schema_without_publication_date"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_01_profile_and_modal_match_old_all_fields",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_01_profile_and_modal_match_old_all_fields"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_02_point_request_has_no_global_classifier_and_reuses_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_02_point_request_has_no_global_classifier_and_reuses_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_03_service_write_and_other_supplier",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_03_service_write_and_other_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_04_manual_set_change_cancel_real_response",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_04_manual_set_change_cancel_real_response"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_05_revision_conflict_and_permissions_preserve_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_05_revision_conflict_and_permissions_preserve_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_06_bulk_preview_apply_and_cancel",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_06_bulk_preview_apply_and_cancel"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_07_listing_and_type_filters_use_same_effective_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_07_listing_and_type_filters_use_same_effective_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_08_clarity_csv_8_and_10_columns_preserve_prefix_and_identifiers",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_08_clarity_csv_8_and_10_columns_preserve_prefix_and_identifiers"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_09_excel_keeps_type_and_zeroes",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_09_excel_keeps_type_and_zeroes"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_10_real_integration_route_returns_current_legacy_contract",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_10_real_integration_route_returns_current_legacy_contract"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_11_same_id_primary_change_updates_real_modal_and_profile",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_11_same_id_primary_change_updates_real_modal_and_profile"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_12_restart_first_profile_does_not_build_global_index",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_12_restart_first_profile_does_not_build_global_index"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override"
+          }
+        ],
+        "excel57": [
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_warm_result_does_not_call_classify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_warm_result_does_not_call_classify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_country_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_country_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_later_pending_beats_older_decided",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_later_pending_beats_older_decided"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_status_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_status_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_edr_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_edr_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_policy_version_change_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_policy_version_change_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_multilingual_country_matches_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_multilingual_country_matches_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_rollback_does_not_poison_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_rollback_does_not_poison_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_minimal_schema_without_publication_date",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_minimal_schema_without_publication_date"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_live_owner_avoids_primary",
+            "id": "__main__.SnapshotHandoff.test_live_owner_avoids_primary"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_arbitrary_begin_falls_back_and_stays_open",
+            "id": "__main__.SnapshotHandoff.test_arbitrary_begin_falls_back_and_stays_open"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_expired_owner_falls_back",
+            "id": "__main__.SnapshotHandoff.test_expired_owner_falls_back"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_other_connection_proof_falls_back",
+            "id": "__main__.SnapshotHandoff.test_other_connection_proof_falls_back"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_write_then_rollback_does_not_poison",
+            "id": "__main__.SnapshotHandoff.test_write_then_rollback_does_not_poison"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_commit_during_owner_cannot_borrow_newer_cache",
+            "id": "__main__.SnapshotHandoff.test_commit_during_owner_cannot_borrow_newer_cache"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_manual_set_change_cancel_remains_current",
+            "id": "__main__.SnapshotHandoff.test_manual_set_change_cancel_remains_current"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_alias_commit_revalidates_next_snapshot",
+            "id": "__main__.SnapshotHandoff.test_alias_commit_revalidates_next_snapshot"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_result_mutation_cannot_poison_handoff",
+            "id": "__main__.SnapshotHandoff.test_result_mutation_cannot_poison_handoff"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_complete_evidence_and_leading_zeros",
+            "id": "__main__.AdmissionEquivalence.test_complete_evidence_and_leading_zeros"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_empty_and_unknown_scope",
+            "id": "__main__.AdmissionEquivalence.test_empty_and_unknown_scope"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_inactive_and_bad_backlink",
+            "id": "__main__.AdmissionEquivalence.test_inactive_and_bad_backlink"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_json_proof_and_timestamp_validation",
+            "id": "__main__.AdmissionEquivalence.test_json_proof_and_timestamp_validation"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_historical_provenance_is_preserved",
+            "id": "__main__.AdmissionEquivalence.test_historical_provenance_is_preserved"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_chunk_boundary_and_duplicate_request_codes",
+            "id": "__main__.AdmissionEquivalence.test_chunk_boundary_and_duplicate_request_codes"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_query_plan_is_supplier_first",
+            "id": "__main__.AdmissionEquivalence.test_query_plan_is_supplier_first"
+          },
+          {
+            "canonicalID": "ExportOwner.test_owner_pins_before_first_business_read",
+            "id": "__main__.ExportOwner.test_owner_pins_before_first_business_read"
+          },
+          {
+            "canonicalID": "ExportOwner.test_existing_begin_is_not_promoted",
+            "id": "__main__.ExportOwner.test_existing_begin_is_not_promoted"
+          },
+          {
+            "canonicalID": "ExportOwner.test_registry_owner_handoff",
+            "id": "__main__.ExportOwner.test_registry_owner_handoff"
+          },
+          {
+            "canonicalID": "ExportOwner.test_error_rolls_back_only_owned_read",
+            "id": "__main__.ExportOwner.test_error_rolls_back_only_owned_read"
+          },
+          {
+            "canonicalID": "ExportOwner.test_error_preserves_external_transaction",
+            "id": "__main__.ExportOwner.test_error_preserves_external_transaction"
+          }
+        ],
+        "independent7": [
+          {
+            "canonicalID": "Independent.test_service_write_requires_one_validation_not_zero",
+            "id": "__main__.Independent.test_service_write_requires_one_validation_not_zero"
+          },
+          {
+            "canonicalID": "Independent.test_savepoint_rollback_invalidates_live_proof",
+            "id": "__main__.Independent.test_savepoint_rollback_invalidates_live_proof"
+          },
+          {
+            "canonicalID": "Independent.test_expired_proof_with_new_transaction_cannot_borrow_cache",
+            "id": "__main__.Independent.test_expired_proof_with_new_transaction_cannot_borrow_cache"
+          },
+          {
+            "canonicalID": "Independent.test_two_simultaneous_owners_are_connection_bound",
+            "id": "__main__.Independent.test_two_simultaneous_owners_are_connection_bound"
+          },
+          {
+            "canonicalID": "Independent.test_point_does_not_enter_batch_or_global_primary",
+            "id": "__main__.Independent.test_point_does_not_enter_batch_or_global_primary"
+          },
+          {
+            "canonicalID": "Independent.test_server_has_no_additional_public_snapshot_route",
+            "id": "__main__.Independent.test_server_has_no_additional_public_snapshot_route"
+          },
+          {
+            "canonicalID": "SQLOracle.test_independent_randomized_full_evidence_and_order",
+            "id": "__main__.SQLOracle.test_independent_randomized_full_evidence_and_order"
+          }
+        ],
+        "parallel2": [
+          {
+            "canonicalID": "parallel.owned",
+            "id": "independent.parallel.owned"
+          },
+          {
+            "canonicalID": "parallel.external",
+            "id": "independent.parallel.external"
+          }
+        ]
+      },
+      "browserIDs": [
+        "light actual card result 00135390",
+        "light actual modal agrees 00135390",
+        "light actual card result 0012345678",
+        "light actual modal agrees 0012345678",
+        "light actual card result DE-0009",
+        "light actual modal agrees DE-0009",
+        "light actual card result 99990000",
+        "light actual modal agrees 99990000",
+        "light genuine browser set",
+        "light response.classification applied set",
+        "light notes and DOM preserved set",
+        "light genuine browser change",
+        "light response.classification applied change",
+        "light notes and DOM preserved change",
+        "light genuine browser cancel",
+        "light response.classification applied cancel",
+        "light notes and DOM preserved cancel",
+        "light three equal existing cards",
+        "light proportions retained",
+        "light no duplicated strip",
+        "dark actual card result 00135390",
+        "dark actual modal agrees 00135390",
+        "dark actual card result 0012345678",
+        "dark actual modal agrees 0012345678",
+        "dark actual card result DE-0009",
+        "dark actual modal agrees DE-0009",
+        "dark actual card result 99990000",
+        "dark actual modal agrees 99990000",
+        "dark genuine browser set",
+        "dark response.classification applied set",
+        "dark notes and DOM preserved set",
+        "dark genuine browser change",
+        "dark response.classification applied change",
+        "dark notes and DOM preserved change",
+        "dark genuine browser cancel",
+        "dark response.classification applied cancel",
+        "dark notes and DOM preserved cancel",
+        "dark three equal existing cards",
+        "dark proportions retained",
+        "dark no duplicated strip",
+        "no browser page errors"
+      ],
+      "browserSourceSHA256": "cd1f0fe1c0893a1f78e160a3cb158a91ce5decafbd6c4f8c2d1a8b6cde6e2547",
+      "browserReferenceSHA256": "19e49eb6af56f433922c983806380cfe881dc57076940b2f47aba15b992b99aa",
+      "SQLCriteriaIDs": [
+        "owned-synthetic-db",
+        "literal-identifiers-leading-zeroes",
+        "complete-admission-evidence-provenance",
+        "service-write-required-single-validation",
+        "actual-card-classification",
+        "cold-card-no-global-classification-ranking",
+        "actual-linux-plan-observed",
+        "deadline-120-interval-10000",
+        "actual-export-rows-default-oracle",
+        "actual-export-rows-default-candidate",
+        "all-xml-parts-rels-default",
+        "ordered-excel-rows-default",
+        "warm-proof-no-global-validation-default",
+        "supplier-first-qualification-pk-default",
+        "actual-export-rows-filtered-oracle",
+        "actual-export-rows-filtered-candidate",
+        "all-xml-parts-rels-filtered",
+        "ordered-excel-rows-filtered",
+        "warm-proof-no-global-validation-filtered",
+        "supplier-first-qualification-pk-filtered",
+        "actual-export-rows-registry_only-oracle",
+        "actual-export-rows-registry_only-candidate",
+        "all-xml-parts-rels-registry_only",
+        "ordered-excel-rows-registry_only",
+        "warm-proof-no-global-validation-registry_only",
+        "supplier-first-qualification-pk-registry_only"
+      ],
+      "SQLModes": [
+        "default",
+        "filtered",
+        "registry_only"
+      ],
+      "SQLXMLParts": [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "xl/workbook.xml",
+        "xl/_rels/workbook.xml.rels",
+        "xl/worksheets/sheet1.xml",
+        "xl/styles.xml",
+        "xl/tables/table1.xml",
+        "xl/worksheets/_rels/sheet1.xml.rels"
+      ]
+    },
+    "production": {
+      "groups": {
+        "accessor49": [
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_warm_result_does_not_call_classify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_warm_result_does_not_call_classify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_country_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_country_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_later_pending_beats_older_decided",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_later_pending_beats_older_decided"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_status_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_status_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_edr_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_edr_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_policy_version_change_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_policy_version_change_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_multilingual_country_matches_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_multilingual_country_matches_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_rollback_does_not_poison_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_rollback_does_not_poison_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_minimal_schema_without_publication_date",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_minimal_schema_without_publication_date"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_01_profile_and_modal_match_old_all_fields",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_01_profile_and_modal_match_old_all_fields"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_02_point_request_has_no_global_classifier_and_reuses_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_02_point_request_has_no_global_classifier_and_reuses_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_03_service_write_and_other_supplier",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_03_service_write_and_other_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_04_manual_set_change_cancel_real_response",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_04_manual_set_change_cancel_real_response"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_05_revision_conflict_and_permissions_preserve_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_05_revision_conflict_and_permissions_preserve_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_06_bulk_preview_apply_and_cancel",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_06_bulk_preview_apply_and_cancel"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_07_listing_and_type_filters_use_same_effective_result",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_07_listing_and_type_filters_use_same_effective_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_08_clarity_csv_8_and_10_columns_preserve_prefix_and_identifiers",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_08_clarity_csv_8_and_10_columns_preserve_prefix_and_identifiers"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_09_excel_keeps_type_and_zeroes",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_09_excel_keeps_type_and_zeroes"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_10_real_integration_route_returns_current_legacy_contract",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_10_real_integration_route_returns_current_legacy_contract"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_11_same_id_primary_change_updates_real_modal_and_profile",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_11_same_id_primary_change_updates_real_modal_and_profile"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_12_restart_first_profile_does_not_build_global_index",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_12_restart_first_profile_does_not_build_global_index"
+          },
+          {
+            "canonicalID": "SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override",
+            "id": "test_supplier_classification_http.SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override"
+          }
+        ],
+        "excel57": [
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_all_fields_match_exact_previous_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_bounded_batch_matches_full_oracle"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_point_has_no_window_or_global_json_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_warm_result_does_not_call_classify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_warm_result_does_not_call_classify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_different_supplier_only_classifies_that_supplier"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_auth_and_preferences_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_country_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_country_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_name_and_form_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_same_id_changed_primary_identifier_conflicts"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_later_pending_beats_older_decided",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_later_pending_beats_older_decided"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_status_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_status_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_edr_only_does_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_edr_only_does_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_raw_document_fields_do_not_reclassify"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_date_ties_and_null_empty_match_old_ordering"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_changed_winner_and_deletion_restore_previous"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_delete_reinsert_same_id_changed_input"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unicode_whitespace_conflict_added_and_removed"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unrelated_new_code_does_not_reclassify_target"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_policy_version_change_invalidates",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_policy_version_change_invalidates"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unknown_source_and_all_known_membership_sources"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_malformed_json_and_conflict_fields_match_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_multilingual_country_matches_old",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_multilingual_country_matches_old"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_results_do_not_share_mutable_lists_with_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_set_change_cancel_reuses_automatic_and_preserves_audit"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_rollback_does_not_poison_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_rollback_does_not_poison_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_read_snapshot_then_new_committed_snapshot"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_owned_read_snapshot_closes_without_committing_callers_changes"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_concurrent_readers_share_only_validated_pure_result"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_other_process_commit_is_seen_and_restart_has_no_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_minimal_schema_without_publication_date",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_minimal_schema_without_publication_date"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_missing_submissions_schema_has_same_fallback"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_unchanged_fresh_batch_reuses_verified_inputs_without_global_ranking"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_old_batch_transaction_cannot_borrow_newer_batch_cache"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_batch_proof_rejects_same_transaction_uncommitted_update"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_expired_snapshot_proof_cannot_return_cached_inputs"
+          },
+          {
+            "canonicalID": "SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot",
+            "id": "test_supplier_classification_access.SupplierClassificationAccessTests.test_manual_batch_resolver_uses_coherent_verified_snapshot"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_live_owner_avoids_primary",
+            "id": "__main__.SnapshotHandoff.test_live_owner_avoids_primary"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_arbitrary_begin_falls_back_and_stays_open",
+            "id": "__main__.SnapshotHandoff.test_arbitrary_begin_falls_back_and_stays_open"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_expired_owner_falls_back",
+            "id": "__main__.SnapshotHandoff.test_expired_owner_falls_back"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_other_connection_proof_falls_back",
+            "id": "__main__.SnapshotHandoff.test_other_connection_proof_falls_back"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_write_then_rollback_does_not_poison",
+            "id": "__main__.SnapshotHandoff.test_write_then_rollback_does_not_poison"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_commit_during_owner_cannot_borrow_newer_cache",
+            "id": "__main__.SnapshotHandoff.test_commit_during_owner_cannot_borrow_newer_cache"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_manual_set_change_cancel_remains_current",
+            "id": "__main__.SnapshotHandoff.test_manual_set_change_cancel_remains_current"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_alias_commit_revalidates_next_snapshot",
+            "id": "__main__.SnapshotHandoff.test_alias_commit_revalidates_next_snapshot"
+          },
+          {
+            "canonicalID": "SnapshotHandoff.test_result_mutation_cannot_poison_handoff",
+            "id": "__main__.SnapshotHandoff.test_result_mutation_cannot_poison_handoff"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_complete_evidence_and_leading_zeros",
+            "id": "__main__.AdmissionEquivalence.test_complete_evidence_and_leading_zeros"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_empty_and_unknown_scope",
+            "id": "__main__.AdmissionEquivalence.test_empty_and_unknown_scope"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_inactive_and_bad_backlink",
+            "id": "__main__.AdmissionEquivalence.test_inactive_and_bad_backlink"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_json_proof_and_timestamp_validation",
+            "id": "__main__.AdmissionEquivalence.test_json_proof_and_timestamp_validation"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_historical_provenance_is_preserved",
+            "id": "__main__.AdmissionEquivalence.test_historical_provenance_is_preserved"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_chunk_boundary_and_duplicate_request_codes",
+            "id": "__main__.AdmissionEquivalence.test_chunk_boundary_and_duplicate_request_codes"
+          },
+          {
+            "canonicalID": "AdmissionEquivalence.test_query_plan_is_supplier_first",
+            "id": "__main__.AdmissionEquivalence.test_query_plan_is_supplier_first"
+          },
+          {
+            "canonicalID": "ExportOwner.test_owner_pins_before_first_business_read",
+            "id": "__main__.ExportOwner.test_owner_pins_before_first_business_read"
+          },
+          {
+            "canonicalID": "ExportOwner.test_existing_begin_is_not_promoted",
+            "id": "__main__.ExportOwner.test_existing_begin_is_not_promoted"
+          },
+          {
+            "canonicalID": "ExportOwner.test_registry_owner_handoff",
+            "id": "__main__.ExportOwner.test_registry_owner_handoff"
+          },
+          {
+            "canonicalID": "ExportOwner.test_error_rolls_back_only_owned_read",
+            "id": "__main__.ExportOwner.test_error_rolls_back_only_owned_read"
+          },
+          {
+            "canonicalID": "ExportOwner.test_error_preserves_external_transaction",
+            "id": "__main__.ExportOwner.test_error_preserves_external_transaction"
+          }
+        ],
+        "independent7": [
+          {
+            "canonicalID": "Independent.test_service_write_requires_one_validation_not_zero",
+            "id": "__main__.Independent.test_service_write_requires_one_validation_not_zero"
+          },
+          {
+            "canonicalID": "Independent.test_savepoint_rollback_invalidates_live_proof",
+            "id": "__main__.Independent.test_savepoint_rollback_invalidates_live_proof"
+          },
+          {
+            "canonicalID": "Independent.test_expired_proof_with_new_transaction_cannot_borrow_cache",
+            "id": "__main__.Independent.test_expired_proof_with_new_transaction_cannot_borrow_cache"
+          },
+          {
+            "canonicalID": "Independent.test_two_simultaneous_owners_are_connection_bound",
+            "id": "__main__.Independent.test_two_simultaneous_owners_are_connection_bound"
+          },
+          {
+            "canonicalID": "Independent.test_point_does_not_enter_batch_or_global_primary",
+            "id": "__main__.Independent.test_point_does_not_enter_batch_or_global_primary"
+          },
+          {
+            "canonicalID": "Independent.test_server_has_no_additional_public_snapshot_route",
+            "id": "__main__.Independent.test_server_has_no_additional_public_snapshot_route"
+          },
+          {
+            "canonicalID": "SQLOracle.test_independent_randomized_full_evidence_and_order",
+            "id": "__main__.SQLOracle.test_independent_randomized_full_evidence_and_order"
+          }
+        ],
+        "parallel2": [
+          {
+            "canonicalID": "parallel.owned",
+            "id": "independent.parallel.owned"
+          },
+          {
+            "canonicalID": "parallel.external",
+            "id": "independent.parallel.external"
+          }
+        ]
+      },
+      "browserIDs": [
+        "light actual card result 00135390",
+        "light actual modal agrees 00135390",
+        "light actual card result 0012345678",
+        "light actual modal agrees 0012345678",
+        "light actual card result DE-0009",
+        "light actual modal agrees DE-0009",
+        "light actual card result 99990000",
+        "light actual modal agrees 99990000",
+        "light genuine browser set",
+        "light response.classification applied set",
+        "light notes and DOM preserved set",
+        "light genuine browser change",
+        "light response.classification applied change",
+        "light notes and DOM preserved change",
+        "light genuine browser cancel",
+        "light response.classification applied cancel",
+        "light notes and DOM preserved cancel",
+        "light three equal existing cards",
+        "light proportions retained",
+        "light no duplicated strip",
+        "dark actual card result 00135390",
+        "dark actual modal agrees 00135390",
+        "dark actual card result 0012345678",
+        "dark actual modal agrees 0012345678",
+        "dark actual card result DE-0009",
+        "dark actual modal agrees DE-0009",
+        "dark actual card result 99990000",
+        "dark actual modal agrees 99990000",
+        "dark genuine browser set",
+        "dark response.classification applied set",
+        "dark notes and DOM preserved set",
+        "dark genuine browser change",
+        "dark response.classification applied change",
+        "dark notes and DOM preserved change",
+        "dark genuine browser cancel",
+        "dark response.classification applied cancel",
+        "dark notes and DOM preserved cancel",
+        "dark three equal existing cards",
+        "dark proportions retained",
+        "dark no duplicated strip",
+        "no browser page errors"
+      ],
+      "browserSourceSHA256": "cd1f0fe1c0893a1f78e160a3cb158a91ce5decafbd6c4f8c2d1a8b6cde6e2547",
+      "browserReferenceSHA256": "19e49eb6af56f433922c983806380cfe881dc57076940b2f47aba15b992b99aa",
+      "SQLCriteriaIDs": [
+        "owned-synthetic-db",
+        "literal-identifiers-leading-zeroes",
+        "complete-admission-evidence-provenance",
+        "service-write-required-single-validation",
+        "actual-card-classification",
+        "cold-card-no-global-classification-ranking",
+        "actual-linux-plan-observed",
+        "deadline-120-interval-10000",
+        "actual-export-rows-default-oracle",
+        "actual-export-rows-default-candidate",
+        "all-xml-parts-rels-default",
+        "ordered-excel-rows-default",
+        "warm-proof-no-global-validation-default",
+        "supplier-first-qualification-pk-default",
+        "actual-export-rows-filtered-oracle",
+        "actual-export-rows-filtered-candidate",
+        "all-xml-parts-rels-filtered",
+        "ordered-excel-rows-filtered",
+        "warm-proof-no-global-validation-filtered",
+        "supplier-first-qualification-pk-filtered",
+        "actual-export-rows-registry_only-oracle",
+        "actual-export-rows-registry_only-candidate",
+        "all-xml-parts-rels-registry_only",
+        "ordered-excel-rows-registry_only",
+        "warm-proof-no-global-validation-registry_only",
+        "supplier-first-qualification-pk-registry_only"
+      ],
+      "SQLModes": [
+        "default",
+        "filtered",
+        "registry_only"
+      ],
+      "SQLXMLParts": [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "xl/workbook.xml",
+        "xl/_rels/workbook.xml.rels",
+        "xl/worksheets/sheet1.xml",
+        "xl/styles.xml",
+        "xl/tables/table1.xml",
+        "xl/worksheets/_rels/sheet1.xml.rels"
+      ]
+    }
+  }
+}
