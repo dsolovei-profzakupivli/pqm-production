@@ -1,5 +1,5 @@
 {
-  "name": "PQM exact-product parallel Linux Gate only",
+  "name": "PQM V32.9 addressed Linux completion",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -17,29 +17,28 @@
     }
   },
   "permissions": {
-    "contents": "read"
+    "contents": "read",
+    "actions": "read"
   },
   "concurrency": {
-    "group": "pqm-excel-linux-${{ github.ref }}",
+    "group": "pqm-v329-completion-${{ github.ref }}",
     "cancel-in-progress": false
   },
   "jobs": {
-    "container-gate": {
-      "name": "${{ matrix.environment }} exact product Linux Gate",
+    "completion": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 35,
       "strategy": {
         "fail-fast": false,
         "matrix": {
           "include": [
             {
               "environment": "sandbox",
-              "sha": "${{ inputs.sandbox_sha }}",
+              "sha": "893e8e13953ad2db4d3ea8c8f23428b653d82304",
               "tree": "c06665f512a58fe6cf5e3790c404ec18948ee53f"
             },
             {
               "environment": "production",
-              "sha": "${{ inputs.production_sha }}",
+              "sha": "24ad49b89241698f6d3ad830a159ae8d219e5bf5",
               "tree": "bdf9d3f605b6bb44ce7f0ef3820b5ef9ca028ce5"
             }
           ]
@@ -51,248 +50,64 @@
         "PQM_TESTED_TREE": "${{ matrix.tree }}",
         "PQM_SERVICE_ROOT": "${{ github.workspace }}/service/.ci/pqm-excel-batch",
         "PQM_PRODUCT_ROOT": "${{ github.workspace }}/candidate",
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONUTF8": "1",
         "PQM_CLASSIFICATION_TEST_ENVIRONMENT": "${{ matrix.environment }}"
       },
       "steps": [
         {
-          "id": "seed",
-          "name": "Initialize evidence before checkout",
-          "shell": "bash",
-          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/pqm-excel-$PQM_TARGET\"\nmkdir -p \"$evidence\"\nprintf '{\"status\":\"STARTED\",\"deploymentAllowed\":false}\\n' > \"$evidence/run-scope.json\"\nprintf 'PQM_GATE_EVIDENCE=%s\\nPQM_PYTHON=%s\\nPQM_TEST_SERVER_PYTHON=%s\\nNODE_PATH=%s\\n' \"$evidence\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-documents-playwright/node_modules\" >> \"$GITHUB_ENV\"\n",
-          "continue-on-error": true
+          "name": "Initialize evidence paths",
+          "run": "set -euo pipefail\nprintf 'PQM_GATE_EVIDENCE=%s\\nPQM_PYTHON=%s\\nPQM_TEST_SERVER_PYTHON=%s\\nNODE_PATH=%s\\n' \"$RUNNER_TEMP/pqm-excel-$PQM_TARGET\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-documents-playwright/node_modules\" >> \"$GITHUB_ENV\"\n"
         },
         {
-          "id": "service",
-          "name": "Checkout CI-only control head",
+          "name": "Validate frozen candidate inputs",
+          "shell": "bash",
+          "env": {
+            "REQUESTED_SANDBOX_SHA": "${{ inputs.sandbox_sha }}",
+            "REQUESTED_PRODUCTION_SHA": "${{ inputs.production_sha }}"
+          },
+          "run": "set -euo pipefail\nif [ \"$REQUESTED_SANDBOX_SHA\" != \"893e8e13953ad2db4d3ea8c8f23428b653d82304\" ] || [ \"$REQUESTED_PRODUCTION_SHA\" != \"24ad49b89241698f6d3ad830a159ae8d219e5bf5\" ]; then\n  mkdir -p \"$PQM_GATE_EVIDENCE\"\n  printf '{\"status\":\"FAIL\",\"cause\":\"frozen candidate inputs differ\",\"productCommandsExecuted\":false,\"deploymentAllowed\":false}\\n' > \"$PQM_GATE_EVIDENCE/entrypoint-input-error.json\"\n  exit 1\nfi\n"
+        },
+        {
+          "name": "Checkout service head",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
             "path": "service",
+            "fetch-depth": 1,
             "persist-credentials": false,
             "sparse-checkout": ".ci/pqm-excel-batch",
-            "fetch-depth": 1
-          },
-          "continue-on-error": true
+            "sparse-checkout-cone-mode": false
+          }
         },
         {
-          "id": "product",
-          "name": "Checkout exact product commit",
+          "name": "Checkout frozen product",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ matrix.sha }}",
             "path": "candidate",
-            "persist-credentials": false,
-            "fetch-depth": 0
-          },
-          "continue-on-error": true
-        },
-        {
-          "id": "identity",
-          "name": "Verify raw product tree, modes and exact SHA",
-          "if": "${{ !cancelled() && steps.service.outcome == 'success' && steps.product.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "set -euo pipefail\ntest \"$(git -C \"$GITHUB_WORKSPACE/service\" rev-parse HEAD)\" = \"$GITHUB_SHA\"\npython3 \"$PQM_SERVICE_ROOT/ci.py\" checkout --root \"$PQM_PRODUCT_ROOT\" --environment \"$PQM_TARGET\" --sha \"$PQM_TESTED_SHA\" --out \"$PQM_GATE_EVIDENCE/identity-before\"\n",
-          "continue-on-error": true
-        },
-        {
-          "id": "build",
-          "name": "Build unchanged product Dockerfile only",
-          "if": "${{ !cancelled() && steps.identity.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "set -euo pipefail\npython3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name build -- docker build --tag pqm-ci:tested \"$PQM_PRODUCT_ROOT\"\ndocker image inspect pqm-ci:tested > \"$PQM_GATE_EVIDENCE/image-inspect.json\"\ndocker image inspect pqm-ci:tested --format '{{.Id}}' > \"$PQM_GATE_EVIDENCE/image-id.txt\"\npython3 \"$PQM_SERVICE_ROOT/ci.py\" bind --out \"$PQM_GATE_EVIDENCE\" --name build\n",
-          "continue-on-error": true
-        },
-        {
-          "id": "runtime",
-          "name": "Record exact image runtime and verify product bytes",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name runtime -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/ci.py runtime --root /app --environment \"$PQM_TARGET\" --out /evidence --name image-runtime",
-          "continue-on-error": true
-        },
-        {
-          "id": "native",
-          "name": "Run native Gate once (Sandbox all 46 / Production native)",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "set -euo pipefail\nif [ \"$PQM_TARGET\" = sandbox ]; then\n  python3 \"$PQM_SERVICE_ROOT/historical_store.py\" prepare --out \"$PQM_GATE_EVIDENCE\"\n  python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name native -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID -e GIT_DIR=/historical.git --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE/historical.git,dst=/historical.git,readonly\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/historical_store.py run --root /app --out /evidence\nelse\n  python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name native -- bash \"$PQM_SERVICE_ROOT/native/native.sh\"\nfi\n",
-          "continue-on-error": true
-        },
-        {
-          "id": "gateproof",
-          "name": "Verify mandatory native Gate evidence",
-          "if": "${{ !cancelled() && steps.native.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" gate --environment \"$PQM_TARGET\" --out \"$PQM_GATE_EVIDENCE\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "node",
-          "name": "Use existing pinned Node setup",
-          "if": "${{ !cancelled() && steps.identity.outcome == 'success' }}",
-          "uses": "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-          "with": {
-            "node-version": "20"
-          },
-          "continue-on-error": true
-        },
-        {
-          "id": "setup",
-          "name": "Existing pinned browser runtime (Node 1.62.1 / Python 1.61.0)",
-          "if": "${{ !cancelled() && steps.node.outcome == 'success' && steps.identity.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "set -euo pipefail\npython3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name browser-setup -- bash \"$PQM_SERVICE_ROOT/browser-setup.sh\"\nchromium=\"$(node -p \"require('playwright').chromium.executablePath()\")\"\nprintf 'PQM_CHROMIUM_EXECUTABLE=%s\\n' \"$chromium\" >> \"$GITHUB_ENV\"\n\"$chromium\" --version > \"$PQM_GATE_EVIDENCE/chromium-version.txt\"\nnode -p \"JSON.stringify({node:process.version,playwright:require('playwright/package.json').version,chromium:require('playwright').chromium.executablePath()})\" > \"$PQM_GATE_EVIDENCE/browser-node-runtime.json\"\n\"$PQM_PYTHON\" -m pip freeze > \"$PQM_GATE_EVIDENCE/browser-python-packages.txt\"\n\"$PQM_PYTHON\" -c 'import sys,sqlite3,json,importlib.metadata; print(json.dumps({\"python\":sys.version,\"sqlite\":sqlite3.sqlite_version,\"playwright\":importlib.metadata.version(\"playwright\")}))' > \"$PQM_GATE_EVIDENCE/browser-python-runtime.json\"\npython3 \"$PQM_SERVICE_ROOT/ci.py\" bind --out \"$PQM_GATE_EVIDENCE\" --name browser-setup\n",
-          "continue-on-error": true
-        },
-        {
-          "id": "accessor49",
-          "name": "Explicit accessor49 in tested image",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name accessor49 -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/portable.py --root /app --environment \"$PQM_TARGET\" --group accessor49 --out /evidence/accessor49",
-          "continue-on-error": true
-        },
-        {
-          "id": "excel57",
-          "name": "Explicit excel57 in tested image",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name excel57 -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/portable.py --root /app --environment \"$PQM_TARGET\" --group excel57 --out /evidence/excel57",
-          "continue-on-error": true
-        },
-        {
-          "id": "independent7",
-          "name": "Explicit independent7 in tested image",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name independent7 -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/portable.py --root /app --environment \"$PQM_TARGET\" --group independent7 --out /evidence/independent7",
-          "continue-on-error": true
-        },
-        {
-          "id": "parallel2",
-          "name": "Explicit parallel2 in tested image",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name parallel2 -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/portable.py --root /app --environment \"$PQM_TARGET\" --group parallel2 --out /evidence/parallel2",
-          "continue-on-error": true
-        },
-        {
-          "id": "sql",
-          "name": "Synthetic SQL plans, canonical rows/XML and snapshot proof",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name sql -- docker run --rm --network none -e PQM_TESTED_SHA -e GITHUB_SHA -e PQM_EXECUTION_ID -e PQM_IMAGE_ID --mount \"type=bind,src=$PQM_SERVICE_ROOT,dst=/control,readonly\" --mount \"type=bind,src=$PQM_GATE_EVIDENCE,dst=/evidence\" -e PQM_CLASSIFICATION_TEST_ENVIRONMENT=\"$PQM_TARGET\" --entrypoint python \"$(cat \"$PQM_GATE_EVIDENCE/image-id.txt\")\" -B /control/linux_sql.py --root /app --environment \"$PQM_TARGET\" --out /evidence/sql",
-          "continue-on-error": true
-        },
-        {
-          "id": "browser41",
-          "name": "Frozen addressed browser contour, both themes (41)",
-          "if": "${{ !cancelled() && steps.setup.outcome == 'success' && steps.identity.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name browser41 -- \"$PQM_PYTHON\" -B \"$PQM_PRODUCT_ROOT/supplier_classification_performance.py\" --out \"$PQM_GATE_EVIDENCE/browser41\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "documents",
-          "name": "Production stock job: production-documents",
-          "if": "${{ !cancelled() && steps.setup.outcome == 'success' && steps.identity.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name documents -- bash \"$PQM_SERVICE_ROOT/native/production-documents.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "classification",
-          "name": "Production stock job: production-classification",
-          "if": "${{ !cancelled() && steps.setup.outcome == 'success' && steps.identity.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name classification -- bash \"$PQM_SERVICE_ROOT/native/production-classification.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "amcu",
-          "name": "Production stock job: amcu",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name amcu -- bash \"$PQM_SERVICE_ROOT/native/amcu.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "contrast",
-          "name": "Production stock job: contrast",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name contrast -- bash \"$PQM_SERVICE_ROOT/native/contrast.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "oauth",
-          "name": "Production stock job: oauth",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name oauth -- bash \"$PQM_SERVICE_ROOT/native/oauth.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "daily",
-          "name": "Production stock job: daily-sync",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name daily -- bash \"$PQM_SERVICE_ROOT/native/daily-sync.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "delivered",
-          "name": "Production stock job: delivered",
-          "if": "${{ !cancelled() && steps.build.outcome == 'success' && steps.identity.outcome == 'success' && steps.runtime.outcome == 'success' && matrix.environment == 'production' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" exec --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --environment \"$PQM_TARGET\" --name delivered -- bash \"$PQM_SERVICE_ROOT/native/delivered.sh\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "postidentity",
-          "name": "Confirm product bytes after all contours",
-          "if": "${{ !cancelled() && steps.identity.outcome == 'success' }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" checkout --root \"$PQM_PRODUCT_ROOT\" --environment \"$PQM_TARGET\" --sha \"$PQM_TESTED_SHA\" --out \"$PQM_GATE_EVIDENCE/identity-after\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "collect",
-          "name": "Collect native artifacts before acceptance",
-          "if": "${{ always() }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" collect --environment \"$PQM_TARGET\" --out \"$PQM_GATE_EVIDENCE\"",
-          "continue-on-error": true
-        },
-        {
-          "id": "aggregate",
-          "name": "Fail closed on failed, skipped or incomplete mandatory results",
-          "if": "${{ always() }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" aggregate --environment \"$PQM_TARGET\" --out \"$PQM_GATE_EVIDENCE\"",
-          "env": {
-            "PQM_STEP_OUTCOMES": "${{ toJSON(steps) }}"
+            "fetch-depth": 1,
+            "persist-credentials": false
           }
         },
         {
-          "id": "seal",
-          "name": "Preserve and seal all available synthetic evidence",
-          "if": "${{ always() }}",
-          "shell": "bash",
-          "run": "python3 \"$PQM_SERVICE_ROOT/ci.py\" seal --environment \"$PQM_TARGET\" --out \"$PQM_GATE_EVIDENCE\""
+          "name": "Download exact previous sealed evidence",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ngh run download 49625513943 --repo \"$GITHUB_REPOSITORY\" --name \"pqm-excel-${PQM_TARGET}-49625513943-1\" --dir \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
         },
         {
-          "id": "upload",
-          "name": "Upload evidence even on failure",
+          "name": "Sandbox Native46 and remaining SQL; Production SQL only",
+          "run": "set -euo pipefail\npython3 \"$PQM_SERVICE_ROOT/completion_run.py\" --environment \"$PQM_TARGET\" --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --previous \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
+        },
+        {
+          "name": "Upload raw results including every FAIL",
           "if": "${{ always() }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-excel-${{ matrix.environment }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "name": "pqm-v329-completion-${{ matrix.environment }}-${{ github.run_id }}-${{ github.run_attempt }}",
             "path": "${{ runner.temp }}/pqm-excel-${{ matrix.environment }}",
-            "retention-days": 14,
-            "if-no-files-found": "error"
+            "if-no-files-found": "error",
+            "retention-days": 14
           }
         }
       ]

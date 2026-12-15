@@ -1,6 +1,6 @@
 {
-  "sourceWorkflowSHA256": "d4cb38a8aafe22e6863c17b707796924347ed1dba006f7f423285983ba9721ae",
-  "sourceCommandMapSHA256": "fd920cbc8abc3b4d740e19d10eb762cf7a777fb5ceb65e1a5ee53d04bc150e0b",
+  "sourceWorkflowSHA256": "73a98555444b7503bed645b0282e0065a90980d6bb31b21c14e574632d490faf",
+  "sourceCommandMapSHA256": "2818aa9bec9dfcc5a2c566ea17fd93d584fd94d82775ca0bbb54853bd4bb37ad",
   "commands": {
     "sandbox": {
       "build": {
@@ -75,6 +75,8 @@
           "type=bind,src={EVIDENCE},dst=/evidence",
           "--mount",
           "type=bind,src={EVIDENCE}/historical.git,dst=/historical.git,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE}/historical.git,dst=/app/.git,readonly",
           "--entrypoint",
           "python",
           "{IMAGE}",
@@ -274,7 +276,8 @@
           "--environment",
           "{ENV}",
           "--out",
-          "/evidence/sql"
+          "/evidence/sql",
+          "--continue-warm-proof"
         ]
       },
       "browser41": {
@@ -531,7 +534,8 @@
           "--environment",
           "{ENV}",
           "--out",
-          "/evidence/sql"
+          "/evidence/sql",
+          "--continue-warm-proof"
         ]
       },
       "browser41": {

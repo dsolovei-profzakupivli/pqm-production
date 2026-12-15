@@ -7,10 +7,11 @@ import portable,evidence
 from sql_observer import Observer,card_criterion
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--environment',choices=['sandbox','production'],required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--default-diagnostic',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--environment',choices=['sandbox','production'],required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--default-diagnostic',action='store_true');p.add_argument('--continue-warm-proof',action='store_true');a=p.parse_args()
+ if a.default_diagnostic and a.continue_warm_proof:p.error('Continuation cannot mask diagnostic-only FAIL')
  if a.default_diagnostic and a.environment!='production':p.error('default diagnostic is Production only')
  root=a.root.resolve(strict=True);out=a.out.resolve();out.mkdir(parents=True,exist_ok=False)
- record={'status':'FAIL','criteria':[],'onlySyntheticData':True,'defaultDiagnosticOnly':a.default_diagnostic};started=False;observer=None;observations=[]
+ record={'status':'FAIL','criteria':[],'onlySyntheticData':True,'defaultDiagnosticOnly':a.default_diagnostic,'warmProofContinuation':a.continue_warm_proof};started=False;observer=None;observations=[]
  expected=evidence.policies(a.environment)[1]['SQLCriteriaIDs']
  def persist():
   record['NOT_RUN']=[n for n in expected if n not in {v['id']for v in record['criteria']}]
@@ -19,7 +20,9 @@ def main():
   portable.dump(out/'results.json',record)
  def check(value,name,**details):
   record['criteria'].append({'id':name,'status':'PASS'if value else'FAIL',**details});persist()
-  if not value:raise AssertionError(name)
+  if not value:
+   if a.continue_warm_proof and name in {'warm-proof-no-global-validation-'+m for m in evidence.execution_contract()['SQLModes']}:return
+   raise AssertionError(name)
  try:
   product=portable.verify_product(root,a.environment);record['provenance']=evidence.provenance(a.environment,product,'container',root,command='sql');sys.dont_write_bytecode=True;sys.path.insert(0,str(root));os.environ.update(PQM_CLASSIFICATION_TEST_ENVIRONMENT=a.environment,PQM_TEST_SERVER_PYTHON=sys.executable)
   from test_supplier_classification_http import SupplierClassificationHttpTests as Fixture
@@ -81,7 +84,10 @@ def main():
    source=ast.parse((root/'server.py').read_bytes());fn=next(n for n in source.body if isinstance(n,ast.FunctionDef)and n.name=='supplier_registry_excel')
    check(any(isinstance(n,ast.BinOp)and isinstance(n.op,ast.Add)and isinstance(n.right,ast.Constant)and n.right.value==120 for n in ast.walk(fn))and any(isinstance(n,ast.Call)and isinstance(n.func,ast.Attribute)and n.func.attr=='set_progress_handler'and isinstance(n.args[-1],ast.Constant)and n.args[-1].value==10000 for n in ast.walk(fn)),'deadline-120-interval-10000',seconds=120,interval=10000)
    if a.default_diagnostic:record['status']='DIAGNOSTIC_ONLY'
-   else:evidence.exact_records(record['criteria'],expected,'id','status');record['status']='PASS'
+   else:
+    rows=record['criteria'];ids=[r['id']for r in rows]
+    if len(ids)!=len(set(ids))or set(ids)!=set(expected):raise AssertionError('incomplete/duplicate SQL criteria')
+    record['status']='FAIL'if any(r['status']!='PASS'for r in rows)else'PASS'
  except BaseException:record['error']=traceback.format_exc();traceback.print_exc()
  finally:
   # Persist all actual observations BEFORE fixture teardown (including early FAIL).

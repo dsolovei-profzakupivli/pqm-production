@@ -1,0 +1,94 @@
+{
+  "name": "PQM V32.9 addressed Linux completion",
+  "on": {
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pqm-v329-completion-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "completion": {
+      "runs-on": "ubuntu-24.04",
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "environment": "sandbox",
+              "sha": "893e8e13953ad2db4d3ea8c8f23428b653d82304",
+              "tree": "c06665f512a58fe6cf5e3790c404ec18948ee53f"
+            },
+            {
+              "environment": "production",
+              "sha": "24ad49b89241698f6d3ad830a159ae8d219e5bf5",
+              "tree": "bdf9d3f605b6bb44ce7f0ef3820b5ef9ca028ce5"
+            }
+          ]
+        }
+      },
+      "env": {
+        "PQM_TARGET": "${{ matrix.environment }}",
+        "PQM_TESTED_SHA": "${{ matrix.sha }}",
+        "PQM_TESTED_TREE": "${{ matrix.tree }}",
+        "PQM_SERVICE_ROOT": "${{ github.workspace }}/service/.ci/pqm-excel-batch",
+        "PQM_PRODUCT_ROOT": "${{ github.workspace }}/candidate",
+        "PQM_CLASSIFICATION_TEST_ENVIRONMENT": "${{ matrix.environment }}"
+      },
+      "steps": [
+        {
+          "name": "Initialize evidence paths",
+          "run": "set -euo pipefail\nprintf 'PQM_GATE_EVIDENCE=%s\\nPQM_PYTHON=%s\\nPQM_TEST_SERVER_PYTHON=%s\\nNODE_PATH=%s\\n' \"$RUNNER_TEMP/pqm-excel-$PQM_TARGET\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-documents-playwright/node_modules\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Checkout service head",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "path": "service",
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": ".ci/pqm-excel-batch",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Checkout frozen product",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "${{ matrix.sha }}",
+            "path": "candidate",
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download exact previous sealed evidence",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ngh run download 49625513943 --repo \"$GITHUB_REPOSITORY\" --name \"pqm-excel-${PQM_TARGET}-49625513943-1\" --dir \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
+        },
+        {
+          "name": "Sandbox Native46 and remaining SQL; Production SQL only",
+          "run": "set -euo pipefail\npython3 \"$PQM_SERVICE_ROOT/completion_run.py\" --environment \"$PQM_TARGET\" --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --previous \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
+        },
+        {
+          "name": "Upload raw results including every FAIL",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "pqm-v329-completion-${{ matrix.environment }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/pqm-excel-${{ matrix.environment }}",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
