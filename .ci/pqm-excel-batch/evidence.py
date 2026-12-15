@@ -87,6 +87,11 @@ def validate_sql(out,value,catalog,environment,anchor,execution):
  criteria={r['id']:r for r in value['criteria']};need(criteria['deadline-120-interval-10000'].get('seconds')==120 and criteria['deadline-120-interval-10000'].get('interval')==10000,'SQL deadline proof missing')
  need(criteria['service-write-required-single-validation'].get('observedGlobalPrimary')==1,'required service validation proof missing')
  codes=criteria['literal-identifiers-leading-zeroes'].get('codes');need(isinstance(codes,list)and {'00135390','0012345678','DE-0009'}<=set(codes),'literal identifiers proof missing')
+ diagnostics=load(out/'sql/diagnostics.json');check_provenance(diagnostics.get('provenance'),environment,anchor,execution,'container')
+ need(diagnostics.get('schema')==1 and diagnostics.get('observationOnly')is True and isinstance(diagnostics.get('events'),list),'SQL diagnostics absent/malformed')
+ from sql_observer import card_criterion
+ cold=[e for e in diagnostics['events']if e.get('phase')=='cold-card'];analysis=card_criterion(cold)
+ need(bool(cold)and analysis['allowed']and criteria['cold-card-no-global-classification-ranking'].get('analysis')==analysis,'cold card actual scope/counters conflict')
  need(value.get('sqliteSourceID')==anchor['sqliteSourceID']and isinstance(value.get('indexes'),dict),'SQLite/index evidence missing/conflicting')
  for table,index in [('submissions','ix_submissions_supplier'),('qualifications','sqlite_autoindex_qualifications_1')]:need(any(isinstance(r,list)and len(r)>1 and r[1]==index for r in value['indexes'].get(table,[])),'required index evidence missing: '+index)
  events=load(out/'sql/admission-evidence.json');need(isinstance(events.get('oracle'),list)and events['oracle']and isinstance(events.get('candidate'),list),'admission evidence empty')
@@ -97,6 +102,8 @@ def validate_sql(out,value,catalog,environment,anchor,execution):
  for r in rows:
   mode=r['mode'];need(isinstance(r.get('rows'),list)and bool(r['rows'])and r['rows']==r.get('oracleRows'),'ordered rows missing/different: '+mode)
   need(r.get('globalPrimary')==0,'warm global validation: '+mode)
+  actual=[v for v in diagnostics['events']if v.get('phase')==mode+'-candidate'];observed=sum(v.get('kind')=='function-call'and v.get('function')=='_primary_records'and v.get('scope')is None for v in actual)
+  need(bool(actual)and observed==r['globalPrimary'],'SQL warm actual counters conflict: '+mode)
   policy=execution_contract();options=exporter_options(environment,mode)
   need(r.get('serialization')==options and r.get('parameters')==policy['SQLModes'][mode],'SQL mode/serialization context conflict: '+mode)
   need(r.get('executionID')==execution['provenance']['executionID'],'SQL mode execution conflict: '+mode)
@@ -153,14 +160,22 @@ def validate_bundle(out,environment,gate_parser):
   required_outputs=[command+'.log']
   if command in GROUPS or command in ['sql','browser41']:required_outputs.append(command+'/results.json')
   if command=='runtime':required_outputs.append('image-runtime.json')
+  if command=='native'and environment=='sandbox':required_outputs.append('historical-delivery.json')
   if command=='build':required_outputs+=['image-id.txt','image-inspect.json']
   if command=='browser-setup':required_outputs+=['browser-node-runtime.json','browser-python-runtime.json','browser-python-packages.txt','chromium-version.txt']
-  if command=='sql':required_outputs+=['sql/admission-evidence.json','sql/exports-and-sql.json']+['sql/'+mode+'-'+v+'.xlsx'for mode in catalog['SQLModes']for v in ['oracle','candidate']]
+  if command=='sql':required_outputs+=['sql/admission-evidence.json','sql/exports-and-sql.json','sql/diagnostics.json']+['sql/'+mode+'-'+v+'.xlsx'for mode in catalog['SQLModes']for v in ['oracle','candidate']]
   if command=='documents':required_outputs +=[n for n in inventory['mandatoryFiles']if n.startswith('native-artifacts/pqm-production-v329-browser/')]
   need(set(required_outputs)<=set(attestation['files']),'producer outputs not linked to command: '+command)
   executions[command]=state
  need(len({v['provenance']['executionID']for v in executions.values()})==len(executions),'conflicting/reused command execution identities')
  check_provenance(runtime.get('provenance'),environment,anchor,executions['runtime'],'container')
+ validate_runtime_log(out,runtime)
+ if environment=='sandbox':
+  delivery=load(out/'historical-delivery.json');check_provenance(delivery.get('provenance'),environment,anchor,executions['native'],'container')
+  from historical_store import OID,SHA,INPUTS
+  need(delivery.get('status')=='PASS'and delivery.get('blob')==OID and delivery.get('sha256')==SHA and delivery.get('objects')==len(INPUTS) and delivery.get('blobs')==INPUTS and delivery.get('alternates')is False and delivery.get('GitFallbackIsolated')is True,'historical store delivery conflict')
+  need(isinstance(delivery.get('lookups'),list)and delivery.get('lookupsVerified')==len(delivery['lookups'])and any(v.get('oid')==OID and v.get('sha256')==SHA for v in delivery['lookups']),'historical resolver lookups absent')
+  need(log_json(out/'native.log','HISTORICAL_DELIVERY=')==delivery,'historical delivery log conflict')
  native=gate_parser(environment,(out/'native.log').read_text(errors='strict'),executions['native']['exitCode']);proof=load(out/'native-gate-proof.json');need({k:v for k,v in proof.items()if k!='provenance'}==native,'native Gate proof/log conflict');need(proof.get('provenance')==executions['native']['provenance'],'native Gate provenance conflict')
  browser=load(out/'browser41/results.json');browser_count=validate_browser(browser,catalog)
  for name in inventory['browserScreenshots']:png((out/name).read_bytes());need(name in load(out/'attestations/browser41.json')['files'],'screenshot execution attestation missing')
@@ -221,3 +236,7 @@ def validate_result_logs(out,environment,groups,browser):
  need({v.get('externalBEGIN')for v in value}=={False,True}and all(v.get('PASS')is True and v.get('simultaneousExportOwners')==2 and v.get('businessOutput')=='CONTROL_FLOW_ONLY'for v in value),'parallel raw/claimed result conflict')
  need(log_json(out/'parallel2.log',keys=['PASS'])=={'PASS':len(value)},'parallel log/results conflict')
  need(log_json(out/'browser41.log',keys=['PASS','FAIL'])=={'PASS':browser['PASS'],'FAIL':browser['FAIL']},'browser log/results counters conflict')
+
+def validate_runtime_log(out,runtime):
+ need(log_json(out/'runtime.log','RUNTIME_FACTS=')==runtime,'runtime stdout/structured facts conflict')
+ return runtime

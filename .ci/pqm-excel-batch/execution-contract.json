@@ -1,5 +1,5 @@
 {
-  "sourceWorkflowSHA256": "15d0b5d7924e7a34af8945e3c70e91996fa7334280bc26545114c1ad0ffb47e7",
+  "sourceWorkflowSHA256": "d4cb38a8aafe22e6863c17b707796924347ed1dba006f7f423285983ba9721ae",
   "sourceCommandMapSHA256": "fd920cbc8abc3b4d740e19d10eb762cf7a777fb5ceb65e1a5ee53d04bc150e0b",
   "commands": {
     "sandbox": {
@@ -59,11 +59,32 @@
           "--rm",
           "--network",
           "none",
+          "-e",
+          "PQM_TESTED_SHA",
+          "-e",
+          "GITHUB_SHA",
+          "-e",
+          "PQM_EXECUTION_ID",
+          "-e",
+          "PQM_IMAGE_ID",
+          "-e",
+          "GIT_DIR=/historical.git",
+          "--mount",
+          "type=bind,src={SERVICE},dst=/control,readonly",
+          "--mount",
+          "type=bind,src={EVIDENCE},dst=/evidence",
+          "--mount",
+          "type=bind,src={EVIDENCE}/historical.git,dst=/historical.git,readonly",
           "--entrypoint",
           "python",
           "{IMAGE}",
           "-B",
-          "validation/docker_release_gate_v329.py"
+          "/control/historical_store.py",
+          "run",
+          "--root",
+          "/app",
+          "--out",
+          "/evidence"
         ]
       },
       "browser-setup": {

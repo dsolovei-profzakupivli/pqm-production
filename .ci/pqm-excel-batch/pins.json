@@ -39,6 +39,6 @@
     }
   },
   "catalogSHA256": "36cae513cae9111cb430cf3f9edb682d76558845d0092f7afad22c0b25b32dd1",
-  "mandatoryEvidenceSHA256": "5af9b9f9807a2721f14f42191318df1fa19e313fe563e7a2582fcf7da8c02b6a",
-  "executionContractSHA256": "aad9ac80b6d6952970d683f9f73f7ef3a4d938ce675a4fb3a5c6552224d34498"
+  "mandatoryEvidenceSHA256": "0e7ec82b99018b26fb4aabab57722eb02bb502900e9f168a54ad3451b1e8a60f",
+  "executionContractSHA256": "b621f92e2203ab98f20aba5ac4590bf1a795faa8cb2c828350e9fc4448407f94"
 }

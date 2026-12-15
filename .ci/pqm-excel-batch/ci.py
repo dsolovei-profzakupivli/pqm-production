@@ -50,6 +50,7 @@ def attest(out,name,provenance,files):
 def output_files(out,name):
  if name in evidence.GROUPS or name in ['sql','browser41']:return list((out/name).rglob('*'))
  if name=='runtime':return [out/'image-runtime.json']
+ if name=='native':return [out/'historical-delivery.json']if(out/'historical-delivery.json').is_file()else[]
  if name=='build':return [out/'image-id.txt',out/'image-inspect.json']
  if name=='browser-setup':return [out/n for n in ['browser-node-runtime.json','browser-python-runtime.json','browser-python-packages.txt','chromium-version.txt']]
  return []
@@ -69,7 +70,8 @@ def main():
  if a.mode=='checkout':portable.dump(out/'checkout.json',verify_checkout(a.root.resolve(),a.environment,a.sha));return 0
  if a.mode=='runtime':
   if(a.root/'.ci/pqm-excel-batch').exists():raise ValueError('CI-only payload included in product image')
-  product=portable.verify_product(a.root,a.environment);portable.dump(out/'image-runtime.json',{'provenance':evidence.provenance(a.environment,product,'container',a.root,command='runtime'),'platform':sys.platform,'productTree':product['tree'],'python':sys.version,'sqlite':sqlite3.sqlite_version,'sqliteSourceID':sqlite3.connect(':memory:').execute('SELECT sqlite_source_id()').fetchone()[0],'node':subprocess.check_output(['node','--version'],text=True).strip(),'pip':subprocess.check_output([sys.executable,'-m','pip','freeze'],text=True).splitlines(),'EDSLockSHA256':portable.sha((a.root/'tools/prozorro_eds_adapter/pnpm-lock.yaml').read_bytes()),'CIOnlyMaterialInImage':(a.root/'.ci/pqm-excel-batch').exists()});return 0
+  product=portable.verify_product(a.root,a.environment);facts={'provenance':evidence.provenance(a.environment,product,'container',a.root,command='runtime'),'platform':sys.platform,'productTree':product['tree'],'python':sys.version,'sqlite':sqlite3.sqlite_version,'sqliteSourceID':sqlite3.connect(':memory:').execute('SELECT sqlite_source_id()').fetchone()[0],'node':subprocess.check_output(['node','--version'],text=True).strip(),'pip':subprocess.check_output([sys.executable,'-m','pip','freeze'],text=True).splitlines(),'EDSLockSHA256':portable.sha((a.root/'tools/prozorro_eds_adapter/pnpm-lock.yaml').read_bytes()),'CIOnlyMaterialInImage':(a.root/'.ci/pqm-excel-batch').exists()}
+  portable.dump(out/'image-runtime.json',facts);print('RUNTIME_FACTS='+json.dumps(facts,sort_keys=True),flush=True);return 0
  if a.mode=='exec':
   cmd=a.command[1:]if a.command[:1]==['--']else a.command;start=time.monotonic();code=127;error=None;prov=None;image=None;after=None;child={}
   if not a.name or not re.fullmatch('[a-z0-9-]+',a.name):raise ValueError('Safe command name required')

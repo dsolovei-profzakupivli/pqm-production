@@ -69,7 +69,9 @@
       "browser41.log",
       "exits/browser41.json",
       "attestations/browser41.json",
-      "parallel2/sandbox-parallel-exports.json"
+      "parallel2/sandbox-parallel-exports.json",
+      "sql/diagnostics.json",
+      "historical-delivery.json"
     ],
     "browserScreenshots": [
       "browser41/light-supplier-card.png",
@@ -192,7 +194,8 @@
       "delivered.log",
       "exits/delivered.json",
       "attestations/delivered.json",
-      "parallel2/production-parallel-exports.json"
+      "parallel2/production-parallel-exports.json",
+      "sql/diagnostics.json"
     ],
     "browserScreenshots": [
       "browser41/light-supplier-card.png",
