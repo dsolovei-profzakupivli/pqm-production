@@ -894,7 +894,7 @@ html[data-theme="dark"] #historyReviewOfficerOptions{background:#132840}
   font-size: 12px;
   color: #17406d;
 }
-#suppliersView .supplier-type-cell .supplier-classification-action {
+:is(#suppliersView .supplier-type-cell,#supplierProfileBody .supplier-classification-heading) .supplier-classification-action {
   display: grid;
   place-items: center;
   width: 26px;
@@ -915,7 +915,7 @@ html[data-theme="dark"] #historyReviewOfficerOptions{background:#132840}
   background: #edf4ff;
   color: #1d62aa;
 }
-#suppliersView :is(.supplier-table-scroll,.system-width-button,.supplier-classification-action):focus-visible {
+:is(#suppliersView :is(.supplier-table-scroll,.system-width-button,.supplier-classification-action),#supplierProfileBody .supplier-classification-heading .supplier-classification-action):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -926,7 +926,7 @@ html[data-theme="dark"] #suppliersView .supplier-table tr:has(.supplier-registry
 }
 html[data-theme="dark"] #suppliersView .supplier-short-name { color: #abbcd3; }
 html[data-theme="dark"] #suppliersView .supplier-type-cell { color: #c5ddf9; }
-html[data-theme="dark"] #suppliersView :is(.supplier-type-cell .supplier-classification-action,.supplier-toolbar>.system-width-button) {
+html[data-theme="dark"] :is(#suppliersView :is(.supplier-type-cell .supplier-classification-action,.supplier-toolbar>.system-width-button),#supplierProfileBody .supplier-classification-heading .supplier-classification-action) {
   background: #20324d;
   border-color: #567294;
   color: #b9dafe;

@@ -5,6 +5,9 @@ Document-only presentation semantics are not
 changed. No names, schemes or Google tab positions establish a country.
 """
 import json
+import hashlib
+from copy import deepcopy
+from contextlib import contextmanager
 from pathlib import Path
 import re
 import threading
@@ -47,7 +50,7 @@ _OTHER_NAME=re.compile(
     r'спільн\w*\s+діяльн\w*\b|фермерськ\w*\s+господарств\w*\b|'
     r'об\s*єднан\w*\s+учасник\w*\b)',re.I)
 _LOCK=threading.Lock()
-_CACHE={'revision':None,'index':None}
+_CACHE={'records':{}}
 
 def _normalized_name(value):
     """Normalize punctuation only for evidence matching; retain source text elsewhere."""
@@ -178,58 +181,183 @@ def _revision(con):
     return (str(p.resolve()),stamp(p),stamp(Path(str(p)+'-wal')),VERSION)
 
 def build_index(con):
-    """One scalar latest primary record per exact identifier, no DB writes.
+    """Compatible batch entrypoint using the shared primary/result accessor."""
+    return resolve_many(con)
 
-    Country source is Prozorro supplier address.countryName/countryCode. No
-    independent registration-country field is present in the standard payload.
-    Unsupported explicit form fields block rather than silently guessing.
-    """
-    before=_revision(con)
-    with _LOCK:
-        if before is not None and _CACHE['revision']==before:return {k:dict(v) for k,v in _CACHE['index'].items()}
-    tables={r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    index={}
-    if 'submissions' in tables:
-        columns={r[1] for r in con.execute('PRAGMA table_info(submissions)')}
-        date_expr="COALESCE(date_published,'') DESC," if 'date_published' in columns else ''
-        if {'supplier_code','id','raw_json'}<=columns:
-            sql=f'''WITH ranked AS (SELECT supplier_code,id,
+# Primary access is shared by point and batch consumers. Classification rules
+# and manual composition remain in their existing pure functions.
+_POLICY_INPUTS = hashlib.sha256(json.dumps(
+    [_COUNTRIES, _ALIASES, _FORMS, _OTHER_NAME.pattern, _OTHER_NAME.flags],
+    ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+@contextmanager
+def _classification_snapshot(con):
+    owned = not con.in_transaction
+    before = _revision(con) if owned else None
+    token = {'connection': con, 'active': False, 'stable': False}
+    if owned:
+        con.execute('BEGIN')
+    try:
+        # Pin this newly owned read snapshot before comparing the coarse gate.
+        # An arbitrary caller transaction must never borrow this proof.
+        if owned:
+            schema = con.execute('PRAGMA schema_version').fetchone()[0]
+            token.update(active=True, stable=before is not None and _revision(con) == before,
+                         revision=before, schema=schema, changes=con.total_changes)
+        yield token
+    finally:
+        token['active'] = False
+        if owned:
+            con.rollback()
+
+
+def _batch_snapshot_key(con, token):
+    if not (token.get('connection') is con and token.get('active')
+            and token.get('stable') and con.in_transaction
+            and token['changes'] == con.total_changes):
+        return None
+    if con.execute('PRAGMA schema_version').fetchone()[0] != token['schema']:
+        return None
+    current = _revision(con)
+    return (current, _POLICY_INPUTS) if current == token['revision'] else None
+
+
+def _primary_records(con, supplier_codes=None):
+    """Exact legacy latest-primary ordering; no decision/synced_at fallback."""
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if 'submissions' not in tables:
+        return {}
+    columns = {r[1] for r in con.execute('PRAGMA table_info(submissions)')}
+    if not {'supplier_code', 'id', 'raw_json'} <= columns:
+        return {}
+    order = "COALESCE(date_published,'') DESC," if 'date_published' in columns else ''
+    source_date = "COALESCE(date_published,'')" if 'date_published' in columns else "''"
+    scalar = '''SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),
+      json_extract(payload,'$.tenderers[0].address.countryName'),
+      json_extract(payload,'$.tenderers[0].address.countryName_en'),
+      json_extract(payload,'$.tenderers[0].address.countryName_uk'),
+      json_extract(payload,'$.tenderers[0].address.countryName_ru'),
+      json_extract(payload,'$.tenderers[0].address.countryCode'),
+      json_extract(payload,'$.tenderers[0].legalForm'),
+      json_extract(payload,'$.tenderers[0].legalFormCode'),
+      json_extract(payload,'$.tenderers[0].organizationType'),
+      json_extract(payload,'$.tenderers[0].typeOfEntity'),
+      json_extract(payload,'$.tenderers[0].identifier.legalName'),
+      json_extract(payload,'$.tenderers[0].name'),source_date'''
+    if supplier_codes is not None:
+        codes = list(dict.fromkeys(supplier_codes))
+        if not codes:
+            return {}
+        if len(codes) == 1:
+            sql = scalar + f''' FROM (SELECT supplier_code,id,
               CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{{}}' END payload,
-              ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY {date_expr} id DESC) rn
-              FROM submissions WHERE COALESCE(supplier_code,'')<>'')
-              SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),
-              json_extract(payload,'$.tenderers[0].address.countryName'),
-              json_extract(payload,'$.tenderers[0].address.countryName_en'),
-              json_extract(payload,'$.tenderers[0].address.countryName_uk'),
-              json_extract(payload,'$.tenderers[0].address.countryName_ru'),
-              json_extract(payload,'$.tenderers[0].address.countryCode'),
-              json_extract(payload,'$.tenderers[0].legalForm'),
-              json_extract(payload,'$.tenderers[0].legalFormCode'),
-              json_extract(payload,'$.tenderers[0].organizationType'),
-              json_extract(payload,'$.tenderers[0].typeOfEntity'),
-              json_extract(payload,'$.tenderers[0].identifier.legalName'),
-              json_extract(payload,'$.tenderers[0].name') FROM ranked WHERE rn=1'''
-            for row in con.execute(sql):
-                code,sid,raw_id,*fields=tuple(row)
-                address=dict(zip(['countryName','countryName_en','countryName_uk','countryName_ru','countryCode'],fields[:5]))
-                # Multilingual countryName may be encoded as JSON by SQLite.
-                if isinstance(address['countryName'],str) and address['countryName'].startswith('{'):
-                    try:address['countryName']=json.loads(address['countryName'])
-                    except ValueError:pass
-                org={'identifier':{'id':raw_id,'legalName':fields[9]},'address':address,'name':fields[10],
-                     **dict(zip(['legalForm','legalFormCode','organizationType','typeOfEntity'],fields[5:9]))}
-                index[code]=classify(code,org,source=f'submissions/{sid}/tenderers[0]')
-    # Diagnostic only. Never merge two source identities through whitespace.
-    aliases={}
-    for code in index:
-        if isinstance(code,str):aliases.setdefault(re.sub(r'\s','',code),[]).append(code)
-    for variants in aliases.values():
-        if len(variants)>1:
-            for code in variants:index[code].update(entity_type='unknown',classification_status='conflict',
-                classification_reason='identifier_text_conflict',target_sheet=None,append_allowed=False)
-    if before is not None and _revision(con)==before:
-        with _LOCK:_CACHE.update(revision=before,index=index)
-    return {k:dict(v) for k,v in index.items()}
+              {source_date} source_date FROM submissions WHERE supplier_code=?
+              ORDER BY {order} id DESC LIMIT 1)'''
+            return {row[0]: tuple(row) for row in con.execute(sql, (codes[0],))}
+        result = {}
+        for offset in range(0, len(codes), 500):
+            batch = codes[offset:offset + 500]
+            placeholders = ','.join('?' for _ in batch)
+            sql = f'''WITH ranked AS (SELECT supplier_code,id,
+              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{{}}' END payload,
+              {source_date} source_date,
+              ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY {order} id DESC) rn
+              FROM submissions WHERE COALESCE(supplier_code,'')<>''
+                AND supplier_code IN ({placeholders})) ''' + scalar + ' FROM ranked WHERE rn=1'
+            result.update((row[0], tuple(row)) for row in con.execute(sql, batch))
+        return result
+    sql = f'''WITH ranked AS (SELECT supplier_code,id,
+      CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{{}}' END payload,
+      {source_date} source_date,
+      ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY {order} id DESC) rn
+      FROM submissions WHERE COALESCE(supplier_code,'')<>'') ''' + scalar + ' FROM ranked WHERE rn=1'
+    return {row[0]: tuple(row) for row in con.execute(sql)}
+
+
+def _alias_context(con, records, *, complete=False):
+    """Preserve all Unicode-whitespace conflicts without reading any raw JSON."""
+    wanted = {re.sub(r'\s', '', code) for code in records if isinstance(code, str)}
+    variants = {key: [] for key in wanted}
+    if not wanted:
+        return {}
+    candidates = records if complete else (row[0] for row in con.execute(
+        "SELECT DISTINCT supplier_code FROM submissions WHERE COALESCE(supplier_code,'')<>''"))
+    for code in candidates:
+        if isinstance(code, str):
+            key = re.sub(r'\s', '', code)
+            if key in variants:
+                variants[key].append(code)
+    return {code: tuple(sorted(variants[re.sub(r'\s', '', code)]))
+            for code in records if isinstance(code, str)}
+
+
+def _primary_organization(row):
+    fields = row[3:14]
+    address = dict(zip(['countryName', 'countryName_en', 'countryName_uk',
+                        'countryName_ru', 'countryCode'], fields[:5]))
+    if isinstance(address['countryName'], str) and address['countryName'].startswith('{'):
+        try:
+            address['countryName'] = json.loads(address['countryName'])
+        except ValueError:
+            pass
+    return {'identifier': {'id': row[2], 'legalName': fields[9]},
+            'address': address, 'name': fields[10],
+            **dict(zip(['legalForm', 'legalFormCode', 'organizationType', 'typeOfEntity'], fields[5:9]))}
+
+
+def resolve_many(con, supplier_codes=None, *, _snapshot=None):
+    """Read/validate current primary inputs before reusing any cached result.
+
+    Cache entries are pure results, never database state. In-flight or rolled
+    back snapshots cannot poison another reader: its inputs are read anew.
+    """
+    codes = None if supplier_codes is None else list(dict.fromkeys(supplier_codes))
+    with _classification_snapshot(con) as owned_snapshot:
+        snapshot = _snapshot if _snapshot is not None else owned_snapshot
+        batch_key = _batch_snapshot_key(con, snapshot) if codes is None else None
+        if batch_key is not None:
+            with _LOCK:
+                batch = _CACHE.get('batch')
+                if batch is not None and batch[0] == batch_key and all(
+                        code in _CACHE['records'] and _CACHE['records'][code][0] == fingerprint
+                        for code, fingerprint in batch[1]):
+                    return {code: deepcopy(_CACHE['records'][code][1]) for code, _ in batch[1]}
+        records = _primary_records(con, codes)
+        aliases = _alias_context(con, records, complete=codes is None)
+        result = {}
+        fingerprints = []
+        for code in records if codes is None else codes:
+            row = records.get(code)
+            context = aliases.get(code, ())
+            fingerprint = (VERSION, _POLICY_INPUTS, row, context)
+            fingerprints.append((code, fingerprint))
+            # SQL is outside this lock; a miss only runs the existing small
+            # pure classifier while preventing duplicate same-input work.
+            with _LOCK:
+                cached = _CACHE['records'].get(code)
+                if cached is not None and cached[0] == fingerprint:
+                    value = cached[1]
+                else:
+                    value = (classify(code, _primary_organization(row),
+                                      source=f'submissions/{row[1]}/tenderers[0]')
+                             if row is not None else classify(code))
+                    if len(context) > 1:
+                        value.update(entity_type='unknown', classification_status='conflict',
+                            classification_reason='identifier_text_conflict',
+                            target_sheet=None, append_allowed=False)
+                    _CACHE['records'][code] = (fingerprint, deepcopy(value))
+                result[code] = deepcopy(value)
+        if batch_key is not None and _batch_snapshot_key(con, snapshot) == batch_key:
+            with _LOCK:
+                # Metadata references the same records, never a second result store.
+                _CACHE['batch'] = (batch_key, tuple(fingerprints))
+        return result
+
+
+def resolve_one(con, supplier_code):
+    return resolve_many(con, [supplier_code])[supplier_code]
+
 
 def resolve(index,identifier):
     return dict(index.get(identifier) or classify(identifier))

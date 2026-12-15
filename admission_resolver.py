@@ -71,7 +71,7 @@ def current_admissions(con,codes):
     for batch in batches(codes):
         marks=','.join('?' for _ in batch)
         for row in con.execute(f'''SELECT s.supplier_code,s.id submission_id,q.id qualification_id,
-          q.status,q.raw_json FROM submissions s JOIN qualifications q
+          q.status,q.raw_json FROM submissions s CROSS JOIN qualifications q
           ON q.id=s.qualification_id AND q.submission_id=s.id
           WHERE q.status='active' AND s.supplier_code IN ({marks})''',batch):
             row=dict(row)

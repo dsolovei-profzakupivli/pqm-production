@@ -1305,13 +1305,15 @@ function installSupplierCardClassification(section,initial,code,supplierName,isC
     section.dataset.supplierCode=String(code);
     if(state==='ready')section.dataset.classificationRevision=String(data.effective.revision);
     else delete section.dataset.classificationRevision;
-    const action=permitted()?`<button type="button" class="ghost" data-edit-supplier-classification ${state==='loading'?'disabled':''}>Змінити тип</button>`:'';
+    const action=permitted()?`<button type="button" class="ghost supplier-classification-action" data-edit-supplier-classification title="Змінити тип постачальника" aria-label="Змінити тип постачальника" ${state==='loading'?'disabled':''}><span aria-hidden="true">✎</span></button>`:'';
+    const heading=`<h3 class="supplier-classification-heading"><span>Тип постачальника</span>${action}</h3>`;
+    section.dataset.classificationTone=state==='ready'?PqmSupplierClassification.presentationState(data):state;
     if(state==='ready'){
       const {automatic,effective,manual}=data;
-      section.innerHTML=`<h3>Тип постачальника</h3><div class="supplier-type-summary"><div><p><span>Автоматично:</span> <strong>${esc(PqmSupplierClassification.compact(automatic))}</strong></p><p><span>Підсумково:</span> <strong>${esc(PqmSupplierClassification.compact(effective))}</strong></p></div>${action}</div>${manual?`<p class="muted">${esc(manual.changed_officer_name||manual.changed_by||'—')}<br>${esc(displayDate(manual.changed_at))}</p>`:''}`;
+      section.innerHTML=`${heading}<div class="supplier-type-summary"><p class="supplier-type-automatic"><span>Автоматично:</span> <span>${esc(PqmSupplierClassification.compact(automatic))}</span></p><p class="supplier-type-effective"><span>Підсумково:</span> <strong class="supplier-classification-value" data-classification-tone="${section.dataset.classificationTone}">${esc(PqmSupplierClassification.compact(effective))}</strong></p></div>${manual?`<p class="muted supplier-classification-audit">${esc(manual.changed_officer_name||manual.changed_by||'—')}<br>${esc(displayDate(manual.changed_at))}</p>`:''}`;
     }else{
       const loading=state==='loading';
-      section.innerHTML=`<h3>Тип постачальника</h3><div class="supplier-type-summary"><p class="${loading?'muted':'request-warning'}" role="${loading?'status':'alert'}">${loading?'Завантаження класифікації…':'Не вдалося отримати класифікацію. Відкрийте картку повторно.'}</p>${action}</div>`;
+      section.innerHTML=`${heading}<div class="supplier-type-summary"><p class="supplier-classification-message ${loading?'muted':'supplier-classification-error'}" role="${loading?'status':'alert'}">${loading?'Завантаження класифікації':'Не вдалося отримати класифікацію. Відкрийте вікно повторно.'}</p></div>`;
     }
     section.querySelector('[data-edit-supplier-classification]')?.addEventListener('click',()=>PqmSupplierClassification.openSingle(String(code),supplierName,{onUpdate:update}));
   }
