@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
 import supplier_classification
@@ -179,10 +180,12 @@ def apply_effective(automatic: dict, manual_row: dict | None) -> dict:
     return out
 
 
-def register_effective_entity_type_sql(con):
+def register_effective_entity_type_sql(con, *, _snapshot=None):
     """Register the type filter and return its effective classification resolver."""
-    automatic = supplier_classification.build_index(con)
-    manual = build_index(con)
+    with (nullcontext(_snapshot) if _snapshot is not None
+          else supplier_classification._classification_snapshot(con)) as snapshot:
+        automatic = supplier_classification.resolve_many(con, _snapshot=snapshot)
+        manual = build_index(con)
 
     def effective(code):
         literal = str(code or "")
@@ -238,6 +241,15 @@ def history(con, supplier_code: str) -> list[dict]:
     return result
 
 
+def is_known(con, supplier_code: str) -> bool:
+    code = _clean_code(supplier_code)
+    for table in ("submissions", "supplier_edr_profiles", "supplier_registry_summary", "registry_contracts"):
+        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            if con.execute(f"SELECT 1 FROM {table} WHERE supplier_code=? LIMIT 1", (code,)).fetchone():
+                return True
+    return False
+
+
 def known_codes(con) -> set[str]:
     codes = set()
     for table in ("submissions", "supplier_edr_profiles", "supplier_registry_summary", "registry_contracts"):
@@ -255,9 +267,10 @@ def preview_many(con, supplier_codes: list[str], subject_type: str = "", residen
     codes = [_clean_code(code) for code in supplier_codes]
     if len(codes) != len(set(codes)):
         raise ValueError("У списку є повторні коди постачальників")
-    known = known_codes(con)
-    automatic_index = supplier_classification.build_index(con)
-    manual_index = build_index(con)
+    with supplier_classification._classification_snapshot(con):
+        known = known_codes(con)
+        automatic_index = supplier_classification.resolve_many(con, codes)
+        manual_index = build_index(con)
     result = []
     for code in codes:
         if code not in known:
@@ -327,7 +340,7 @@ def save_many(con, decisions: list[dict], *, actor: str, officer_id: int,
     if not officer or not officer["active"] or officer["full_name"] != officer_name:
         raise ValueError("УО не знайдено або її обліковий запис неактивний")
     known = known_codes(con)
-    automatic_index = supplier_classification.build_index(con)
+    automatic_index = supplier_classification.resolve_many(con, [item['supplier_code'] for item in normalized])
     for item in normalized:
         if item["supplier_code"] not in known:
             raise KeyError(item["supplier_code"])

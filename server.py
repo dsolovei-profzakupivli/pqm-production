@@ -5775,7 +5775,7 @@ def supplier_registry_exact_read_states(con, codes):
     } for code, snapshot in current.items()}
 
 
-def list_qualified_suppliers(params: dict, *, connection=None, display_codes=None) -> dict:
+def list_qualified_suppliers(params: dict, *, connection=None, display_codes=None, _snapshot=None) -> dict:
     """Return registered suppliers and applicants that have not entered a register yet."""
     if display_codes is not None:
         params={k:v for k,v in params.items() if k in {'page','size'}}
@@ -5915,7 +5915,7 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
         effective = None
         if entity_type:
             require_supplier_classification_schema(con)
-            effective = supplier_manual_classification.register_effective_entity_type_sql(con)
+            effective = supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=_snapshot)
         canonical_states = (edr_sync_v2.canonical_supplier_edr_states(con)
                             if freshness or verification_from or verification_to
                             or admission_from or admission_to else {})
@@ -5966,7 +5966,7 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
         effective_labels = {}
         if supplier_codes and not include_codes:
             if effective is None:
-                effective = supplier_manual_classification.register_effective_entity_type_sql(con)
+                effective = supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=_snapshot)
             for supplier_code in supplier_codes:
                 classification = effective(supplier_code)
                 effective_labels[supplier_code] = {
@@ -6190,7 +6190,7 @@ def supplier_registry_excel(params, *, connection=None):
     """Existing Production registry invariant plus filtered V32.9 export."""
     import supplier_selection
     import supplier_xlsx
-    def build(con):
+    def build(con, snapshot):
         if params.get('registry_only')==['1']:
             ids=list(dict.fromkeys(v for v in params.get('framework_id',[])if v))
             if not ids:raise ValueError('Оберіть конкретний відбір для експорту реєстру')
@@ -6203,25 +6203,28 @@ def supplier_registry_excel(params, *, connection=None):
             if set(codes)!=expected or len(set(codes))!=len(codes):raise ValueError('Неповний або неунікальний експорт реєстру')
         else:
             scope={**params,'_include_codes':['1'],'page':['1'],'size':['10']}
-            listing=list_qualified_suppliers(scope,connection=con)
+            listing=list_qualified_suppliers(scope,connection=con, _snapshot=snapshot)
             if listing.get('building'):raise ValueError('База постачальників ще не підготовлена; експорт зупинено')
             codes=set(listing['filtered_codes'])
             if len(codes)!=listing['total']:raise ValueError('Не підтверджено повноту вибірки експорту')
             rows=supplier_selection.export_rows(con,scope,codes)
             exported=[row['values'][0]for row in rows]
             if len(set(exported))!=len(exported)or not set(exported)<=codes:raise ValueError('Порушено унікальність або scope вибірки експорту')
-        effective=supplier_manual_classification.register_effective_entity_type_sql(con)
+        effective=supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=snapshot)
         for row in rows:row['values'].append(effective(row['values'][0])['supplier_type_compact'])
         return supplier_xlsx.workbook(rows,headers=(*supplier_xlsx.HEADERS,'Тип постачальника'),widths=(*supplier_xlsx.WIDTHS,24),wrap_columns=(1,4,5,6))
-    if connection is not None:return build(connection)
+    if connection is not None:
+        with supplier_classification._classification_snapshot(connection) as snapshot:
+            return build(connection, snapshot)
     with closing(sqlite3.connect(Path(DB_PATH).resolve(strict=True).as_uri()+'?mode=ro',uri=True,timeout=5))as con:
         con.row_factory=sqlite3.Row
         con.create_function('DIGITS',1,lambda value:re.sub(r'\D','',str(value or '')),deterministic=True)
         con.create_function('CASEFOLD',1,lambda value:str(value or '').casefold(),deterministic=True)
-        con.execute('PRAGMA query_only=ON');con.execute('BEGIN')
+        con.execute('PRAGMA query_only=ON')
         deadline=time.monotonic()+120
         con.set_progress_handler(lambda:int(time.monotonic()>deadline),10000)
-        return build(con)
+        with supplier_classification._classification_snapshot(con) as snapshot:
+            return build(con, snapshot)
 
 
 def latest_supplier_submission_name(con, code):
@@ -6246,9 +6249,9 @@ def supplier_classification_details(supplier_code: str) -> dict:
     with db() as con:
         con.execute("BEGIN")
         require_supplier_classification_schema(con)
-        if code not in supplier_manual_classification.known_codes(con):
+        if not supplier_manual_classification.is_known(con, code):
             raise KeyError(code)
-        automatic = supplier_classification.resolve(supplier_classification.build_index(con), code)
+        automatic = supplier_classification.resolve_one(con, code)
         manual_row = supplier_manual_classification.current_record(con, code)
         result = supplier_manual_classification.detail(automatic, dict(manual_row) if manual_row else None)
         result["history"] = supplier_manual_classification.history(con, code)
