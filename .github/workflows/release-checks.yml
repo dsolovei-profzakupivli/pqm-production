@@ -1,15 +1,10 @@
 {
-  "name": "PQM V32.9 addressed Linux completion",
+  "name": "PQM Sandbox Native40-46 addressed completion",
   "on": {
     "workflow_dispatch": {
       "inputs": {
         "sandbox_sha": {
           "description": "Full published Sandbox product commit SHA, not CI-only head",
-          "required": true,
-          "type": "string"
-        },
-        "production_sha": {
-          "description": "Full published Production product commit SHA, not CI-only head",
           "required": true,
           "type": "string"
         }
@@ -21,94 +16,73 @@
     "actions": "read"
   },
   "concurrency": {
-    "group": "pqm-v329-completion-${{ github.ref }}",
+    "group": "pqm-v329-native-tail-${{ github.ref }}",
     "cancel-in-progress": false
   },
   "jobs": {
-    "completion": {
+    "sandbox-native-tail": {
       "runs-on": "ubuntu-24.04",
-      "strategy": {
-        "fail-fast": false,
-        "matrix": {
-          "include": [
-            {
-              "environment": "sandbox",
-              "sha": "893e8e13953ad2db4d3ea8c8f23428b653d82304",
-              "tree": "c06665f512a58fe6cf5e3790c404ec18948ee53f"
-            },
-            {
-              "environment": "production",
-              "sha": "24ad49b89241698f6d3ad830a159ae8d219e5bf5",
-              "tree": "bdf9d3f605b6bb44ce7f0ef3820b5ef9ca028ce5"
-            }
-          ]
-        }
-      },
       "env": {
-        "PQM_TARGET": "${{ matrix.environment }}",
-        "PQM_TESTED_SHA": "${{ matrix.sha }}",
-        "PQM_TESTED_TREE": "${{ matrix.tree }}",
-        "PQM_SERVICE_ROOT": "${{ github.workspace }}/service/.ci/pqm-excel-batch",
-        "PQM_PRODUCT_ROOT": "${{ github.workspace }}/candidate",
-        "PQM_CLASSIFICATION_TEST_ENVIRONMENT": "${{ matrix.environment }}"
+        "REQUESTED_SANDBOX_SHA": "${{ inputs.sandbox_sha }}"
       },
       "steps": [
         {
-          "name": "Initialize evidence paths",
-          "run": "set -euo pipefail\nprintf 'PQM_GATE_EVIDENCE=%s\\nPQM_PYTHON=%s\\nPQM_TEST_SERVER_PYTHON=%s\\nNODE_PATH=%s\\n' \"$RUNNER_TEMP/pqm-excel-$PQM_TARGET\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-classification-python/bin/python\" \"$RUNNER_TEMP/pqm-documents-playwright/node_modules\" >> \"$GITHUB_ENV\"\n"
-        },
-        {
-          "name": "Validate frozen candidate inputs",
-          "shell": "bash",
-          "env": {
-            "REQUESTED_SANDBOX_SHA": "${{ inputs.sandbox_sha }}",
-            "REQUESTED_PRODUCTION_SHA": "${{ inputs.production_sha }}"
-          },
-          "run": "set -euo pipefail\nif [ \"$REQUESTED_SANDBOX_SHA\" != \"893e8e13953ad2db4d3ea8c8f23428b653d82304\" ] || [ \"$REQUESTED_PRODUCTION_SHA\" != \"24ad49b89241698f6d3ad830a159ae8d219e5bf5\" ]; then\n  mkdir -p \"$PQM_GATE_EVIDENCE\"\n  printf '{\"status\":\"FAIL\",\"cause\":\"frozen candidate inputs differ\",\"productCommandsExecuted\":false,\"deploymentAllowed\":false}\\n' > \"$PQM_GATE_EVIDENCE/entrypoint-input-error.json\"\n  exit 1\nfi\n"
-        },
-        {
-          "name": "Checkout service head",
+          "name": "Checkout exact service head",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
             "path": "service",
             "fetch-depth": 1,
             "persist-credentials": false,
-            "sparse-checkout": ".ci/pqm-excel-batch",
+            "sparse-checkout": ".github/workflows/release-checks.yml\n.ci/pqm-sandbox-tail\n.ci/pqm-excel-batch/manifests/sandbox.json\nvalidation/test_v329_queue_contract.py\nvalidation/test_v329_queue_http_contract.py",
             "sparse-checkout-cone-mode": false
-          }
+          },
+          "id": "tail_step_1"
         },
         {
-          "name": "Checkout frozen product",
+          "name": "Checkout frozen AS",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
-            "ref": "${{ matrix.sha }}",
+            "ref": "893e8e13953ad2db4d3ea8c8f23428b653d82304",
             "path": "candidate",
             "fetch-depth": 1,
             "persist-credentials": false
-          }
+          },
+          "id": "tail_step_2"
         },
         {
-          "name": "Download exact previous sealed evidence",
+          "name": "Download exact prior Sandbox evidence",
           "env": {
             "GH_TOKEN": "${{ github.token }}"
           },
-          "run": "set -euo pipefail\ngh run download 49625513943 --repo \"$GITHUB_REPOSITORY\" --name \"pqm-excel-${PQM_TARGET}-49625513943-1\" --dir \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
+          "run": "set -euo pipefail\ngh run download 49656820372 --repo \"$GITHUB_REPOSITORY\" --name \"pqm-v329-completion-sandbox-49656820372-1\" --dir \"$RUNNER_TEMP/previous-sandbox\"\n",
+          "id": "tail_step_3"
         },
         {
-          "name": "Sandbox Native46 and remaining SQL; Production SQL only",
-          "run": "set -euo pipefail\npython3 \"$PQM_SERVICE_ROOT/completion_run.py\" --environment \"$PQM_TARGET\" --root \"$PQM_PRODUCT_ROOT\" --out \"$PQM_GATE_EVIDENCE\" --previous \"$RUNNER_TEMP/previous-$PQM_TARGET\"\n"
+          "name": "Only Native40-46 with immutable test overlay",
+          "run": "set -euo pipefail\npython3 service/.ci/pqm-sandbox-tail/native_tail.py host --root \"$GITHUB_WORKSPACE/candidate\" --out \"$RUNNER_TEMP/pqm-sandbox-tail\" --previous \"$RUNNER_TEMP/previous-sandbox\"\n",
+          "id": "tail_step_4"
         },
         {
-          "name": "Upload raw results including every FAIL",
+          "name": "Seal outcomes even if a prerequisite failed",
+          "if": "${{ always() }}",
+          "env": {
+            "STEP_OUTCOMES": "${{ toJSON(steps) }}"
+          },
+          "run": "set -euo pipefail\npython3 - <<'PY'\nfrom pathlib import Path\nimport os,json,hashlib\np=Path(os.environ[\"RUNNER_TEMP\"])/\"pqm-sandbox-tail\"\np.mkdir(parents=True,exist_ok=True)\noutcomes=json.loads(os.environ[\"STEP_OUTCOMES\"])\n(p/\"workflow-outcomes.json\").write_text(json.dumps({\"steps\":outcomes,\"runID\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"CIOnlyHead\":os.environ[\"GITHUB_SHA\"],\"releaseGO\":False},indent=2)+\"\\n\",encoding=\"utf-8\")\nif not (p/\"summary.json\").exists():\n (p/\"summary.json\").write_text(json.dumps({\"status\":\"FAIL\",\"reason\":\"prerequisite failed; runner not executed\",\"commands40to46\":\"NOT_RUN\",\"releaseGO\":False})+\"\\n\",encoding=\"utf-8\")\nfiles={f.relative_to(p).as_posix():{\"sha256\":hashlib.sha256(f.read_bytes()).hexdigest(),\"bytes\":f.stat().st_size}for f in sorted(p.rglob(\"*\"))if f.is_file()and f.name not in (\"MANIFEST.json\",\"SEAL.sha256\")}\n(p/\"MANIFEST.json\").write_text(json.dumps({\"scope\":\"Sandbox Native40-46 only\",\"files\":files},indent=2)+\"\\n\",encoding=\"utf-8\")\n(p/\"SEAL.sha256\").write_text(hashlib.sha256((p/\"MANIFEST.json\").read_bytes()).hexdigest()+\"  MANIFEST.json\\n\",encoding=\"ascii\")\nPY\n",
+          "id": "tail_step_5"
+        },
+        {
+          "name": "Preserve all raw results even after FAIL",
           "if": "${{ always() }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v329-completion-${{ matrix.environment }}-${{ github.run_id }}-${{ github.run_attempt }}",
-            "path": "${{ runner.temp }}/pqm-excel-${{ matrix.environment }}",
+            "name": "pqm-v329-sandbox-tail-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/pqm-sandbox-tail",
             "if-no-files-found": "error",
             "retention-days": 14
-          }
+          },
+          "id": "tail_step_6"
         }
       ]
     }

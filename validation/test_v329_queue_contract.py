@@ -197,7 +197,7 @@ class UoWorkQueueTests(unittest.TestCase):
             "333": {"entity_type": "foreign_legal_entity"},
             "444": {"entity_type": "unknown"},
         }
-        with patch("uo_work_progress.supplier_classification.build_index", return_value=classifications), \
+        with patch("uo_work_progress.supplier_classification.resolve_many", return_value=classifications) as automatic_hook, \
              patch("uo_work_progress.supplier_manual_classification.build_index", return_value={}):
             fops = work_queue_application_statistics(self.con, "SUBSTR(s.date_published,1,10)=?", ["2026-08-25"],
                 review_progress=False, entity_type="individual_entrepreneur")
@@ -207,6 +207,7 @@ class UoWorkQueueTests(unittest.TestCase):
                 review_progress=False, entity_type="foreign_legal_entity")
             unknown = work_queue_application_statistics(self.con, "SUBSTR(s.date_published,1,10)=?", ["2026-08-25"],
                 review_progress=False, entity_type="unknown")
+        automatic_hook.assert_called()
         self.assertEqual(sum(row["total"] for row in fops), 1)
         self.assertEqual((fops[0]["status"], fops[0]["review_officer"]), ("pending", "Ще не розглянуто"))
         self.assertEqual(sum(row["total"] for row in legal), 1)
@@ -215,16 +216,17 @@ class UoWorkQueueTests(unittest.TestCase):
         manual = {"111": {"is_active": 1, "subject_type": "legal_entity", "residency": "UA",
             "google_group": "legal_other", "revision": 1, "changed_by": "test",
             "changed_officer_id": 1, "changed_officer_name": "Test", "changed_at": "2026-01-01T00:00:00Z"}}
-        with patch("uo_work_progress.supplier_classification.build_index", return_value=classifications), \
+        with patch("uo_work_progress.supplier_classification.resolve_many", return_value=classifications) as automatic_hook, \
              patch("uo_work_progress.supplier_manual_classification.build_index", return_value=manual):
             manual_legal = work_queue_application_statistics(self.con, "SUBSTR(s.date_published,1,10)=?", ["2026-08-25"],
                 review_progress=False, entity_type="legal_entity")
+        automatic_hook.assert_called()
         self.assertEqual(sum(row["total"] for row in manual_legal), 2,
             "manual classification takes precedence exactly as in the supplier registry")
 
     def test_application_statistics_type_filter_composes_with_date_and_rejects_unknown_values(self):
         self.con.execute("INSERT INTO submissions VALUES ('s-type-fop','f1','ФОП','111','2026-08-25T09:00:00','q-pending')")
-        with patch("uo_work_progress.supplier_classification.build_index", return_value={"111": {"entity_type": "individual_entrepreneur"}}), \
+        with patch("uo_work_progress.supplier_classification.resolve_many", return_value={"111": {"entity_type": "individual_entrepreneur"}}) as automatic_hook, \
              patch("uo_work_progress.supplier_manual_classification.build_index", return_value={}):
             rows = work_queue_application_statistics(self.con,
                 "SUBSTR(s.date_published,1,10)>=? AND SUBSTR(s.date_published,1,10)<=?",
@@ -236,6 +238,7 @@ class UoWorkQueueTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Невідомий тип постачальника"):
                 work_queue_application_statistics(self.con, "1=1", [], review_progress=False,
                     entity_type="not-a-type")
+        automatic_hook.assert_called()
         self.assertEqual(sum(row["total"] for row in rows), 1)
         self.assertEqual(empty, [])
 

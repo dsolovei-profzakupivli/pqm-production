@@ -139,8 +139,10 @@ class UoWorkQueueHttpTests(unittest.TestCase):
             return response.status, json.load(response)
 
     def _with_classification(self, callback):
-        with patch("supplier_classification.build_index", return_value=self.classifications):
-            return callback()
+        with patch("supplier_classification.resolve_many", return_value=self.classifications) as automatic_hook:
+            value = callback()
+            automatic_hook.assert_called()
+            return value
 
     def _with_manual_classification(self, rows, callback):
         with patch("supplier_manual_classification.build_index", return_value=rows):
