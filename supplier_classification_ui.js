@@ -60,10 +60,17 @@ const PqmSupplierClassification = (() => {
     return [labels[value.subject_type]||value.subject_type||'Не визначено',country].join(' · ');
   }
 
-  async function openSingle(code, supplierName = '') {
-    const current = { code };
+  // Presentation only: never changes effective classification or manual priority.
+  function presentationState(data) {
+    const effective=data.effective;
+    if(effective.subject_type==='unknown'||effective.residency==='unknown')return 'unknown';
+    return effective.source==='manual'?'manual':'automatic';
+  }
+
+  async function openSingle(code, supplierName = '', options = {}) {
+    const current = { code, onUpdate: options.onUpdate };
     show(current, [supplierName, `Код ${code}`].filter(Boolean).join(' · '));
-    body.innerHTML = '<p class="muted">Завантаження класифікації…</p>';
+    body.innerHTML = '<p class="muted supplier-classification-message" role="status">Завантаження класифікації…</p>';
     try {
       const data = await request(`${API}/supplier-classifications/${encodeURIComponent(code)}`);
       if (state !== current || !dialog.open) return;
@@ -71,12 +78,12 @@ const PqmSupplierClassification = (() => {
       const { automatic, effective, manual, history } = data;
       const events = history.map(event => `<li>№${event.revision} · ${esc({set:'Встановлено',change:'Змінено',cancel:'Скасовано'}[event.action])}
         · ${esc(historyLabel(event.old_value))} → ${esc(historyLabel(event.new_value))}
-        · ${esc(event.changed_officer_name)} · ${esc(displayDate(event.changed_at))}</li>`).join('');
-      const manualLabel = manual ? `${esc(historyLabel(manual))}<small>${esc(manual.changed_officer_name||manual.changed_by||'—')}</small><small>${esc(displayDate(manual.changed_at))}</small>` : 'Немає';
+        · ${esc(formatOfficerName(event.changed_officer_name))} · ${esc(displayDate(event.changed_at))}</li>`).join('');
+      const manualLabel = manual ? `${esc(historyLabel(manual))}<small>${esc(formatOfficerName(manual.changed_officer_name)||manual.changed_by||'—')}</small><small>${esc(displayDate(manual.changed_at))}</small>` : 'Немає';
       body.innerHTML = `<dl class="operational-facts supplier-classification-facts">
-        <div><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))}</dd></div>
-        <div><dt>Ручне рішення</dt><dd>${manualLabel}</dd></div>
-        <div class="supplier-classification-effective"><dt>Ефективний тип</dt><dd><span title="${esc(effective.registration_country_name||'')}">${esc(historyLabel(effective))}</span></dd></div>
+        <div class="supplier-classification-automatic"><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))}</dd></div>
+        <div class="supplier-classification-manual" data-manual-present="${Boolean(manual)}"><dt>Ручне рішення</dt><dd>${manualLabel}</dd></div>
+        <div class="supplier-classification-effective" data-classification-tone="${presentationState(data)}"><dt>Ефективний тип</dt><dd><span title="${esc(effective.registration_country_name||'')}">${esc(historyLabel(effective))}</span></dd></div>
         <div><dt>Підсумкова група</dt><dd>${esc(effective.google_group_label)}</dd></div>
         <div><dt>Цільовий аркуш</dt><dd>${esc(effective.target_sheet || 'Не визначено')}</dd></div>
         <div><dt>Ревізія</dt><dd>${Number(effective.revision)}</dd></div></dl>
@@ -87,21 +94,26 @@ const PqmSupplierClassification = (() => {
       save.hidden = !allowed('classification');
       cancel.hidden = !allowed('classification') || !manual;
     } catch (error) {
-      if (state === current) body.innerHTML = `<p class="request-warning">${esc(error.message)}</p>`;
+      if (state === current) body.innerHTML = `<p class="request-warning supplier-classification-message supplier-classification-error" role="alert">${esc(error.message)}</p>`;
     }
   }
 
   async function mutate(current, action, message) {
     if (current.busy) return;
     current.busy = save.disabled = cancel.disabled = preview.disabled = true;
+    const operation = {};
+    const notify = event => { if (current.code && typeof current.onUpdate === 'function') current.onUpdate({ ...event, code: current.code, operation }); };
+    let response;
+    notify({ state: 'loading', expectedRevision: current.data?.effective?.revision ?? -1 });
     try {
-      await action();
+      response = await action();
     } catch (error) {
+      notify({ state: 'error' });
       if (state !== current) return;
       toast(error.message, 'error');
       if (error.httpStatus === 409) {
         if (current.codes) resetPreview();
-        else if (dialog.open) await openSingle(current.code);
+        else if (dialog.open) await openSingle(current.code, '', { onUpdate: current.onUpdate });
       }
       return;
     } finally {
@@ -111,6 +123,7 @@ const PqmSupplierClassification = (() => {
         cancel.disabled = preview.disabled = false;
       }
     }
+    notify({ state: 'ready', classification: response?.item?.supplier_code === current.code ? response.classification : undefined });
     if (state === current && dialog.open) dialog.close();
     toast(message, 'success');
     statsSignature = '';
@@ -249,5 +262,5 @@ const PqmSupplierClassification = (() => {
   save.onclick = () => state?.codes ? applyBulk() : changeSingle('set');
   cancel.onclick = () => changeSingle('cancel');
   dialog.addEventListener('close', () => { if (!dialog.open) state = null; });
-  return { compact:historyLabel, openSingle, addAction, updateBulk, updateRegistrySelection };
+  return { compact:historyLabel, presentationState, openSingle, addAction, updateBulk, updateRegistrySelection };
 })();

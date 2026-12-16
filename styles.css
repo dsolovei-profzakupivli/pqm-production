@@ -693,7 +693,7 @@ html[data-theme] #referenceAmcu tbody tr.amcu-our-supplier .registry-flag.suppli
   font-size: 12px;
   color: #17406d;
 }
-#suppliersView .supplier-type-cell .supplier-classification-action {
+:is(#suppliersView .supplier-type-cell,#supplierProfileBody .supplier-classification-heading,#edrMonitoringBody .edr-supplier-classification) .supplier-classification-action {
   display: grid;
   place-items: center;
   width: 26px;
@@ -714,7 +714,7 @@ html[data-theme] #referenceAmcu tbody tr.amcu-our-supplier .registry-flag.suppli
   background: #edf4ff;
   color: #1d62aa;
 }
-#suppliersView :is(.supplier-table-scroll,.system-width-button,.supplier-classification-action):focus-visible {
+:is(#suppliersView :is(.supplier-table-scroll,.system-width-button,.supplier-classification-action),#supplierProfileBody .supplier-classification-heading .supplier-classification-action,#edrMonitoringBody .edr-supplier-classification .supplier-classification-action):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -725,7 +725,7 @@ html[data-theme="dark"] #suppliersView .supplier-table tr:has(.supplier-registry
 }
 html[data-theme="dark"] #suppliersView .supplier-short-name { color: #abbcd3; }
 html[data-theme="dark"] #suppliersView .supplier-type-cell { color: #c5ddf9; }
-html[data-theme="dark"] #suppliersView :is(.supplier-type-cell .supplier-classification-action,.supplier-toolbar>.system-width-button) {
+html[data-theme="dark"] :is(#suppliersView :is(.supplier-type-cell .supplier-classification-action,.supplier-toolbar>.system-width-button),#supplierProfileBody .supplier-classification-heading .supplier-classification-action,#edrMonitoringBody .edr-supplier-classification .supplier-classification-action) {
   background: #20324d;
   border-color: #567294;
   color: #b9dafe;
@@ -988,3 +988,8 @@ html[data-theme="dark"] #historyReviewOfficerOptions{background:#132840}
 #accountSettingsForm>header,#accountSettingsForm>footer{flex:none}
 #accountSettingsForm>.account-settings-body{min-block-size:0;overflow:auto;overscroll-behavior:contain}
 
+
+/* EDR supplier type: fixed pencil slot, then one compact text line. */
+#edrMonitoringBody .edr-supplier-classification{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:6px;margin-top:3px;min-width:0}
+#edrMonitoringBody .edr-supplier-classification>.supplier-classification-action{grid-column:1;grid-row:1}
+#edrMonitoringBody .edr-supplier-classification>.manual-classification-chip{grid-column:2;grid-row:1;width:auto;min-width:0;margin:0;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

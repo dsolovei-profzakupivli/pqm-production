@@ -5573,6 +5573,8 @@ def _edr_monitoring_rows() -> list[dict]:
                 classification = supplier_manual_classification.apply_effective(
                     supplier_classification.resolve(automatic_types, code), manual_types.get(code))
                 rows.append({"supplier_code": code, "_entity_type": classification["entity_type"],
+                  "classification_source": classification["classification_source"],
+                  "google_sheet_group_label": classification["google_sheet_group_label"],
                   "supplier_card_available": code in card_identities,
                   "_legacy_export_needs_exact_projection": card_variants.get(code) != {code},
                   "supplier_name": profile.get("full_name") or application.get("supplier_name") or reg.get("supplier_name", ""),
@@ -6537,7 +6539,9 @@ def supplier_profile(supplier_code: str) -> dict:
         profile_data.update(edr_checked_at=verification.get("occurred_at") or "",
                             edr_officer=verification.get("officer") or "",
                             verification_event_type=verification.get("event_type") or "")
+    classification_details = supplier_classification_details(code)
     return {"code": code, "latest_submission_name": latest_submission_name, "summary": dict(summary) if summary else {}, "edr_profile": profile_data,
+            "supplier_classification": classification_details,
             "edr_canonical": canonical_edr,
             "supplier_note": dict(supplier_note) if supplier_note else {"supplier_code": code, "note": "", "updated_at": None, "updated_by": ""},
             "current_manager": dict(current_manager_row) if current_manager_row else {},
