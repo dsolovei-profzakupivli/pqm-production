@@ -2345,6 +2345,8 @@ function operationalPersonHtml(item){const person=operationalCapturedPerson(item
 function operationalTriggerHtml(item){return esc(operationalListTrigger(item))+(item.task_type==='nazk_check'?`<small>${operationalPersonHtml(item)}</small>`:'')}
 function operationalResultHtml(item){return esc(item.result_summary?.label??'')}
 function operationalActionColumnVisible(statusFilter){return statusFilter!=='completed'}
+function operationalAmcuProtocolMetadataHtml(item){const blocks=(item.officer_decision?.documents||[]).map(doc=>{const html=resolvedDocumentMetadataHtml(doc.resolved_metadata);return html?`<div data-protocol-metadata-document="${esc(doc.id||'')}">${html}</div>`:''}).filter(Boolean);return blocks.length?`<div class="operational-amcu-protocol-metadata"><h4>Зміст протоколу</h4>${blocks.join('')}</div>`:''}
+function operationalAmcuDecisionCards(item){const metadata=operationalAmcuProtocolMetadataHtml(item);return `<section class="operational-amcu-decision-cards"><article><h3>Підстава</h3><div class="operational-amcu-decision-content">${operationalBasisHtml(item)||'Не зазначено'}</div></article><article><h3>Рішення УО</h3><div class="operational-amcu-decision-inner${metadata?'':' is-without-metadata'}"><div class="operational-amcu-decision-content">${operationalDecisionHtml(item)||'Не сформовано'}</div>${metadata}</div></article></section>`}
 function operationalBasisHtml(item){const basis=item.basis_items||[];const entry=x=>`${esc(x.kind==='edr_record'?'Запис ЄДР':x.kind==='warning'?'Звернення':x.kind==='nazk_sentence'?(x.number||x.date?'Рішення з Реєстру НАЗК':'Запис у Реєстрі НАЗК'):'Рішення')}${x.number?` № ${esc(x.number)}`:''}${x.date?` від ${esc(displayDateOnly(x.date))}`:''}${x.reference?` · ${operationalSummaryLink(x.reference,'Документ')}`:''}`;return basis.length?`${entry(basis[0])}${basis.length>1?`<details><summary>Інші підстави (${basis.length-1})</summary>${basis.slice(1).map(x=>`<p>${entry(x)}</p>`).join('')}</details>`:''}`:''}
 function operationalDecisionHtml(item){const d=item.officer_decision||{};return `${d.number?`№ ${esc(d.number)}`:''}${d.date?`${d.number?' ':''}від ${esc(displayDateOnly(d.date))}`:''}${d.reference?` ${operationalSummaryLink(d.reference,'Рішення УО')}`:''}${(d.documents||[]).map(x=>`<p>${operationalSummaryLink(x.download_url,x.display_filename||x.filename||'Документ')}${x.stored_pdf_url?` · ${operationalSummaryLink(x.stored_pdf_url,'Збережений PDF')}`:''}</p>`).join('')}`}
 function operationalQualificationHtml(item){const q=item.qualification_summary;if(!q)return '';const h=q.coverage||{},r=q.residual||{},count=x=>x==null?'—':String(x);return `<section><h3>Кваліфікації, яких стосується рішення</h3><p>Зафіксовано активних: ${count(h.captured_active)} (snapshot: ${esc(displayDateOnly(h.captured_at))||'—'}) · Виключено цим рішенням: ${count(h.historically_excluded)} · Залишилося на момент рішення: ${count(h.historically_remaining)}</p><p>Пов’язаних: ${count(h.linked)} · Зараз активних / неактивних: ${count(h.current_linked_active)} / ${count(h.current_linked_inactive)} · Без поточного source: ${count(h.missing_current)} · Джерело: ${esc(h.provenance)||'—'}</p>${['amcu_exclusion','termination_exclusion'].includes(item.task_type)?`<p class="request-warning">Інформаційно: активних linked targets — ${count(r.linked_active)}; активних поза linked targets — ${count(r.outside_linked_active)}. ${esc(r.limitation)}</p>`:''}</section>`}
@@ -2661,7 +2663,7 @@ function operationalV2Layout(item,body){
     if(history){history.open=false;workspace.append(history)}
     return;
   }
-  if(['completed','cancelled'].includes(item.status)&&item.task_type!=='nazk_check'){
+  if(['completed','cancelled'].includes(item.status)&&!['nazk_check','amcu_exclusion'].includes(item.task_type)){
     const basis=operationalBasisHtml(item);
     if(basis){const section=document.createElement('section');section.innerHTML=`<h3>Підстава</h3>${basis}`;workspace.prepend(section)}
   }
@@ -2700,7 +2702,7 @@ function operationalV2Layout(item,body){
     }else workspace.append(targets);
   }
   const history=workspace.querySelector('.operational-history-details');
-  if(item.task_type==='amcu_exclusion'){
+  if(item.task_type==='amcu_exclusion'&&!workspace.querySelector(':scope > .operational-amcu-decision-cards')){
     const sections=[...workspace.children],basis=sections.find(x=>['Підстава','Рішення АМКУ'].includes(x.querySelector('h3')?.textContent));
     let result=sections.find(x=>x.querySelector('h3')?.textContent==='Результат');
     if(basis&&!result){
