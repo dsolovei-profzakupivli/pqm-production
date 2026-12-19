@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 manual composite image and addressed Linux preflight",
+  "name": "PQM V33.0 IMG1-v1 metadata packaging and Linux preflight",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "Build accepted composite; retention4, LNX preflight, R1 only",
+          "description": "One metadata-only derived build; layout/source1471 then retention/LNX/restart/R1",
           "type": "choice",
           "options": [
-            "composite-linux-preflight"
+            "img1-metadata-linux-preflight"
           ],
-          "default": "composite-linux-preflight",
+          "default": "img1-metadata-linux-preflight",
           "required": true
         }
       }
@@ -46,11 +46,11 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-composite-linux-preflight",
+    "group": "pqm-v330-img1-metadata-linux-preflight",
     "cancel-in-progress": false
   },
   "jobs": {
-    "composite_linux_preflight": {
+    "img1_linux_preflight": {
       "runs-on": "ubuntu-24.04",
       "timeout-minutes": 150,
       "permissions": {
@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 8,
+            "fetch-depth": 9,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -103,12 +103,18 @@
         },
         {
           "id": "build",
-          "name": "Verify exact base and build one composite Gate",
+          "name": "Verify immutable origin chain and build one metadata-only derived image",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build --root \"$RUN_ROOT\"",
           "timeout-minutes": 30,
           "env": {
             "GHCR_TOKEN": "${{ github.token }}"
           }
+        },
+        {
+          "id": "layout",
+          "name": "BLOCKING actual UID10001 layout before source guard",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" layout --root \"$RUN_ROOT\"",
+          "timeout-minutes": 5
         },
         {
           "id": "image_source",
@@ -160,7 +166,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-composite-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-img1-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
@@ -169,9 +175,9 @@
           "timeout-minutes": 15
         },
         {
-          "name": "Require build retention LNX nested restart R1 and sealed evidence",
+          "name": "Require IMG1 layout source retention LNX restart R1 and sealed evidence",
           "if": "${{ always() }}",
-          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','build','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('COMPOSITE_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
+          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','build','layout','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('IMG1_METADATA_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
           "env": {
             "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",

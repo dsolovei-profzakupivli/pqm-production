@@ -1,4 +1,4 @@
-"""Manual composite image build and addressed Linux preflight only; no full Gate or deployment."""
+"""IMG1-v1 metadata-only packaging and addressed Linux preflight; no full Gate or deployment."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
@@ -80,21 +80,13 @@ def product_identity(stage):
     return {'status': 'PASS', 'tree': CONFIG['productTree'], 'files': len(rows)}
 
 
-def ancestry(git, ci, ci_tree, product):
-    check(product == '2a81abdde120149860c1809b115428922a703fe9', 'EXACT_PRODUCT_AS')
-    check(git('rev-parse', 'HEAD') == ci and git('rev-parse', 'HEAD^{tree}') == ci_tree, 'CI_IDENTITY')
-    chain = [ci, '3a0e230036904778686b38d5ea2680fb049afc4e', '5a74e21e9f03af87b56295003979c91af5c0ddf0', 'eda8335feaa8387b60585f552f6f5d3761da71d3',
-             'bcd2c984c504edec6d0f96c7c0a144d29caefc74',
-             'bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683', product, CONFIG['baseCommit']]
-    for child, parent in zip(chain, chain[1:]):
-        check(git('rev-list', '--parents', '-n', '1', child).split() == [child, parent], 'EXACT_ANCESTRY:' + child)
-    for commit, tree in [(chain[1], '17f98e1c509bddccb5a577126e4c3cd7680bcfc4'),
-                         (chain[2], '8589b8445b6b3720a1b6758a8b83780347ee5750'),
-                         (chain[3], '1bd445993b1d7f2ab9d811f9df5fecb8273d370e'),
-                         (chain[4], '7fa1ce01e52527e59684be9d9931af283fc942d1'),
-                         (chain[5], 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe'),
-                         (product, CONFIG['productTree'])]:
-        check(git('rev-parse', commit + '^{tree}') == tree, 'EXACT_ANCESTOR_TREE:' + commit)
+def ancestry(git,ci,ci_tree,product):
+    check(product=='2a81abdde120149860c1809b115428922a703fe9','EXACT_PRODUCT_AS')
+    check(git('rev-parse','HEAD')==ci and git('rev-parse','HEAD^{tree}')==ci_tree,'CI_IDENTITY')
+    chain=[ci,'6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
+    trees=['bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
+    for child,parent in zip(chain,chain[1:]):check(git('rev-list','--parents','-n','1',child).split()==[child,parent],'EXACT_ANCESTRY:'+child)
+    for commit,tree in zip(chain[1:-1],trees):check(git('rev-parse',commit+'^{tree}')==tree,'EXACT_ANCESTOR_TREE:'+commit)
 
 
 def prepare(root):
@@ -109,7 +101,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'composite-linux-preflight', 'FULL_TECHNICAL_ONLY')
+    check(os.environ['OPERATION'] == 'img1-metadata-linux-preflight', 'FULL_TECHNICAL_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -228,9 +220,13 @@ def provenance_identity(slsa, kind, origin, input_image=None):
         args = slsa['invocation']['parameters']['args']; path = slsa['invocation']['configSource']['entryPoint']
         graph = slsa.get('buildConfig', {}).get('llbDefinition')
     check(isinstance(graph, list) and bool(graph), 'PROVENANCE_MODE_MAX_REQUIRED')
-    expected_path = ('delta/validation/Dockerfile.v330-gate-v4' if kind == 'composite' else 'Dockerfile' if kind == 'input' else 'validation/Dockerfile.v330-gate-v3')
+    expected_path = ('Dockerfile.img1-permissions' if kind=='derived' else 'delta/validation/Dockerfile.v330-gate-v4' if kind == 'composite' else 'Dockerfile' if kind == 'input' else 'validation/Dockerfile.v330-gate-v3')
     check(path in (expected_path, Path(expected_path).name), 'PROVENANCE_DOCKERFILE')
-    if kind == 'composite':
+    if kind=='derived':
+        check(not any(k.startswith(('build-arg:','label:','secret:','ssh:'))for k in args),'NO_UNAPPROVED_DERIVED_BUILD_ARGUMENTS')
+        dependencies=(definition.get('resolvedDependencies',[])if 'buildDefinition'in slsa else slsa.get('materials',[]))
+        packaging_graph(graph,dependencies)
+    elif kind == 'composite':
         required_args={'PQM_VALIDATION_MANIFEST_SHA256':CONFIG['composite']['manifestSHA256'],
             'PQM_EFFECTIVE_SOURCE_TREE':CONFIG['composite']['effectiveTree'],'PQM_VALIDATION_DELTA_TREE':CONFIG['composite']['validationTree']}
         for key,value in required_args.items():check(args.get('build-arg:'+key)==value,'COMPOSITE_PROVENANCE_ARG:'+key)
@@ -388,7 +384,7 @@ def source_identity(stage):
 
 
 def image_labels(kind):
-    if kind=='composite':return {
+    if kind in ('composite','derived'):return {
         'org.opencontainers.image.revision':'validation-v4:'+CONFIG['composite']['manifestSHA256'],
         'org.opencontainers.image.source':'','pqm.source.tree':CONFIG['composite']['effectiveTree'],'pqm.package.manifest':'',
         'pqm.product.package.manifest':CONFIG['packageManifestSHA256'],'pqm.product.as':'2a81abdde120149860c1809b115428922a703fe9',
@@ -398,9 +394,9 @@ def image_labels(kind):
             'pqm.package.manifest':CONFIG['packageManifestSHA256'],'org.opencontainers.image.source':'https://github.com/'+CONFIG['repository']}
 
 
-def base_binding(graph_text,dependencies):
+def base_binding(graph_text,dependencies,expected=None):
     import urllib.parse
-    expected=CONFIG['gateReuse'];image=expected['image'];repo=image.split('@')[0]
+    expected=expected or CONFIG['gateReuse'];image=expected['image'];repo=image.split('@')[0]
     permitted={image,repo+'@'+expected['runtimeManifestDigest']};sources=[]
     def walk(value):
         if isinstance(value,dict):
@@ -437,17 +433,6 @@ def builder_ready(output,name):
     check(any('linux/amd64' in p for p in fields.get('Platforms',[])),'BUILDER_AMD64_REQUIRED')
 
 
-def build_context(root):
-    data,_=manifest_data();context=root/'build-context';context.mkdir(exist_ok=False)
-    for row in data['validation']['files']:
-        source=root/'source'/row['path'];check(digest(source)==row['sha256'],'BUILD_DELTA_SOURCE')
-        dest=context/'delta'/row['path'];dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest)
-    shutil.copyfile(HERE/CONFIG['composite']['manifest'],context/'VALIDATION-MANIFEST.json')
-    check({p.relative_to(context).as_posix() for p in context.rglob('*') if p.is_file()}=={'VALIDATION-MANIFEST.json',*('delta/'+x['path'] for x in data['validation']['files'])},'MINIMAL_BUILD_CONTEXT')
-    save(root/'evidence/host/BUILD-CONTEXT.json',{'files':20,'validationFiles':19,'productFilesCopied':0,'manifestSHA256':CONFIG['composite']['manifestSHA256'],'validationTree':CONFIG['composite']['validationTree'],'effectiveTree':CONFIG['composite']['effectiveTree']})
-    return context
-
-
 def require_tag_absent(root,env,builder,tag):
     args=['docker','buildx','--builder',builder,'imagetools','inspect',tag]
     p=subprocess.run(args,env=env,capture_output=True,text=True,timeout=60)
@@ -456,58 +441,248 @@ def require_tag_absent(root,env,builder,tag):
     check(p.returncode!=0 and ('not found' in text or 'manifest unknown' in text) and not any(x in text for x in ('unauthorized','denied','forbidden','timeout','timed out')),'TAG_EXISTING_OR_ABSENCE_UNPROVEN')
 
 
+def packaging_contract():
+    c=json.loads((HERE/CONFIG['packaging']['contract']).read_bytes())
+    check(digest(HERE/CONFIG['packaging']['contract'])==CONFIG['packaging']['contractSHA256'],'PACKAGING_CONTRACT_SHA')
+    check(c['schema']=='pqm-img1-metadata-packaging-provenance-v1'and c['version']==1,'PACKAGING_V1_ONLY')
+    check(c['productAS']=='2a81abdde120149860c1809b115428922a703fe9'and c['productTree']==CONFIG['productTree']and c['validationTree']==CONFIG['composite']['validationTree']and c['effectiveTree']==CONFIG['composite']['effectiveTree']and c['validationManifestSHA256']==CONFIG['composite']['manifestSHA256'],'PACKAGING_SOURCE_BINDINGS')
+    check(c['base']['image']=='ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:33ad0efe2c0d142f59cff2cec5cf75657515deff77445087070e5bbe5017de3d'and c['base']['buildStatus']=='PASS'and c['base']['runtimeStatus']=='FAIL','BASE_BUILD_PASS_RUNTIME_FAIL_RETAINED')
+    check(c['recipe']['execArgs']==['/usr/bin/chmod','0555','/gate-provenance']and c['recipe']['execUser']=='0:0'and c['runtimeUser']=='10001:10001','SINGLE_METADATA_OPERATION')
+    check(c['recipe']['path']==CONFIG['packaging']['recipe']=='composite/Dockerfile.img1-permissions'and c['recipe']['cwd']=='/app'and c['filesystem']['type']=='directory','SERVICE_RECIPE_OUTSIDE_SOURCE')
+    before=c['filesystem']['before'];after=c['filesystem']['after']
+    check(c['filesystem']['path']=='gate-provenance'and before['mode']==0o444 and before['uid']==before['gid']==0 and after==dict(before,mode=0o555),'ONLY_DIRECTORY_MODE_CHANGE')
+    check(c['filesystem']['newEntries']==1 and c['filesystem']['regularFilesChanged']==c['filesystem']['sourceFilesChanged']==0 and c['filesystem']['whiteoutsAllowed']is False and c['filesystem']['manifestChanged']is False,'NO_SOURCE_OR_MANIFEST_MUTATIONS')
+    check(c['registry']['inheritedLayerCount']==37 and c['registry']['newLayerCount']==1 and len(c['registry']['baseLayers'])==len(c['registry']['baseDiffIDs'])==37,'EXACT_37_PLUS_1')
+    recipe=(HERE/CONFIG['packaging']['recipe']).read_bytes()
+    expected=('FROM '+c['base']['image']+'\nUSER 0:0\nRUN ["/usr/bin/chmod", "0555", "/gate-provenance"]\nUSER 10001:10001\n').encode()
+    check(recipe==expected and digest(HERE/CONFIG['packaging']['recipe'])==c['recipe']['sha256']==CONFIG['packaging']['recipeSHA256'],'EXACT_PACKAGING_RECIPE')
+    return c
+
+
+def packaging_graph(graph,dependencies):
+    c=packaging_contract();check(isinstance(dependencies,list)and len(dependencies)==1,'DERIVED_RESOLVED_BASE_REQUIRED')
+    check(base_binding(json.dumps(graph),dependencies,c['base']),'DERIVED_EXACT_BASE_LLB')
+    executions=[]
+    def walk(value):
+        if isinstance(value,dict):
+            check(not any(k in value for k in ('file','copy','mkdir','mkfile','rm','symlink','merge','diff','build')),'UNAPPROVED_DERIVED_BUILD_OPERATION')
+            if'exec'in value:executions.append(value['exec'])
+            for child in value.values():walk(child)
+        elif isinstance(value,list):
+            for child in value:walk(child)
+    walk(graph);check(len(executions)==1,'EXACTLY_ONE_DERIVED_EXEC')
+    execute=executions[0];check(set(execute)<= {'meta','mounts','network','security'},'UNAPPROVED_EXEC_OPTIONS')
+    meta=execute['meta'];check(meta['args']==c['recipe']['execArgs']and meta.get('user')=='0:0'and meta.get('cwd')=='/app','EXACT_CHMOD_ARGV_USER_CWD')
+    check(set(meta)<= {'args','user','cwd','env','removeMountStubsRecursive'},'UNAPPROVED_EXEC_META')
+    check(hashlib.sha256(json.dumps(meta.get('env'),separators=(',',':')).encode()).hexdigest()==c['recipe']['baseEnvSHA256'],'UNCHANGED_BUILD_ENV')
+    mounts=execute['mounts'];check(len(mounts)==1 and mounts[0].get('dest')=='/'and not mounts[0].get('readonly',False)and not mounts[0].get('selector',''),'ROOT_BIND_ONLY')
+    check(set(mounts[0])<= {'dest','readonly','selector','input','output','mountType'}and mounts[0].get('mountType',0)in(0,'BIND'),'NO_SECRET_CACHE_SSH_OR_EXTRA_MOUNTS')
+    check(execute.get('network',0)in(0,'UNSET','NONE')and execute.get('security',0)in(0,'SANDBOX'),'NO_INSECURE_EXEC')
+    return {'contract':'IMG1-v1','execs':1,'argv':meta['args'],'base':c['base']['image'],'unexpectedExecs':0}
+
+
+def composite_origin(archive,c):
+    spec=c['base'];check(digest(archive)==spec['archiveSHA256'],'COMPOSITE_ORIGIN_ARCHIVE_SHA')
+    files={};selected={}
+    wanted={'MANIFEST.json','SEAL.sha256','host/build-composite.json','host/build-composite-logs.json','host/IDENTITY.json','host/SOURCE-BEFORE.json','host/PHASE-build.json','host/PHASE-prepare.json','host/PHASE-image-source.json','host/BASE-VERIFICATION.json','host/builder-bootstrap.json','addressed/image-source/container-always.log','addressed/image-source/inspect-always-after-logs.json'}
+    with zipfile.ZipFile(archive)as z:
+        check(len(z.namelist())==2 and set(z.namelist())=={'evidence.tar.gz','evidence.tar.gz.sha256'},'COMPOSITE_ORIGIN_ZIP_SET')
+        with z.open('evidence.tar.gz')as f:
+            h=hashlib.sha256()
+            for block in iter(lambda:f.read(1024*1024),b''):h.update(block)
+        check(z.read('evidence.tar.gz.sha256').decode().split()==[h.hexdigest(),'evidence.tar.gz'],'COMPOSITE_ORIGIN_TAR_SHA')
+        with z.open('evidence.tar.gz')as f,tarfile.open(fileobj=f,mode='r|gz')as t:
+            for member in t:
+                path=PurePosixPath(member.name);check(not path.is_absolute()and'..'not in path.parts and path.as_posix()==member.name and path.parts[0]=='evidence','COMPOSITE_ORIGIN_PATH')
+                if member.isdir():continue
+                name=path.relative_to('evidence').as_posix();check(member.isfile()and name not in files,'COMPOSITE_ORIGIN_UNIQUE_REGULAR')
+                raw=t.extractfile(member).read();files[name]={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+                if name in wanted:selected[name]=raw
+    manifest=json.loads(selected['MANIFEST.json']);check(files['MANIFEST.json']['sha256']==spec['manifestSEAL']and selected['SEAL.sha256'].decode().split()==[spec['manifestSEAL'],'MANIFEST.json'],'COMPOSITE_ORIGIN_SEAL')
+    expected={x['path']:{'bytes':x['bytes'],'sha256':x['sha256']}for x in manifest['members']}
+    check(len(expected)==len(manifest['members'])==91 and expected=={k:v for k,v in files.items()if k not in('MANIFEST.json','SEAL.sha256')},'COMPOSITE_ORIGIN_91_COMPLETE')
+    check(str(manifest['runId'])==spec['originRunId']and str(manifest['attempt'])==spec['originAttempt'],'COMPOSITE_ORIGIN_RUN')
+    def item(n):return json.loads(selected['host/'+n+'.json'])
+    identity=item('IDENTITY');check(identity['ciSHA']==spec['originCICommit']and identity['ciTree']==spec['originCITree']and identity['productSHA']==c['productAS']and identity['productTree']==c['productTree'],'COMPOSITE_ORIGIN_IDENTITIES')
+    source=item('SOURCE-BEFORE');check(source['productFiles']==1452 and source['validationFiles']==19 and source['effectiveFiles']==1471 and source['effectiveTree']==c['effectiveTree']and source['manifestSha256']==c['validationManifestSHA256'],'COMPOSITE_ORIGIN_SOURCE')
+    check(item('PHASE-prepare')['status']==item('PHASE-build')['status']=='PASS'and item('PHASE-image-source')['status']=='FAIL','COMPOSITE_BUILD_PASS_RUNTIME_FAIL')
+    state=json.loads(selected['addressed/image-source/inspect-always-after-logs.json'])[0]['State']
+    check(state['ExitCode']==1 and state['OOMKilled']is False and b"PermissionError: [Errno 13] Permission denied: '/gate-provenance/VALIDATION-MANIFEST.json'"in selected['addressed/image-source/container-always.log'],'ORIGINAL_RUNTIME_FAIL_PRESERVED')
+    log=item('build-composite-logs');metadata=item('build-composite');check(log['exitCode']==0 and '--provenance=mode=max'in log['argv']and'--push'in log['argv'],'COMPOSITE_BUILD_ACTUAL')
+    builder='pqm-v330-'+spec['originRunId']+'-'+spec['originAttempt'];check(log['argv'][log['argv'].index('--builder')+1]==builder,'COMPOSITE_EXPLICIT_BUILDER')
+    builder_ready(item('builder-bootstrap')['stdout'],builder)
+    check(metadata['containerimage.digest']==spec['image'].split('@')[1],'COMPOSITE_ORIGIN_INDEX')
+    check(metadata['image.name']==CONFIG['registry']['gate']+':lnx3r1-'+c['validationTree']+'-'+spec['originRunId']+'-'+spec['originAttempt'],'COMPOSITE_ORIGIN_TAG')
+    check(item('BASE-VERIFICATION')['proof']['image']==CONFIG['gateReuse']['image'],'FULL_428_TO_33_CHAIN')
+    return {'role':'PRIMARY_COMPOSITE_BUILD_RECEIPT_WITH_RUNTIME_FAIL','runId':spec['originRunId'],'attempt':spec['originAttempt'],'ciSHA':spec['originCICommit'],'originalMetadata':metadata,'archiveSHA256':spec['archiveSHA256'],'manifestSEAL':spec['manifestSEAL'],'sealedMembers':91,'originalBuildStatus':'PASS','originalRuntimeStatus':'FAIL','actualImageInventory':'NOT_VERIFIED'}
+
+
+def layer_metadata_delta(compressed,descriptor,expected_diff_id,c):
+    import gzip,io
+    check(descriptor['mediaType']=='application/vnd.oci.image.layer.v1.tar+gzip','SUPPORTED_METADATA_LAYER_FORMAT')
+    check(len(compressed)==descriptor['size']and'sha256:'+hashlib.sha256(compressed).hexdigest()==descriptor['digest'],'DERIVED_LAYER_COMPRESSED_DIGEST')
+    check(len(compressed)<=c['registry']['newCompressedLayerMaximumBytes'],'METADATA_LAYER_SIZE')
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed))as f:raw=f.read(c['registry']['newUncompressedLayerMaximumBytes']+1)
+    check(len(raw)<=c['registry']['newUncompressedLayerMaximumBytes']and'sha256:'+hashlib.sha256(raw).hexdigest()==expected_diff_id,'DERIVED_DIFF_ID')
+    with tarfile.open(fileobj=io.BytesIO(raw),mode='r:')as t:
+        entries=t.getmembers();check(len(entries)==1 and not t.pax_headers,'ONE_DIRECTORY_ENTRY_ONLY')
+        m=entries[0];name=m.name
+        while name.startswith('./'):name=name[2:]
+        check(not name.startswith('/')and'..'not in PurePosixPath(name).parts and name.rstrip('/')==c['filesystem']['path']and m.isdir(),'ONLY_GATE_PROVENANCE_DIRECTORY')
+        actual={key:getattr(m,key)for key in c['filesystem']['after']}
+        check(actual==c['filesystem']['after'],'ONLY_ALLOWED_MODE0555_METADATA')
+        check(not any(raw[m.offset_data:]),'NO_DATA_AFTER_DIRECTORY_HEADER')
+    return {'status':'PASS','path':'/gate-provenance','beforeMode':'0o444','afterMode':'0o555','uid':0,'gid':0,'mtime':actual['mtime'],'entries':1,'regularFileChanges':0,'sourceChanges':0,'manifestChanges':0,'digest':descriptor['digest'],'diffID':expected_diff_id}
+
+
+def derived_filesystem(base_runtime,base_config,derived_runtime,derived_config,compressed,c):
+    prefix=c['registry']['baseLayers'];diffs=c['registry']['baseDiffIDs']
+    check(base_runtime['layers']==prefix and base_config['rootfs']['diff_ids']==diffs,'PINNED_BASE37_DESCRIPTOR_DIFFID_SET')
+    check(len(derived_runtime['layers'])==38 and derived_runtime['layers'][:37]==prefix,'EXACT_37_LAYER_PREFIX_ONE_NEW')
+    check(derived_config['rootfs']['type']==base_config['rootfs']['type']and len(derived_config['rootfs']['diff_ids'])==38 and derived_config['rootfs']['diff_ids'][:37]==diffs,'EXACT_37_DIFFID_PREFIX')
+    check(derived_config['config']==base_config['config']and derived_config['config']['User']=='10001:10001','UNCHANGED_COMPLETE_RUNTIME_CONFIG_INCLUDING_HEALTHCHECK')
+    check(derived_config['architecture']==base_config['architecture']=='amd64'and derived_config['os']==base_config['os']=='linux','UNCHANGED_LINUX_AMD64')
+    old=base_config['history'];new=derived_config['history'];check(new[:len(old)]==old and len(new)==len(old)+3,'UNCHANGED_BASE_HISTORY_AND_THREE_RECIPE_INSTRUCTIONS')
+    extra=new[len(old):]
+    check(extra[0].get('empty_layer')is True and extra[0]['created_by']=='USER 0:0'and extra[2].get('empty_layer')is True and extra[2]['created_by']=='USER 10001:10001','BUILD_ROOT_RUNTIME_NONROOT')
+    check(not extra[1].get('empty_layer',False)and extra[1]['created_by']=='RUN /usr/bin/chmod 0555 /gate-provenance # buildkit','EXACT_METADATA_HISTORY_EXEC')
+    return layer_metadata_delta(compressed,derived_runtime['layers'][-1],derived_config['rootfs']['diff_ids'][-1],c)
+
+
+def base_permission_evidence(compressed,descriptor,diff_id,c):
+    import gzip,io
+    check(descriptor['mediaType']=='application/vnd.oci.image.layer.v1.tar+gzip','SUPPORTED_BASE_METADATA_LAYER_FORMAT')
+    check(len(compressed)==descriptor['size']and'sha256:'+hashlib.sha256(compressed).hexdigest()==descriptor['digest']==c['filesystem']['baseLayerDigest'],'BASE_PERMISSION_LAYER_DIGEST')
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed))as f:raw=f.read(1024**2+1)
+    check(len(raw)<=1024**2 and'sha256:'+hashlib.sha256(raw).hexdigest()==diff_id,'BASE_PERMISSION_DIFF_ID')
+    with tarfile.open(fileobj=io.BytesIO(raw),mode='r:')as t:
+        members=t.getmembers();check(len(members)==2 and not t.pax_headers,'EXACT_BASE_PERMISSION_ENTRIES')
+        by={m.name.rstrip('/'):m for m in members};check(set(by)=={'gate-provenance','gate-provenance/VALIDATION-MANIFEST.json'},'EXACT_BASE_PERMISSION_PATHS')
+        directory=by['gate-provenance'];check(directory.isdir()and{k:getattr(directory,k)for k in c['filesystem']['before']}==c['filesystem']['before'],'BASE_BEFORE_METADATA_ACTUAL')
+        manifest=by['gate-provenance/VALIDATION-MANIFEST.json'];check(manifest.isfile()and manifest.mode==0o444 and manifest.uid==manifest.gid==0 and not manifest.pax_headers and not manifest.linkname,'BASE_MANIFEST_REGULAR_ROOT0444')
+        value=hashlib.sha256(t.extractfile(manifest).read()).hexdigest();check(value==c['validationManifestSHA256'],'BASE_MANIFEST_BYTES')
+    return {'status':'PASS','mode':'0o444','uid':0,'gid':0,'manifestSHA256':value,'baseRuntimeStatus':'FAIL','directorySearchBits':0,'layer':descriptor['digest'],'diffID':diff_id}
+
+
+class RegistryRead:
+    """Anonymous pull-scope GET only, no user/CI-token transfer or token persistence."""
+    def __init__(self,root):
+        import urllib.request,urllib.parse
+        self.root=root;path=root/'evidence/host/REGISTRY-BLOB-GETS.json';self.receipts=json.loads(path.read_bytes())if path.is_file()else[];self.token=None
+        class Redirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,req,fp,code,msg,headers,newurl):
+                nxt=super().redirect_request(req,fp,code,msg,headers,newurl)
+                if nxt and urllib.parse.urlsplit(req.full_url).netloc!=urllib.parse.urlsplit(newurl).netloc:nxt.remove_header('Authorization')
+                return nxt
+        self.opener=urllib.request.build_opener(Redirect())
+        path='token?'+urllib.parse.urlencode({'service':'ghcr.io','scope':'repository:dsolovei-profzakupivli/pqm-v330-gate-ci:pull'})
+        response=self.request(path,65536,auth=False,secret=True);data=json.loads(response);self.token=data.get('token')or data.get('access_token');check(bool(self.token),'ANONYMOUS_REGISTRY_PULL_UNAVAILABLE')
+    def request(self,path,maximum,auth=True,secret=False):
+        import urllib.request,urllib.error
+        headers={'User-Agent':'PQM-IMG1-v1-read-only-proof','Accept':'application/vnd.oci.image.manifest.v1+json, application/octet-stream'}
+        if auth:headers['Authorization']='Bearer '+self.token
+        receipt={'Method':'GET','path':path,'authorizationSaved':False}
+        try:
+            with self.opener.open(urllib.request.Request('https://ghcr.io/'+path,headers=headers),timeout=45)as response:
+                raw=response.read(maximum+1);check(len(raw)<=maximum,'REGISTRY_PROOF_SIZE_BOUND');receipt['HTTP']=response.status
+                if not secret:receipt.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                return raw
+        except urllib.error.HTTPError as error:receipt['HTTP']=error.code;raise RuntimeError('REGISTRY_GET_PROOF_DENIED:'+str(error.code))from None
+        finally:self.receipts.append(receipt);save(self.root/'evidence/host/REGISTRY-BLOB-GETS.json',self.receipts)
+    def blob(self,descriptor):
+        size=descriptor['size'];check(0<size<=2*1024**2,'SMALL_METADATA_BLOB_ONLY')
+        raw=self.request('v2/dsolovei-profzakupivli/pqm-v330-gate-ci/blobs/'+descriptor['digest'],size)
+        check(len(raw)==size and'sha256:'+hashlib.sha256(raw).hexdigest()==descriptor['digest'],'RAW_OCI_BLOB_DIGEST_SIZE')
+        return raw
+
+
+def verify_derived_delta(root,base_proof,derived_proof,c):
+    def runtime(kind):return json.loads(json.loads((root/('evidence/host/'+kind+'-registry-runtime.json')).read_bytes())['stdout'])
+    base_runtime=runtime('composite');derived_runtime=runtime('derived')
+    check(base_proof['platformManifestDigest']==c['base']['runtimeManifestDigest']and base_proof['configDigest']==c['base']['configDigest'],'BASE_FULL_CONFIG_DESCRIPTOR')
+    reader=RegistryRead(root)
+    try:
+        old_raw=(root/'evidence/host/base-full-config.json').read_bytes();check('sha256:'+hashlib.sha256(old_raw).hexdigest()==c['base']['configDigest'],'REUSE_VERIFIED_BASE_RAW_CONFIG')
+        new_raw=reader.blob(derived_runtime['config'])
+        old=json.loads(old_raw);new=json.loads(new_raw)
+        check(base_runtime['layers']==c['registry']['baseLayers']and len(derived_runtime['layers'])==38 and derived_runtime['layers'][:37]==base_runtime['layers'],'PREFIX_BEFORE_LAYER_DOWNLOAD')
+        layer=derived_runtime['layers'][-1];check(layer['size']<=c['registry']['newCompressedLayerMaximumBytes'],'METADATA_ONLY_LAYER_BOUND')
+        compressed=reader.blob(layer);proof=derived_filesystem(base_runtime,old,derived_runtime,new,compressed,c)
+        (root/'evidence/host/base-full-config.json').write_bytes(old_raw);(root/'evidence/host/derived-full-config.json').write_bytes(new_raw);(root/'evidence/host/derived-metadata-layer.tar.gz').write_bytes(compressed)
+        proof.update(contractSHA256=CONFIG['packaging']['contractSHA256'],recipeSHA256=c['recipe']['sha256'],baseImage=c['base']['image'],derivedImage=derived_proof['image'],prefixLayers=37)
+        save(root/'evidence/host/DERIVED-METADATA-DELTA.json',proof);return proof
+    finally:reader.token=None
+
+
+def verify_packaging_base(root,proof,c):
+    runtime=json.loads(json.loads((root/'evidence/host/composite-registry-runtime.json').read_bytes())['stdout'])
+    check(proof['image']==c['base']['image']and runtime['layers']==c['registry']['baseLayers'],'ACTUAL_BASE37_PREFIX')
+    reader=RegistryRead(root)
+    try:
+        raw=reader.blob(runtime['config']);config=json.loads(raw)
+        check('sha256:'+hashlib.sha256(raw).hexdigest()==c['base']['configDigest']and config['rootfs']['diff_ids']==c['registry']['baseDiffIDs'],'ACTUAL_BASE_FULL_CONFIG')
+        check(hashlib.sha256(json.dumps(config['config']['Env'],separators=(',',':')).encode()).hexdigest()==c['recipe']['baseEnvSHA256'],'ACTUAL_BASE_ENV_PIN')
+        index=c['filesystem']['baseLayerIndex'];check(index==35,'BASE_METADATA_LAYER35')
+        compressed=reader.blob(runtime['layers'][index]);permissions=base_permission_evidence(compressed,runtime['layers'][index],config['rootfs']['diff_ids'][index],c)
+        (root/'evidence/host/base-full-config.json').write_bytes(raw);(root/'evidence/host/base-permission-layer.tar.gz').write_bytes(compressed)
+        save(root/'evidence/host/BASE-PACKAGING-METADATA.json',permissions);return permissions
+    finally:reader.token=None
+
+
+def build_context(root):
+    c=packaging_contract();context=root/'build-context';context.mkdir(exist_ok=False)
+    shutil.copyfile(HERE/CONFIG['packaging']['recipe'],context/'Dockerfile.img1-permissions')
+    check({p.name for p in context.iterdir()}=={'Dockerfile.img1-permissions'},'PACKAGING_RECIPE_ONLY_CONTEXT')
+    save(root/'evidence/host/BUILD-CONTEXT.json',{'files':1,'sourceFilesCopied':0,'manifestCopied':False,'recipeSHA256':c['recipe']['sha256'],'contractSHA256':CONFIG['packaging']['contractSHA256']})
+    return context
+
+
 def build(root):
-    token=os.environ.get('GHCR_TOKEN');check(bool(token),'EPHEMERAL_BUILD_TOKEN_REQUIRED')
-    # Exclusive intent rejects re-entry after any partial build; no automatic rebuild.
-    with (root/'evidence/host/BUILD-INTENT.json').open('x') as f:json.dump({'maximumGateBuilds':1,'inputBuilds':0,'retry':False},f)
-    data,_=manifest_data();origin=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse'])
-    save(root/'evidence/host/PRIMARY-BASE-BUILD-RECEIPT.json',origin)
+    c=packaging_contract();manifest_data();token=os.environ.get('GHCR_TOKEN');check(bool(token),'EPHEMERAL_BUILD_TOKEN_REQUIRED')
+    with(root/'evidence/host/BUILD-INTENT.json').open('x')as f:json.dump({'maximumDerivedBuilds':1,'compositeBuilds':0,'inputBuilds':0,'retry':False,'contractSHA256':CONFIG['packaging']['contractSHA256']},f)
+    gate_origin=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse'])
+    composite=composite_origin(HERE/c['base']['evidenceFile'],c)
+    save(root/'evidence/host/PRIMARY-GATE-ORIGIN.json',gate_origin);save(root/'evidence/host/PRIMARY-COMPOSITE-ORIGIN.json',composite)
     new={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}
-    check(new['attempt']=='1' and new['runId']!=origin['runId'],'NEW_RUN_ATTEMPT1_REQUIRED')
-    auth=root/'docker-auth';auth.mkdir(mode=0o700);builder='pqm-v330-'+new['runId']+'-'+new['attempt']
-    check(re.fullmatch(r'pqm-v330-[0-9]+-[0-9]+',builder),'UNIQUE_BUILDER_NAME')
-    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=builder);env.pop('GHCR_TOKEN',None)
-    created=False
+    check(new['attempt']=='1'and new['runId']not in(gate_origin['runId'],composite['runId']),'NEW_RUN_ATTEMPT1_REQUIRED')
+    auth=root/'docker-auth';auth.mkdir(mode=0o700);builder='pqm-v330-'+new['runId']+'-'+new['attempt'];check(re.fullmatch(r'pqm-v330-[0-9]+-[0-9]+',builder),'UNIQUE_BUILDER_NAME')
+    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=builder);env.pop('GHCR_TOKEN',None);created=False
     try:
         names=call(['docker','buildx','ls','--format','{{.Name}}'],root,'builder-list',env=env,timeout=60)
-        check(builder not in [n.strip().rstrip('*') for n in names.splitlines()],'BUILDER_NAME_CONFLICT')
+        check(builder not in[n.strip().rstrip('*')for n in names.splitlines()],'BUILDER_NAME_CONFLICT')
         call(['docker','buildx','create','--name',builder,'--driver','docker-container'],root,'builder-create',env=env,timeout=60);created=True
         builder_ready(call(['docker','buildx','inspect',builder,'--bootstrap','--timeout','120s'],root,'builder-bootstrap',env=env,timeout=150),builder)
         call(['docker','login','ghcr.io','--username',os.environ['GITHUB_ACTOR'],'--password-stdin'],root,'registry-login',env=env,stdin=token,timeout=60)
-        base=registry_image(root,env,builder,'base',CONFIG['registry']['gate'],origin['originalMetadata'],{k:origin[k] for k in ('runId','attempt','ciSHA')},expected=CONFIG['gateReuse'],input_image=CONFIG['inputReuse']['image'])
-        save(root/'evidence/host/BASE-VERIFICATION.json',{'status':'PASS','originalBuildRun':{k:origin[k] for k in ('runId','attempt','ciSHA')},'verificationRun':new,'proof':base})
-        context=build_context(root)
-        tag=CONFIG['composite']['destination']+':lnx3r1-'+CONFIG['composite']['validationTree']+'-'+new['runId']+'-'+new['attempt']
-        require_tag_absent(root,env,builder,tag)
-        metadata=root/'evidence/host/build-composite.json'
-        args=['docker','buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(metadata),'-t',tag,
-              '-f',str(context/'delta/validation/Dockerfile.v330-gate-v4'),
-              '--build-arg','PQM_VALIDATION_MANIFEST_SHA256='+CONFIG['composite']['manifestSHA256'],
-              '--build-arg','PQM_VALIDATION_DELTA_TREE='+CONFIG['composite']['validationTree'],
-              '--build-arg','PQM_EFFECTIVE_SOURCE_TREE='+CONFIG['composite']['effectiveTree'],str(context)]
-        call(args,root,'build-composite-logs',env=env,timeout=900)
-        proof=registry_image(root,env,builder,'composite',CONFIG['composite']['destination'],json.loads(metadata.read_bytes()),new)
-        image=proof['image'];call(['docker','pull','--platform','linux/amd64',image],root,'pull-composite',env=env,timeout=600)
+        old=registry_image(root,env,builder,'base',CONFIG['registry']['gate'],gate_origin['originalMetadata'],{k:gate_origin[k]for k in('runId','attempt','ciSHA')},expected=CONFIG['gateReuse'],input_image=CONFIG['inputReuse']['image'])
+        base=registry_image(root,env,builder,'composite',CONFIG['registry']['gate'],composite['originalMetadata'],{k:composite[k]for k in('runId','attempt','ciSHA')},expected=c['base'])
+        verify_packaging_base(root,base,c)
+        save(root/'evidence/host/BASE-VERIFICATION.json',{'status':'PASS','gateBase':old,'compositeBase':base,'originalCompositeBuild':'PASS','originalCompositeRuntime':'FAIL','verificationRun':new})
+        context=build_context(root);tag=CONFIG['registry']['gate']+':img1-v1-'+CONFIG['packaging']['contractSHA256'][:12]+'-'+new['runId']+'-'+new['attempt']
+        require_tag_absent(root,env,builder,tag);metadata=root/'evidence/host/build-derived.json'
+        args=['docker','buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(metadata),'-t',tag,'-f',str(context/'Dockerfile.img1-permissions'),str(context)]
+        call(args,root,'build-derived-logs',env=env,timeout=900)
+        proof=registry_image(root,env,builder,'derived',CONFIG['registry']['gate'],json.loads(metadata.read_bytes()),new)
+        delta=verify_derived_delta(root,base,proof,c)
+        image=proof['image'];call(['docker','pull','--platform','linux/amd64',image],root,'pull-derived',env=env,timeout=600)
         info=json.loads(call(['docker','image','inspect',image],root,'image-inspect',env=env))[0]
-        check(info['Id']==proof['configDigest'] and image in info['RepoDigests'] and info['Os']=='linux' and info['Architecture']=='amd64','COMPOSITE_PULL_IDENTITY')
-        check(info['Config']['User']=='10001:10001' and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py'] and info['Config']['WorkingDir']=='/app','IMAGE_EXECUTION_IDENTITY')
-        for key,value in image_labels('composite').items():check(info['Config']['Labels'].get(key)==value,'PULLED_LABEL:'+key)
-        actual_env=dict(v.split('=',1) for v in info['Config']['Env'] if '=' in v)
-        check(actual_env.get('PQM_V330_VALIDATION_MANIFEST')=='/gate-provenance/VALIDATION-MANIFEST.json' and actual_env.get('PQM_V330_VALIDATION_MANIFEST_SHA256')==CONFIG['composite']['manifestSHA256'],'PULLED_MANIFEST_ENV')
-        save(root/'evidence/host/IMAGES.json',{'gate':image,'base':CONFIG['gateReuse']['image']})
-        save(root/'evidence/host/COMPOSITE-BUILD-RECEIPT.json',{'status':'PASS','buildRun':new,'tag':tag,'digest':image,'proof':proof,'imageBytes':info['Size'],'inputBuilds':0,'dependencyReinstalls':0})
-        save(root/'evidence/host/SOURCE-AFTER-BUILD.json',source_identity(root/'source'))
-        check(shutil.disk_usage(root).free>=30*1024**3,'POST_BUILD_DISK_RESERVE_30G')
+        check(info['Id']==proof['configDigest']and image in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','DERIVED_PULL_IDENTITY')
+        check(info['Config']['User']=='10001:10001'and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py']and info['Config']['WorkingDir']=='/app','RUNTIME_EXECUTION_IDENTITY')
+        for key,value in image_labels('derived').items():check(info['Config']['Labels'].get(key)==value,'PULLED_LABEL:'+key)
+        actual_env=dict(v.split('=',1)for v in info['Config']['Env']if'='in v)
+        check(actual_env.get('PQM_V330_VALIDATION_MANIFEST')=='/gate-provenance/VALIDATION-MANIFEST.json'and actual_env.get('PQM_V330_VALIDATION_MANIFEST_SHA256')==CONFIG['composite']['manifestSHA256'],'INHERITED_MANIFEST_ENV')
+        save(root/'evidence/host/IMAGES.json',{'gate':image,'base':c['base']['image'],'originalGateBase':CONFIG['gateReuse']['image']})
+        save(root/'evidence/host/DERIVED-BUILD-RECEIPT.json',{'status':'PASS','contract':'IMG1-v1','contractSHA256':CONFIG['packaging']['contractSHA256'],'buildRun':new,'primaryGateOrigin':{k:gate_origin[k]for k in('runId','attempt','ciSHA')},'primaryCompositeOrigin':{k:composite[k]for k in('runId','attempt','ciSHA')},'originalCompositeRuntime':'FAIL','tag':tag,'digest':image,'proof':proof,'filesystemDelta':delta,'imageBytes':info['Size'],'derivedBuilds':1,'compositeBuilds':0,'inputBuilds':0,'dependencyReinstalls':0})
+        save(root/'evidence/host/SOURCE-AFTER-BUILD.json',source_identity(root/'source'));check(shutil.disk_usage(root).free>=30*1024**3,'POST_BUILD_DISK_RESERVE_30G')
     finally:
         primary=sys.exc_info()[1]
         try:
             if created:
                 try:call(['docker','buildx','rm',builder],root,'builder-cleanup',env=env,timeout=60)
-                except BaseException as e:
-                    save(root/'evidence/host/BUILDER-CLEANUP-FAIL.json',{'error':redacted(repr(e)),'primaryPreserved':primary is not None})
+                except BaseException as cleanup:
+                    save(root/'evidence/host/BUILDER-CLEANUP-FAIL.json',{'error':redacted(repr(cleanup)),'primaryPreserved':primary is not None})
                     if primary is None:raise
         finally:
-            if auth.is_dir() and auth.parent==root:shutil.rmtree(auth)
+            if auth.is_dir()and auth.parent==root:shutil.rmtree(auth)
 
 
 def current(root):
@@ -528,6 +703,7 @@ def current(root):
 
 def probe(root,mode):
     check(mode in ('selfcheck','collect') and os.getuid()==0,'ROOT_HOST_CONTROLLER_REQUIRED')
+    if mode=='selfcheck':require_phases(root,['layout','image-source'])
     image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];args=driver_argv(mode,image,root)
     timed_out=False
     with (root/('evidence/host/driver-'+mode+'.stdout.log')).open('w') as out,(root/('evidence/host/driver-'+mode+'.stderr.log')).open('w') as err:
@@ -546,6 +722,89 @@ def probe(root,mode):
     if mode=='selfcheck':current(root)
 
 
+def require_phases(root,names):
+    for name in names:
+        path=root/('evidence/host/PHASE-'+name+'.json')
+        check(path.is_file()and json.loads(path.read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+name)
+
+
+def collect_postidentity(root):
+    statuses=[]
+    for name in('layout','image-source'):
+        path=root/('evidence/host/PHASE-'+name+'.json');statuses.append(path.is_file()and json.loads(path.read_bytes()).get('status')=='PASS')
+    if all(statuses):addressed(root,'postidentity')
+    else:save(root/'evidence/host/POSTIDENTITY-NOT-RUN.json',{'status':'NOT_RUN','reason':'Layout/source not PASS; failed accepted source guard is not retried during collection','primaryPreserved':True})
+
+
+LAYOUT_CODE='''import hashlib,json,os,pathlib,re,stat,sys,traceback
+out=pathlib.Path('/evidence/layout-precheck.json');report={'status':'FAIL','phase':'layout','ancestors':[],'files':[],'sourceGuardExecuted':False,'statSavedBeforeSourceGuard':True}
+def snapshot(path):
+ p=pathlib.Path(path);s=p.lstat()
+ return {'path':str(p),'mode':oct(stat.S_IMODE(s.st_mode)),'uid':s.st_uid,'gid':s.st_gid,'dev':s.st_dev,'ino':s.st_ino,'nlink':s.st_nlink,'mtime_ns':s.st_mtime_ns,'ctime_ns':s.st_ctime_ns,'directory':stat.S_ISDIR(s.st_mode),'regular':stat.S_ISREG(s.st_mode),'symlink':stat.S_ISLNK(s.st_mode),'readable':os.access(p,os.R_OK,effective_ids=True),'writable':os.access(p,os.W_OK,effective_ids=True),'searchable':os.access(p,os.X_OK,effective_ids=True)}
+def keep_ancestors(paths):
+ seen={r['path']for r in report['ancestors']}
+ for path in paths:
+  if str(path)not in seen:report['ancestors'].append(snapshot(path));seen.add(str(path));out.write_text(json.dumps(report,indent=2))
+def assert_ancestors():
+ for row in report['ancestors']:
+  assert row['directory']and not row['symlink']and row['searchable']and not row['writable'],row
+  if row['path']in('/app','/app/docs','/app/validation'):assert row['mode']=='0o755'and row['uid']==row['gid']==0,row
+try:
+ report.update(actualLinux=sys.platform.startswith('linux'),uid=os.getuid(),euid=os.geteuid(),gid=os.getgid(),egid=os.getegid(),groups=os.getgroups())
+ out.write_text(json.dumps(report,indent=2))
+ assert report['actualLinux']and report['uid']==report['euid']==report['gid']==report['egid']==10001
+ keep_ancestors(['/','/app','/app/docs','/app/validation','/gate-provenance'])
+ gate=next(r for r in report['ancestors']if r['path']=='/gate-provenance')
+ assert gate['mode']=='0o555'and gate['uid']==gate['gid']==0
+ assert_ancestors()
+ manifest=pathlib.Path('/gate-provenance/VALIDATION-MANIFEST.json');before=snapshot(manifest);report['manifest']={'before':before};out.write_text(json.dumps(report,indent=2))
+ assert before['regular']and not before['symlink']and before['nlink']==1 and before['mode']=='0o444'and before['uid']==before['gid']==0 and before['readable']and not before['writable']
+ raw=manifest.read_bytes();pin=hashlib.sha256(raw).hexdigest();assert pin==sys.argv[1]
+ data=json.loads(raw);report['manifest'].update(sha256=pin,bytes=len(raw),after=snapshot(manifest));assert report['manifest']['before']==report['manifest']['after']
+ assert data['product']['AS']=='2a81abdde120149860c1809b115428922a703fe9'and data['validation']['tree']=='ce6c67d87e984f620a5958d4a8ec6f88ef543b8c'and data['effective']['tree']=='effe5b2f464ec1021019b0071f9c42b8c5c33a80'
+ rows=data['validation']['files'];assert len(rows)==19 and len({r['path']for r in rows})==19
+ for row in rows:
+  relative=pathlib.PurePosixPath(row['path']);assert not relative.is_absolute()and '..'not in relative.parts
+  path=pathlib.Path('/app')/row['path'];keep_ancestors(reversed(list(path.parents)));assert_ancestors();before=snapshot(path)
+  assert before['regular']and not before['symlink']and before['nlink']==1 and before['mode']=='0o444'and before['uid']==before['gid']==0 and before['readable']and not before['writable']
+  raw=path.read_bytes();value=hashlib.sha256(raw).hexdigest();assert value==row['sha256']and len(raw)==row['bytes']
+  after=snapshot(path);assert before==after
+  report['files'].append({'path':row['path'],'before':before,'after':after,'sha256':value,'bytes':len(raw)});out.write_text(json.dumps(report,indent=2))
+ mounts=[]
+ def unescape(value):
+  for code,number in(('040',32),('011',9),('012',10),('134',92)):value=value.replace(chr(92)+code,chr(number))
+  return value
+ raw_mounts=pathlib.Path('/proc/self/mountinfo').read_text();report['mountinfo']=raw_mounts
+ for line in raw_mounts.splitlines():
+  fields=line.split();mounts.append({'target':unescape(fields[4]),'options':fields[5].split(',')})
+ for target in('/app','/gate-provenance'):
+  covering=[m for m in mounts if m['target']=='/'or target==m['target']or target.startswith(m['target'].rstrip('/')+'/')]
+  parent=max(covering,key=lambda m:len(m['target']));assert 'ro'in parent['options'],parent
+  assert not any('rw'in m['options']and(m['target']==target or m['target'].startswith(target+'/'))for m in mounts)
+ report.update(status='PASS',sourceGuardExecuted=False,validationFilesRead=19,sourceMountsReadonly=True,statSavedBeforeSourceGuard=True)
+except BaseException as error:
+ report.update(error=type(error).__name__+': '+str(error),traceback=traceback.format_exc());raise
+finally:out.write_text(json.dumps(report,indent=2))
+'''
+
+
+def layout_semantic(d):
+    check(d['status']=='PASS'and d['actualLinux']is True and d['uid']==d['euid']==d['gid']==d['egid']==10001,'ACTUAL_LAYOUT_UID_GID')
+    check(d['sourceGuardExecuted']is False and d['sourceMountsReadonly']is True and d['statSavedBeforeSourceGuard']is True,'LAYOUT_BEFORE_SOURCE_GUARD')
+    parents={r['path']:r for r in d['ancestors']};check({'/','/app','/app/docs','/app/validation','/gate-provenance'}<=set(parents),'ALL_ANCESTOR_STATS')
+    for row in parents.values():check(row['directory']and not row['symlink']and row['searchable']and not row['writable'],'ANCESTOR_SEARCH_READONLY')
+    for name in('/app','/app/docs','/app/validation'):
+        row=parents[name];check(row['mode']=='0o755'and row['uid']==row['gid']==0,'ACTUAL_SOURCE_DIRECTORY_METADATA')
+    gate=parents['/gate-provenance'];check(gate['mode']=='0o555'and gate['uid']==gate['gid']==0,'ACTUAL_DIRECTORY0555_ROOT')
+    manifest=d['manifest'];before=manifest['before'];check(before==manifest['after']and before['regular']and before['nlink']==1 and before['mode']=='0o444'and before['uid']==before['gid']==0 and not before['writable']and manifest['sha256']==CONFIG['composite']['manifestSHA256'],'ACTUAL_CANONICAL_MANIFEST')
+    data=json.loads((HERE/CONFIG['composite']['manifest']).read_bytes());wanted={r['path']:r for r in data['validation']['files']}
+    check(len(d['files'])==d['validationFilesRead']==19 and {r['path']for r in d['files']}==set(wanted),'ACTUAL_EXACT19_READS')
+    for row in d['files']:
+        s=row['before'];check(s==row['after']and s['regular']and not s['symlink']and s['nlink']==1 and s['mode']=='0o444'and s['uid']==s['gid']==0 and s['readable']and not s['writable'],'ACTUAL_VALIDATION_FILE_READONLY')
+        check(row['sha256']==wanted[row['path']]['sha256']and row['bytes']==wanted[row['path']]['bytes'],'ACTUAL_VALIDATION_BYTES')
+    return {'status':'PASS','contract':'IMG1-v1','actualLinux':True,'uid':10001,'gid':10001,'ancestors':len(parents),'validationFiles':19,'manifestSHA256':manifest['sha256'],'sourceGuardExecuted':False}
+
+
 SOURCE_CODE='''import json,os,pathlib,stat,sys
 from validation.v330_gate_source_v4 import verify
 root=pathlib.Path('/app');manifest=pathlib.Path('/gate-provenance/VALIDATION-MANIFEST.json')
@@ -560,6 +819,7 @@ pathlib.Path('/evidence/source-proof.json').write_text(json.dumps({'status':'PAS
 
 
 def phase_command(phase):
+    if phase=='layout':return ['-B','-c',LAYOUT_CODE,CONFIG['composite']['manifestSHA256']]
     if phase in ('image-source','postidentity'):return ['-B','-c',SOURCE_CODE,CONFIG['composite']['manifestSHA256']]
     if phase=='preflight':return ['-B','validation/v330_lnx_preflight_v4.py','--mode','linux','--output','/evidence/preflight']
     if phase=='restart':return ['-B','validation/v330_gate_child_v4.py','validation/v330_notice_restart.py','/evidence/restart.json']
@@ -570,6 +830,7 @@ def phase_command(phase):
 def semantic_proof(folder,phase):
     import importlib.util
     def load(p):return json.loads((folder/p).read_bytes())
+    if phase=='layout':return layout_semantic(load('layout-precheck.json'))
     if phase in ('image-source','postidentity'):
         data=load('source-proof.json')
         proof=data['sourceIdentity'];check(data['status']=='PASS' and data['uid']==10001,'SOURCE_PROOF_UID')
@@ -652,7 +913,7 @@ def addressed_collect(root,phase,primary):
 def addressed(root,phase):
     image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
     if phase in ('preflight','restart','r1'):current(root)
-    predecessors={'preflight':['image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
+    predecessors={'layout':['build'],'image-source':['layout'],'preflight':['layout','image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
     for p in predecessors:check(json.loads((root/('evidence/host/PHASE-'+p+'.json')).read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+p)
     folder=root/'evidence/addressed'/phase;folder.mkdir(parents=True,exist_ok=False);os.chown(folder,10001,10001)
     name='pqm-v330-addressed-'+uuid.uuid4().hex[:16];state={'status':'FAIL','phase':phase,'image':image,'container':name};commands=[]
@@ -704,7 +965,7 @@ def collect(root):
         for folder in [*(root/'evidence/containers').glob('*'),*(root/'evidence/addressed').glob('*')]:
             try:stop_owned(root,folder,image)
             except BaseException as e:errors.append('quiesce '+folder.name+': '+repr(e))
-        for label,operation in [('driver',lambda:probe(root,'collect')),('retention',lambda:current(root)),('postidentity',lambda:addressed(root,'postidentity'))]:
+        for label,operation in [('driver',lambda:probe(root,'collect')),('retention',lambda:current(root)),('postidentity',lambda:collect_postidentity(root))]:
             try:operation()
             except BaseException as e:errors.append(label+': '+repr(e))
         for p in (root/'evidence/addressed').glob('*/EXTERNAL-ADDRESSED.json'):
@@ -739,14 +1000,14 @@ def export(root):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','build','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','build','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     if a.phase == 'verify-current': current(root); return
     if a.phase == 'export': export(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare':prepare,'build':build,'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':lambda r:addressed(r,'r1'),'collect':collect}[a.phase](root)
+        {'prepare':prepare,'build':build,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':lambda r:addressed(r,'r1'),'collect':collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise

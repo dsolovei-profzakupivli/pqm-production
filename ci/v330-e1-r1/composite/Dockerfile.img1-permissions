@@ -1,0 +1,4 @@
+FROM ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:33ad0efe2c0d142f59cff2cec5cf75657515deff77445087070e5bbe5017de3d
+USER 0:0
+RUN ["/usr/bin/chmod", "0555", "/gate-provenance"]
+USER 10001:10001
