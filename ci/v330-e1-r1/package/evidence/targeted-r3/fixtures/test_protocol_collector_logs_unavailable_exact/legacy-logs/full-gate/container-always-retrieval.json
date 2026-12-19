@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "target": "pqm-v330-v3-0123456789abcdef",
+  "logFile": null,
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "Error: logs unavailable",
+  "error": "AssertionError('DOCKER_LOGS_FAILED')"
+}

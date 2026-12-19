@@ -1,0 +1,33 @@
+[
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "pqm-v330-v3-0123456789abcdef"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"State\": {\"Running\": false, \"ExitCode\": 7, \"OOMKilled\": false}}]",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "logs",
+      "--timestamps",
+      "pqm-v330-v3-0123456789abcdef"
+    ],
+    "exitCode": 0,
+    "stdout": "owned container output",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "pqm-v330-v3-0123456789abcdef"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"State\": {\"Running\": false, \"ExitCode\": 7, \"OOMKilled\": false}}]",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "all1449PriorLogicalUnchanged": true,
+  "all1353PriorPhysicalUnchanged": true,
+  "productMigrationsConfigPinsChanges": 0,
+  "closedContours": {
+    "AGG-1": {
+      "path": "validation/v330_gate_accounting_v3.py",
+      "sha256": "d4855a7f2c0f15589974f3abcee289246494533c6a0153dd4ea453cc1702605e",
+      "newSha256": "d4855a7f2c0f15589974f3abcee289246494533c6a0153dd4ea453cc1702605e",
+      "unchanged": true
+    },
+    "ROUTE-1": {
+      "path": "validation/v330_gate_routes_v3.py",
+      "sha256": "c09e56f682e4819e8c9b33bcdd338ef9805346a45b45e4710d26b8a4beaa5eba",
+      "newSha256": "c09e56f682e4819e8c9b33bcdd338ef9805346a45b45e4710d26b8a4beaa5eba",
+      "unchanged": true
+    },
+    "S-1": {
+      "path": "validation/v330_gate_child_v3.py",
+      "sha256": "ae764c2fd6b695e85aad0aebd43c0075421b0d54e66dbe9f8abc57f2917ff286",
+      "newSha256": "ae764c2fd6b695e85aad0aebd43c0075421b0d54e66dbe9f8abc57f2917ff286",
+      "unchanged": true
+    },
+    "Gate": {
+      "path": "validation/docker_release_gate_v330_v3.py",
+      "sha256": "67c4364763ea2d4cdbb02e91d64dbb02ee65fa4f51eadabf8b9f94cd40ff8efb",
+      "newSha256": "67c4364763ea2d4cdbb02e91d64dbb02ee65fa4f51eadabf8b9f94cd40ff8efb",
+      "unchanged": true
+    }
+  },
+  "acceptedContoursExecutedThisTask": false
+}

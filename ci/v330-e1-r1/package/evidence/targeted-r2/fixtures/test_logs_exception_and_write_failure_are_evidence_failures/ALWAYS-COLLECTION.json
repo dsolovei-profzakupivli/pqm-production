@@ -1,0 +1,58 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_logs_exception_and_write_failure_are_evidence_failures\\primary\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-0c15a0c8b6c04219",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "FAIL",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": null,
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "error": "PermissionError('own forced log write denial')"
+      },
+      "previousStatus": "FAIL",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_NAME_MISMATCH')",
+      "evidenceError": "AssertionError('MANDATORY_DOCKER_LOGS_UNAVAILABLE')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_logs_exception_and_write_failure_are_evidence_failures\\write\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-f133ddc864ae43a4",
+      "executionStatus": "PASS",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "FAIL",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": null,
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "error": "PermissionError('own forced log write denial')"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "containerIdentity": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "pqm-v330-v3-f133ddc864ae43a4",
+        "created": "2026-12-18T15:00:00Z",
+        "startedAt": "2026-12-18T15:01:00Z",
+        "finishedAt": "2026-12-18T15:02:00Z"
+      },
+      "containerOutcome": "success",
+      "evidenceError": "AssertionError('MANDATORY_DOCKER_LOGS_UNAVAILABLE')"
+    }
+  ]
+}

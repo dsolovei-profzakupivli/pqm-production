@@ -1,0 +1,27 @@
+{
+  "status": "FAIL",
+  "container": "pqm-v330-v3-83615355c8974cd3",
+  "scenario": "gate",
+  "image": "fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "containerId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "waitExitCode": 137,
+  "executionStatus": "FAIL",
+  "collectionStatus": "FAIL",
+  "retentionStatus": "NOT_APPLICABLE",
+  "logs": {
+    "status": "PASS",
+    "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "logFile": "container.log",
+    "exitCode": 0,
+    "stdout": "owned container output",
+    "stderr": "",
+    "bytes": 22,
+    "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+  },
+  "previousStatus": "FAIL",
+  "containerExitCode": 137,
+  "OOMKilled": true,
+  "running": false,
+  "executionError": "AssertionError('EXIT_STATUS_MISMATCH')",
+  "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+}

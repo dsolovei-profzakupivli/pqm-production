@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "files": 3,
+  "commands": [
+    {
+      "args": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "-c",
+        "core.eol=lf",
+        "apply",
+        "--no-index",
+        "--whitespace=error-all",
+        "--check",
+        "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\PQM-V33.0-CI-E1-R1-v4.patch"
+      ],
+      "exitCode": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "git",
+        "-c",
+        "core.autocrlf=false",
+        "-c",
+        "core.eol=lf",
+        "apply",
+        "--no-index",
+        "--whitespace=error-all",
+        "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\PQM-V33.0-CI-E1-R1-v4.patch"
+      ],
+      "exitCode": 0,
+      "stderr": ""
+    }
+  ],
+  "temporaryRemoved": true
+}

@@ -1,0 +1,484 @@
+diff --git a/docs/V330_CI_E1_R1_V4_UA.md b/docs/V330_CI_E1_R1_V4_UA.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c49c4670b0fe2207e08c35b8dec1d3003aeaaab
+--- /dev/null
++++ b/docs/V330_CI_E1_R1_V4_UA.md
+@@ -0,0 +1,74 @@
++# V33.0: CI-E1-R1, host driver/always collector v4
++
++Лише адресна корекція зовнішнього driver/collector. Чинні AGG-1, ROUTE-1, S-1,
++Gate v3, current142 та інші прийняті контракти залишаються незмінними. Старий
++v330_ci_driver_v3.py — історичний файл, його assertions/pins не редагуються.
++
++## Активний host entry point
++
++У всіх трьох командах recipe docs/V330_LINUX_CI_RECIPE_V3_UA.md використовувати
++`python -B -m validation.v330_ci_driver_v4` з попередніми параметрами:
++
++```sh
++python -B -m validation.v330_ci_driver_v4 --mode selfcheck \
++  --image "$GATE_IMAGE_DIGEST" --evidence "$EVIDENCE" --closure "$PACKAGE/closure" \
++  --memory "$TEST_MEMORY" --cpus "$TEST_CPUS"
++python -B -m validation.v330_ci_driver_v4 --mode gate \
++  --image "$GATE_IMAGE_DIGEST" --evidence "$EVIDENCE" --closure "$PACKAGE/closure" \
++  --memory "$TEST_MEMORY" --cpus "$TEST_CPUS"
++```
++
++Always/finally collection та artifact upload потрібні також після FAIL/timeout:
++
++```sh
++python -B -m validation.v330_ci_driver_v4 --mode collect \
++  --image "$GATE_IMAGE_DIGEST" --evidence "$EVIDENCE" --closure "$PACKAGE/closure" \
++  --memory "$TEST_MEMORY" --cpus "$TEST_CPUS"
++```
++
++Dockerfile.v330-gate-v3, entry point самого Gate, closure/locks/requirements,
++mounts, UID10001, budgets і resource criteria не змінюються. Образ має відповідати
++новому exact source tree; host-код v4 має бути саме з цього пакета.
++
++## Виправлене приймання доказів
++
++Primary зберігає immutable container ID із docker create. Наступні Docker запити
++адресовані цьому ID, а не потенційно повторно використаному імені. Inspect фіксує
++ID/name/Created/StartedAt/FinishedAt та image; inspect до/після отримання журналів
++мають відповідати одному запуску. Wait/actual ExitCode/OOMKilled звіряються зі
++scenario; неповні або суперечливі дані не дають PASS.
++
++Docker logs returncode!=0, transport exception або помилка запису log — FAIL
++збору доказів. stdout/stderr/returncode або exception збережені в окремому
++*-retrieval.json та host command ledger. Текст Docker-помилки не записується як
++успішний container.log. Успішний порожній log допустимий, якщо docker logs exit0
++і файл із точними bytes/hash фактично збережений.
++
++Always collector перевіряє АКТУАЛЬНИЙ inspect/exit/OOM, run identity, fresh logs
++та всі потрібні artifacts. Старий PASS не має пріоритету. Інший ID/name/image,
++restart того самого ID, зміна стану під час збору, missing inspect/receipt/log/
++artifact — FAIL. Старий EXTERNAL-RESULT не переписується collector-ом; новий
++ALWAYS-COLLECTION окремий. Історичні receipts без прив'язки до конкретного run
++не перетворюються автоматично на current proof.
++
++executionStatus означає підтвердження відповідності виконання scenario;
++collectionStatus — поточний збір доказів; retentionStatus — окремий selfcheck
++результат або NOT_APPLICABLE для справжнього Gate. Контрольовані fail7, SIGKILL137
++та OOM137/OOMKilled=true є позитивними selfcheck сценаріями за повних доказів.
++Звичайний Gate exit7 або OOM не стає PASS. Повторний успішний collector не змінює
++історичний primary receipt і не переписує самостійно RETENTION-SELF-CHECK header.
++
++## Межі підтвердження
++
++Локальні v4 tests моделюють Docker replies/UID metadata й використовують лише
++власні synthetic files; actual Docker/UID10001/OOM retention NOT_RUN. Реальні
++чотири Docker сценарії залишаються обов'язковим ПЕРШИМ блокуючим Linux CI етапом.
++Повний Windows/current/history/document/browser/migration/resources не повторювати
++для цієї корекції. Linux full Gate потрібний далі за окремим погодженням.
++
++Production/Sandbox/DB/Google/Apps Script/Render/integrations недоторкані.
++Docker/WSL не встановлювати; commit/push/CI/merge/deployment не виконувати.
++Канонічна політика D:/AI/Codex/Projects/PQM-LOCAL-MATERIALS-POLICY-UA.txt діє для всіх
++PQM версій; prior packages/manifests/SEAL/FAIL/ERROR/SKIP/NO-GO та незалежні докази
++захищені. Historical deletion не погоджено, post-deployment audit ще не настав.
++Загальний NO-GO. Після локального завершення — STOP.
+diff --git a/validation/test_ci_e1_r1_v4.py b/validation/test_ci_e1_r1_v4.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a662c8715be92f8d880269466cafee73bc83e0f
+--- /dev/null
++++ b/validation/test_ci_e1_r1_v4.py
+@@ -0,0 +1,178 @@
++"""Only driver/collector control flow. Docker/UID/inspect replies are synthetic."""
++from pathlib import Path
++from unittest.mock import patch
++import ast,copy,hashlib,json,os,subprocess,tempfile,unittest
++from validation import v330_ci_driver_v4 as d
++from validation.v330_gate_artifacts_v3 import atomic_json,persist
++IMAGE='fixture@sha256:'+'0'*64
++TRACES=[]
++
++def gate_files(folder):
++    folder.mkdir(parents=True)
++    ids=['fixture.actual'];value={'status':'PASS','testsRun':1,'expectedCount':1,'complete':True,
++      'expectedIds':ids,'collectedIds':ids,'outcomes':[{'id':ids[0],'status':'PASS'}]}
++    job={'name':'required','kind':'unittest','relativeResult':'case.json','result':str(folder/'case.json'),'expected':ids}
++    atomic_json(folder/'PLAN.json',{'jobs':[job],'strictLinux':False});atomic_json(folder/'case.json',value)
++    (folder/'required.log').write_text('owned synthetic fixture',encoding='utf-8')
++    persist(folder,{'status':'PASS','sourceUnchanged':True,'jobs':[{**job,'status':'PASS','exitCode':0}]})
++
++def probe_files(folder):
++    folder.mkdir(parents=True);files=[]
++    for name in ('outcomes.json','resources.json','probe.log','screenshot.png'):
++        raw=b'own synthetic driver fixture';(folder/name).write_bytes(raw)
++        files.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
++    atomic_json(folder/'PROBE-MANIFEST.json',{'uid':10001,'fixtureOnly':True,'files':files})
++    atomic_json(folder/'READY.json',{'ready':True})
++
++class DockerReplies:
++    def __init__(self,folder,scenario=None):
++        self.folder=folder;self.scenario=scenario;self.name='pqm-v330-v3-0123456789abcdef';self.id='a'*64
++        self.exit,self.oom=d.expected(scenario or 'gate');self.logs_code=0;self.empty=False
++        self.legacy=False;self.inspect_code=0;self.logs_raise=False;self.before_changes={};self.after_changes={};self.calls=0
++    def inspected(self):
++        value={'Id':self.id,'Name':'/'+self.name,'Created':'2026-12-18T15:00:00Z','Config':{'Image':IMAGE},
++          'State':{'Running':False,'ExitCode':self.exit,'OOMKilled':self.oom,'StartedAt':'2026-12-18T15:01:00Z','FinishedAt':'2026-12-18T15:02:00Z'}}
++        if self.legacy:return {'State':{'Running':False,'ExitCode':self.exit,'OOMKilled':self.oom}}
++        changes=self.before_changes if self.calls%2 else self.after_changes or self.before_changes
++        for key,val in changes.items():
++            if key in value['State']:value['State'][key]=val
++            elif key=='Image':value['Config']['Image']=val
++            else:value[key]=val
++        return value
++    def __call__(self,command,**kwargs):
++        assert command[0]=='docker','REAL_EXTERNAL_COMMAND_FORBIDDEN'
++        kind=command[1]
++        if kind=='create':
++            self.name=command[command.index('--name')+1]
++            probe_files(self.folder/'probe')if self.scenario else gate_files(self.folder/'gate')
++            return subprocess.CompletedProcess(command,0,'fixture-container'if self.legacy else self.id,'')
++        if kind in ('start','kill'):return subprocess.CompletedProcess(command,0,'fixture-container','')
++        if kind=='wait':return subprocess.CompletedProcess(command,0,str(self.exit)+'\n','')
++        if kind=='inspect':
++            self.calls+=1
++            return subprocess.CompletedProcess(command,self.inspect_code,json.dumps([self.inspected()])if not self.inspect_code else '', 'Error: inspect unavailable'if self.inspect_code else '')
++        if kind=='logs':
++            if self.logs_raise:raise OSError('forced docker logs transport error')
++            return subprocess.CompletedProcess(command,self.logs_code,''if self.logs_code or self.empty else 'owned container output', 'Error: logs unavailable'if self.logs_code else '')
++        raise AssertionError('Unmocked Docker command: '+kind)
++
++class DriverCollectorR1(unittest.TestCase):
++    def setUp(self):
++        base=os.environ.get('PQM_CI_E1_R1_PROOFS')
++        if base:
++            self.root=Path(base)/self._testMethodName;self.root.mkdir(parents=True,exist_ok=False)
++        else:
++            temp=tempfile.TemporaryDirectory(prefix='pqm-ci-r1-');self.addCleanup(temp.cleanup);self.root=Path(temp.name)
++    @classmethod
++    def tearDownClass(cls):
++        base=os.environ.get('PQM_CI_E1_R1_PROOFS')
++        if base:atomic_json(Path(base)/'SCENARIOS.json',{'actualDockerExecuted':False,'UIDMetadataMocked':True,'scenarios':TRACES})
++    def primary(self,label='primary',scenario=None,**changes):
++        folder=self.root/label/'run';fake=DockerReplies(folder,scenario)
++        for key,value in changes.items():setattr(fake,key,value)
++        native=Path.stat;target_spelling=os.path.normcase(str(folder.resolve()))
++        def owner(path,*args,**kwargs):
++            value=native(path,*args,**kwargs)
++            if os.path.normcase(str(path))==target_spelling:
++                parts=list(value);parts[4]=10001;return os.stat_result(parts)
++            return value
++        with patch.object(d.os,'getuid',return_value=10001,create=True),patch.object(Path,'stat',owner),patch.object(d.subprocess,'run',side_effect=fake):
++            result=d.run_container(IMAGE,folder,self.root/'closure','fixture-memory','fixture-cpu',scenario)
++        TRACES.append({'test':self._testMethodName,'phase':'primary','label':label,'scenario':scenario or 'gate',
++          'status':result['status'],'executionStatus':result['executionStatus'],'collectionStatus':result['collectionStatus'],
++          'retentionStatus':result['retentionStatus'],'logsExit':result['logs'].get('exitCode'),'actualDockerExecuted':False})
++        return folder,fake,result
++    def collect(self,folder,fake):
++        fake.calls=0
++        with patch.object(d.subprocess,'run',side_effect=fake):report=d.collect_existing(folder.parent)
++        row=report['results'][0]
++        TRACES.append({'test':self._testMethodName,'phase':'always','label':folder.name,'status':report['status'],
++          'executionStatus':row.get('executionStatus'),'collectionStatus':row.get('collectionStatus'),
++          'retentionStatus':row.get('retentionStatus'),'error':row.get('executionError')or row.get('evidenceError'),'actualDockerExecuted':False})
++        return report,row
++    def test_protocol_primary_logs_unavailable_exact(self):
++        folder,fake,result=self.primary(legacy=True,logs_code=1)
++        self.assertEqual(result['status'],'FAIL');self.assertEqual(result['logs']['exitCode'],1)
++        self.assertEqual(result['logs']['stderr'],'Error: logs unavailable')
++        self.assertIn('MANDATORY_DOCKER_LOGS',result['evidenceError']);self.assertFalse((folder/'container.log').exists())
++        self.assertIsNone(result['logs']['logFile'])
++    def legacy_collector(self,label,code,oom,logs_code):
++        folder=self.root/label/'full-gate';gate_files(folder/'gate')
++        name='pqm-v330-v3-0123456789abcdef'
++        receipt={'status':'PASS','container':name,'scenario':'gate','waitExitCode':0,'containerExitCode':0,'OOMKilled':False}
++        atomic_json(folder/'EXTERNAL-RESULT.json',receipt)
++        fake=DockerReplies(folder);fake.legacy=True;fake.exit=code;fake.oom=oom;fake.logs_code=logs_code
++        return folder,*self.collect(folder,fake)
++    def test_protocol_collector_gate_fail_exact(self):
++        folder,report,row=self.legacy_collector('legacy-fail',7,False,0)
++        self.assertEqual(report['status'],'FAIL');self.assertEqual(row['containerExitCode'],7);self.assertIn('EXIT_STATUS_MISMATCH',row['executionError'])
++    def test_protocol_collector_gate_oom_exact(self):
++        folder,report,row=self.legacy_collector('legacy-oom',137,True,0)
++        self.assertEqual(report['status'],'FAIL');self.assertEqual(row['containerExitCode'],137);self.assertIs(row['OOMKilled'],True)
++        self.assertIn('EXIT_STATUS_MISMATCH',row['executionError'])
++    def test_protocol_collector_logs_unavailable_exact(self):
++        folder,report,row=self.legacy_collector('legacy-logs',0,False,1)
++        self.assertEqual(report['status'],'FAIL');self.assertIn('MANDATORY_DOCKER_LOGS',row['evidenceError'])
++        self.assertEqual(row['logs']['stderr'],'Error: logs unavailable');self.assertFalse((folder/'container-always.log').exists())
++    def test_gate_positive_primary_and_always(self):
++        folder,fake,result=self.primary();self.assertEqual(result['status'],'PASS')
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'PASS');self.assertEqual(row['retentionStatus'],'NOT_APPLICABLE')
++    def test_all_four_retention_scenarios_stay_positive(self):
++        for scenario in ('success','fail','kill','oom'):
++            with self.subTest(scenario=scenario):
++                folder,fake,result=self.primary(scenario,scenario)
++                self.assertEqual(result['status'],'PASS');self.assertEqual(result['executionStatus'],'PASS');self.assertEqual(result['retentionStatus'],'PASS')
++                report,row=self.collect(folder,fake);self.assertEqual(report['status'],'PASS');self.assertEqual(row['retentionStatus'],'PASS')
++    def test_unexpected_gate_failure_or_oom_stays_failure(self):
++        for label,code,oom in (('fail',7,False),('oom',137,True)):
++            folder,fake,result=self.primary(label,exit=code,oom=oom);self.assertEqual(result['status'],'FAIL')
++    def test_current_state_overrides_stale_pass_receipt(self):
++        for label,code,oom in (('fail',7,False),('oom',137,True),('oom-flag',0,True)):
++            folder,fake,result=self.primary(label);saved=(folder/'EXTERNAL-RESULT.json').read_bytes()
++            fake.exit=code;fake.oom=oom;report,row=self.collect(folder,fake)
++            self.assertEqual(report['status'],'FAIL');self.assertEqual((folder/'EXTERNAL-RESULT.json').read_bytes(),saved)
++    def test_container_id_name_image_and_run_times_must_match(self):
++        for label,changes in (('id',{'Id':'b'*64}),('name',{'Name':'/another-container'}),
++                              ('image',{'Image':'different@sha256:'+'1'*64}),('restart',{'StartedAt':'2026-12-18T15:03:00Z','FinishedAt':'2026-12-18T15:04:00Z'})):
++            folder,fake,result=self.primary(label);fake.before_changes=changes
++            report,row=self.collect(folder,fake);self.assertEqual(report['status'],'FAIL')
++    def test_state_change_during_log_collection_is_rejected(self):
++        folder,fake,result=self.primary();fake.after_changes={'StartedAt':'2026-12-18T15:03:00Z'}
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'FAIL')
++    def test_primary_logs_failure_preserves_execution_result(self):
++        folder,fake,result=self.primary(logs_code=1)
++        self.assertEqual(result['executionStatus'],'PASS');self.assertEqual(result['collectionStatus'],'FAIL');self.assertEqual(result['status'],'FAIL')
++    def test_logs_exception_and_write_failure_are_evidence_failures(self):
++        folder,fake,result=self.primary(logs_raise=True)
++        self.assertEqual(result['status'],'FAIL');self.assertIn('forced docker logs',result['logs']['error'])
++        folder,fake,result=self.primary('write');native=Path.open
++        def denied(path,*args,**kwargs):
++            if path.name=='container-always.log':raise PermissionError('own forced log write denial')
++            return native(path,*args,**kwargs)
++        with patch.object(Path,'open',denied):report,row=self.collect(folder,fake)
++        self.assertEqual(report['status'],'FAIL');self.assertIn('write denial',row['logs']['error'])
++    def test_empty_successful_docker_logs_are_valid(self):
++        folder,fake,result=self.primary(empty=True);self.assertEqual(result['status'],'PASS');self.assertEqual((folder/'container.log').stat().st_size,0)
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'PASS')
++    def test_missing_current_inspect_or_artifacts_cannot_pass(self):
++        folder,fake,result=self.primary('inspect');fake.inspect_code=1
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'FAIL')
++        folder,fake,result=self.primary('artifacts');(folder/'gate/case.json').unlink()
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'FAIL')
++    def test_missing_run_identity_or_wait_receipt_is_rejected(self):
++        for key in ('containerIdentity','waitExitCode','containerId'):
++            folder,fake,result=self.primary(key);state=json.loads((folder/'EXTERNAL-RESULT.json').read_bytes());state.pop(key)
++            atomic_json(folder/'EXTERNAL-RESULT.json',state);report,row=self.collect(folder,fake);self.assertEqual(report['status'],'FAIL')
++    def test_old_log_file_does_not_mask_latest_log_error(self):
++        folder,fake,result=self.primary();report,row=self.collect(folder,fake);old=(folder/'container-always.log').read_bytes()
++        fake.logs_code=1;report,row=self.collect(folder,fake)
++        self.assertEqual(report['status'],'FAIL');self.assertIsNone(row['logs']['logFile']);self.assertEqual((folder/'container-always.log').read_bytes(),old)
++    def test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt(self):
++        folder,fake,result=self.primary(logs_code=1);saved=(folder/'EXTERNAL-RESULT.json').read_bytes();fake.logs_code=0
++        report,row=self.collect(folder,fake);self.assertEqual(report['status'],'PASS');self.assertEqual((folder/'EXTERNAL-RESULT.json').read_bytes(),saved)
++    def test_three_unchanged_driver_routines_retain_exact_ast(self):
++        root=Path(__file__).resolve().parent
++        trees=[ast.parse((root/name).read_bytes())for name in ('v330_ci_driver_v3.py','v330_ci_driver_v4.py')]
++        for name in ('verify_probe','validate_selfcheck','main'):
++            nodes=[next(n for n in t.body if isinstance(n,ast.FunctionDef)and n.name==name)for t in trees]
++            self.assertEqual(ast.dump(nodes[0],include_attributes=False),ast.dump(nodes[1],include_attributes=False))
+diff --git a/validation/v330_ci_driver_v4.py b/validation/v330_ci_driver_v4.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3132138ce61253dafe8810232b79aec7c215b120
+--- /dev/null
++++ b/validation/v330_ci_driver_v4.py
+@@ -0,0 +1,214 @@
++"""CI-E1-R1 only: current Docker state, run identity and mandatory host logs.
++
++No Docker is executed by the local tests. Accepted v3 artifact verification,
++selfcheck validation and CLI flow are retained unchanged below.
++"""
++from pathlib import Path
++import argparse,hashlib,json,os,re,subprocess,sys,time,uuid
++from validation.v330_gate_artifacts_v3 import atomic_json,verify
++
++def expected(scenario):
++    assert scenario in ('gate','success','fail','kill','oom'),'UNKNOWN_SCENARIO'
++    return (0 if scenario in ('gate','success')else 7 if scenario=='fail'else 137),scenario=='oom'
++
++def identity(info):
++    value={'id':info['Id'],'name':info['Name'].lstrip('/'),'created':info['Created'],
++           'startedAt':info['State']['StartedAt'],'finishedAt':info['State']['FinishedAt']}
++    assert re.fullmatch(r'[0-9a-f]{64}',value['id']),'INVALID_CONTAINER_ID'
++    assert all(isinstance(v,str)and v and not v.startswith('0001-')for v in value.values()),'INCOMPLETE_RUN_IDENTITY'
++    return value
++
++def inspect_current(call,folder,stem,target):
++    diagnostic={'status':'FAIL','target':target}
++    try:
++        proc=call(['inspect',target],check=False)
++        diagnostic.update(exitCode=proc.returncode,stdout=proc.stdout,stderr=proc.stderr)
++        assert proc.returncode==0,'DOCKER_INSPECT_FAILED'
++        parsed=json.loads(proc.stdout);assert isinstance(parsed,list)and len(parsed)==1,'INVALID_INSPECT_REPLY'
++        atomic_json(folder/(stem+'.json'),parsed)
++        diagnostic['status']='PASS';return parsed[0]
++    except Exception as error:diagnostic['error']=repr(error);return None
++    finally:atomic_json(folder/(stem+'-retrieval.json'),diagnostic)
++
++def collect_logs(call,folder,stem,target):
++    receipt={'status':'FAIL','target':target,'logFile':None}
++    try:
++        proc=call(['logs','--timestamps',target],check=False)
++        receipt.update(exitCode=proc.returncode,stdout=proc.stdout,stderr=proc.stderr)
++        assert proc.returncode==0,'DOCKER_LOGS_FAILED'
++        # On success both CLI streams belong to the container. On error neither
++        # is promoted to a successful log: diagnostics stay in the JSON receipt.
++        path=folder/(stem+'.log')
++        with path.open('w',encoding='utf-8')as handle:
++            handle.write(proc.stdout+proc.stderr);handle.flush();os.fsync(handle.fileno())
++        receipt.update(status='PASS',logFile=path.name,bytes=path.stat().st_size,
++                       sha256=hashlib.sha256(path.read_bytes()).hexdigest())
++    except Exception as error:receipt['error']=repr(error)
++    atomic_json(folder/(stem+'-retrieval.json'),receipt)
++    return receipt
++
++def assess(folder,receipt,before,after,logs,*,prior):
++    row={'status':'FAIL','executionStatus':'UNKNOWN','collectionStatus':'FAIL',
++         'retentionStatus':'NOT_APPLICABLE'if receipt.get('scenario')=='gate'else 'FAIL',
++         'logs':logs,'previousStatus':receipt.get('status')}
++    latest=after if after is not None else before
++    if latest is not None:
++        state=latest.get('State',{})
++        row.update(containerExitCode=state.get('ExitCode'),OOMKilled=state.get('OOMKilled'),running=state.get('Running'))
++    try:
++        assert after is not None,'CURRENT_INSPECT_MISSING'
++        code,oom=expected(receipt['scenario']);state=after['State']
++        assert state.get('Running')is False,'CONTAINER_STILL_RUNNING'
++        assert type(state.get('ExitCode'))is int and state['ExitCode']==code,'EXIT_STATUS_MISMATCH'
++        assert type(state.get('OOMKilled'))is bool and state['OOMKilled']is oom,'OOM_STATUS_MISMATCH'
++        assert type(receipt.get('waitExitCode'))is int and receipt['waitExitCode']==code,'WAIT_RECEIPT_MISMATCH'
++        if prior:
++            assert receipt.get('containerExitCode')==code and receipt.get('OOMKilled')is oom,'PRIOR_EXECUTION_RECEIPT_MISMATCH'
++        current=identity(after)
++        assert current['name']==receipt['container'],'CONTAINER_NAME_MISMATCH'
++        assert re.fullmatch(r'[0-9a-f]{64}',receipt.get('containerId',''))and current['id']==receipt['containerId'],'CONTAINER_ID_MISMATCH'
++        assert after['Config']['Image']==receipt['image'],'CONTAINER_IMAGE_MISMATCH'
++        if prior:assert current==receipt.get('containerIdentity'),'RUN_IDENTITY_CHANGED'
++        assert before is not None and current==identity(before)and before['State']['ExitCode']==code and before['State']['OOMKilled']is oom,'INSPECT_CHANGED_DURING_COLLECTION'
++        row.update(executionStatus='PASS',containerIdentity=current,
++                   containerOutcome='success'if code==0 else 'expected-'+receipt['scenario'])
++    except Exception as error:row.update(executionStatus='FAIL',executionError=repr(error))
++    try:
++        assert before is not None and after is not None,'REQUIRED_CURRENT_INSPECT_MISSING'
++        assert logs.get('status')=='PASS'and logs.get('exitCode')==0,'MANDATORY_DOCKER_LOGS_UNAVAILABLE'
++        assert row['executionStatus']=='PASS','CURRENT_EXECUTION_NOT_CONFIRMED'
++        log=folder/logs['logFile'];assert log.is_file()and log.stat().st_size==logs['bytes']and hashlib.sha256(log.read_bytes()).hexdigest()==logs['sha256'],'CURRENT_LOG_EVIDENCE_MISSING'
++        proof=verify(folder/'gate')if receipt['scenario']=='gate'else verify_probe(folder/'probe')
++        row.update(collectionStatus='PASS',evidenceProof=proof,status='PASS')
++        if receipt['scenario']!='gate':row['retentionStatus']='PASS'
++    except Exception as error:row['evidenceError']=repr(error)
++    return row
++
++def run_container(image,evidence,closure,memory,cpus,scenario=None):
++    evidence=Path(evidence).resolve();evidence.mkdir(parents=True,exist_ok=False)
++    if os.getuid()==0:os.chown(evidence,10001,10001)
++    assert evidence.stat().st_uid==10001,'PREPARE_EVIDENCE_DIRECTORY_FOR_UID10001'
++    name='pqm-v330-v3-'+uuid.uuid4().hex[:16];commands=[]
++    state={'status':'FAIL','container':name,'scenario':scenario or 'gate','image':image}
++    def call(args,check=True):
++        command=['docker',*args]
++        try:
++            proc=subprocess.run(command,capture_output=True,text=True)
++            commands.append({'args':command,'exitCode':proc.returncode,'stdout':proc.stdout,'stderr':proc.stderr})
++        except Exception as error:
++            commands.append({'args':command,'error':repr(error)});atomic_json(evidence/'host-commands.json',commands);raise
++        atomic_json(evidence/'host-commands.json',commands)
++        if check and proc.returncode:raise RuntimeError('Docker host command failed: '+str(args))
++        return proc
++    command=['create','--name',name,'--network','none','--read-only','--user','10001:10001',
++      '--memory',memory,'--cpus',cpus,'--shm-size','1g','--tmpfs','/tmp:rw,nosuid,nodev,size=8g',
++      '--mount','type=bind,src='+str(evidence)+',dst=/evidence',
++      '--mount','type=bind,src='+str(Path(closure).resolve())+',dst=/gate-inputs/closure,readonly',
++      '-e','PQM_V330_CLOSURE=/gate-inputs/closure']
++    if scenario:command+=['--entrypoint','python']
++    command+=[image]
++    if scenario:command+=['-B','-m','validation.v330_ci_artifact_probe_v3','--output','/evidence/probe','--scenario',scenario]
++    else:command+=['--strict-linux','--scope','all','--output','/evidence/gate']
++    atomic_json(evidence/'EXTERNAL-RESULT.json',state);created=False
++    before=after=None;logs={'status':'FAIL','logFile':None,'error':'Container not created'}
++    try:
++        made=call(command);created=True;state['containerId']=made.stdout.strip()
++        # Immutable ID is the target after create; the name is retained as an
++        # independent ownership check in inspect.
++        target=state['containerId'];call(['start',target])
++        if scenario=='kill':
++            end=time.monotonic()+60
++            while not (evidence/'probe/READY.json').is_file():
++                if time.monotonic()>end:raise TimeoutError('Probe did not persist readiness')
++                time.sleep(.1)
++            verify_probe(evidence/'probe');call(['kill','--signal','KILL',target])
++        waited=call(['wait',target]);state['waitExitCode']=int(waited.stdout.strip())
++    except BaseException as error:state['hostError']=repr(error)
++    finally:
++        if created:
++            target=state['containerId']
++            before=inspect_current(call,evidence,'container-inspect',target)
++            logs=collect_logs(call,evidence,'container',target)
++            after=inspect_current(call,evidence,'container-inspect-after-logs',target)
++        evaluated=assess(evidence,state,before,after,logs,prior=False)
++        state.update(evaluated)
++        if 'hostError'in state:state.update(status='FAIL',collectionStatus='FAIL',retentionStatus='NOT_APPLICABLE'if scenario is None else 'FAIL')
++        atomic_json(evidence/'EXTERNAL-RESULT.json',state)
++    return state
++
++def collect_existing(base):
++    results=[]
++    for receipt in Path(base).rglob('EXTERNAL-RESULT.json'):
++        folder=receipt.parent;commands=[];row={'status':'FAIL','receipt':str(receipt)}
++        def call(args,check=True):
++            command=['docker',*args]
++            try:
++                proc=subprocess.run(command,capture_output=True,text=True)
++                commands.append({'args':command,'exitCode':proc.returncode,'stdout':proc.stdout,'stderr':proc.stderr})
++            except Exception as error:
++                commands.append({'args':command,'error':repr(error)});atomic_json(folder/'host-commands-always.json',commands);raise
++            atomic_json(folder/'host-commands-always.json',commands)
++            if check and proc.returncode:raise RuntimeError('Docker host command failed')
++            return proc
++        try:
++            state=json.loads(receipt.read_bytes());name=state['container'];row['container']=name
++            assert re.fullmatch(r'pqm-v330-v3-[0-9a-f]{16}',name),'UNOWNED_CONTAINER_NAME'
++            # Legacy/incomplete receipts can be inspected for diagnostics, but
++            # cannot pass without the immutable identity of this concrete run.
++            target=state.get('containerId')or name
++            before=inspect_current(call,folder,'container-inspect-always',target)
++            logs=collect_logs(call,folder,'container-always',target)
++            after=inspect_current(call,folder,'container-inspect-always-after-logs',target)
++            row.update(assess(folder,state,before,after,logs,prior=True))
++        except Exception as error:row.update(status='FAIL',error=repr(error))
++        results.append(row)
++    report={'status':'PASS'if results and all(x['status']=='PASS'for x in results)else 'FAIL','results':results}
++    atomic_json(Path(base)/'ALWAYS-COLLECTION.json',report)
++    return report
++
++# Unchanged accepted v3 routines.
++def verify_probe(folder):
++    folder=Path(folder);data=json.loads((folder/'PROBE-MANIFEST.json').read_bytes())
++    assert data['uid']==10001 and data['fixtureOnly']is True
++    assert {x['path']for x in data['files']}=={'outcomes.json','resources.json','probe.log','screenshot.png'},'PROBE_ARTIFACTS_MISSING'
++    assert json.loads((folder/'READY.json').read_bytes())['ready']is True
++    for row in data['files']:
++        path=folder/row['path'];assert path.is_file()and path.stat().st_size==row['bytes']and hashlib.sha256(path.read_bytes()).hexdigest()==row['sha256'],'PROBE_ARTIFACT_BYTES_MISMATCH'
++    return {'retainedFiles':len(data['files']),'uid':10001}
++
++def validate_selfcheck(base,image):
++    base=Path(base);proof=json.loads((base/'RETENTION-SELF-CHECK.json').read_bytes())
++    assert proof['status']=='PASS'and proof['image']==image,'RETENTION_IMAGE_OR_STATUS_MISMATCH'
++    assert len(proof['results'])==4 and {row['scenario']for row in proof['results']}=={'success','fail','kill','oom'},'RETENTION_SCENARIOS_MISSING'
++    for row in proof['results']:
++        scenario=row['scenario'];folder=base/('selfcheck-'+scenario)
++        assert row['status']=='PASS','RETENTION_SCENARIO_NOT_PASS'
++        verify_probe(folder/'probe')
++        inspected=json.loads((folder/'container-inspect.json').read_bytes())[0]
++        state=inspected['State'];expected=0 if scenario=='success'else 7 if scenario=='fail'else 137
++        assert state['Running']is False and state['ExitCode']==expected and state['OOMKilled']is (scenario=='oom'),'RETENTION_ACTUAL_CONTAINER_STATE_MISMATCH'
++        assert inspected['Config']['User']=='10001:10001'and inspected['Config']['Image']==image,'RETENTION_UID_OR_IMAGE_MISMATCH'
++        mounts=[m for m in inspected['Mounts']if m['Type']=='bind']
++        assert {m['Destination']for m in mounts}=={'/evidence','/gate-inputs/closure'},'UNAPPROVED_CONTAINER_MOUNT'
++        evidence=next(m for m in mounts if m['Destination']=='/evidence')
++        assert evidence['RW']is True and Path(evidence['Source']).resolve()==folder.resolve(),'PERSISTENT_EVIDENCE_MOUNT_MISMATCH'
++        assert next(m for m in mounts if m['Destination']=='/gate-inputs/closure')['RW']is False,'CLOSURE_NOT_READONLY'
++        assert inspected['HostConfig']['ReadonlyRootfs']is True and inspected['HostConfig']['NetworkMode']=='none','CONTAINER_ISOLATION_MISMATCH'
++    return proof
++
++def main():
++    p=argparse.ArgumentParser();p.add_argument('--mode',choices=['selfcheck','gate','collect'],required=True);p.add_argument('--image',required=True)
++    p.add_argument('--evidence',required=True);p.add_argument('--closure',required=True);p.add_argument('--memory',required=True);p.add_argument('--cpus',required=True);a=p.parse_args()
++    assert sys.platform.startswith('linux')and '@sha256:'in a.image,'LINUX_IMMUTABLE_IMAGE_REQUIRED'
++    base=Path(a.evidence).resolve();assert base.is_dir()and base.stat().st_uid==10001,'OWNED_UID10001_EVIDENCE_ROOT_REQUIRED'
++    if a.mode=='collect':report=collect_existing(base)
++    elif a.mode=='selfcheck':
++        results=[run_container(a.image,base/('selfcheck-'+s),a.closure,'64m','1',s)for s in ('success','fail','kill','oom')]
++        report={'status':'PASS'if all(x['status']=='PASS'for x in results)else 'FAIL','kind':'Docker evidence-retention selfcheck, not product resource test','image':a.image,'results':results}
++        atomic_json(base/'RETENTION-SELF-CHECK.json',report)
++    else:
++        validate_selfcheck(base,a.image)
++        report=run_container(a.image,base/'full-gate',a.closure,a.memory,a.cpus)
++    print(json.dumps(report));return 0 if report['status']=='PASS'else 1
++
++if __name__=='__main__':raise SystemExit(main())

@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PQM — Реєстр заявок</title>
+  <link rel="icon" href="/assets/pqm-q-favicon-prod-192.png?v=6" type="image/png" sizes="192x192">
+  <link rel="icon" href="/assets/pqm-q-favicon-prod.svg?v=6" type="image/svg+xml" sizes="any">
+  <link rel="icon" href="/assets/pqm-q-favicon-prod-16.png?v=6" type="image/png" sizes="16x16">
+  <link rel="icon" href="/assets/pqm-q-favicon-prod-32.png?v=6" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/pqm-q-favicon-prod-180.png?v=6">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="chat_annotations.css">
+  <link rel="stylesheet" href="filters.css">
+  <link rel="stylesheet" href="modules.css">
+  <link rel="stylesheet" href="schema_ui.css">
+  <link rel="stylesheet" href="ui_improvements.css">
+  <link rel="stylesheet" href="ui_final.css">
+  <link id="personalThemeStyles" rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="uo_work_page.css">
+  <script src="theme_ui.js"></script>
+  <link rel="stylesheet" href="nazk_preview.css">
+  <link rel="stylesheet" href="filter_panels.css">
+  <link rel="stylesheet" href="application_documents_ui.css">
+  <link rel="stylesheet" href="document_check_ui.css">
+</head>
+<body>
+  <section id="loginGate" class="login-gate" aria-labelledby="loginTitle">
+    <form id="loginForm" class="login-card">
+      <img src="assets/professional-purchasing-logo.webp" alt="ДУ «Професійні закупівлі»">
+      <p class="eyebrow">PQM · захищений доступ</p>
+      <h1 id="loginTitle">Вхід до системи</h1>
+      <p class="muted">Введіть логін і пароль, надані адміністратором.</p>
+      <label>Логін<input id="loginUsername" autocomplete="username" required autofocus></label>
+      <label>Пароль<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <p id="loginError" class="login-error" role="alert"></p>
+      <button class="primary" type="submit">Увійти</button>
+    </form>
+  </section>
+  <div id="applicationShell" hidden>
+  <header class="topbar">
+    <div class="brand prod-brand"><img class="prod-brand-initials" src="/assets/pqm-brand-mark-prod.svg" alt="" aria-hidden="true"><span class="prod-brand-divider" aria-hidden="true"></span><span class="prod-brand-copy"><strong>Професійні закупівлі</strong><small>Procurement Qualification Manager</small></span><em id="environmentBanner" class="prod-brand-accessible">PQM</em></div>
+    <div id="pqmBackSlot" class="back-slot"></div>
+    <nav id="mainNav" aria-label="Основна навігація"></nav>
+    <div class="service-nav" aria-label="Службова навігація">
+      <button id="messagesNav" class="service-nav-button" title="Повідомлення" aria-label="Повідомлення"><span aria-hidden="true">🔔</span><b id="messagesUnreadBadge" hidden>0</b></button>
+    </div>
+    <div class="account-menu"><img id="currentUserAvatar" class="current-user-avatar" alt="Аватар поточного користувача" hidden><button id="accountSettingsBtn" class="ghost account-settings-button" type="button"><span id="accountDisplayName">Мій кабінет</span><small id="accountPresence" data-presence="working">Працюю</small></button><label class="role">Роль <select id="roleSelect"><option value="viewer">Перегляд</option><option value="officer" selected>УО</option><option value="admin">Адміністратор</option></select></label><button id="logoutBtn" class="ghost" type="button">Вийти</button></div>
+  </header>
+
+  <main id="workQueueView" class="module-view" hidden>
+    <section class="module-heading"><div><h1>Робота УО</h1></div></section>
+    <section id="workQueueKpis" class="work-queue-kpis">
+      <button data-queue-filter="" class="active"><span>Усього потребують дії</span><strong id="queueKpiTotal">—</strong></button>
+      <button data-queue-filter="nazk"><span>НАЗК</span><strong id="queueKpiNazk">—</strong></button>
+      <button data-queue-filter="violation_report"><span>Звернення</span><strong id="queueKpiViolation">—</strong></button>
+      <button data-queue-status="waiting_response"><span>Очікуємо відповіді</span><strong id="queueKpiWaiting">—</strong></button>
+      <button data-queue-overdue="1"><span>Прострочено</span><strong id="queueKpiOverdue">—</strong></button>
+    </section>
+    <div class="work-queue-heading-space" aria-hidden="true">
+      <div id="workQueueSeasonalLane" class="work-queue-seasonal-lane"></div>
+    </div>
+    <section class="work-queue-operational-grid">
+      <div class="work-queue-display-actions">
+      <button type="button" id="queueStatisticsVisibility" class="queue-display-icon pqm-icon-control" data-pqm-tooltip aria-controls="queueStatisticsCard" aria-expanded="true" aria-label="Приховати статистику"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="queue-eye-slash" d="M3 3l18 18"/></svg></button>
+      <details class="queue-display-settings">
+        <summary class="queue-display-icon pqm-icon-control" data-pqm-tooltip aria-label="Налаштування статистики"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 3-.6 2.4-1.7.9-2.4-.7-2 3.4 1.8 1.7v2l-1.8 1.7 2 3.4 2.4-.7 1.7.9.6 2.4h4l.6-2.4 1.7-.9 2.4.7 2-3.4-1.8-1.7v-2l1.8-1.7-2-3.4-2.4.7-1.7-.9L14 3Z"/><circle cx="12" cy="11.7" r="3"/></svg></summary>
+        <div class="queue-display-options pqm-popover">
+          <label><input type="checkbox" data-queue-display="kpis" checked> Показники</label>
+          <label><input type="checkbox" data-queue-display="trend" checked> Графік динаміки</label>
+          <label><input type="checkbox" data-queue-display="table" checked> Таблиця УО</label>
+          <label><input type="checkbox" data-queue-display="distribution" checked> Діаграма розподілу</label>
+          <button type="button" id="queueStatisticsDisplayReset" class="ghost">Відновити стандартні налаштування</button>
+        </div>
+      </details>
+    </div>
+      <div class="queue-summary-left" id="queueOperationsContent">
+        <div class="queue-operations-notices">
+          <div id="queueOperationsNotice" class="queue-request-notice" hidden>
+            <span role="status"></span><button type="button" class="ghost" aria-label="Повторити завантаження оперативних даних" hidden>Повторити</button>
+            <small class="queue-request-scope" hidden></small>
+          </div>
+          <div id="queueProgressNotice" class="queue-request-notice" hidden>
+            <span role="status"></span><button type="button" class="ghost" aria-label="Повторити завантаження прогресу розгляду" hidden>Повторити</button>
+            <small class="queue-request-scope" hidden></small>
+          </div>
+        </div>
+      <article class="card qualification-summary-card queue-protocol-summary">
+        <div class="qualification-summary-heading queue-summary-heading">
+          <h2>Заявки до поточного протоколу</h2>
+          <div class="protocol-period" aria-label="Період заявок до поточного протоколу">
+            <label>Від <input id="queueProtocolFrom" type="date"></label>
+            <label>До <input id="queueProtocolTo" type="date"></label>
+            <button id="queueProtocolApply" class="ghost icon-button queue-icon-action" type="button" title="Застосувати" aria-label="Застосувати">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>
+            </button>
+          </div>
+          <strong id="queueProtocolTotal" class="queue-summary-total">—</strong>
+        </div>
+        <h3>За категоріями</h3><div id="queueProtocolCategoryCards" class="qualification-summary-cards category-summary-cards"></div>
+          <h3>За актуальною УО протоколу</h3><div id="queueProtocolOfficerCards" class="qualification-summary-cards queue-protocol-officers"></div>
+        <section class="queue-publication-control">
+          <h3>Контроль після синхронізації публікації рішень</h3><div id="queuePublicationControl" class="publication-control-cards"></div>
+        </section>
+      </article>
+      <article class="card qualification-summary-card queue-current-summary">
+        <div class="qualification-summary-heading queue-summary-heading">
+          <h2>Поточні заявки</h2>
+          <strong id="queueQualificationTotal" class="queue-summary-total">—</strong>
+        </div>
+        <h3>За категоріями</h3><div id="queueCategoryCards" class="qualification-summary-cards category-summary-cards"></div>
+          <h3>За актуальною УО протоколу</h3><div id="queueQualificationCards" class="qualification-summary-cards"></div>
+      </article>
+      </div>
+      <article id="queueStatisticsCard" class="card qualification-summary-card queue-statistics-card">
+        <header class="queue-statistics-heading">
+          <h2>Статистика всіх заявок за період</h2>
+        </header>
+        <form id="queueStatisticsFilters" class="queue-statistics-filters">
+          <div class="queue-statistics-controls">
+            <label id="queueStatisticsFromField">Від <input id="queueStatisticsFrom" type="date" required></label>
+            <label id="queueStatisticsToField">До <input id="queueStatisticsTo" type="date" required></label>
+            <button id="queueStatisticsSearch" type="submit" class="ghost icon-button queue-icon-action queue-statistics-apply" title="Застосувати період" aria-label="Застосувати період">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+            </button>
+            <button id="queueStatisticsReset" type="button" class="ghost icon-button queue-icon-action" title="Скинути все" aria-label="Скинути все">×</button>
+            <span class="queue-statistics-control-separator" aria-hidden="true"></span>
+            <button id="queueStatisticsFilterToggle" class="ghost queue-statistics-filter-toggle" type="button" aria-controls="queueStatisticsFilterPanel" aria-expanded="false" title="Відкрити фільтри">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5l-3 1.5v-6.5L4 5z"/></svg>
+              <span id="queueStatisticsFilterSummary">Фільтри</span>
+            </button>
+          </div>
+          <p id="queueStatisticsPending" class="muted queue-statistics-pending" aria-live="polite" hidden></p>
+          <div id="queueStatisticsNotice" class="queue-request-notice" hidden>
+            <span id="queueStatisticsLoading" role="status"></span><button type="button" class="ghost" aria-label="Повторити завантаження статистики" hidden>Повторити</button>
+            <small class="queue-request-scope" hidden></small>
+          </div>
+          <div id="queueStatisticsWorkspace" class="queue-statistics-workspace">
+            <div class="queue-statistics-results">
+              <div id="queueStatisticsKpis" class="queue-statistics-kpis"></div>
+              <div class="queue-statistics-analysis"><div class="queue-statistics-history"><section class="queue-statistics-trend" aria-labelledby="queueStatisticsTrendTitle">
+                <div class="queue-statistics-trend-heading">
+                  <h3 id="queueStatisticsTrendTitle">Динаміка заявок за датою надходження</h3>
+                  <div class="queue-statistics-granularity" role="group" aria-label="Групування графіка">
+                    <button type="button" class="ghost" data-trend-granularity="day" aria-pressed="false">День</button>
+                    <button type="button" class="ghost is-active" data-trend-granularity="week" aria-pressed="true">Тиждень</button>
+                    <button type="button" class="ghost" data-trend-granularity="month" aria-pressed="false">Місяць</button>
+                    <button type="button" class="ghost" data-trend-granularity="year" aria-pressed="false">Рік</button>
+                    <button type="button" class="ghost" data-trend-type="area" aria-pressed="true" title="Області" aria-label="Області">◢</button>
+                    <button type="button" class="ghost" data-trend-type="line" aria-pressed="false" title="Лінії" aria-label="Лінії">╱</button>
+                  </div>
+                </div>
+                <div id="queueStatisticsTrendChart" class="queue-statistics-trend-chart">
+                  <svg id="queueStatisticsTrendSvg" viewBox="0 0 900 250" role="img" aria-label="Динаміка заявок за датою надходження" tabindex="0"></svg>
+                  <div id="queueStatisticsTrendTooltip" class="queue-statistics-trend-tooltip" role="tooltip" hidden></div>
+                </div>
+                <div class="queue-statistics-trend-legend" aria-label="Показники графіка">
+                  <button type="button" class="submitted" data-trend-series="submitted" aria-pressed="true">Надійшло</button><button type="button" class="admitted" data-trend-series="active" aria-pressed="true">Допущено</button><button type="button" class="rejected" data-trend-series="unsuccessful" aria-pressed="true">Відхилено</button><button type="button" class="pending" data-trend-series="pending" aria-pressed="false">Очікує рішення</button>
+                </div>
+              </section>
+              <section class="queue-statistics-officers" aria-labelledby="queueStatisticsOfficersTitle">
+                <div class="queue-statistics-officers-heading">
+                  <h3 id="queueStatisticsOfficersTitle" class="queue-statistics-analysis-heading">Розподіл за УО</h3>
+                  <div id="queueStatisticsGroupField" class="queue-statistics-group"><select id="queueStatisticsGroup" aria-label="Групування за УО"><option value="protocol_officer">Актуальна УО протоколу</option><option value="review_officer">УО розгляду</option></select></div>
+                </div>
+                <div class="queue-statistics-table"><table><thead></thead><tbody id="queueStatisticsRows"></tbody><tfoot></tfoot></table></div>
+              </section>
+              </div><section class="queue-statistics-distribution">
+                <h3 class="queue-statistics-analysis-heading">Розподіл заявок</h3>
+                <label>Групування <select id="queueDistributionGroup">
+                  <option value="category">Категорія</option><option value="dk_code">Код ДК</option>
+                  <option value="entity_type">Тип контрагента</option><option value="review_officer">УО розгляду</option>
+                  <option value="protocol_officer">Актуальна УО протоколу</option>
+                </select></label>
+                <div id="queueDistributionRows" class="queue-distribution-rows"></div>
+              </section></div>
+              <p id="queueStatisticsMessage" class="muted" aria-live="polite"></p>
+            </div>
+            <aside id="queueStatisticsFilterPanel" class="queue-statistics-filter-panel" aria-label="Фільтри статистики" hidden>
+              <header class="queue-statistics-filter-header filter-panel-header"><h3>Фільтри статистики</h3><div class="queue-statistics-filter-header-actions filter-panel-header-actions"><button id="queueStatisticsFilterClear" type="button" class="ghost" title="Очистити всі фільтри, період залишиться без змін" aria-label="Очистити всі фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M7 5l1 15h8l1-15M9 5V3h6v2"/></svg></button><button id="queueStatisticsFilterApply" class="primary queue-statistics-apply" type="button" title="Застосувати вибрані фільтри" aria-label="Застосувати вибрані фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button id="queueStatisticsFilterClose" type="button" class="ghost" aria-label="Закрити панель без застосування" title="Закрити без застосування">×</button></div></header>
+              <div class="queue-statistics-filter-fields">
+                <section class="queue-statistics-filter-section" data-statistics-filter-section="supplier_type">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Тип</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="supplier_type" aria-label="Скинути фільтр Тип" title="Скинути цей фільтр" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="supplier_type"><option value="">Усі</option><option value="individual_entrepreneur">ФОП</option><option value="legal_entity">ЮО та інші</option><option value="foreign_legal_entity">Нерезидент</option><option value="nonexistent">Неіснуючі суб’єкти господарювання</option><option value="unknown">Потребує перевірки</option></select></div>
+                </section>
+                <section class="queue-statistics-filter-section" data-statistics-filter-section="decision_status">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Статус рішення</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="decision_status" aria-label="Скинути фільтр Статус рішення" title="Скинути цей фільтр" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><div id="queueDecisionStatusOptions" class="queue-statistics-status-options" role="group" aria-label="Статус рішення"><label><input type="checkbox" value="active"> Допущено</label><label><input type="checkbox" value="unsuccessful"> Відхилено</label><label><input type="checkbox" value="pending"> Очікує рішення</label></div></div>
+                </section>
+                <section class="queue-statistics-filter-section" data-statistics-filter-section="category">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Категорія</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="category" aria-label="Скинути фільтр Категорія" title="Скинути цей фільтр" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="category"></select></div>
+                </section>
+                <section class="queue-statistics-filter-section queue-statistics-dk-field" data-statistics-filter-section="dk_code">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Код ДК</span><span id="queueStatisticsDkSummary" class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="dk_code" aria-label="Скинути фільтр Код ДК" title="Скинути цей фільтр" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><div class="queue-statistics-dk-heading"><input id="queueStatisticsDkSearch" type="search" autocomplete="off" aria-label="Пошук коду ДК" placeholder="Пошук за кодом або частиною"><button id="queueStatisticsDkClear" type="button" class="ghost">Очистити вибір</button></div><div id="queueStatisticsDkOptions" class="queue-statistics-dk-options" role="group" aria-label="Коди ДК"></div></div>
+                </section>
+                <section class="queue-statistics-filter-section" data-statistics-filter-section="review_officer">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>УО розгляду</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="review_officer" aria-label="Скинути фільтр УО розгляду" title="Скинути цей фільтр" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="review_officer"></select></div>
+                </section>
+                <section class="queue-statistics-filter-section" data-statistics-filter-section="protocol_officer">
+                  <div class="queue-statistics-filter-section-heading"><button type="button" class="queue-statistics-section-toggle" aria-expanded="false"><span>Актуальна УО протоколу</span><span class="queue-statistics-section-count"></span><span class="queue-statistics-section-state"></span></button><button type="button" class="queue-statistics-section-clear" data-statistics-filter-reset="protocol_officer" aria-label="Скинути фільтр актуальної УО протоколу" title="Скинути фільтр актуальної УО протоколу" hidden>×</button></div>
+                  <div class="queue-statistics-filter-section-content" hidden><select data-statistics-filter="protocol_officer" aria-label="Актуальна УО протоколу"></select></div>
+                </section>
+              </div>
+            </aside>
+          </div>
+        </form>
+      </article>
+    </section>
+    <section class="card work-queue-toolbar">
+      <input id="queueSearch" type="search" placeholder="Пошук за постачальником, кодом або об’єктом…">
+      <select id="queueType"><option value="">Усі типи</option><option value="submission_nazk">НАЗК у заявці</option><option value="violation_report">Звернення</option></select>
+      <select id="queueStatus"><option value="">Усі статуси</option><option value="pending">Очікує розгляду</option><option value="waiting_response">Очікуємо відповіді</option><option value="needs_review">Потребує перевірки</option></select>
+      <select id="queueMine"><option value="">Усі</option><option value="1">Мої</option><option value="unassigned">Не призначено</option></select>
+      <input id="queueResponsible" placeholder="Відповідальна особа…">
+      <select id="queueCategory"><option value="">Усі категорії</option></select>
+      <button id="queueReset" type="button" class="ghost icon-button pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button>
+    </section>
+    <div id="queueFilterChips" class="filter-chips"></div>
+    <details class="card work-queue-details"><summary>Детальні операційні задачі НАЗК, звернень та очікування відповідей</summary><section class="work-queue-table-card"><div class="table-scroll"><table class="work-queue-table"><colgroup><col class="queue-col-type"><col class="queue-col-action"><col class="queue-col-supplier"><col class="queue-col-code"><col class="queue-col-customer"><col class="queue-col-object"><col class="queue-col-date"><col class="queue-col-deadline"><col class="queue-col-status"><col class="queue-col-officer"><col class="queue-col-open"></colgroup><thead><tr><th>Тип</th><th>Що потрібно зробити</th><th>Постачальник</th><th>Код</th><th>Замовник</th><th>Об’єкт</th><th>Дата</th><th>Строк</th><th>Статус</th><th>Відповідальна особа</th><th>Дія</th></tr></thead><tbody id="workQueueBody"></tbody></table></div><footer><span id="workQueuePageInfo"></span><div><button id="workQueuePrev" class="ghost">←</button><button id="workQueueNext" class="ghost">→</button></div></footer></section></details>
+  </main>
+
+  <main id="applicationsView">
+    <section class="page-heading">
+      <div><p class="eyebrow">Кваліфікація постачальників</p><h1>Реєстр заявок</h1><p id="resultInfo" class="muted"></p></div>
+      <div class="heading-metrics" role="region" aria-label="Вибрані KPI" tabindex="0">
+        <section id="kpiCards" class="kpi-cards" aria-label="Коротка статистика">
+          <article class="kpi-card" data-kpi-card="marketplace_empty"><span>Не виконано</span><strong data-kpi="marketplace_empty">—</strong></article>
+<article class="kpi-card" data-kpi-card="marketplace_admit"><span>Допустити</span><strong data-kpi="marketplace_admit">—</strong></article>
+<article class="kpi-card" data-kpi-card="marketplace_reject"><span>Відхилити</span><strong data-kpi="marketplace_reject">—</strong></article>
+          <article class="kpi-card" data-kpi-card="applications"><span>Заявки</span><strong data-kpi="applications">—</strong></article>
+          <article class="kpi-card" data-kpi-card="suppliers"><span>Постачальники</span><strong data-kpi="suppliers">—</strong></article>
+          <article class="kpi-card kpi-wait" data-kpi-card="pending"><span>Очікують</span><strong data-kpi="pending">—</strong></article>
+          <article class="kpi-card kpi-admit" data-kpi-card="admitted"><span>Допущено</span><strong data-kpi="admitted">—</strong></article>
+          <article class="kpi-card kpi-reject" data-kpi-card="rejected"><span>Відхилено</span><strong data-kpi="rejected">—</strong></article>
+          <article class="kpi-card kpi-active" data-kpi-card="registry_active"><span>Активні у відборі</span><strong data-kpi="registry_active">—</strong></article>
+          <article class="kpi-card kpi-inactive" data-kpi-card="registry_inactive"><span>Неактивні у відборі</span><strong data-kpi="registry_inactive">—</strong></article>
+          <article class="kpi-card kpi-admit decision-kpi" data-kpi-card="decision_yes" role="button" tabindex="0"><span>Так</span><strong data-kpi="decision_yes">—</strong></article>
+          <article class="kpi-card kpi-reject decision-kpi" data-kpi-card="decision_no" role="button" tabindex="0"><span>Ні</span><strong data-kpi="decision_no">—</strong></article>
+          <article class="kpi-card kpi-wait decision-kpi" data-kpi-card="decision_undefined" role="button" tabindex="0"><span>Не визначено</span><strong data-kpi="decision_undefined">—</strong></article>
+        </section>
+        <section id="officerCards" class="officer-cards" aria-label="Кількість заявок за УО"></section>
+      </div>
+      <div class="heading-actions" role="group" aria-label="Керування заявками">
+        <div class="heading-action-row"><button id="protocolBtn" class="ghost" title="Перевірити протокол" aria-label="Перевірити протокол">▤ Протокол</button><button id="resetBtn" class="ghost pqm-prozorro-refresh" title="Оновити дані з Prozorro" aria-label="Оновити дані з Prozorro">↻ Prozorro</button><button id="shareApplicationBtn" type="button" class="ghost" disabled title="Надіслати в чат" aria-label="Надіслати в чат">В чат</button></div>
+        <div class="heading-action-row"><button id="selectApplicationsPage" type="button" class="ghost" title="Вибрати всі на сторінці" aria-label="Вибрати всі на сторінці">☑ Сторінка</button><button id="selectApplicationsAll" type="button" class="ghost" title="Вибрати всі результати" aria-label="Вибрати всі результати">☑ Все</button><button id="bulkBtn" class="primary" disabled title="Масове заповнення" aria-label="Масове заповнення">✎ Заповнити <span id="selectedCount"></span></button></div>
+      </div>
+      <span id="syncStatus" class="sync-status">Графік: щогодини о :05</span>
+    </section>
+
+    <section class="toolbar card applications-toolbar">
+      <div class="search-wrap"><span>⌕</span><input id="searchInput" placeholder="Пошук: учасник, ЄДРПОУ, керівник, відбір, код ДК, договір…" title="Глобальний пошук у Реєстрі заявок"></div>
+      <select id="applicationCategoryFilter" aria-label="Категорія"><option value="">Усі категорії</option></select>
+      <details id="statusFilter" class="multi-filter"><summary>Статус</summary><div class="multi-panel"><label><input type="checkbox" value="Очікує рішення"> Очікує рішення</label><label><input type="checkbox" value="Допущено"> Допущено</label><label><input type="checkbox" value="Відхилено"> Відхилено</label></div></details>
+      <details id="marketplaceDecisionFilter" class="multi-filter"><summary>Дія на майданчику</summary><div class="multi-panel"><label><input type="checkbox" value="__empty__"> Не виконано</label><label><input type="checkbox" value="admit"> Допустити</label><label><input type="checkbox" value="reject"> Відхилити</label></div></details>
+      <details id="applicationFilters" class="advanced-filters application-filter-drawer"><summary id="applicationFiltersSummary" aria-controls="applicationFilterPanel" aria-expanded="false">Фільтри</summary>
+        <aside id="applicationFilterPanel" class="application-filter-panel" aria-label="Фільтри заявок">
+          <header class="application-filter-header filter-panel-header"><h3>Фільтри заявок</h3><div class="filter-panel-header-actions"><button id="applicationFilterClear" type="button" class="ghost" title="Очистити всі додаткові фільтри" aria-label="Очистити всі додаткові фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M7 5l1 15h8l1-15M9 5V3h6v2"/></svg></button><button id="applicationFilterApply" type="button" class="primary" title="Застосувати фільтри" aria-label="Застосувати фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button id="applicationFilterClose" type="button" class="ghost" title="Закрити панель" aria-label="Закрити панель фільтрів">×</button></div></header>
+          <div class="application-filter-fields">
+            <section class="application-filter-section"><label for="applicationOfficerFilter">Актуальна УО протоколу</label><select id="applicationOfficerFilter" aria-label="Актуальна УО протоколу"><option value="">Усі УО</option></select></section>
+                        <section class="application-filter-section" data-application-filter-section="scope_category" hidden><span class="application-filter-label">Категорія</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="review_officer" hidden><span class="application-filter-label">УО розгляду</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="queue_officer" hidden><span class="application-filter-label">УО · обмеження з «Роботи УО»</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="actual_status" hidden><span class="application-filter-label">Статус заявок</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section" data-application-filter-section="queue_current" hidden><span class="application-filter-label">Період поточних заявок</span><output data-registry-scope-value></output></section>
+            <section class="application-filter-section"><label for="applicationEntityTypeFilter">Тип постачальника</label><select id="applicationEntityTypeFilter" data-applied-filter-value="" aria-label="Тип постачальника"><option value="">Усі типи постачальника</option><option value="individual_entrepreneur">ФОП</option><option value="legal_entity">ЮО та інші</option><option value="foreign_legal_entity">Нерезидент</option><option value="nonexistent">Неіснуючі суб’єкти господарювання</option><option value="unknown">Потребує перевірки</option></select></section>
+            <section class="application-filter-section"><span class="application-filter-label">Коди ЄДРПОУ</span><details id="supplierCodeFilter" class="multi-filter"><summary>Коди ЄДРПОУ</summary><div class="multi-panel"><input class="multi-search" placeholder="Код або назва…" aria-label="Пошук кодів ЄДРПОУ"><div class="multi-options"></div></div></details></section>
+            <section class="application-filter-section"><span class="application-filter-label">Стан у відборі</span><details id="registryStatusFilter" class="multi-filter"><summary>Будь-який стан у відборі</summary><div class="multi-panel"><label><input type="checkbox" value="Активний"><span>Активний</span></label><label><input type="checkbox" value="Неактивний"><span>Неактивний</span></label><label><input type="checkbox" value="Призупинений"><span>Призупинений</span></label></div></details></section>
+            <section class="application-filter-section"><label for="protocolNumberFilter">Номер протоколу</label><input id="protocolNumberFilter" placeholder="№ протоколу" aria-label="№ протоколу"></section>
+            <section class="application-filter-section"><label for="protocolDecisionFilter">Рішення УО</label><select id="protocolDecisionFilter" aria-label="Рішення УО"><option value="">Усі</option><option value="__empty__">Не визначено</option><option value="admit">Так</option><option value="reject">Ні</option><option value="__reviewed__">Розглянуті</option></select></section>
+            <section class="application-filter-section"><label for="complianceStatusFilter">Комплаєнс</label><select id="complianceStatusFilter" aria-label="Комплаєнс"><option value="">Усі значення</option><option value="__empty__">Не визначено</option><option value="approved">Погоджено</option><option value="rejected">Не погоджено</option></select></section>
+            <section class="application-filter-section"><span class="application-filter-label">Відбори</span><details id="frameworkFilter" class="multi-filter wide-filter"><summary>Усі відбори</summary><div class="multi-panel"><input class="multi-search" placeholder="Номер або назва відбору…" aria-label="Пошук відборів"><div class="multi-options"></div></div></details></section>
+            <section class="application-filter-section"><span class="application-filter-label">Коди ДК</span><details id="dkFilter" class="multi-filter"><summary>Усі коди ДК</summary><div class="multi-panel"><input class="multi-search" placeholder="Код ДК…" aria-label="Пошук кодів ДК"><div class="multi-options"></div></div></details></section>
+            <section class="application-filter-section"><span class="application-filter-label">Дата заявки</span><label for="dateFromFilter">Від<input id="dateFromFilter" type="date" aria-label="Дата заявки від"></label><label for="dateToFilter">До<input id="dateToFilter" type="date" aria-label="Дата заявки до"></label></section>
+          </div>
+        </aside>
+      </details>
+      <select id="profileSelect" aria-label="Профіль"></select>
+      <button id="saveProfileBtn" class="ghost toolbar-save-profile">Зберегти</button>
+      <button id="clearFiltersBtn" class="icon-btn toolbar-icon-action pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button><span id="queueRegistryScope" class="muted" hidden></span>
+      <details class="toolbar-settings"><summary class="icon-btn" title="Налаштування" aria-label="Налаштування">⚙</summary><div class="toolbar-settings-panel"><button id="renameProfileBtn" class="ghost">Перейменувати профіль</button><button id="deleteProfileBtn" class="ghost">Видалити профіль</button><button id="restoreProfileBtn" class="ghost">Відновити системний</button><button id="createSystemProfileBtn" class="ghost">+ Системний профіль</button><button id="cardsBtn" class="ghost">KPI-картки</button><button id="columnsBtn" class="ghost">Колонки</button></div></details>
+      <span id="saveState" class="save-state"><i></i> Усі зміни збережено</span>
+    </section>
+
+    <section class="table-card card">
+      <div class="table-scroll-top" id="tableScrollTop" aria-label="Горизонтальна прокрутка таблиці"><div></div></div>
+      <div class="table-scroll" id="tableScroll"><table id="applicationsTable"><thead></thead><tbody></tbody></table></div>
+      <footer><span id="footerInfo"></span><span>Підказка: натисніть на клітинку, щоб редагувати</span></footer>
+    </section>
+  </main>
+
+  <main id="historyView" class="module-view" hidden>
+      <header class="history-heading"><div><h1>Історія заявок</h1><p class="muted">Усі заявки · один рядок — одна заявка · перегляд без зміни даних</p></div><article class="history-total"><span>Заявки</span><strong id="historyTotal" aria-live="polite">—</strong></article><div id="historyHeadingActions"></div></header>
+    <section class="card history-filters" id="historyFilters">
+      <div class="history-filter-row history-filter-primary">
+      <input data-history="search" placeholder="Пошук у всіх полях…"><input data-history="code" placeholder="ЄДРПОУ / РНОКПП">
+      <input data-history="supplier" placeholder="Постачальник"><input data-history="cpv" placeholder="Код ДК"><input data-history="framework" placeholder="Назва відбору">
+      <input data-history="contract" placeholder="Реквізити договору"><input data-history="manager" placeholder="ПІБ керівника">
+      </div>
+      <div class="history-filter-row history-filter-secondary">
+      <input data-history="remarks" placeholder="Зауваження — пошук за фрагментом тексту" aria-label="Зауваження">
+      <input data-history="officer" placeholder="УО протоколу">
+      <div id="historyReviewOfficerFilter" class="history-review-officer-filter">
+        <input id="historyReviewOfficerSearch" type="search" autocomplete="off" placeholder="УО (розгляд)" aria-label="Пошук УО розгляду за частиною ПІБ" aria-expanded="false" aria-controls="historyReviewOfficerOptions">
+        <span id="historyReviewOfficerSummary" class="history-review-officer-summary" aria-live="polite" hidden></span>
+        <div id="historyReviewOfficerOptions" class="history-review-officer-options" role="group" aria-label="Вибір УО розгляду" hidden></div>
+      </div>
+      <label>Від <input type="date" data-history="from"></label><label>До <input type="date" data-history="to"></label>
+      <select data-history="status"><option value="">Усі рішення</option><option value="pending">Очікує рішення</option><option value="active">Допущено</option><option value="unsuccessful">Відхилено</option></select>
+      <button type="button" id="historyReset" class="pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button>
+      </div>
+    </section>
+    <div class="card history-table"><table><thead><tr><th>Постачальник</th><th>Код ЄДРПОУ / РНОКПП</th><th>Керівник</th><th>Дата заявки</th><th>Код ДК</th><th>Назва відбору</th><th>Рішення</th><th>УО протоколу</th><th>Реквізити договору</th><th>Зауваження</th><th>Заявка / документи</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+    <footer class="pagination"><span id="historyCount"></span><button id="historyPrev" type="button">←</button><button id="historyNext" type="button">→</button></footer>
+  </main>
+  <main id="suppliersView" class="module-view" hidden>
+    <section class="module-heading">
+      <div><p class="eyebrow">Кваліфіковані постачальники Prozorro Market</p><h1>База постачальників</h1><p id="suppliersInfo" class="muted">Дані з реєстрів постачальників усіх синхронізованих відборів</p></div>
+      <div class="module-kpis"><article><span>Постачальники</span><strong id="supplierRegistryTotal">—</strong></article><article><span>Активні кваліфікації</span><strong id="supplierRegistryActive">—</strong></article><article class="candidate-kpi"><span>Ще не в реєстрі</span><strong id="supplierRegistryCandidates">—</strong></article><article class="supplier-filter-kpi" data-risk="amcu"><span>АМКУ</span><strong id="supplierRegistryAmcu">—</strong></article><article class="supplier-filter-kpi" data-risk="nazk"><span>НАЗК</span><strong id="supplierRegistryNazk">—</strong></article></div>
+    </section>
+    <section class="supplier-toolbar supplier-toolbar-compact card">
+      <div class="supplier-filter-field supplier-filter-search"><label for="supplierRegistrySearch">Пошук</label><div class="search-wrap"><span>⌕</span><input id="supplierRegistrySearch" placeholder="Назва / ЄДРПОУ / РНОКПП / код ДК / UA-F…"></div></div>
+      <div class="supplier-filter-field"><label for="supplierRegistryType">Тип постачальника</label><select id="supplierRegistryType"><option value="">Усі типи</option><option value="individual_entrepreneur">ФОП</option><option value="legal_entity">ЮО та інші</option><option value="foreign_legal_entity">Нерезидент</option><option value="nonexistent">Неіснуючі суб’єкти господарювання</option><option value="unknown">Потребує перевірки</option></select></div>
+      <div class="supplier-filter-field"><label for="supplierRegistryStatus">Статус постачальника</label><select id="supplierRegistryStatus"><option value="">Усі статуси</option><option value="active">Активний</option><option value="terminated">Неактивний</option><option value="suspended">Призупинений</option><option value="not_registered">Ще не в реєстрі</option></select></div>
+      <div class="supplier-filter-field"><label for="supplierRegistryDkFilter">Код ДК</label><input id="supplierRegistryDk" hidden><details id="supplierRegistryDkFilter" class="multi-filter"><summary>Усі коди ДК</summary><div class="multi-panel"><input class="multi-search" placeholder="Знайти код ДК" aria-label="Пошук кодів ДК"><button type="button" data-clear-scope>Очистити вибір</button><div class="multi-options"></div></div></details></div><datalist id="supplierRegistryDkOptions"></datalist>
+      <div class="supplier-filter-field"><label for="supplierRegistryFrameworkFilter">Відбори</label><select id="supplierRegistryFramework" multiple hidden aria-label="Один або кілька відборів"></select><details id="supplierRegistryFrameworkFilter" class="multi-filter"><summary>Усі відбори</summary><div class="multi-panel"><input class="multi-search" placeholder="UA-F / назва / категорія / ДК" aria-label="Пошук відборів"><button type="button" data-clear-scope>Очистити вибір</button><div class="multi-options"></div></div></details></div>
+      <div hidden aria-hidden="true"><details class="supplier-advanced-filters"><summary>Розширені фільтри</summary><div class="supplier-advanced-filter-grid">
+        <div class="supplier-filter-field"><label for="supplierRegistryEdrStatus">Статус у ЄДР</label><select id="supplierRegistryEdrStatus" aria-label="Статус у реєстрі (ЄДР)"><option value="">Усі статуси ЄДР</option></select></div>
+        <div class="supplier-filter-field"><label for="supplierRegistryFreshness">Актуальність ЄДР</label><select id="supplierRegistryFreshness"><option value="">Усі маркери</option><option value="not_checked">⚪ Не перевірено</option><option value="lt30">🟢 &lt;30 днів</option><option value="gt30">🟡 &gt;30 днів</option><option value="gt60">🟠 &gt;60 днів</option><option value="gt90">🔴 &gt;90 днів</option><option value="not_current">🟣 Неактуально</option></select></div>
+        <div class="supplier-filter-field"><label for="supplierRegistryVerifiedFrom">Перевірено від</label><input id="supplierRegistryVerifiedFrom" type="date"></div>
+        <div class="supplier-filter-field"><label for="supplierRegistryVerifiedTo">Перевірено до</label><input id="supplierRegistryVerifiedTo" type="date"></div>
+        <div class="supplier-filter-field"><label for="supplierRegistryAdmittedFrom">Останній допуск від</label><input id="supplierRegistryAdmittedFrom" type="date"></div>
+        <div class="supplier-filter-field"><label for="supplierRegistryAdmittedTo">Останній допуск до</label><input id="supplierRegistryAdmittedTo" type="date"></div>
+      </div></details><button id="supplierRegistryReset" type="button" disabled class="pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button>
+      <div class="supplier-toolbar-actions">
+      <button id="supplierRegistryRefresh" class="ghost pqm-prozorro-refresh" title="Оновити дані з Prozorro" aria-label="Оновити дані з Prozorro">↻ Prozorro</button>
+      <span hidden><a id="supplierEdrExportFiltered" href="/api/supplier-edr-export?type=ALL&amp;mode=filtered">Експортувати відфільтровані</a><button id="supplierEdrExportSelected" type="button" disabled>Експортувати вибрані</button><button id="supplierNazkReviewSync" disabled>НАЗК</button></span>
+      </div>
+    </section>
+    <span hidden><span id="supplierEdrSyncStatus"></span><span id="supplierNazkReviewSyncStatus"></span></span>
+    <section class="supplier-table-card card">
+      <div id="supplierRegistryClassificationActions" class="supplier-classification-selection" hidden>
+        <span id="supplierRegistrySelectionInfo" aria-live="polite"></span>
+        <button id="supplierRegistryClassificationBulkOpen" type="button" class="ghost" disabled>✎ Класифікувати вибраних</button>
+      </div>
+      <div class="supplier-table-scroll" tabindex="0" role="region" aria-label="Таблиця постачальників">
+        <table class="supplier-table">
+          <thead><tr>
+            <th data-column-key="постачальник" scope="col"><div class="supplier-name-heading"><input id="supplierRegistrySelectPage" type="checkbox" aria-label="Вибрати всіх постачальників на поточній сторінці" hidden>Постачальник</div></th>
+            <th data-column-key="єдрпоу-рнокпп" scope="col">ЄДРПОУ / РНОКПП</th>
+            <th data-column-key="фактичний-тип" scope="col">Фактичний тип</th>
+            <th data-column-key="статус" scope="col">Статус</th>
+            <th data-column-key="заявок" scope="col">Заявок</th>
+            <th data-column-key="кваліфікацій" scope="col" title="Кваліфікацій">Кваліф.</th>
+            <th data-column-key="активні" scope="col">Активні</th>
+            <th data-column-key="неактивні" scope="col" title="Неактивні">Неакт.</th>
+            <th data-column-key="коди-дк" scope="col">Коди ДК</th>
+            <th data-column-key="остання-подія" scope="col">Остання подія</th>
+          </tr></thead>
+          <tbody id="supplierRegistryBody"></tbody>
+        </table>
+      </div>
+      <footer id="supplierRegistryFooter" class="supplier-pagination"><span id="supplierRegistryPageInfo"></span><div><button id="supplierRegistryPrev" type="button" class="ghost" aria-label="Попередня сторінка">←</button><button id="supplierRegistryNext" type="button" class="ghost" aria-label="Наступна сторінка">→</button></div></footer>
+    </section>
+  </main>
+
+  <main id="edrMonitoringView" class="module-view data-module-shell" hidden>
+    <section class="module-heading edr-monitoring-heading">
+      <div><p class="eyebrow">Операційний контроль актуальності</p><h1>Перевірка ЄДР</h1><p class="muted">Легкий реєстр поточного стану без dossier-аналітики</p></div>
+      <div id="edrMonitoringKpis" class="edr-monitoring-kpis" aria-label="Актуальність ЄДР">
+        <button type="button" data-freshness="not_current"><span>Неактуально</span><strong>—</strong></button>
+        <button type="button" data-freshness="lt30"><span>&lt;30 днів</span><strong>—</strong></button>
+        <button type="button" data-freshness="gt30"><span>&gt;30 днів</span><strong>—</strong></button>
+        <button type="button" data-freshness="gt60"><span>&gt;60 днів</span><strong>—</strong></button>
+        <button type="button" data-freshness="gt90"><span>&gt;90 днів</span><strong>—</strong></button>
+        <button type="button" data-freshness="not_checked"><span>Не перевірено</span><strong>—</strong></button>
+      </div>
+
+    </section>
+    <section class="card edr-monitoring-toolbar">
+      <div class="search-wrap"><span>⌕</span><input id="edrMonitoringSearch" placeholder="Пошук за кодом, назвою, ПІБ, текстом з примітки"></div>
+      <details id="edrMonitoringAdvanced" class="advanced-filters edr-monitoring-filters"><summary id="edrMonitoringFilterSummary" aria-controls="edrMonitoringFilterPanel" aria-expanded="false">Фільтри</summary>
+        <aside id="edrMonitoringFilterPanel" class="edr-monitoring-filter-panel" aria-label="Фільтри перевірки ЄДР">
+          <header class="edr-monitoring-filter-header filter-panel-header"><h3>Фільтри ЄДР</h3><div class="filter-panel-header-actions"><button id="edrMonitoringReset" type="button" class="ghost" title="Очистити всі фільтри" aria-label="Очистити всі фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M7 5l1 15h8l1-15M9 5V3h6v2"/></svg></button><button id="edrMonitoringApply" type="button" class="primary" title="Застосувати фільтри" aria-label="Застосувати фільтри"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><button id="edrMonitoringClose" type="button" class="ghost" title="Закрити панель" aria-label="Закрити панель фільтрів">×</button></div></header>
+          <div class="edr-monitoring-filter-fields">
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="dk_code"><div class="edr-monitoring-filter-heading"><strong>Код ДК</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="dk_code" aria-label="Скинути фільтр Код ДК" title="Скинути цей фільтр" hidden>×</button></div><input id="edrMonitoringDk" type="hidden" placeholder="Код або частина коду"><details id="edrMonitoringDkFilter" class="multi-filter" open><summary>Усі</summary><div class="multi-panel"><input class="multi-search" type="search" placeholder="Код або частина коду" aria-label="Пошук кодів ДК"><div class="multi-options"></div></div></details></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="entity_type"><div class="edr-monitoring-filter-heading"><strong>Тип постачальника</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="entity_type" aria-label="Скинути фільтр Тип постачальника" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Виберіть тип</span><select id="edrMonitoringType" data-applied-filter-value=""><option value="">Усі</option><option value="individual_entrepreneur">ФОП</option><option value="legal_entity">ЮО та інші</option><option value="foreign_legal_entity">Нерезидент</option><option value="nonexistent">Неіснуючі суб’єкти господарювання</option><option value="unknown">Потребує перевірки</option></select></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="prozorro_status"><div class="edr-monitoring-filter-heading"><strong>Статус Prozorro</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="prozorro_status" aria-label="Скинути фільтр Статус Prozorro" title="Скинути цей фільтр" hidden>×</button></div><div class="edr-monitoring-filter-control"><details id="edrMonitoringProzorro" class="multi-filter"><summary>Усі</summary><div class="multi-panel"><label><input type="checkbox" value="Активний"> Активний</label><label><input type="checkbox" value="Призупинений"> Призупинений</label><label><input type="checkbox" value="Неактивний"> Неактивний</label><label><input type="checkbox" value="Ще не в реєстрі"> Ще не в реєстрі</label></div></details></div></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="edr_status"><div class="edr-monitoring-filter-heading"><strong>Статус ЄДР</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="edr_status" aria-label="Скинути фільтр Статус ЄДР" title="Скинути цей фільтр" hidden>×</button></div><div class="edr-monitoring-filter-control"><details id="edrMonitoringEdr" class="multi-filter"><summary>Усі</summary><div class="multi-panel"></div></details></div></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="edr_names"><div class="edr-monitoring-filter-heading"><strong>Назви з ЄДР</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="edr_names" aria-label="Скинути фільтр Назви з ЄДР" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Заповнення назв</span><select id="edrMonitoringNames"><option value="">Усі</option><option value="complete">Заповнені</option><option value="missing_any">Потребують заповнення</option><option value="missing_full">Немає повної</option><option value="missing_short">Немає скороченої</option></select></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="edr_full_name"><div class="edr-monitoring-filter-heading"><strong>Повна назва з ЄДР</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="edr_full_name" aria-label="Скинути фільтр Повна назва з ЄДР" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Наявність</span><select id="edrMonitoringFullName"><option value="">Усі</option><option value="filled">Заповнена</option><option value="missing">Не заповнена</option></select></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="edr_short_name"><div class="edr-monitoring-filter-heading"><strong>Скорочена назва з ЄДР</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="edr_short_name" aria-label="Скинути фільтр Скорочена назва з ЄДР" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Наявність</span><select id="edrMonitoringShortName"><option value="">Усі</option><option value="filled">Заповнена</option><option value="missing">Не заповнена</option></select></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="freshness"><div class="edr-monitoring-filter-heading"><strong>Актуальність</strong><span data-edr-filter-current>Усі</span><button type="button" data-edr-filter-clear="freshness" aria-label="Скинути фільтр Актуальність" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Стан перевірки</span><select id="edrMonitoringFreshness"><option value="">Усі</option><option value="not_current">Неактуально</option><option value="lt30">&lt;30 днів</option><option value="gt30">&gt;30 днів</option><option value="gt60">&gt;60 днів</option><option value="gt90">&gt;90 днів</option><option value="not_checked">Не перевірено</option></select></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="verification_from"><div class="edr-monitoring-filter-heading"><strong>Перевірено від</strong><span data-edr-filter-current>Усі дати</span><button type="button" data-edr-filter-clear="verification_from" aria-label="Скинути фільтр Перевірено від" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Дата початку</span><input id="edrMonitoringVerifiedFrom" type="date"></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="verification_to"><div class="edr-monitoring-filter-heading"><strong>Перевірено до</strong><span data-edr-filter-current>Усі дати</span><button type="button" data-edr-filter-clear="verification_to" aria-label="Скинути фільтр Перевірено до" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Дата завершення</span><input id="edrMonitoringVerifiedTo" type="date"></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="application_from"><div class="edr-monitoring-filter-heading"><strong>Остання заявка від</strong><span data-edr-filter-current>Усі дати</span><button type="button" data-edr-filter-clear="application_from" aria-label="Скинути фільтр Остання заявка від" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Дата початку</span><input id="edrMonitoringApplicationFrom" type="date"></label></section>
+            <section class="edr-monitoring-filter-section" data-edr-filter-section="application_to"><div class="edr-monitoring-filter-heading"><strong>Остання заявка до</strong><span data-edr-filter-current>Усі дати</span><button type="button" data-edr-filter-clear="application_to" aria-label="Скинути фільтр Остання заявка до" title="Скинути цей фільтр" hidden>×</button></div><label class="edr-monitoring-filter-control"><span>Дата завершення</span><input id="edrMonitoringApplicationTo" type="date"></label></section>
+          </div>
+        </aside>
+      </details>
+      <button id="edrMonitoringSync" type="button" class="primary" data-admin-only hidden>Google → PQM</button>
+      <button id="edrMonitoringCreateTermination" type="button" class="ghost" hidden>Створити задачі на виключення</button>
+      <button id="supplierClassificationBulkOpen" type="button" class="ghost" hidden>Уточнити тип вибраних</button>
+      <label class="clarity-csv-format"><span>CSV</span><select id="clarityCsvColumns" aria-label="Формат CSV ClarityChecker"><option value="8">ClarityChecker — 8 колонок</option><option value="10">ClarityChecker — 10 колонок</option></select></label>
+      <a id="edrMonitoringExport" class="ghost button-link" href="/api/supplier-edr-export?type=ALL&amp;mode=filtered&amp;view=edr_monitoring">Експорт для ClarityChecker · —</a>
+      <span id="edrMonitoringCounts" class="muted">Знайдено: — · Вибрано: 0</span>
+    </section>
+    <div id="edrMonitoringChips" class="filter-chips edr-monitoring-chips" hidden></div>
+    <section class="card edr-monitoring-table-card data-module-table"><div class="table-scroll"><table class="edr-monitoring-table"><thead><tr><th data-edr-column="selected"><input id="edrMonitoringSelectPage" type="checkbox" aria-label="Вибрати поточну сторінку"></th><th data-edr-column="freshness" data-edr-sort="freshness">Маркер актуальності</th><th data-edr-column="supplier_code" data-edr-sort="supplier_code">Код ЄДРПОУ/РНОКПП</th><th data-edr-column="supplier_name" data-edr-sort="supplier_name">Найменування</th><th data-edr-column="edr_full_name" data-edr-sort="edr_full_name">Повна назва з ЄДР</th><th data-edr-column="edr_short_name" data-edr-sort="edr_short_name">Скорочена назва з ЄДР</th><th data-edr-column="manager_name" data-edr-sort="manager_name">ПІБ для перевірки</th><th data-edr-column="edr_status" data-edr-sort="edr_status">Статус ЄДР</th><th data-edr-column="prozorro_status" data-edr-sort="prozorro_status">Статус Prozorro</th><th data-edr-column="termination_details" data-edr-sort="termination_details">Реквізити припинення</th><th data-edr-column="latest_application_date" data-edr-sort="latest_application_date">Дата останньої заявки</th><th data-edr-column="verification_date" data-edr-sort="verification_date">Дата перевірки</th><th data-edr-column="verification_officer" data-edr-sort="verification_officer">УО</th><th data-edr-column="google_note" data-edr-sort="google_note">Примітка з Google</th></tr></thead><tbody id="edrMonitoringBody"></tbody></table></div><footer class="supplier-pagination"><span id="edrMonitoringPageInfo"></span><div><button id="edrMonitoringPrev" class="ghost" type="button">←</button><button id="edrMonitoringNext" class="ghost" type="button">→</button></div></footer></section>
+  </main>
+
+
+
+  <main id="frameworkAnalyticsView" class="module-view" hidden>
+    <section class="module-heading pqm-framework-heading"><div><p class="eyebrow">Кваліфікаційні відбори Prozorro Market</p><h1>Відбори</h1></div><div class="pqm-heading-actions"><div id="frameworksMetrics" class="pqm-compact-metrics"><strong id="frameworksTotal" hidden>0</strong></div><a id="frameworksExportList" class="ghost pqm-excel-export" href="/api/framework-registry/export.xlsx" title="Експорт переліку відборів"></a><a id="frameworksExportSelected" class="ghost pqm-excel-export" hidden></a></div></section>
+    <section class="card frameworks-toolbar"><input id="frameworksSearch" type="search" aria-label="Пошук відборів" placeholder="Пошук за ID, кодом ДК, назвою / категорією…"><select id="frameworksStatus" aria-label="Статус відбору"><option value="">Усі статуси</option><option value="active">Активні</option><option value="inactive">Неактивні</option></select><input id="frameworksDk" aria-label="Код ДК" placeholder="Код ДК..."><label>Від <input id="frameworksDateFrom" type="date"></label><label>До <input id="frameworksDateTo" type="date"></label><button id="frameworksRefresh" class="secondary pqm-prozorro-refresh" title="Оновити дані з Prozorro" aria-label="Оновити дані з Prozorro">↻ Prozorro</button></section>
+    <p id="frameworksSyncStatus" class="sync-note"></p>
+    <span id="frameworksSelectionInfo" class="pqm-visually-hidden" role="status"></span>
+    <section class="card table-card"><div class="table-scroll"><table class="frameworks-table"><thead><tr><th data-column-key="вибір"><input id="frameworksSelectPage" type="checkbox" aria-label="Вибрати відбори на поточній сторінці"> Вибір</th><th data-framework-sort="cpv_code">КОД ДК</th><th>ВІДБІР / AGREEMENT ID</th><th>НАЗВА / КАТЕГОРІЯ</th><th data-framework-sort="status">СТАТУС</th><th data-column-key="valid_until" data-framework-sort="valid_until">Діє до</th><th data-framework-sort="supplier_count">ПОСТАЧАЛЬНИКИ — ВСЬОГО</th><th>АКТИВНІ</th><th>ЗАБЛОКОВАНІ</th><th>НЕАКТИВНІ</th><th>ЕКСПОРТ EXCEL</th></tr></thead><tbody id="frameworksBody"></tbody></table></div><footer class="table-footer"><span id="frameworksPageInfo"></span><div><button id="frameworksPrev" class="secondary">←</button><button id="frameworksNext" class="secondary">→</button></div></footer></section>
+    <details id="frameworkBidsSection" class="card" hidden><summary>Аналітика ProzorroBids</summary><button type="button" onclick="loadFrameworkBidsSection()" class="secondary">Показати локальну аналітику</button><div id="frameworkBidsBody"></div></details>
+  </main>
+  <main id="referencesView" class="module-view" hidden>
+    <section class="module-heading"><div><p class="eyebrow">Системні дані PQM</p><h1>Довідники</h1><p class="muted">Перевірочні реєстри та шаблони зауважень</p></div></section>
+    <div class="reference-tabs card"><button type="button" data-ref-tab="nazk" class="active">Реєстр НАЗК</button><button type="button" data-ref-tab="amcu">Реєстр АМКУ</button><button type="button" data-ref-tab="declension">Відмінювання</button></div>
+    <section id="referenceNazk" class="reference-panel">
+      <div class="reference-toolbar card"><div><strong>Реєстр НАЗК</strong><small id="refNazkStatus">Ще не оновлювався</small></div><input id="refNazkSearch" placeholder="Пошук за ПІБ, порушенням або справою…"><label class="reference-date-filter">Від <input id="refNazkDateFrom" type="date"></label><label class="reference-date-filter">До <input id="refNazkDateTo" type="date"></label><select id="refNazkCourt" aria-label="Фільтр за судом"><option value="">Усі суди / органи</option></select><button id="refNazkRefresh" type="button" class="primary">Оновити зараз</button></div>
+      <div class="card reference-table-wrap"><table class="reference-table"><thead><tr><th data-column-key="full_name" data-default-width="380">ПІБ</th><th data-column-key="offense_name" data-default-width="520">Порушення</th><th data-column-key="punishment" data-default-width="160">Вид стягнення</th><th data-column-key="court_case_number" data-default-width="180">Номер судової справи</th><th data-column-key="sentence_date" data-default-width="140">Дата рішення</th><th data-column-key="punishment_start" data-default-width="180">Дата набрання законної сили</th><th data-column-key="decision_url" data-default-width="180">Посилання на рішення</th><th data-column-key="decree_number" data-default-width="140">№ наказу</th><th data-column-key="decree_date" data-default-width="140">Дата наказу</th></tr></thead><tbody id="refNazkBody"></tbody></table><footer><span id="refNazkInfo"></span><div><button id="refNazkPrev" class="ghost">←</button><button id="refNazkNext" class="ghost">→</button></div></footer></div>
+    </section>
+    <section id="referenceAmcu" class="reference-panel" hidden>
+      <div class="reference-toolbar card amcu-toolbar"><div><strong>Реєстр АМКУ</strong><small id="refAmcuStatus">Ще не оновлювався</small></div><input id="refAmcuSearch" placeholder="Пошук за назвою, кодом або рішенням…"><label class="reference-date-filter">Від <input id="refAmcuDateFrom" type="date"></label><label class="reference-date-filter">До <input id="refAmcuDateTo" type="date"></label><select id="refAmcuAuthority" aria-label="Фільтр за органом АМКУ"><option value="">Усі органи АМКУ</option></select><select id="refAmcuSupplierScope" aria-label="Фільтр за наявністю постачальника"><option value="">Усі суб’єкти</option><option value="registered">В реєстрі постачальників</option><option value="applicant">Є заявка постачальника</option></select><button id="refAmcuRefresh" type="button" class="primary">Оновити з сайту</button><button id="refAmcuUploadBtn" type="button" class="ghost icon-button" title="Завантажити Excel" aria-label="Завантажити Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input id="refAmcuFile" type="file" accept=".xlsx" hidden></div>
+      <div class="card reference-table-wrap"><table class="reference-table"><thead><tr><th>Суб’єкт</th><th>Код</th><th>Рішення</th><th>Дата</th><th>Орган АМКУ</th><th>Судова справа</th></tr></thead><tbody id="refAmcuBody"></tbody></table><footer><span id="refAmcuInfo"></span><div><button id="refAmcuPrev" class="ghost">←</button><button id="refAmcuNext" class="ghost">→</button></div></footer></div>
+    </section>
+    <section id="referenceDeclension" class="reference-panel" hidden>
+      <div class="reference-toolbar card declension-toolbar"><div><strong>Відмінювання</strong><small>Перевірені точні форми для шаблонів документів</small></div><button id="declensionBackToRequest" type="button" class="ghost" hidden>← Назад до звернення</button><input id="declensionSearch" type="search" placeholder="Пошук за оригіналом або формою…"><button id="declensionAdd" type="button" class="primary">+ Додати</button></div>
+      <div class="card reference-table-wrap"><table class="reference-table declension-table"><thead><tr><th>Статус</th><th>Тип</th><th>Оригінал</th><th>Родовий</th><th>Давальний</th><th>Знахідний</th><th>Коментар</th><th>Дії</th></tr></thead><tbody id="declensionBody"></tbody></table><footer><span id="declensionInfo"></span></footer></div>
+    </section>
+  </main>
+  <main id="frameworksView" class="module-view" hidden><section class="empty-module card"><p class="eyebrow">Кваліфікація Prozorro Market</p><h1>Відбори</h1><p>Окремий реєстр кваліфікаційних відборів: ідентифікатор, категорія та код ДК, строки дії, статус, кількість заявок і постачальників.</p></section></main>
+  <main id="procurementsView" class="module-view" hidden>
+    <section class="module-heading"><div><p class="eyebrow">Аналітика електронного каталогу</p><h1>Закупівлі за відборами</h1><p class="muted">Пошук і деталізація закупівель за постачальником</p></div></section>
+    <section class="card supplier-procurements-panel">
+      <header><div><h2>Закупівлі постачальника</h2><p class="muted">Детальні дані завантажуються лише за запитом із картки постачальника</p></div></header>
+      <div id="procurementSupplierSummary" class="procurement-summary-cards"></div>
+      <div class="supplier-toolbar procurement-filter-grid"><input id="procurementSupplierCode" placeholder="ЄДРПОУ / РНОКПП"><input id="procurementSearch" type="search" placeholder="Закупівля, назва або замовник…"><input id="procurementDkCodes" list="procurementDkOptions" placeholder="Коди ДК через кому"><datalist id="procurementDkOptions"></datalist><select id="procurementResult"><option value="">Усі результати</option><option value="wins">Перемоги</option><option value="participations">Участі без перемоги</option></select><input id="procurementYear" inputmode="numeric" placeholder="Рік"><input id="procurementDateFrom" type="date"><input id="procurementDateTo" type="date"><button id="procurementSupplierLoad" class="primary">Показати</button></div>
+      <div id="procurementTopDk" class="filter-chips procurement-dk-chips"></div>
+      <div class="supplier-table-scroll"><table class="supplier-table"><thead><tr><th>Закупівля</th><th>Дата</th><th>Замовник</th><th>Статус</th><th>Результат</th><th>Сума</th></tr></thead><tbody id="procurementSupplierBody"><tr><td colspan="6">Оберіть постачальника</td></tr></tbody></table></div>
+      <footer class="supplier-pagination"><span id="procurementSupplierInfo"></span><div><button id="procurementSupplierPrev" class="ghost">←</button><button id="procurementSupplierNext" class="ghost">→</button></div></footer>
+    </section>
+  </main>
+  <main id="messagesView" class="module-view messages-view" hidden>
+    <section class="module-heading"><div><p class="eyebrow">Внутрішня взаємодія</p><h1>Повідомлення</h1></div><button id="newChatBtn" class="primary" type="button">+ Нова розмова</button></section>
+    <section class="chat-layout card"><aside class="chat-sidebar"><input id="chatSearch" placeholder="Пошук чату…"><div id="chatThreadList" class="chat-thread-list"></div></aside><article class="chat-conversation"><header><div><h2 id="chatTitle">Оберіть чат</h2><p id="chatMembers" class="muted"></p></div></header><div id="chatMessageTools" class="chat-message-tools" hidden><label>Позначки <select id="chatMessageFilter"><option value="all">Усі повідомлення</option><option value="unmarked">Без позначок</option><option value="support">👍 Підтримую</option><option value="seen">👀 Переглянуто</option><option value="working">🔵 Взято в роботу</option><option value="done">✅ Опрацьовано</option></select></label><label>Пошук у чаті <input id="chatMessageSearch" type="search" placeholder="Текст, ЄДРПОУ/РНОКПП, назва, ДК або ID заявки…"></label><div><button id="chatOlderMessages" type="button" class="ghost">Старіші</button> <span id="chatMessagePage" aria-live="polite"></span> <button id="chatNewMessages" class="ghost" type="button" hidden aria-live="polite">До нових</button> <button id="chatNewerMessages" type="button" class="ghost">Новіші</button></div></div><div id="chatMessages" class="chat-messages"><p class="chat-empty">Оберіть розмову або створіть новий чат.</p></div><form id="chatComposer" class="chat-composer" hidden><div id="chatAttachmentPreview" class="chat-attachment-preview" hidden></div><textarea id="chatMessageInput" rows="2" maxlength="10000" placeholder="Напишіть повідомлення…"></textarea><div class="chat-composer-actions"><button id="chatAttachBtn" class="ghost" type="button">📎 Файл</button><input id="chatAttachmentInput" type="file" hidden><button class="primary" type="submit">Надіслати</button></div></form></article></section>
+  </main>
+  <main id="administrationView" class="module-view" hidden>
+    <section class="module-heading"><div><p class="eyebrow">Службові налаштування PQM</p><h1>Адміністрування</h1><p class="muted">Налаштування, що не належать до щоденного розгляду заявок</p></div></section>
+    <div class="reference-tabs card"><button type="button" data-admin-tab="frameworks" class="active">Відбори</button><button type="button" data-admin-tab="remarks">Конструктор зауважень</button><button type="button" data-admin-tab="templates">Шаблони документів</button><button type="button" data-admin-tab="sync">Синхронізація / Дані</button><button type="button" data-admin-tab="officers">Довідник УО</button><button type="button" data-admin-tab="accounts" data-admin-only>Доступ до PQM</button><button type="button" data-admin-tab="navigation">Навігація</button></div>
+    <section id="adminFrameworksPanel" class="admin-panel">
+      <div class="card admin-framework-toolbar"><input id="adminFrameworkSearch" type="search" placeholder="Пошук за ID, назвою або кодом ДК…"><select id="adminFrameworkStatus"><option value="">Усі статуси</option><option>Активний</option><option>Закритий</option><option>Не відбувся</option><option>Статус не визначено</option></select><select id="adminFrameworkCategory"><option value="">Усі категорії</option></select><select id="adminFrameworkOfficer"><option value="">Усі УО</option><option value="__unassigned__">Не визначено</option></select><span class="admin-framework-actions"><button id="adminFrameworkReset" class="ghost pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button><button id="adminFrameworkAdd" class="primary">+ Додати відбір</button></span><button id="adminFrameworkImportNew" class="ghost">Імпортувати нові відбори</button><span id="adminFrameworkCount" class="muted"></span></div>
+      <datalist id="adminFrameworkCategoryOptions"></datalist>
+      <section class="card"><div class="supplier-table-scroll"><table class="supplier-table admin-framework-table"><thead><tr><th data-admin-sort="pretty_id">ID відбору</th><th data-admin-sort="dk_code">Код ДК</th><th data-admin-sort="category">Категорія</th><th>Посилання на майданчик</th><th data-admin-sort="responsible_officer">Відповідальна УО</th><th data-admin-sort="status">Статус / кінцева дата</th><th>Prozorro</th><th></th></tr></thead><tbody id="adminFrameworksBody"></tbody></table></div></section>
+    </section>
+    <section id="adminRemarksPanel" class="admin-panel" hidden><div class="reference-toolbar card admin-remarks-toolbar"><div class="admin-remarks-heading"><strong>Конструктор зауважень</strong><small id="refRemarksStatus">Локальний редагований довідник</small></div><button id="refRemarkAdd" type="button" class="primary">+ Додати</button></div><div id="refRemarksList" class="card reference-remarks-list"></div></section>
+<section id="adminTemplatesPanel" class="admin-panel" hidden>
+  <section id="adminTemplatesSection" class="card admin-config-section is-collapsed">
+    <header class="admin-template-heading"><div><h2>Шаблони документів</h2><p class="muted">Чинні DOCX-шаблони та каталог полів майбутнього Конструктора. Legacy runtime збережено без міграції плейсхолдерів.</p></div><div class="admin-config-tools"><input id="adminTemplateSearch" type="search" placeholder="Пошук за призначенням, ключем або файлом"><button id="adminTemplatesToggle" type="button" class="ghost" aria-expanded="false">Розгорнути</button></div></header>
+    <div id="adminTemplatesContent" hidden><div class="supplier-table-scroll"><table class="supplier-table admin-template-table"><thead><tr><th>Призначення</th><th>Ключ</th><th>Файл</th><th>Остання зміна</th><th>Дії</th></tr></thead><tbody id="adminTemplatesBody"></tbody></table></div></div>
+  </section>
+  <section id="adminMetadataSection" class="card admin-document-metadata admin-config-section">
+    <header><div><h2>Метадані документа</h2><p class="muted">Текст для зовнішньої реєстрації з canonical полями Каталогу.</p></div><div class="admin-config-tools"><button id="adminMetadataAdd" type="button" class="primary">+ Додати метадані</button><input id="adminMetadataSearch" type="search" placeholder="Пошук у метаданих і полях"><button id="adminMetadataToggle" type="button" class="ghost" aria-expanded="true">Згорнути</button></div></header>
+    <div id="adminMetadataContent"><div id="adminDocumentMetadata"></div></div>
+  </section>
+  <input id="adminTemplateFile" type="file" accept=".docx" hidden>
+</section>
+    <section id="adminSyncPanel" class="admin-panel" hidden>
+      <section class="card scheduler-status-panel"><header class="section-header"><div><h2>Автоматичні оновлення</h2><p class="muted">Фактичний стан scheduler jobs цього середовища</p></div></header><div id="sandboxAutomationControl" hidden><p id="sandboxAutomationState" role="status"></p><button id="disableSandboxAutomation" type="button">Вимкнути всю автоматику</button><p class="muted">Блокує нові автоматичні запуски. Уже запущені операції не скасовуються.</p></div><div id="schedulerScheduleEditors"><div id="schedulerJobs" class="scheduler-job-grid"></div></div></section>
+      <section class="card google-runtime-panel"><header class="section-header"><div><h2>Google → PQM</h2><p id="googleRuntimeMessage" class="muted">Завантаження фактичного стану…</p></div><div class="section-actions"><span id="googleRuntimeState" class="runtime-feature-state">Google integration: —</span><button id="googleRuntimeToggle" type="button" class="ghost" hidden>Увімкнути</button><button id="googleDisconnect" type="button" class="ghost" hidden>Видалити підключення</button></div></header><dl><div><dt>OAuth client</dt><dd id="googleClientState">—</dd></div><div><dt>Google account/token</dt><dd id="googleTokenState">—</dd></div><div><dt>ФОП · остання успішна</dt><dd id="readerLastFop">—</dd></div><div><dt>ЮО · остання успішна</dt><dd id="readerLastLegal">—</dd></div><div><dt>Джерело налаштування</dt><dd id="googleConfigurationSource">—</dd></div></dl></section>
+      <section class="card admin-data-section"><header class="section-header"><div><h2>Дані Prozorro / Bids</h2><p class="muted">Поточне наповнення локального набору</p></div><div class="section-actions"><span id="bidsManualUpdateState" class="runtime-feature-state">Ручне оновлення Bids: —</span><button id="bidsManualUpdateToggle" type="button" class="ghost" hidden>Увімкнути</button><button id="bidsDataRefresh" disabled type="button" class="primary">Оновити дані Bids</button></div></header><div class="bids-status-grid"><article><span>Відбори</span><strong id="bidsAgreements">—</strong><small id="bidsAgreementsDetail"></small></article><article><span>Закупівлі</span><strong id="bidsTenders">—</strong><small id="bidsTendersDetail"></small></article><article><span>Bids</span><strong id="bidsCount">—</strong><small>Пропозиції постачальників</small></article><article><span>Awards</span><strong id="bidsAwards">—</strong><small>Рішення про визначення</small></article><article><span>Черга деталізації</span><strong id="bidsPending">—</strong><small id="bidsErrors"></small></article></div></section>
+      <section class="bids-sync-panel card"><header class="section-header"><div><h2>Стан синхронізації</h2><p id="bidsSyncHeadline" class="muted">Завантаження…</p></div><div class="section-actions"><span id="bidsSyncBadge" class="bids-sync-badge">—</span><button id="bidsStatusRefresh" type="button" class="ghost">Оновити стан</button></div></header><dl><div><dt>Охоплення закупівель</dt><dd id="bidsCoverage">—</dd></div><div><dt>Дані змінено до</dt><dd id="bidsModifiedTo">—</dd></div><div><dt>Останній пошук відборів</dt><dd id="bidsLastSearch">—</dd></div><div><dt>Остання деталізація</dt><dd id="bidsLastDetail">—</dd></div><div><dt>Останній завершений запуск</dt><dd id="bidsLastRun">—</dd></div><div><dt>База даних</dt><dd id="bidsDatabase">—</dd></div></dl><p id="bidsSyncHistory" class="muted"></p><p id="bidsSyncWarning" class="bids-sync-warning" hidden></p></section>
+      <section class="powerbi-panel card"><header class="section-header"><div><h2>База для Power BI</h2><p id="powerbiHeadline" class="muted">Чинний набір зберігається до успішного завершення експорту</p></div><div class="section-actions"><button id="powerbiExportBtn" type="button" class="primary" disabled>Оновити базу Power BI</button></div></header><dl><div><dt>Постійний шлях</dt><dd id="powerbiPath">—</dd></div><div><dt>Останній успішний експорт</dt><dd id="powerbiUpdated">—</dd></div><div><dt>Розмір</dt><dd id="powerbiSize">—</dd></div><div><dt>Рядків у наборах</dt><dd id="powerbiRows">—</dd></div></dl><div id="powerbiDatasets" class="powerbi-datasets"></div><p id="powerbiStatusMessage" class="muted"></p></section>
+    </section>
+    <section id="adminOfficersPanel" class="admin-panel" hidden><div class="card admin-officer-add"><input id="adminOfficerName" placeholder="ПІБ уповноваженої особи"><input id="adminOfficerRole" value="УО" placeholder="Роль"><button id="adminOfficerAdd" class="primary">+ Додати УО</button></div><section class="card"><div class="supplier-table-scroll"><table class="supplier-table"><thead><tr><th>ПІБ</th><th>Роль</th><th>Статус</th><th>Активні відбори</th><th>Дії</th></tr></thead><tbody id="adminOfficersBody"></tbody></table></div></section></section>
+
+    <section id="adminAccountsPanel" class="admin-panel" data-admin-only hidden>
+      <section class="card user-management"><div><p class="eyebrow">Доступ до PQM</p><h2>Користувачі та паролі</h2><p class="muted">Адміністратори створюють акаунти УО, глядачів та інших адміністраторів. Пароль зберігається лише як захищений хеш.</p></div>
+        <form id="adminUserForm" class="admin-user-form"><label>Логін<input id="adminUserLogin" autocomplete="off" required placeholder="наприклад d.savva"></label><label>Тип акаунта<select id="adminUserRole" required><option value="officer">УО</option><option value="viewer">Глядач</option><option value="admin">Адміністратор</option></select></label><label id="adminUserOfficerField">Уповноважена особа<select id="adminUserOfficer" required></select></label><label>Пароль<input id="adminUserPassword" type="password" minlength="10" autocomplete="new-password" required></label><label>Повторіть пароль<input id="adminUserPasswordConfirm" type="password" minlength="10" autocomplete="new-password" required></label><button class="primary" type="submit">Створити користувача</button></form>
+        <input id="adminUserAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="supplier-table-scroll"><table class="supplier-table"><thead><tr><th>Користувач</th><th>УО</th><th>Роль</th><th>Статус</th><th>Онлайн</th><th>Аватар</th><th>Дії</th></tr></thead><tbody id="adminUsersBody"></tbody></table></div>
+      </section>
+    </section>
+    <section id="adminNavigationPanel" class="admin-panel" hidden></section>
+  </main>
+  <main id="requestsView" class="module-view" hidden>
+    <section class="module-heading">
+      <div><p class="eyebrow">Порушення постачальників Prozorro Market</p><h1>Звернення замовників</h1><p id="requestsInfo" class="muted">Офіційний реєстр UA-D з Prozorro</p></div>
+      <div class="request-heading-actions">
+        <section id="requestAuthorityCards" class="request-authority-cards" aria-label="Фільтр за адміністратором електронного каталогу"></section>
+        <div id="requestQuickFilters" class="request-quick-filters" aria-label="Фільтри за статусом"><button type="button" data-status="pending" title="Очікує розгляду" aria-label="Очікує розгляду: —" aria-pressed="false"><strong id="requestsPending">—</strong></button><button type="button" data-status="satisfied" title="Задоволено" aria-label="Задоволено: —" aria-pressed="false"><strong id="requestsSatisfied">—</strong></button><button type="button" data-status="declined" title="Відхилено" aria-label="Відхилено: —" aria-pressed="false"><strong id="requestsDeclined">—</strong></button></div>
+      </div>
+    </section>
+    <section class="supplier-toolbar requests-toolbar card">
+      <div class="search-wrap"><span>⌕</span><input id="requestsSearch" placeholder="Пошук за UA-D, замовником, постачальником, кодом або закупівлею…"></div>
+      <select id="requestsStatus" hidden aria-hidden="true" tabindex="-1"><option value="">Усі статуси</option></select>
+      <select id="requestsReason"><option value="">Усі підстави</option></select>
+      <label class="compact-date">Від <input id="requestsDateFrom" type="date"></label>
+      <label class="compact-date">До <input id="requestsDateTo" type="date"></label>
+      <button id="requestsDeclension" type="button" class="ghost">Відмінювання</button>
+      <button id="requestsTemplates" type="button" class="ghost" hidden>Шаблони</button>
+      <button id="requestsRefresh" class="ghost pqm-prozorro-refresh" title="Оновити дані з Prozorro" aria-label="Оновити дані з Prozorro">↻ Prozorro</button>
+    </section>
+    <p id="requestsSyncStatus" class="module-sync muted"></p>
+    <section class="supplier-table-card card"><div class="supplier-table-scroll"><table class="supplier-table requests-table"><thead><tr><th>Звернення</th><th>Дата</th><th>Замовник</th><th>Постачальник</th><th>Підстава</th><th>Пояснення до</th><th>Закупівля / договір / звернення</th><th data-column-key="decision_justification">Сценарій</th><th>Статус</th><th>Протокол рішення</th></tr></thead><tbody id="requestsBody"></tbody></table></div><footer id="requestsFooter" class="supplier-pagination"><span id="requestsPageInfo"></span><div><button id="requestsPrev" type="button" class="ghost" aria-label="Попередня сторінка">←</button><button id="requestsNext" type="button" class="ghost" aria-label="Наступна сторінка">→</button></div></footer></section>
+  </main>
+  <main id="operationalTasksView" class="module-view data-module-shell" hidden>
+    <section class="module-heading operational-task-heading"><div><p class="eyebrow">Контроль кваліфікованих постачальників</p><h1>Операційні задачі</h1><p class="muted">АМКУ, НАЗК та блокування за попередженнями в єдиній робочій черзі</p></div><div id="operationalTaskTypes" class="operational-type-kpis" aria-label="Типи операційних задач"></div></section>
+    <nav id="nazkPreviewTabs" class="nazk-preview-nav" aria-label="Операційні задачі" hidden>
+      <button type="button" data-nazk-view="tasks" aria-pressed="true">Задачі</button>
+      <button type="button" data-nazk-view="preview" aria-pressed="false">НАЗК</button>
+    </nav>
+    <section id="nazkPreviewPanel" aria-label="Попередній перегляд НАЗК" hidden>
+      <h2>НАЗК · попередній перегляд перевірок</h2>
+      <p class="nazk-preview-note">Лише перегляд. Відкриття, пошук та оновлення не створюють перевірок або задач.</p>
+      <div class="nazk-preview-kpis">
+        <div><span>З активними кваліфікаціями</span><strong data-nazk-count="active_suppliers">—</strong></div>
+        <div><span>Потребують нової перевірки</span><strong data-nazk-count="new_checks">—</strong></div>
+        <div><span>Уже опрацьовуються</span><strong data-nazk-count="in_progress">—</strong></div>
+        <div><span>Без пов'язаних заявок</span><strong data-nazk-count="without_applications">—</strong></div>
+      </div>
+      <p>Потенційних нових перевірок: <strong data-nazk-count="new_checks">—</strong> · потенційних нових операційних задач: <strong data-nazk-count="new_tasks">—</strong></p>
+      <div class="nazk-preview-filters">
+        <label>Пошук<input id="nazkPreviewSearch" maxlength="160" placeholder="Назва або ЄДРПОУ / РНОКПП"></label>
+        <label>Активність<select id="nazkPreviewScope"><option value="active">Є активні кваліфікації</option><option value="all">Усі зі збігами НАЗК</option><option value="inactive">Без активних кваліфікацій</option></select></label>
+        <label>Результат<select id="nazkPreviewGroup"><option value="">Усі результати</option><option value="candidate">Потенційні нові перевірки</option><option value="existing">Уже в роботі</option><option value="completed">Завершені перевірки</option><option value="blocked">Недостатньо умов</option><option value="excluded">Виключено</option></select></label>
+        <label>Стан НАЗК<select id="nazkPreviewState"><option value="">Усі стани</option></select></label>
+        <label>Причина<select id="nazkPreviewReason"><option value="">Усі причини</option></select></label>
+        <button id="nazkPreviewRefresh" type="button">Оновити перегляд</button>
+      </div>
+      <p id="nazkPreviewMessage" role="status" aria-live="polite"></p>
+      <div class="nazk-preview-scroll"><table id="nazkPreviewTable" data-system-table="operations:nazk-preview"><thead><tr><th data-column-key="supplier" data-default-width="300">Постачальник / код</th><th data-column-key="activity" data-default-width="160">Активні кваліфікації / у зведенні</th><th data-column-key="state" data-default-width="190">Стан НАЗК</th><th data-column-key="work" data-default-width="250">Перевірки / задачі</th><th data-column-key="officer" data-default-width="180">Відповідальна УО</th><th data-column-key="applications" data-default-width="160">Пов'язані активні заявки</th><th data-column-key="reason" data-default-width="360">Причина</th><th data-column-key="actions" data-default-width="190">Перегляд</th></tr></thead><tbody id="nazkPreviewRows"></tbody></table></div>
+      <footer class="nazk-preview-footer"><span id="nazkPreviewTotal"></span><button id="nazkPreviewPrev" type="button">←</button><button id="nazkPreviewNext" type="button">→</button></footer>
+    </section>
+    <section id="operationalTaskKpis" class="work-queue-kpis">
+      <button data-task-kpi="active" class="active"><span>Активні задачі</span><strong>0</strong></button><button data-task-kpi="needs_action"><span>Потребують дії</span><strong>0</strong></button><button data-task-kpi="awaiting_response"><span>Очікують відповіді</span><strong>0</strong></button><button data-task-kpi="ready_for_document"><span>Готові до протоколу</span><strong>0</strong></button><button data-task-kpi="awaiting_sync"><span>Очікують sync</span><strong>0</strong></button><button data-task-kpi="completed"><span>Виконані</span><strong>0</strong></button>
+    </section>
+    <section class="supplier-toolbar operational-task-toolbar card"><div class="search-wrap"><span>⌕</span><input id="operationalTaskSearch" placeholder="Постачальник або ЄДРПОУ / РНОКПП…"></div><select id="operationalTaskType"><option value="">Усі типи</option><option value="amcu_exclusion">АМКУ · виключення</option><option value="termination_exclusion">Припинення · виключення</option><option value="nazk_check">НАЗК · перевірка</option><option value="warning_block">Блокування за попередженнями</option></select><select id="operationalTaskStatus"><option value="active">Активні</option><option value="needs_action">Потребують дії</option><option value="awaiting_response">Очікують відповіді</option><option value="ready_for_document">Готові до протоколу</option><option value="awaiting_sync">Очікують sync</option><option value="completed">Виконані</option><option value="cancelled">Скасовані</option><option value="historical">Уся історія</option></select><select id="operationalTaskOfficer"><option value="">Усі УО</option></select><input id="operationalTaskDateFrom" type="date" title="Створено від"><button id="operationalTaskDeclension" type="button" class="ghost">Відмінювання</button><button id="operationalTaskTemplates" type="button" class="ghost" hidden>Шаблони</button></section>
+    <section class="supplier-table-card card data-module-table"><div class="supplier-table-scroll"><table class="supplier-table operational-task-table"><thead><tr><th>Задача</th><th>Постачальник</th><th>Що сталося</th><th id="operationalActionHeader">Що потрібно зробити</th><th>Відповідальна УО</th><th>Статус</th><th>Створено</th><th><button type="button" class="ghost" id="operationalBasisSort" title="Сортування за датою останньої підстави; відсутні дати — наприкінці">Дата підстави ↕</button></th><th>Результат</th><th>Рішення УО</th></tr></thead><tbody id="operationalTasksBody"></tbody></table></div><footer class="supplier-pagination"><span id="operationalTasksCount"></span></footer></section>
+  </main>
+
+  <div id="toast" class="toast-stack" role="status" aria-live="polite" popover="manual"></div>
+  <dialog id="adminMetadataDialog" class="admin-metadata-dialog"><form method="dialog" autocomplete="off"><header><div><h2>Додати метадані документа</h2><p class="muted">Для вже зареєстрованого runtime document type</p></div><button value="cancel" class="dialog-close">×</button></header><div class="admin-metadata-create-body"><div class="admin-metadata-create-grid"><label>Тип документа<select id="adminMetadataDocumentType"></select></label><label>Назва метаданих<input id="adminMetadataLabel" autocomplete="off" placeholder="Короткий зміст АСКОД"></label><label>Key<input id="adminMetadataKey" autocomplete="off" placeholder="askod_short_summary"></label><label>Статус<select id="adminMetadataActive"><option value="1">Активні</option><option value="0">Неактивні</option></select></label><label class="wide">Опис<textarea id="adminMetadataDescription" autocomplete="off" rows="2"></textarea></label><label class="wide">Шаблон тексту<textarea id="adminMetadataTemplate" autocomplete="off" rows="4" placeholder="Текст із {{canonical.field}}"></textarea></label></div><div class="admin-metadata-fields"><input id="adminMetadataFieldSearch" type="search" autocomplete="off" placeholder="Пошук поля за label, описом, групою або key"><select id="adminMetadataField"></select><button id="adminMetadataInsert" type="button" class="ghost">Вставити поле</button><button id="adminMetadataValidate" type="button" class="ghost">Перевірити</button></div><p id="adminMetadataCreateStatus" role="alert"></p></div><footer><button value="cancel" class="ghost">Скасувати</button><button id="adminMetadataCreateSave" type="button" class="primary">Зберегти</button></footer></form></dialog>
+  <dialog id="referenceRemarkDialog" class="reference-remark-dialog"><form method="dialog"><header><div><h2 id="referenceRemarkTitle">Редагування зауваження</h2></div><button value="cancel" class="dialog-close">×</button></header><div class="reference-remark-dialog-body"><label>Пункт вимог<input id="referenceRemarkPoint" autocomplete="off"></label><label>Повний текст<textarea id="referenceRemarkText" rows="9"></textarea></label></div><footer><button value="cancel" class="ghost">Скасувати</button><button id="referenceRemarkSave" type="button" class="primary">Зберегти</button></footer></form></dialog>
+  <dialog id="declensionDialog" class="declension-dialog"><form method="dialog"><header><div><h2 id="declensionDialogTitle">Додати відмінювання</h2><p id="declensionDialogHint" class="muted"></p></div><button value="cancel" class="dialog-close">×</button></header><div class="declension-form"><label><span>Тип</span><select id="declensionType"><option value="legal_entity">Юридична особа</option><option value="fop">ФОП</option><option value="person">Фізична особа / ПІБ</option><option value="other">Інше</option></select></label><label><span title="Називний відмінок">Н.В.</span><input id="declensionOriginal" autocomplete="off"></label><label data-declension-case="genitive"><span title="Родовий відмінок">Р.В.</span><input id="declensionGenitive" autocomplete="off"></label><label data-declension-case="dative"><span title="Давальний відмінок">Д.В.</span><input id="declensionDative" autocomplete="off"></label><label data-declension-case="accusative"><span title="Знахідний відмінок">З.В.</span><input id="declensionAccusative" autocomplete="off"></label><button type="button" class="ghost" id="declensionGenerate">Сформувати відмінки</button><p id="declensionAutoStatus" class="muted" role="status" aria-live="polite"></p><button type="button" class="ghost" id="declensionOtherCases">Інші відмінки</button><label data-declension-case="instrumental"><span title="Орудний відмінок">О.В.</span><input id="declensionInstrumental" autocomplete="off"></label><label data-declension-case="locative"><span title="Місцевий відмінок">М.В.</span><input id="declensionLocative" autocomplete="off"></label><label data-declension-case="vocative"><span title="Кличний відмінок">К.В.</span><input id="declensionVocative" autocomplete="off"></label><label><span>Коментар</span><textarea id="declensionComment" rows="3"></textarea></label></div><footer><button value="cancel" class="ghost">Скасувати</button><button id="declensionSave" type="button" class="primary">Зберегти</button></footer></form></dialog>
+  <dialog id="newChatDialog" class="chat-dialog"><form id="newChatForm"><header><div><h2>Нова розмова</h2></div><button type="button" class="dialog-close" onclick="this.closest('dialog').close()">×</button></header><label>Назва групи<input id="newChatTitle" maxlength="100"></label><fieldset><legend>Учасники</legend><input id="newChatUserSearch" placeholder="Пошук колеги…"><div id="newChatUsers" class="chat-user-picker"></div></fieldset><footer><button type="button" class="ghost" onclick="this.closest('dialog').close()">Скасувати</button><button class="primary" type="submit">Створити</button></footer></form></dialog>
+
+  <dialog id="frameworkDetailsDialog" class="request-details-dialog framework-details-dialog"><form method="dialog"><header><div><h2 id="frameworkDetailsTitle">Відбір</h2><p id="frameworkDetailsSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="frameworkDetailsBody" class="framework-details-body"></div><footer><button value="cancel" class="primary">Закрити</button></footer></form></dialog>
+  <dialog id="supplierProfileDialog" class="request-details-dialog"><form method="dialog"><header><div><h2 id="supplierProfileTitle">Картка постачальника</h2><p id="supplierProfileSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="supplierProfileBody" class="supplier-profile-body"></div><footer><button value="cancel" class="primary">Закрити</button></footer></form></dialog>
+  <dialog id="requestJustificationDialog" class="request-details-dialog request-justification-dialog"><form method="dialog"><header><div><h2 id="requestJustificationTitle">Обґрунтування звернення</h2><p class="muted">Збережений текст · лише перегляд</p></div><button value="cancel" class="dialog-close" aria-label="Закрити">×</button></header><div id="requestJustificationBody" class="request-justification-full" role="document"></div><footer><button value="cancel" class="primary">Закрити</button></footer></form></dialog>
+  <dialog id="supplierNoteDialog" class="compact-dialog supplier-note-dialog"><form method="dialog"><header><div><h2>Спільна примітка постачальника</h2><p id="supplierNoteSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div class="supplier-note-body"><label>Примітка<textarea id="supplierNoteText" rows="5"></textarea></label><small id="supplierNoteMeta" class="muted"></small></div><footer><button id="supplierNoteClear" type="button" class="ghost">Очистити</button><span></span><button value="cancel" class="ghost">Скасувати</button><button id="supplierNoteSave" value="default" class="primary">Зберегти</button></footer></form></dialog>
+  <dialog id="googleNoteDialog" class="compact-dialog supplier-note-dialog"><form method="dialog"><header><div><h2>Примітка з Google</h2><p id="googleNoteSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div class="supplier-note-body"><p id="googleNoteText" class="source-note-text"></p><small class="muted">Read-only · джерело: Google Sheet «Результати_Перевірки_ЄДР»</small></div><footer><span></span><button value="cancel" class="primary">Закрити</button></footer></form></dialog>
+  <dialog id="submissionNazkDialog" class="request-details-dialog submission-nazk-dialog"><form method="dialog"><header><div><h2>Перевірка довідки НАЗК</h2><p id="submissionNazkSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="submissionNazkBody" class="request-details-body"></div><footer><button id="submissionNazkComplete" type="button" class="primary">Підтвердити перевірку</button><button value="cancel" class="ghost">Закрити</button></footer></form></dialog>
+  <dialog id="requestDetailsDialog" class="request-details-dialog request-details-dialog-wide"><form method="dialog"><header><div><h2 id="requestDetailsTitle">Звернення замовника</h2><p id="requestDetailsSubtitle"></p></div><div class="appeal-header-tools"><div class="appeal-header-decision"><span id="requestHeaderDecision" aria-live="polite"></span><button id="requestCopyJustification" type="button" class="ghost icon-button" title="Копіювати обґрунтування" aria-label="Копіювати обґрунтування" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><span id="requestHeaderMarketplace"></span></div><div class="appeal-header-actions"><button value="cancel" class="dialog-close">×</button></div></div></header><div id="requestDetailsBody" class="request-details-body"></div><footer><button id="requestDetailsSave" type="button" class="primary" hidden>Зберегти</button><button value="cancel" class="ghost">Закрити</button></footer></form></dialog>
+  <dialog id="operationalTaskDialog" class="request-details-dialog request-details-dialog-wide"><form method="dialog"><header><div><h2 id="operationalTaskTitle">Операційна задача</h2><p id="operationalTaskSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="operationalTaskBody" class="request-details-body"></div><footer><button id="operationalTaskSave" type="button" class="primary">Зберегти</button><button value="cancel" class="ghost">Закрити</button></footer></form></dialog>
+
+  <dialog id="bulkDialog"><form method="dialog"><header><div><h2>Масове заповнення</h2><p>Зміни для вибраних заявок</p></div><button value="cancel" class="dialog-close">×</button></header><div id="bulkFields" class="form-grid"></div><p id="bulkSummary" role="status" aria-live="polite"></p><div id="bulkResults"></div><footer><button value="cancel" class="ghost">Закрити</button><button id="bulkRetryBtn" type="button" class="ghost" hidden>Звірити та повторити непідтверджені</button><button id="applyBulkBtn" value="default" class="primary">Застосувати</button></footer></form></dialog>
+  <dialog id="docsDialog" data-keep-viewport="true"><form method="dialog"><header><div><h2>Документи учасника</h2><p id="docsSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="docsVerificationBar" class="docs-verification-bar" hidden><label for="docsSignatureFile">Перевірка підпису<select id="docsSignatureFile"></select></label><label for="docsMvsFile">Перевірка витягу МВС<select id="docsMvsFile"></select></label><button id="verifyDocumentsBtn" type="button" class="primary">Перевірити</button></div><div id="docsList" class="docs-list"></div><footer><a id="archiveDownloadBtn" class="primary button-link" href="#">⇩ Завантажити всі</a><button value="cancel" class="ghost">Закрити</button></footer></form></dialog>
+  <dialog id="documentCheckDialog" class="document-check-dialog" data-keep-viewport="true"><form method="dialog"><header><div><h2>Перевірка документів і КЕП</h2><p id="documentCheckSubtitle"></p></div><button value="cancel" class="dialog-close">×</button></header><div id="documentCheckBody" class="document-check-body"></div><footer><a id="officialSignatureCheck" class="ghost button-link" href="https://czo.gov.ua/verify" target="_blank" rel="noopener">Перевірити в ЦЗО</a><button id="rerunDocumentCheckBtn" type="button" class="ghost">Перевірити повторно</button><button value="cancel" class="ghost">Закрити</button></footer></form></dialog>
+  <dialog id="auditDialog" class="wide"><form method="dialog"><header><div><h2>Журнал змін</h2><p>Історія дій у локальному реєстрі</p></div><button value="cancel" class="dialog-close">×</button></header><div class="audit-filters"><input data-audit-filter="search" type="search" placeholder="Пошук: заявка / користувач / поле / було / стало" aria-label="Пошук по всьому журналу"><input data-audit-filter="user" type="search" placeholder="Користувач (точний логін)" aria-label="Користувач журналу"><input data-audit-filter="field" type="search" placeholder="Поле (точна назва)" aria-label="Змінене поле"><label>Від <input data-audit-filter="date_from" type="date"></label><label>До <input data-audit-filter="date_to" type="date"></label></div><div class="audit-wrap"><table class="audit-table"><thead><tr><th>Час</th><th>Користувач</th><th>Заявка</th><th>Поле</th><th>Було</th><th>Стало</th></tr></thead><tbody id="auditBody"></tbody></table></div><footer><button id="clearAuditBtn" value="cancel" class="ghost">Очистити журнал</button><span id="auditPageInfo"></span><div><button id="auditPrev" type="button" class="ghost" aria-label="Попередня сторінка">←</button><button id="auditNext" type="button" class="ghost" aria-label="Наступна сторінка">→</button></div><button value="cancel" class="primary">Закрити</button></footer></form></dialog>
+  <dialog id="columnsDialog"><form method="dialog"><header><div><h2>Налаштування колонок</h2><p>Показуйте, змінюйте порядок і закріплюйте</p></div><button value="cancel" class="dialog-close">×</button></header><div id="columnsList" class="columns-list"></div><footer><button value="cancel" class="primary">Готово</button></footer></form></dialog>
+  <dialog id="cardsDialog"><form method="dialog"><header><div><h2>Картки профілю</h2><p>Оберіть показники, потрібні для цієї операції</p></div><button value="cancel" class="dialog-close">×</button></header><div id="cardsList" class="cards-list"></div><footer><button value="cancel" class="primary">Готово</button></footer></form></dialog>
+  <dialog id="navigationResetDialog"><form method="dialog"><header><div><h2>Відновити стандартну навігацію?</h2><p>Глобальні зміни іконок, режимів, порядку та видимості буде скинуто.</p></div><button value="cancel" class="dialog-close">×</button></header><footer><button value="cancel" class="ghost">Скасувати</button><button id="navigationResetConfirm" value="default" type="button" class="primary">Відновити</button></footer></form></dialog>
+  <dialog id="remarksDialog" class="remarks-dialog"><form method="dialog"><header><div><h2>Зауваження до протоколу</h2><p id="remarksSubtitle">Вибір і остаточний текст визначає УО</p></div><button value="cancel" class="dialog-close">×</button></header><div class="remarks-body"><div class="remarks-mode"><button id="noRemarksBtn" type="button" class="ghost">Без зауважень</button><button id="constructorRemarksBtn" type="button" class="ghost">Конструктор зауважень</button><button id="clearRemarksBtn" type="button" class="ghost">Очистити</button></div><div id="remarksPicker" hidden><div class="remarks-tools"><input id="remarksSearch" placeholder="Пошук за пунктом або текстом…"><button id="addRemarkBtn" type="button" class="ghost">+ Додати пункт</button><button id="refreshRemarksBtn" type="button" class="ghost">Імпортувати нові з таблиці</button></div><div id="remarksCatalog" class="remarks-catalog"></div></div><label class="remarks-preview-label">Фінальний текст<textarea id="remarksPreview" rows="6"></textarea></label><p id="remarksSource" class="muted"></p></div><footer><button value="cancel" class="ghost">Скасувати</button><button id="saveRemarksBtn" type="button" class="primary">Зберегти</button></footer></form></dialog>
+  <dialog id="protocolDialog" class="wide"><form id="protocolForm"><header><div><h2>Готовність протоколу</h2><p>Перевірка складу та обов’язкових полів перед формуванням</p></div><button type="button" class="dialog-close" onclick="this.closest('dialog').close()">×</button></header><div class="protocol-controls"><label>№ протоколу<input id="checkProtocolNumber"></label><label>Період від<input id="checkDateFrom" type="date"></label><label>Період до<input id="checkDateTo" type="date"></label><button type="submit" class="primary">Перевірити</button></div><div id="protocolSummary" class="protocol-summary muted">Зазначте номер протоколу або період.</div><div id="protocolIssues" class="protocol-issues"></div><footer><button type="button" class="ghost" onclick="this.closest('dialog').close()">Закрити</button><button id="generateProtocolBtn" type="button" class="primary" disabled>Сформувати протокол</button></footer></form></dialog>
+
+
+
+
+  <dialog id="terminationExclusionDialog" class="request-details-dialog"><form method="dialog"><header><div><h2>Створення задач на виключення</h2><p class="muted">Припинення · виключення</p></div><button value="cancel" class="dialog-close">×</button></header><div id="terminationExclusionPreview" class="request-details-body"></div><footer><button value="cancel" class="ghost">Скасувати</button><button id="terminationExclusionConfirm" type="button" class="primary">Підтвердити створення</button></footer></form></dialog>
+  <dialog id="supplierClassificationDialog" class="request-details-dialog" aria-labelledby="supplierClassificationTitle">
+    <form method="dialog">
+      <header><div><h2 id="supplierClassificationTitle">Тип постачальника</h2><p id="supplierClassificationScope" class="muted"></p></div>
+        <button class="dialog-close" value="close" aria-label="Закрити">×</button></header>
+      <div id="supplierClassificationBody" class="request-details-body"></div>
+      <footer>
+        <button id="supplierClassificationCancel" class="ghost" type="button" hidden>Скасувати ручне рішення</button>
+        <button id="supplierClassificationPreview" class="ghost" type="button" hidden>Попередній перегляд</button>
+        <button id="supplierClassificationSave" class="primary" type="button" hidden>Зберегти</button>
+        <button class="ghost" value="close">Закрити</button>
+      </footer>
+    </form>
+  </dialog>
+  <script src="nav_icons.js"></script>
+  <script src="working_modal_drag.js"></script>
+  <dialog id="accountSettingsDialog" class="account-settings-dialog"><form id="accountSettingsForm" method="dialog"><header><div><p class="eyebrow">Особисті налаштування</p><h2>Мій кабінет</h2><p id="accountIdentity" class="muted"></p></div><button id="accountSettingsClose" class="ghost" type="button">Закрити</button></header><div class="account-settings-body"><section class="account-avatar-editor"><img id="accountAvatarPreview" class="user-avatar" alt="Ваше фото" hidden><span id="accountAvatarPlaceholder" class="user-avatar user-avatar-placeholder">●</span><div><strong>Фото профілю</strong><small>PNG, JPEG або WebP до 2 МБ</small></div><button id="accountAvatarUpload" class="ghost" type="button">Завантажити фото</button><button id="accountAvatarDelete" class="ghost" type="button">Видалити фото</button><input id="accountAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></section><div class="account-settings-grid"><label>Ім’я для відображення<input id="accountDisplayNameInput" maxlength="100" placeholder="Як показувати ваше ім’я"></label><label>Статус<select id="accountPresenceStatus"><option value="working">Працюю</option><option value="away">Відійшов</option><option value="vacation">У відпустці</option></select></label><label>Стартовий розділ<select id="accountStartView"><option value="workQueue">Робота УО</option><option value="applications">Реєстр заявок</option><option value="suppliers">База постачальників</option><option value="frameworks">Відбори</option><option value="procurements">Закупівлі за відборами</option><option value="references">Довідники</option><option value="requests">Звернення замовників</option></select></label><label>Щільність інтерфейсу<select id="accountDensity"><option value="comfortable">Звичайна</option><option value="compact">Компактна</option></select></label></div><fieldset id="accountPasswordFields"><legend>Змінити пароль</legend><div class="account-settings-grid"><label>Поточний пароль<input id="accountCurrentPassword" type="password" autocomplete="current-password"></label><label>Новий пароль<input id="accountNewPassword" type="password" minlength="10" autocomplete="new-password"></label><label>Повторіть новий пароль<input id="accountNewPasswordConfirm" type="password" minlength="10" autocomplete="new-password"></label></div></fieldset><p id="accountManagedNotice" class="muted" hidden>Пароль цього системного акаунта керується через Render.</p></div><footer><button id="accountSettingsSave" class="primary" type="submit">Зберегти налаштування</button></footer></form></dialog>
+  <dialog id="shareApplicationDialog" class="chat-dialog"><form id="shareApplicationForm"><header><div><p class="eyebrow">Пересилання заявки</p><h2>Надіслати в чат</h2><p id="shareApplicationSummary" class="muted"></p></div><button type="button" class="dialog-close" onclick="this.closest('dialog').close()">×</button></header><label>Чат<select id="shareApplicationChat" required></select></label><label>Коментар<textarea id="shareApplicationComment" rows="3" maxlength="10000" placeholder="Необов’язково"></textarea></label><footer><button type="button" class="ghost" onclick="this.closest('dialog').close()">Скасувати</button><button class="primary" type="submit">Надіслати</button></footer></form></dialog>
+  <script src="application_selection.js"></script>
+  <script src="bulk_application_save.js"></script>
+  <script src="ui_improvements.js"></script>
+  <script src="audit_search.js"></script>
+  <script src="application_documents_ui.js"></script>
+  <script src="document_check_ui.js"></script>
+  <script src="supplier_classification_ui.js"></script>
+  <script src="filter_panels_ui.js"></script>
+  <script src="app.js"></script>
+  <script src="queue_statistics_ui.js"></script>
+  <script src="nazk_preview.js"></script>
+  <script src="navigation_admin.js"></script>
+  <script src="formed_protocol_ui.js"></script>
+  <script src="history_columns.js"></script>
+  <script src="history_ui.js"></script>
+  <script src="schema_ui.js"></script>
+  <script src="template_catalog_ui.js"></script>
+  <script src="auth_ui.js"></script>
+  <script src="navigation.js"></script>
+  <script src="chat_ui.js"></script>
+  <script src="table_widths_ui.js"></script>
+  <script src="ui_improvements_boot.js"></script>
+  <script src="ui_final.js"></script>
+  <link rel="stylesheet" href="ui_tz2.css">
+  <script src="ui_tz2.js"></script>
+  <link rel="stylesheet" href="halloween.css">
+  <script src="halloween_season.js"></script>
+  <script src="halloween.js"></script>
+  </div>
+  <link rel="stylesheet" href="practical_acceptance.css">
+  <script src="practical_acceptance_ui.js"></script>
+
+  <dialog id="googleReaderDialog" class="google-reader-dialog" aria-labelledby="googleReaderTitle">
+    <form method="dialog">
+      <header><div><h2 id="googleReaderTitle">Google → PQM</h2><p class="muted">Увесь обраний аркуш · підтвердження змін у PQM</p></div><button value="close" class="dialog-close" aria-label="Закрити">×</button></header>
+      <div id="googleReaderScroll" class="google-reader-scroll">
+        <div class="google-reader-controls"><label>Аркуш <select id="googleReaderSheet"><option>ФОП</option><option>ЮО</option></select></label><button id="googleReaderPreview" type="button" class="ghost">Сформувати Preview</button></div>
+        <p id="googleReaderPhase" role="status" aria-live="polite"></p><progress id="googleReaderProgress" aria-label="Прогрес обробки" hidden></progress>
+        <div id="googleReaderSummary" class="google-reader-metrics"></div>
+        <p id="googleReaderError" class="sync-note error" role="alert" hidden></p>
+        <section id="googleReaderDetails" hidden><h3>Перелік постачальників та зміни за полями</h3><div class="google-reader-controls"><label>Статус <select id="googleReaderFilter"><option value="all">Усі</option><option value="update">До оновлення</option><option value="unchanged">Без змін</option><option value="conflict">Конфлікти</option><option value="unusable">Не зіставлено</option><option value="stale">Пропущено після Preview</option><option value="error">Помилки Apply</option></select></label><label>Пошук <input id="googleReaderSearch" type="search" placeholder="Код або назва"></label></div><div id="googleReaderRows"></div><nav class="google-reader-pages"><button id="googleReaderPrev" type="button" class="ghost">←</button><span id="googleReaderPage"></span><button id="googleReaderNext" type="button" class="ghost">→</button></nav></section>
+      </div>
+      <footer><button id="googleReaderExport" type="button" class="ghost" hidden>Конфлікти · XLSX</button><button id="googleReaderCancel" type="button" class="ghost" disabled>Скасувати Preview</button><button value="close" class="ghost">Закрити</button><button id="googleReaderApply" type="button" class="primary" disabled>Підтвердити та застосувати</button></footer>
+    </form>
+  </dialog>
+  <script src="google_reader_ui.js"></script>
+</body>

@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    {
+      "name": "required",
+      "kind": "unittest",
+      "relativeResult": "case.json",
+      "result": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_unexpected_gate_failure_or_oom_stays_failure\\fail\\gate\\case.json",
+      "expected": [
+        "fixture.actual"
+      ]
+    }
+  ],
+  "strictLinux": false
+}

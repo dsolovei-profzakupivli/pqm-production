@@ -1,0 +1,89 @@
+[
+  {
+    "args": [
+      "docker",
+      "create",
+      "--name",
+      "pqm-v330-v3-fd5e47efd13d4ae2",
+      "--network",
+      "none",
+      "--read-only",
+      "--user",
+      "10001:10001",
+      "--memory",
+      "fixture-memory",
+      "--cpus",
+      "fixture-cpu",
+      "--shm-size",
+      "1g",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=8g",
+      "--mount",
+      "type=bind,src=D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_container_id_name_image_and_run_times_must_match\\image\\run,dst=/evidence",
+      "--mount",
+      "type=bind,src=D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_container_id_name_image_and_run_times_must_match\\closure,dst=/gate-inputs/closure,readonly",
+      "-e",
+      "PQM_V330_CLOSURE=/gate-inputs/closure",
+      "fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "--strict-linux",
+      "--scope",
+      "all",
+      "--output",
+      "/evidence/gate"
+    ],
+    "exitCode": 0,
+    "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "start",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "fixture-container",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "wait",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"Id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Name\": \"/pqm-v330-v3-fd5e47efd13d4ae2\", \"Created\": \"2026-12-18T15:00:00Z\", \"Config\": {\"Image\": \"fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000\"}, \"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false, \"StartedAt\": \"2026-12-18T15:01:00Z\", \"FinishedAt\": \"2026-12-18T15:02:00Z\"}}]",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "logs",
+      "--timestamps",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "owned container output",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"Id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Name\": \"/pqm-v330-v3-fd5e47efd13d4ae2\", \"Created\": \"2026-12-18T15:00:00Z\", \"Config\": {\"Image\": \"fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000\"}, \"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false, \"StartedAt\": \"2026-12-18T15:01:00Z\", \"FinishedAt\": \"2026-12-18T15:02:00Z\"}}]",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "Error: inspect unavailable"
+  },
+  {
+    "args": [
+      "docker",
+      "logs",
+      "--timestamps",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "owned container output",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "Error: inspect unavailable"
+  }
+]

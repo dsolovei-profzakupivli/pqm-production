@@ -1,0 +1,29 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_current_state_overrides_stale_pass_receipt\\oom\\run\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-6db39500563b4da0",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 137,
+      "OOMKilled": true,
+      "running": false,
+      "executionError": "AssertionError('EXIT_STATUS_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    }
+  ]
+}

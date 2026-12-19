@@ -1,0 +1,1493 @@
+{
+  "allocation": {
+    "group": "n%4",
+    "framework": "(n//4)%2",
+    "protocolOfficer": "(n//8)%2",
+    "reviewOfficer": "opposite protocol officer if local decision is nonempty; otherwise NULL/empty",
+    "category": "function of framework only",
+    "period": "first N/2 protocol, second N/2 current"
+  },
+  "officers": [
+    {
+      "key": "U0",
+      "id": 32901,
+      "full_name": "Синтетична АЛЬФА",
+      "username": "fixture.uo.alpha",
+      "role": "officer",
+      "active": 1
+    },
+    {
+      "key": "U1",
+      "id": 32902,
+      "full_name": "Синтетична БЕТА",
+      "username": "fixture.uo.beta",
+      "role": "officer",
+      "active": 1
+    }
+  ],
+  "frameworks": [
+    {
+      "key": "F0",
+      "id": "fixture-framework",
+      "pretty_id": "FIXTURE-ONLY",
+      "category": "Fixture Category A",
+      "defaultOfficer": "U0"
+    },
+    {
+      "key": "F1",
+      "id": "fixture-framework-2",
+      "pretty_id": "FIXTURE-ONLY-2",
+      "category": "Fixture Category B",
+      "defaultOfficer": "U1"
+    }
+  ],
+  "groups": [
+    {
+      "key": "G0",
+      "official": "active",
+      "decision": "admit",
+      "reviewed": true,
+      "interpretation": "Оприлюднене допущення; active registry contract"
+    },
+    {
+      "key": "G1",
+      "official": "unsuccessful",
+      "decision": "reject",
+      "reviewed": true,
+      "interpretation": "Оприлюднене відхилення/виключення"
+    },
+    {
+      "key": "G2",
+      "official": "pending",
+      "decision": "",
+      "reviewed": false,
+      "interpretation": "Локальне рішення ще не прийнято"
+    },
+    {
+      "key": "G3",
+      "official": "pending",
+      "decision": "admit",
+      "reviewed": true,
+      "interpretation": "Локально допущено; офіційний pending, очікується синхронізація"
+    }
+  ],
+  "operationalTasks": [
+    {
+      "key": "T0",
+      "id": "e368491069e85b79821d777013996aba",
+      "type": "amcu_exclusion",
+      "status": "new",
+      "resolution": "",
+      "n": 0,
+      "officer": "U0",
+      "amcu": "C-AMCU-01",
+      "sourceType": "amcu_registry",
+      "task_key": "amcu_exclusion:70000000"
+    },
+    {
+      "key": "T1",
+      "id": "16ca5ce91f6e5a8d8ef0a17e19cfc716",
+      "type": "amcu_exclusion",
+      "status": "completed",
+      "resolution": "amcu_excluded",
+      "n": 5,
+      "officer": "U0",
+      "amcu": "C-AMCU-02",
+      "sourceType": "amcu_registry",
+      "task_key": "amcu_exclusion:70000005"
+    },
+    {
+      "key": "T2",
+      "id": "e9fb95b6f0ba524e966e3dc745285d80",
+      "type": "nazk_check",
+      "status": "in_progress",
+      "resolution": "",
+      "n": 8,
+      "officer": "U1",
+      "check": 32911,
+      "manager": 32921,
+      "nazk": "C-NAZK-01",
+      "person": "СИНТЕТИЧНА ОСОБА АЛЬФА",
+      "sourceType": "nazk_registry",
+      "task_key": "nazk_check:70000008:32921:C-NAZK-01"
+    },
+    {
+      "key": "T3",
+      "id": "8fd205d2bb635bddaeaf84162d9f7ce3",
+      "type": "nazk_check",
+      "status": "awaiting_response",
+      "resolution": "",
+      "n": 12,
+      "officer": "U1",
+      "check": 32912,
+      "manager": 32922,
+      "nazk": "C-NAZK-02",
+      "person": "СИНТЕТИЧНА ОСОБА БЕТА",
+      "sourceType": "nazk_registry",
+      "task_key": "nazk_check:70000012:32922:C-NAZK-02"
+    }
+  ],
+  "references": {
+    "nazk": [
+      {
+        "id": "C-NAZK-01",
+        "person": "СИНТЕТИЧНА ОСОБА АЛЬФА",
+        "n": 8,
+        "usage": "supplier check 32911 / T2",
+        "sentenceDateRule": "D"
+      },
+      {
+        "id": "C-NAZK-02",
+        "person": "СИНТЕТИЧНА ОСОБА БЕТА",
+        "n": 12,
+        "usage": "supplier check 32912 / T3",
+        "sentenceDateRule": "D"
+      },
+      {
+        "id": "C-NAZK-03",
+        "person": "СИНТЕТИЧНА ОСОБА ГАММА",
+        "n": 2,
+        "usage": "submission control 32931 / Work Queue",
+        "sentenceDateRule": "D"
+      },
+      {
+        "id": "C-NAZK-04",
+        "person": "СИНТЕТИЧНА ОСОБА БЕЗ ЗБІГУ",
+        "n": null,
+        "usage": "no-match",
+        "sentenceDateRule": "D"
+      }
+    ],
+    "amcu": [
+      {
+        "id": "C-AMCU-01",
+        "code": "70000000",
+        "n": 0,
+        "decisionDateRule": "D"
+      },
+      {
+        "id": "C-AMCU-02",
+        "code": "70000005",
+        "n": 5,
+        "decisionDateRule": "P.from"
+      },
+      {
+        "id": "C-AMCU-03",
+        "code": "79999998",
+        "n": null,
+        "decisionDateRule": "D"
+      },
+      {
+        "id": "C-AMCU-04",
+        "code": "79999999",
+        "n": null,
+        "decisionDateRule": "D"
+      }
+    ]
+  },
+  "workQueueSources": [
+    {
+      "key": "W0",
+      "task_id": "submission_nazk:startup-002:check_certificate",
+      "type": "submission_nazk",
+      "source_id": "startup-002",
+      "n": 2,
+      "manager": 32923,
+      "control": 32931,
+      "nazk": "C-NAZK-03",
+      "status": "needs_document_check",
+      "officer": "U0"
+    },
+    {
+      "key": "W1",
+      "task_id": "violation_report:fixture-appeal:review",
+      "type": "violation_report",
+      "source_id": "fixture-appeal",
+      "n": 6,
+      "status": "not_reviewed",
+      "officer": "U1",
+      "authority_code": "40996564"
+    }
+  ],
+  "schema": 1,
+  "approvalMatrixSHA256": "f7b3e56f7eec24531ef48182b30e5c79b7b2fe6b596e262a5b8977e88fe8430f",
+  "profile": "approved-diverse-resource-c-v1",
+  "profiles": {
+    "40": {
+      "N": 40,
+      "matrix": [
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "af008d643f89f4124f368c1724b7fd77c1f29b7c500706ecc279b452d54ff3ee"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "7655a6ec7eff86f8c51d86dd9f74bb2ba83637a3a07e8f4a81e3fc4dc3b72402"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 2,
+          "IDsSHA256": "3c79072290cfbb21c52352482273079b0ee942d807c952c4093a40db1d3b9c66"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "dc558812f5b0861874a1f7f67eb972ce505753245bbffbba015fdd9d77f36809"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "5dd3f430ad55029e0e172b7899029a2bb918e2eab6092b1254e3d514bdabb146"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "4ce8df4cfa120b431e079ad37b0727a4768644592d69a0437c5493455e9d6be5"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "dde2f6f3d5b80d6e6c2fbe365a2bc8cbc9023ef6ce4a98d7767761601ffd8587"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "35bbe66e79c55856175e5ff3d5d730abc5abc1d1d7d5ce567adf4a5dc568e381"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "2ecf4dd324342c95a6657c194c3471d73d7094d526a748ab479da00c0b2dea81"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "f5ff82c4da877f49a8916e5c6e696d7a658855d9f6ea87f0729f235f0166a188"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "68cbfaa0a48f804e5098ff8f1f0812e54f6af2d154d5c14e6b01aba6e32ecc7b"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "d55f88a2a2734dc87d788ef608977c9448ddf63eea881012360d4b1de0d74013"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "1800fb71824044a781a526f026f67729a57a52e8b73c53bd99e99bacec55be00"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "cc6aad0a4240f8e802197e11359fda75a0f335f00413c4047285385a82ddfafb"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "51662267b635f36187939f68f037fd29447e35cee553f4081a51a24ecb461f63"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "fab1f180c469d25256dab1560ae5a0a5bf4a378e5e6e4e384371b8c979d4f5b1"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "bead2237a2db56e99b51a5bef44f03bdd1be15058cfcf306043d862cfea00000"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "649972c97534fe0048cbf797621e86af27eb39b6df22ce1b98f9b2616254c4fd"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "32d2e882581a8451064dd31f20efd640f850425909cb3fa56efcb1015eaca761"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 1,
+          "IDsSHA256": "c59461f73a58d676b827c4355cfccd12bd947eaddd1980ae489422849f53d7ac"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "2146fd7a324dedda509af5f1276251c46438dba42f651dc41f3c8a68d7192570"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "18c6cacefa2832d410b0ee1298282933d2a3cafb58490cf990c599a05863c3c9"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "62005142436326f94caba23c2feadc9baf3c72c828c87a6f3c02ebdf4725dad7"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "db2c9473b978f3cf4a180c7ca6220129e4526558ab86d440220737d28951ea23"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "746d3a1753f83084d07a4ea637bf3bea4426a12b96ac74ffbd392fae3c23b1a8"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "2a4b802aba048658bd9c4667269889023c117657c23778cecd6ab7f4699f5ea5"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 2,
+          "IDsSHA256": "afdb39621ca116d9ce0772e83bec8a0d26b383880b3f5901046b8caae008e67d"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 2,
+          "IDsSHA256": "a091168f55efcdfd52d13bc3f3cc022ccf681a967305415a99d691c478e27c6f"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "be1c3485e64a918dea905be19279a80237bac90d0739ebea5c1147c6f58578e7"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "0886c75ceee0a73a90205d21f86c1af61ff8ec7fefe5e1d90f0588983c090baa"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 1,
+          "IDsSHA256": "3c821dee4f2cfbb6a291cfc6d48efee949c1ad392e20cfa947c4d2869e796f4a"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 1,
+          "IDsSHA256": "44835ea2934c966246e96e4590dedc0f764cd85443699454bd31f4eed52957bc"
+        }
+      ],
+      "cohorts": {
+        "registry": {
+          "count": 40,
+          "IDsSHA256": "3c79671001959e92290983a3009adbc7f761e72926fd37552958f0d67bdf80eb"
+        },
+        "history": {
+          "count": 40,
+          "IDsSHA256": "3c79671001959e92290983a3009adbc7f761e72926fd37552958f0d67bdf80eb"
+        },
+        "protocol": {
+          "count": 20,
+          "IDsSHA256": "cf0c4dc1a583e0c60054532abb9082037b5d7496cfe3133e83450bf13c2a5398"
+        },
+        "current": {
+          "count": 10,
+          "IDsSHA256": "bf644522af25e8ae8ce701c5a2b0dc271ab845f0b31a100af05698ca3ef28066"
+        },
+        "active": {
+          "count": 10,
+          "IDsSHA256": "11ea617e089f6855ad7472d248813c2aaf2e864e47328be6fb2c458519e54643"
+        },
+        "unsuccessful": {
+          "count": 10,
+          "IDsSHA256": "c083269f09be6d79841923fd7b4da0f7a841b4766aa7afc99d03e44ad6bd9146"
+        },
+        "pending": {
+          "count": 20,
+          "IDsSHA256": "b9bafb91b8b92eef0bc850cc378be543ac06ec296b6819e91a1a17e51a30aa7d"
+        },
+        "reviewed": {
+          "count": 30,
+          "IDsSHA256": "a70ae9bbc886421ccfe8ca904420a0cb3f029e16c73543bcefab92557e893710"
+        },
+        "unreviewed": {
+          "count": 10,
+          "IDsSHA256": "cc367e41852cfb14ec0edf5c5aadfcf0e4d4a21fb87b7e4bd3fec0d46272f232"
+        }
+      },
+      "marginal": {
+        "official": {
+          "all": {
+            "active": 10,
+            "unsuccessful": 10,
+            "pending": 20
+          },
+          "protocol": {
+            "active": 5,
+            "unsuccessful": 5,
+            "pending": 10
+          },
+          "current": {
+            "active": 5,
+            "unsuccessful": 5,
+            "pending": 10
+          }
+        },
+        "localDecision": {
+          "all": {
+            "admit": 20,
+            "reject": 10,
+            "": 10
+          },
+          "protocol": {
+            "admit": 10,
+            "reject": 5,
+            "": 5
+          },
+          "current": {
+            "admit": 10,
+            "reject": 5,
+            "": 5
+          }
+        },
+        "protocolOfficer": {
+          "all": {
+            "U0": 24,
+            "U1": 16
+          },
+          "protocol": {
+            "U0": 12,
+            "U1": 8
+          },
+          "current": {
+            "U0": 12,
+            "U1": 8
+          }
+        },
+        "reviewOfficer": {
+          "all": {
+            "U1": 18,
+            "None": 10,
+            "U0": 12
+          },
+          "protocol": {
+            "U1": 9,
+            "None": 5,
+            "U0": 6
+          },
+          "current": {
+            "U1": 9,
+            "None": 5,
+            "U0": 6
+          }
+        },
+        "framework": {
+          "all": {
+            "F0": 20,
+            "F1": 20
+          },
+          "protocol": {
+            "F0": 12,
+            "F1": 8
+          },
+          "current": {
+            "F1": 12,
+            "F0": 8
+          }
+        },
+        "category": {
+          "all": {
+            "Fixture Category A": 20,
+            "Fixture Category B": 20
+          },
+          "protocol": {
+            "Fixture Category A": 12,
+            "Fixture Category B": 8
+          },
+          "current": {
+            "Fixture Category B": 12,
+            "Fixture Category A": 8
+          }
+        }
+      },
+      "currentCards": {
+        "protocolOfficer": {
+          "U0": 6,
+          "U1": 4
+        },
+        "framework": {
+          "F1": 6,
+          "F0": 4
+        },
+        "category": {
+          "Fixture Category B": 6,
+          "Fixture Category A": 4
+        }
+      },
+      "registryContracts": {
+        "total": 11,
+        "active": 10,
+        "terminated": 1,
+        "countsByFramework": {
+          "fixture-framework": 5,
+          "fixture-framework-2": 6
+        }
+      },
+      "supportRows": {
+        "qualifications": 40,
+        "applicationFields": 40,
+        "authorizedOfficers": 2,
+        "authUsers": 3,
+        "authUserRoleBindings": 3,
+        "userAvatars": 3,
+        "frameworks": 2,
+        "frameworkOfficers": 2,
+        "frameworkServiceDirectory": 2,
+        "registryContracts": 11,
+        "supplierRegistrySummary": 11,
+        "nazkRegistry": 4,
+        "nazkEvidenceSources": 4,
+        "amcuRegistry": 4,
+        "supplierManagers": 3,
+        "supplierNazkChecks": 2,
+        "supplierNazkMatches": 2,
+        "supplierNazkChannels": 4,
+        "supplierNazkRequests": 1,
+        "submissionNazkControls": 1,
+        "operationalTasks": 4,
+        "operationalTaskApplications": 4,
+        "operationalTaskQualifications": 2,
+        "operationalTaskAmcuDecisions": 2,
+        "violationReports": 1,
+        "violationReportReviews": 1,
+        "actionableWorkQueue": 2
+      }
+    },
+    "5000": {
+      "N": 5000,
+      "matrix": [
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "9e5a8101862609e80e2e29bc7f5fc805a6ce4401330511112ab3f36224c48437"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "69eb484000ffecb3f6ecbf5344e760ccecf32e1256df2fc90051cd9800723847"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 157,
+          "IDsSHA256": "3c35e52b0040a3ee259169a039db397a9da85cceb43e40336c77257fedd6dde9"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "7d0db6b4a3a99b0cc3c8dafd365b5f64643d482947b66c7bc132fbd54d25b77c"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "b430754d854aa51e01b68884568d44d19a84b58aa50e4530ca6d293d58af1bc5"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "df3c55e587785ffe5534f9bfaa5a9f6ccb1742809ace5a3aee7344cfb66092da"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "6cbb65e8b65631d08948a72b4689f5eff4e8d1836c8dc458677db3ca626d6660"
+        },
+        {
+          "period": "protocol",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "573fda2f87245cb3a817fd9b27f19c5d112805f6742f0757f9fa3eb19d147024"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "21419682fe96fcba454990fb8b386daddcad10846f332916509ca7dce980f4f1"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "577bde9e613e5ddfa5a06c52f3a11d64733648ebbfbf4fc99c40d366986f122f"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "410a07c3101861ac5fe2cebba89bf5c68f966f694c362e045e345a420e9aa582"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "aab2088ed36388fd27cf85d714326f3d308a1c2ffd80239529e7afda88548882"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "532d90ebeed8a6d1707659fcc51cf91d1b72af2e00c033181add618a6adf79a9"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "b006e65a735925a3e9762893558753b291016d8cbf999b685c532c51a8b20c0b"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "595ca1279cbf1e6183aae3d43893c570351257e290ddb6053683228a85fd1d7f"
+        },
+        {
+          "period": "protocol",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "2fd9270fd13c2029fbf85df89c45090935b0f95ea1a37d449fd27dde8950b35d"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "a20fdf8a0652e3617b0ee03e308d04c2fed6b459909d848489ec96da961e6a6b"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "ec26445df8a6f13f6c908ccf0f7aa3f3cab2a21c9629928265400a3ee0515c25"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "d5e017a306dc1db87b88a09a4dad46d5486c9cbf26fbb498e0117df5ff135c79"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 156,
+          "IDsSHA256": "54234de554c0f46bb9e0c0364effba8b6ebc892687700763eb3e06544096b717"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "768f247def5dd90f26d07281c573debf5c4bcaa71be8beb2fe4e2acc6036e632"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "f988ce70c4de0409cc321e544b96affd4a7bc0469e07fbeded985c71eeef8a73"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "9d6b53ac2be7a2ab04c3b3ae96e517a791a19ab26db22d1bdff91d6833b23e38"
+        },
+        {
+          "period": "current",
+          "framework": "F0",
+          "frameworkID": "fixture-framework",
+          "category": "Fixture Category A",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "8bf5638f2dcab29d4c0aafd22ed02f92570e7ff5db06313da768ba4f71e44846"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "8590dce4f692d40d1b5677a2c1c192122babe7f5bb2b80460641f71954f3acfc"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "8d485a0bc2c4f1862d903742a970aa98e3e971c4b331f55d527569e45db2eada"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 157,
+          "IDsSHA256": "892f1f5a9dc5e206ad86b6bad25d09af1959101f25bdb847c8e8e987c3145a9a"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U0",
+          "protocolOfficerID": 32901,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U1",
+          "count": 157,
+          "IDsSHA256": "c9d157edccd992cbf164968178432b87580de7067a9c25e07ce92f431d8c2ce5"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G0",
+          "official": "active",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "26f87f9239f4d81ea110c6a6bf3c724391fa37c3562d341ecdd1b660b29eafc0"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G1",
+          "official": "unsuccessful",
+          "localDecision": "reject",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "993bbb83134dadd243a50612857a2b2f7012cb59f393cdebd79ffc73ec95d2b4"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G2",
+          "official": "pending",
+          "localDecision": "",
+          "reviewOfficer": null,
+          "count": 156,
+          "IDsSHA256": "c657dd4479fef1a1d2c13e3e58194de311195b01a677bf4707b3e86349d2edf4"
+        },
+        {
+          "period": "current",
+          "framework": "F1",
+          "frameworkID": "fixture-framework-2",
+          "category": "Fixture Category B",
+          "protocolOfficer": "U1",
+          "protocolOfficerID": 32902,
+          "group": "G3",
+          "official": "pending",
+          "localDecision": "admit",
+          "reviewOfficer": "U0",
+          "count": 156,
+          "IDsSHA256": "654189e9f5700dc14ab134805648ebce8bf9919f49e78828461ac6ed61b7fd84"
+        }
+      ],
+      "cohorts": {
+        "registry": {
+          "count": 5000,
+          "IDsSHA256": "cdafff1c50d04717631925d479aec9ae4f19618d5b05f7bae952587ee5e9a428"
+        },
+        "history": {
+          "count": 5000,
+          "IDsSHA256": "cdafff1c50d04717631925d479aec9ae4f19618d5b05f7bae952587ee5e9a428"
+        },
+        "protocol": {
+          "count": 2500,
+          "IDsSHA256": "65cea5659ac4a93bf14a5695a6362cba3688b3d31e5f5b3f013c59b0ce874e4a"
+        },
+        "current": {
+          "count": 1250,
+          "IDsSHA256": "9e4be649b068a01b625949a671630d133ed2d845fa191d8395b09df0184732a4"
+        },
+        "active": {
+          "count": 1250,
+          "IDsSHA256": "290bcaa07d8ed6432b4f5cb3d99909fe75d93a09967c010080f89dafd8ef34ea"
+        },
+        "unsuccessful": {
+          "count": 1250,
+          "IDsSHA256": "a695b4a05426fb83f7c156b55af04df2b8e0450d77c44fc34a87e2bc5e049eb9"
+        },
+        "pending": {
+          "count": 2500,
+          "IDsSHA256": "f538d63ec76c481fe74c0e836d15e6916625051c7769a0dcbf34d0aab165e8a7"
+        },
+        "reviewed": {
+          "count": 3750,
+          "IDsSHA256": "bd50847e2d0dde8e7b16bf87009ebb34ff1a534bf57e9c2dbf02953a43fe872f"
+        },
+        "unreviewed": {
+          "count": 1250,
+          "IDsSHA256": "cca616dff9ae5d9f7e243f1da04bd396c661ebf582832b8e5fec23e28fb08570"
+        }
+      },
+      "marginal": {
+        "official": {
+          "all": {
+            "active": 1250,
+            "unsuccessful": 1250,
+            "pending": 2500
+          },
+          "protocol": {
+            "active": 625,
+            "unsuccessful": 625,
+            "pending": 1250
+          },
+          "current": {
+            "active": 625,
+            "unsuccessful": 625,
+            "pending": 1250
+          }
+        },
+        "localDecision": {
+          "all": {
+            "admit": 2500,
+            "reject": 1250,
+            "": 1250
+          },
+          "protocol": {
+            "admit": 1250,
+            "reject": 625,
+            "": 625
+          },
+          "current": {
+            "admit": 1250,
+            "reject": 625,
+            "": 625
+          }
+        },
+        "protocolOfficer": {
+          "all": {
+            "U0": 2504,
+            "U1": 2496
+          },
+          "protocol": {
+            "U0": 1252,
+            "U1": 1248
+          },
+          "current": {
+            "U0": 1252,
+            "U1": 1248
+          }
+        },
+        "reviewOfficer": {
+          "all": {
+            "U1": 1878,
+            "None": 1250,
+            "U0": 1872
+          },
+          "protocol": {
+            "U1": 939,
+            "None": 625,
+            "U0": 936
+          },
+          "current": {
+            "U1": 939,
+            "None": 625,
+            "U0": 936
+          }
+        },
+        "framework": {
+          "all": {
+            "F0": 2500,
+            "F1": 2500
+          },
+          "protocol": {
+            "F0": 1252,
+            "F1": 1248
+          },
+          "current": {
+            "F1": 1252,
+            "F0": 1248
+          }
+        },
+        "category": {
+          "all": {
+            "Fixture Category A": 2500,
+            "Fixture Category B": 2500
+          },
+          "protocol": {
+            "Fixture Category A": 1252,
+            "Fixture Category B": 1248
+          },
+          "current": {
+            "Fixture Category B": 1252,
+            "Fixture Category A": 1248
+          }
+        }
+      },
+      "currentCards": {
+        "protocolOfficer": {
+          "U0": 626,
+          "U1": 624
+        },
+        "framework": {
+          "F1": 626,
+          "F0": 624
+        },
+        "category": {
+          "Fixture Category B": 626,
+          "Fixture Category A": 624
+        }
+      },
+      "registryContracts": {
+        "total": 1251,
+        "active": 1250,
+        "terminated": 1,
+        "countsByFramework": {
+          "fixture-framework": 625,
+          "fixture-framework-2": 626
+        }
+      },
+      "supportRows": {
+        "qualifications": 5000,
+        "applicationFields": 5000,
+        "authorizedOfficers": 2,
+        "authUsers": 3,
+        "authUserRoleBindings": 3,
+        "userAvatars": 3,
+        "frameworks": 2,
+        "frameworkOfficers": 2,
+        "frameworkServiceDirectory": 2,
+        "registryContracts": 1251,
+        "supplierRegistrySummary": 1251,
+        "nazkRegistry": 4,
+        "nazkEvidenceSources": 4,
+        "amcuRegistry": 4,
+        "supplierManagers": 3,
+        "supplierNazkChecks": 2,
+        "supplierNazkMatches": 2,
+        "supplierNazkChannels": 4,
+        "supplierNazkRequests": 1,
+        "submissionNazkControls": 1,
+        "operationalTasks": 4,
+        "operationalTaskApplications": 4,
+        "operationalTaskQualifications": 2,
+        "operationalTaskAmcuDecisions": 2,
+        "violationReports": 1,
+        "violationReportReviews": 1,
+        "actionableWorkQueue": 2
+      }
+    }
+  }
+}

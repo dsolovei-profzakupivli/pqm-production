@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "repository": "dsolovei-profzakupivli/pqm-production",
+  "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+  "packageManifestSHA256": "cf60c437b5c6e184cabd50fc7fdefb2c115b3f2b202cbda42aa2472dadeab881",
+  "baseCommit": "0236fd248628ddb504f8d030b1c0c1223e06b119",
+  "productBranch": "codex/v330-ci-e1-r1-product-20261219",
+  "ciBranch": "codex/v330-ci-e1-r1-smoke-20261219",
+  "registry": {
+    "input": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci",
+    "gate": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci"
+  },
+  "frozenFiles": {
+    "Dockerfile": "e26de7e84dac1f3aa69c511facaf0f28138cb294da3f98c74ffce260c63268ad",
+    "validation/Dockerfile.v330-gate-v3": "0b5b266661e10e823fdf24196f598ce6ad2ec7ee1da5522e8933738de21402c9",
+    "validation/docker_release_gate_v330_v3.py": "67c4364763ea2d4cdbb02e91d64dbb02ee65fa4f51eadabf8b9f94cd40ff8efb",
+    "validation/v330_ci_driver_v4.py": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+    "validation/v330_ci_artifact_probe_v3.py": "0a186b7141e20c3022dd35a0074ec4e0e0ef20c3dec3e0ec5d56cbb78729854f",
+    "validation/v330_gate_prepare.py": "29ea10ba0521b6580bae3054cbc86389b2bdfc97ef233607c6a6b1c60d34f5d5",
+    "validation/v330-gate-requirements.txt": "1275e2cd682da90f5df2dd2094aa09aaeb19a2397e2c258b6fc4aac0a08256c8",
+    "tools/prozorro_eds_adapter/pnpm-lock.yaml": "d70dbb146d0a93365334088a06b41210cd202dc6cc096a1ec9e5b93518717e5c"
+  },
+  "resources": {
+    "runner": "ubuntu-24.04",
+    "architecture": "amd64",
+    "technicalGate": {
+      "cpu": 3,
+      "memory": "12g"
+    },
+    "retentionProbe": {
+      "cpu": 1,
+      "memory": "64m",
+      "tmpfs": "8g",
+      "shm": "1g"
+    },
+    "targetBackend": {
+      "cpu": 1,
+      "memory": "2g",
+      "memorySwap": "2g",
+      "processes": 1,
+      "threads": "stock ThreadingHTTPServer; no new fixed cap",
+      "backlog": 128,
+      "scratch": "disk-backed",
+      "shm": "64m"
+    },
+    "browser": {
+      "cpu": 2,
+      "memory": "4g"
+    },
+    "execution": "retention-only; full Gate and resource acceptance NOT_RUN"
+  }
+}

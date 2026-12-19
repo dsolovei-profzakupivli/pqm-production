@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    {
+      "name": "required",
+      "kind": "unittest",
+      "relativeResult": "case.json",
+      "result": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_container_id_name_image_and_run_times_must_match\\restart\\run\\gate\\case.json",
+      "expected": [
+        "fixture.actual"
+      ]
+    }
+  ],
+  "strictLinux": false
+}

@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "sourceUnchanged": true,
+  "jobs": [
+    {
+      "name": "required",
+      "kind": "unittest",
+      "relativeResult": "case.json",
+      "result": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_protocol_collector_gate_fail_exact\\legacy-fail\\full-gate\\gate\\case.json",
+      "expected": [
+        "fixture.actual"
+      ],
+      "status": "PASS",
+      "exitCode": 0
+    }
+  ]
+}

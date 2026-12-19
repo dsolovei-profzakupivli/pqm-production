@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "container": "pqm-v330-v3-d5e6358970af49cb",
+  "scenario": "gate",
+  "image": "fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "containerId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "waitExitCode": 0,
+  "executionStatus": "PASS",
+  "collectionStatus": "PASS",
+  "retentionStatus": "NOT_APPLICABLE",
+  "logs": {
+    "status": "PASS",
+    "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "logFile": "container.log",
+    "exitCode": 0,
+    "stdout": "owned container output",
+    "stderr": "",
+    "bytes": 22,
+    "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+  },
+  "previousStatus": "FAIL",
+  "containerExitCode": 0,
+  "OOMKilled": false,
+  "running": false,
+  "containerOutcome": "success",
+  "evidenceProof": {
+    "status": "PASS",
+    "jobs": 1,
+    "files": 4
+  }
+}

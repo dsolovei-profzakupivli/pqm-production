@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "logFile": null,
+  "error": "OSError('forced docker logs transport error')"
+}

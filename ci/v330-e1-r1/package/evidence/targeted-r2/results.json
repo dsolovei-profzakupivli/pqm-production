@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "status": "FAIL",
+  "testsRun": 18,
+  "expectedCount": 18,
+  "expectedIds": [
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_all_four_retention_scenarios_stay_positive",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_container_id_name_image_and_run_times_must_match",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_current_state_overrides_stale_pass_receipt",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_empty_successful_docker_logs_are_valid",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_gate_positive_primary_and_always",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_logs_exception_and_write_failure_are_evidence_failures",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_current_inspect_or_artifacts_cannot_pass",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_run_identity_or_wait_receipt_is_rejected",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_old_log_file_does_not_mask_latest_log_error",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_primary_logs_failure_preserves_execution_result",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_fail_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_oom_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_logs_unavailable_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_primary_logs_unavailable_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_state_change_during_log_collection_is_rejected",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_three_unchanged_driver_routines_retain_exact_ast",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_unexpected_gate_failure_or_oom_stays_failure"
+  ],
+  "collectedIds": [
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_all_four_retention_scenarios_stay_positive",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_container_id_name_image_and_run_times_must_match",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_current_state_overrides_stale_pass_receipt",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_empty_successful_docker_logs_are_valid",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_gate_positive_primary_and_always",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_logs_exception_and_write_failure_are_evidence_failures",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_current_inspect_or_artifacts_cannot_pass",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_run_identity_or_wait_receipt_is_rejected",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_old_log_file_does_not_mask_latest_log_error",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_primary_logs_failure_preserves_execution_result",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_fail_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_oom_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_logs_unavailable_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_primary_logs_unavailable_exact",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_state_change_during_log_collection_is_rejected",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_three_unchanged_driver_routines_retain_exact_ast",
+    "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_unexpected_gate_failure_or_oom_stays_failure"
+  ],
+  "seconds": 7.51600000000326,
+  "complete": false,
+  "outcomes": [
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_container_id_name_image_and_run_times_must_match",
+      "status": "PASS",
+      "seconds": 1.3130000000237487,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_current_state_overrides_stale_pass_receipt",
+      "status": "PASS",
+      "seconds": 0.9060000000172295,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_empty_successful_docker_logs_are_valid",
+      "status": "PASS",
+      "seconds": 0.23499999998603016,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_gate_positive_primary_and_always",
+      "status": "PASS",
+      "seconds": 0.23399999999674037,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_logs_exception_and_write_failure_are_evidence_failures",
+      "status": "PASS",
+      "seconds": 0.40600000001722947,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_current_inspect_or_artifacts_cannot_pass",
+      "status": "PASS",
+      "seconds": 0.5160000000032596,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_run_identity_or_wait_receipt_is_rejected",
+      "status": "PASS",
+      "seconds": 0.9059999999590218,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_old_log_file_does_not_mask_latest_log_error",
+      "status": "PASS",
+      "seconds": 0.2970000000204891,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_primary_logs_failure_preserves_execution_result",
+      "status": "PASS",
+      "seconds": 0.14100000000325963,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt",
+      "status": "PASS",
+      "seconds": 0.23399999999674037,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_fail_exact",
+      "status": "PASS",
+      "seconds": 0.125,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_oom_exact",
+      "status": "PASS",
+      "seconds": 0.125,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_logs_unavailable_exact",
+      "status": "PASS",
+      "seconds": 0.125,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_primary_logs_unavailable_exact",
+      "status": "PASS",
+      "seconds": 0.14100000000325963,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_state_change_during_log_collection_is_rejected",
+      "status": "PASS",
+      "seconds": 0.21799999999348074,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_three_unchanged_driver_routines_retain_exact_ast",
+      "status": "PASS",
+      "seconds": 0.01600000000325963,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "validation.test_ci_e1_r1_v4.DriverCollectorR1.test_unexpected_gate_failure_or_oom_stays_failure",
+      "status": "PASS",
+      "seconds": 0.28100000001722947,
+      "detail": "",
+      "detailSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

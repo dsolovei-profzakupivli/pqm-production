@@ -1,0 +1,101 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_container_id_name_image_and_run_times_must_match\\id\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-837bb7f7cb924f2b",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_NAME_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_container_id_name_image_and_run_times_must_match\\image\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-75977d1105fb4487",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_NAME_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_container_id_name_image_and_run_times_must_match\\name\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-a8b9debfb3504a2c",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_NAME_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_container_id_name_image_and_run_times_must_match\\restart\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-d816e2bf1a3346d2",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('RUN_IDENTITY_CHANGED')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    }
+  ]
+}

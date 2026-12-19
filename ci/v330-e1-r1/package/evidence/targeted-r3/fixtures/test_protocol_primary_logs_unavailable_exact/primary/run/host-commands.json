@@ -1,0 +1,89 @@
+[
+  {
+    "args": [
+      "docker",
+      "create",
+      "--name",
+      "pqm-v330-v3-9bc33522fd7b4f2b",
+      "--network",
+      "none",
+      "--read-only",
+      "--user",
+      "10001:10001",
+      "--memory",
+      "fixture-memory",
+      "--cpus",
+      "fixture-cpu",
+      "--shm-size",
+      "1g",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=8g",
+      "--mount",
+      "type=bind,src=D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_protocol_primary_logs_unavailable_exact\\primary\\run,dst=/evidence",
+      "--mount",
+      "type=bind,src=D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_protocol_primary_logs_unavailable_exact\\closure,dst=/gate-inputs/closure,readonly",
+      "-e",
+      "PQM_V330_CLOSURE=/gate-inputs/closure",
+      "fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "--strict-linux",
+      "--scope",
+      "all",
+      "--output",
+      "/evidence/gate"
+    ],
+    "exitCode": 0,
+    "stdout": "fixture-container",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "start",
+      "fixture-container"
+    ],
+    "exitCode": 0,
+    "stdout": "fixture-container",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "wait",
+      "fixture-container"
+    ],
+    "exitCode": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "fixture-container"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false}}]",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "logs",
+      "--timestamps",
+      "fixture-container"
+    ],
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "Error: logs unavailable"
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "fixture-container"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false}}]",
+    "stderr": ""
+  }
+]

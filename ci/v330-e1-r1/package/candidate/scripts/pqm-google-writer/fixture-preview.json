@@ -1,0 +1,71 @@
+{
+  "dry_run": true,
+  "google_writes": 0,
+  "counts": {
+    "api_records": 6,
+    "matched": 2,
+    "appended": 1,
+    "updated": 2,
+    "unchanged": 0,
+    "skipped": 2,
+    "conflicts": 1,
+    "duplicate_keys": 0,
+    "errors": 0,
+    "google_newer_preserved": 0,
+    "same_date_google_officer_preserved": 0,
+    "same_date_equivalent": 0,
+    "pqm_newer_written": 0,
+    "google_blank_filled": 0,
+    "pqm_blank_google_preserved": 0
+  },
+  "per_tab": {
+    "ФОП": {
+      "api_records": 1,
+      "matched": 1,
+      "appended": 0,
+      "updated": 1,
+      "unchanged": 0,
+      "skipped": 0,
+      "conflicts": 0,
+      "duplicate_keys": 0,
+      "errors": 0,
+      "google_newer_preserved": 0,
+      "same_date_google_officer_preserved": 0,
+      "same_date_equivalent": 0,
+      "pqm_newer_written": 0,
+      "google_blank_filled": 0,
+      "pqm_blank_google_preserved": 0
+    },
+    "ЮО": {
+      "api_records": 3,
+      "matched": 1,
+      "appended": 1,
+      "updated": 1,
+      "unchanged": 0,
+      "skipped": 1,
+      "conflicts": 0,
+      "duplicate_keys": 0,
+      "errors": 0,
+      "google_newer_preserved": 0,
+      "same_date_google_officer_preserved": 0,
+      "same_date_equivalent": 0,
+      "pqm_newer_written": 0,
+      "google_blank_filled": 0,
+      "pqm_blank_google_preserved": 0
+    }
+  },
+  "issues": [
+    {
+      "reason": "nonresident_append_blocked",
+      "supplier_code": "foreign",
+      "tab": null
+    },
+    {
+      "reason": "established_subject_nature",
+      "supplier_code": "unknown",
+      "tab": null,
+      "message": "Тип підтверджено у fixture"
+    }
+  ],
+  "gaps": []
+}

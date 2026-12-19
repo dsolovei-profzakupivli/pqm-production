@@ -1,0 +1,33 @@
+[
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"Id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Name\": \"/pqm-v330-v3-65903adc3f0944ac\", \"Created\": \"2026-12-18T15:00:00Z\", \"Config\": {\"Image\": \"fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000\"}, \"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false, \"StartedAt\": \"2026-12-18T15:01:00Z\", \"FinishedAt\": \"2026-12-18T15:02:00Z\"}}]",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "docker",
+      "logs",
+      "--timestamps",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "Error: logs unavailable"
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "exitCode": 0,
+    "stdout": "[{\"Id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Name\": \"/pqm-v330-v3-65903adc3f0944ac\", \"Created\": \"2026-12-18T15:00:00Z\", \"Config\": {\"Image\": \"fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000\"}, \"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false, \"StartedAt\": \"2026-12-18T15:01:00Z\", \"FinishedAt\": \"2026-12-18T15:02:00Z\"}}]",
+    "stderr": ""
+  }
+]

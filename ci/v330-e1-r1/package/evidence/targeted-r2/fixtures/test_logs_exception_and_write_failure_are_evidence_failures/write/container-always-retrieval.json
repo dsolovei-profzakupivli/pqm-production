@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "logFile": null,
+  "exitCode": 0,
+  "stdout": "owned container output",
+  "stderr": "",
+  "error": "PermissionError('own forced log write denial')"
+}

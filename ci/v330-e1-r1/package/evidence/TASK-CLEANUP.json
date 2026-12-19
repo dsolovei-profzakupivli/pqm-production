@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "ownedRuntimeProcessesRunning": 0,
+  "workingDatabasesCreated": false,
+  "DockerOrWslInstalled": false,
+  "temporaryFixtures": "Targeted default TemporaryDirectory scopes cleaned by unittest; configured proof fixtures are retained as unique evidence",
+  "uniqueRequiredEvidenceRetained": true,
+  "historicalMaterialsDeleted": false,
+  "sharedClosureZipEdited": false,
+  "gitClonesCreated": 0
+}

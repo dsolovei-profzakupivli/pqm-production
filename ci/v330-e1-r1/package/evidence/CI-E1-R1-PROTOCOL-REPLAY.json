@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "protocolCase": "primary/logs-unavailable",
+      "status": "REJECTED",
+      "actualDockerExecuted": false,
+      "fixture": "evidence\\final-targeted\\fixtures\\test_protocol_primary_logs_unavailable_exact\\primary\\run",
+      "originalEvidence": "D:\\AI\\Codex\\Projects\\pqm-v330-acceptance-fixes-independent-20261218\\driver-logs-unavailable",
+      "exactNegativeReplyOrReceiptVerified": true
+    },
+    {
+      "protocolCase": "always/gate-fail",
+      "status": "REJECTED",
+      "actualDockerExecuted": false,
+      "fixture": "evidence\\final-targeted\\fixtures\\test_protocol_collector_gate_fail_exact\\legacy-fail\\full-gate",
+      "originalEvidence": "D:\\AI\\Codex\\Projects\\pqm-v330-acceptance-fixes-independent-20261218\\collector-gate-fail",
+      "exactNegativeReplyOrReceiptVerified": true
+    },
+    {
+      "protocolCase": "always/gate-oom",
+      "status": "REJECTED",
+      "actualDockerExecuted": false,
+      "fixture": "evidence\\final-targeted\\fixtures\\test_protocol_collector_gate_oom_exact\\legacy-oom\\full-gate",
+      "originalEvidence": "D:\\AI\\Codex\\Projects\\pqm-v330-acceptance-fixes-independent-20261218\\collector-gate-oom",
+      "exactNegativeReplyOrReceiptVerified": true
+    },
+    {
+      "protocolCase": "always/missing-docker-logs",
+      "status": "REJECTED",
+      "actualDockerExecuted": false,
+      "fixture": "evidence\\final-targeted\\fixtures\\test_protocol_collector_logs_unavailable_exact\\legacy-logs\\full-gate",
+      "originalEvidence": "D:\\AI\\Codex\\Projects\\pqm-v330-acceptance-fixes-independent-20261218\\collector-missing-docker-logs",
+      "exactNegativeReplyOrReceiptVerified": true
+    }
+  ],
+  "actualDockerExecuted": false
+}

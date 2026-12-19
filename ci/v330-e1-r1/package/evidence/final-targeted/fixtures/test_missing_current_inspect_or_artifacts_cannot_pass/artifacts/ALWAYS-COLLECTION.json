@@ -1,0 +1,36 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\final-targeted\\fixtures\\test_missing_current_inspect_or_artifacts_cannot_pass\\artifacts\\run\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-c61a1dd07b0641b4",
+      "executionStatus": "PASS",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "containerIdentity": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "pqm-v330-v3-c61a1dd07b0641b4",
+        "created": "2026-12-18T15:00:00Z",
+        "startedAt": "2026-12-18T15:01:00Z",
+        "finishedAt": "2026-12-18T15:02:00Z"
+      },
+      "containerOutcome": "success",
+      "evidenceError": "AssertionError('MISSING_REQUIRED_RESULT')"
+    }
+  ]
+}

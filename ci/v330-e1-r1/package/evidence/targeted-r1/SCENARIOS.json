@@ -1,0 +1,39 @@
+{
+  "actualDockerExecuted": false,
+  "UIDMetadataMocked": true,
+  "scenarios": [
+    {
+      "test": "test_protocol_collector_gate_fail_exact",
+      "phase": "always",
+      "label": "full-gate",
+      "status": "FAIL",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "error": "AssertionError('EXIT_STATUS_MISMATCH')",
+      "actualDockerExecuted": false
+    },
+    {
+      "test": "test_protocol_collector_gate_oom_exact",
+      "phase": "always",
+      "label": "full-gate",
+      "status": "FAIL",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "error": "AssertionError('EXIT_STATUS_MISMATCH')",
+      "actualDockerExecuted": false
+    },
+    {
+      "test": "test_protocol_collector_logs_unavailable_exact",
+      "phase": "always",
+      "label": "full-gate",
+      "status": "FAIL",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "error": "KeyError('Id')",
+      "actualDockerExecuted": false
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_missing_run_identity_or_wait_receipt_is_rejected\\containerId\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-052c5105186843e8",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "pqm-v330-v3-052c5105186843e8",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_ID_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_missing_run_identity_or_wait_receipt_is_rejected\\containerIdentity\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-c2d13d96b998455e",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('CONTAINER_NAME_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    },
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r2\\fixtures\\test_missing_run_identity_or_wait_receipt_is_rejected\\waitExitCode\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-f558a74dd643487b",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "AssertionError('WAIT_RECEIPT_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "status": "PASS",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\final-targeted\\fixtures\\test_empty_successful_docker_logs_are_valid\\primary\\run\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-2ea1479ab64049da",
+      "executionStatus": "PASS",
+      "collectionStatus": "PASS",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "containerIdentity": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "pqm-v330-v3-2ea1479ab64049da",
+        "created": "2026-12-18T15:00:00Z",
+        "startedAt": "2026-12-18T15:01:00Z",
+        "finishedAt": "2026-12-18T15:02:00Z"
+      },
+      "containerOutcome": "success",
+      "evidenceProof": {
+        "status": "PASS",
+        "jobs": 1,
+        "files": 4
+      }
+    }
+  ]
+}

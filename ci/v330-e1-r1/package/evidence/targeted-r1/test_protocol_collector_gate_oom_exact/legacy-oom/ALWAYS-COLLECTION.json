@@ -1,0 +1,29 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r1\\test_protocol_collector_gate_oom_exact\\legacy-oom\\full-gate\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-0123456789abcdef",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "PASS",
+        "target": "pqm-v330-v3-0123456789abcdef",
+        "logFile": "container-always.log",
+        "exitCode": 0,
+        "stdout": "owned container output",
+        "stderr": "",
+        "bytes": 22,
+        "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 137,
+      "OOMKilled": true,
+      "running": false,
+      "executionError": "AssertionError('EXIT_STATUS_MISMATCH')",
+      "evidenceError": "AssertionError('CURRENT_EXECUTION_NOT_CONFIRMED')"
+    }
+  ]
+}

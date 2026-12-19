@@ -1,0 +1,26 @@
+{
+  "schema": 3,
+  "complete": true,
+  "files": [
+    {
+      "path": "case.json",
+      "bytes": 258,
+      "sha256": "ec78f01511757a3d5f22f955138ae3ed5cc13dd3e1c010b2bf066c88210464fa"
+    },
+    {
+      "path": "GATE-RESULT.json",
+      "bytes": 445,
+      "sha256": "2d5ee80abf235b3087ee1c93893b5c3fb82dc0b71db1cd7c3bcc38fece2147ec"
+    },
+    {
+      "path": "PLAN.json",
+      "bytes": 377,
+      "sha256": "40e5e07e6d0c16f7c50ff0fb18152fe55988911bb365e513dd1c824b84eb3ec0"
+    },
+    {
+      "path": "required.log",
+      "bytes": 23,
+      "sha256": "a11d5ee56e0ea18a759ade224ad9783434d82043923527fdeba79ac69d094037"
+    }
+  ]
+}

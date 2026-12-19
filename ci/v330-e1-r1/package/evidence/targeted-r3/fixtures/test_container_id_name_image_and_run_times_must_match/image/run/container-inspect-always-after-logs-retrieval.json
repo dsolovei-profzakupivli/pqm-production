@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "exitCode": 0,
+  "stdout": "[{\"Id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Name\": \"/pqm-v330-v3-fd5e47efd13d4ae2\", \"Created\": \"2026-12-18T15:00:00Z\", \"Config\": {\"Image\": \"different@sha256:1111111111111111111111111111111111111111111111111111111111111111\"}, \"State\": {\"Running\": false, \"ExitCode\": 0, \"OOMKilled\": false, \"StartedAt\": \"2026-12-18T15:01:00Z\", \"FinishedAt\": \"2026-12-18T15:02:00Z\"}}]",
+  "stderr": ""
+}

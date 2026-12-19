@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "added": [
+    {
+      "path": "docs/V330_CI_E1_R1_V4_UA.md",
+      "mode": "100644",
+      "oid": "3c49c4670b0fe2207e08c35b8dec1d3003aeaaab",
+      "sha256": "b542e0b87c64cb0edd8d21bdfa56734ce79617551422604a78ad0e8f3ecb2c25",
+      "bytes": 5330,
+      "materialized": true
+    },
+    {
+      "path": "validation/test_ci_e1_r1_v4.py",
+      "mode": "100644",
+      "oid": "9a662c8715be92f8d880269466cafee73bc83e0f",
+      "sha256": "46b9353d554f1d3ba9657469363745a9d2b2359a8567b776e79306ef455d4aa5",
+      "bytes": 13767,
+      "materialized": true
+    },
+    {
+      "path": "validation/v330_ci_driver_v4.py",
+      "mode": "100644",
+      "oid": "3132138ce61253dafe8810232b79aec7c215b120",
+      "sha256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+      "bytes": 14279,
+      "materialized": true
+    }
+  ],
+  "modified": [],
+  "deleted": [],
+  "predecessorLogicalUnchanged": 1449,
+  "predecessorPhysicalUnchanged": 1353,
+  "productCodeChanged": false,
+  "historicalAssertionsHashesPinsChanged": false
+}

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "testsRun": 1,
+  "expectedCount": 1,
+  "complete": true,
+  "expectedIds": [
+    "fixture.actual"
+  ],
+  "collectedIds": [
+    "fixture.actual"
+  ],
+  "outcomes": [
+    {
+      "id": "fixture.actual",
+      "status": "PASS"
+    }
+  ]
+}

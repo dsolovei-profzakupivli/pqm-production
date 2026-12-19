@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    {
+      "name": "required",
+      "kind": "unittest",
+      "relativeResult": "case.json",
+      "result": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\final-targeted\\fixtures\\test_missing_run_identity_or_wait_receipt_is_rejected\\containerId\\run\\gate\\case.json",
+      "expected": [
+        "fixture.actual"
+      ]
+    }
+  ],
+  "strictLinux": false
+}

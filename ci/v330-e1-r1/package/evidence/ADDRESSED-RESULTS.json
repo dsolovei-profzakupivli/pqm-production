@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "scope": "CI-E1-R1 driver/collector only",
+  "tree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+  "actualTargetedTestMethods": 18,
+  "requiredCollectedActualIdsMatch": true,
+  "protocolNegativeCasesRejected": 4,
+  "traceRecords": 53,
+  "positiveScenarios": [
+    "gate0",
+    "selfcheck-success0",
+    "selfcheck-fail7",
+    "selfcheck-kill137",
+    "selfcheck-oom137"
+  ],
+  "DockerUid10001OomActual": "NOT_RUN; mandatory initial blocking Linux CI phase",
+  "AGG1_ROUTE1_S1Executed": false,
+  "fullWindowsCurrentHistoryDocumentBrowserMigrationResourcesExecuted": false,
+  "productChanges": 0,
+  "prior1449InputsUnchanged": true,
+  "releaseDecision": "NO-GO"
+}

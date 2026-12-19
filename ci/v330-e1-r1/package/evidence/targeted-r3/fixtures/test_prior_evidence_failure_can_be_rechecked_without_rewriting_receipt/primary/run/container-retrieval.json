@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "target": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "logFile": null,
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "Error: logs unavailable",
+  "error": "AssertionError('DOCKER_LOGS_FAILED')"
+}

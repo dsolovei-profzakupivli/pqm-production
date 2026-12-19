@@ -1,0 +1,28 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "FAIL",
+      "receipt": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\targeted-r3\\fixtures\\test_protocol_collector_logs_unavailable_exact\\legacy-logs\\full-gate\\EXTERNAL-RESULT.json",
+      "container": "pqm-v330-v3-0123456789abcdef",
+      "executionStatus": "FAIL",
+      "collectionStatus": "FAIL",
+      "retentionStatus": "NOT_APPLICABLE",
+      "logs": {
+        "status": "FAIL",
+        "target": "pqm-v330-v3-0123456789abcdef",
+        "logFile": null,
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: logs unavailable",
+        "error": "AssertionError('DOCKER_LOGS_FAILED')"
+      },
+      "previousStatus": "PASS",
+      "containerExitCode": 0,
+      "OOMKilled": false,
+      "running": false,
+      "executionError": "KeyError('Id')",
+      "evidenceError": "AssertionError('MANDATORY_DOCKER_LOGS_UNAVAILABLE')"
+    }
+  ]
+}

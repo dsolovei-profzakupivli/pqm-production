@@ -1,0 +1,23 @@
+test_all_four_retention_scenarios_stay_positive (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_all_four_retention_scenarios_stay_positive) ... ok
+test_container_id_name_image_and_run_times_must_match (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_container_id_name_image_and_run_times_must_match) ... ok
+test_current_state_overrides_stale_pass_receipt (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_current_state_overrides_stale_pass_receipt) ... ok
+test_empty_successful_docker_logs_are_valid (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_empty_successful_docker_logs_are_valid) ... ok
+test_gate_positive_primary_and_always (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_gate_positive_primary_and_always) ... ok
+test_logs_exception_and_write_failure_are_evidence_failures (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_logs_exception_and_write_failure_are_evidence_failures) ... ok
+test_missing_current_inspect_or_artifacts_cannot_pass (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_current_inspect_or_artifacts_cannot_pass) ... ok
+test_missing_run_identity_or_wait_receipt_is_rejected (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_missing_run_identity_or_wait_receipt_is_rejected) ... ok
+test_old_log_file_does_not_mask_latest_log_error (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_old_log_file_does_not_mask_latest_log_error) ... ok
+test_primary_logs_failure_preserves_execution_result (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_primary_logs_failure_preserves_execution_result) ... ok
+test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_prior_evidence_failure_can_be_rechecked_without_rewriting_receipt) ... ok
+test_protocol_collector_gate_fail_exact (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_fail_exact) ... ok
+test_protocol_collector_gate_oom_exact (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_gate_oom_exact) ... ok
+test_protocol_collector_logs_unavailable_exact (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_collector_logs_unavailable_exact) ... ok
+test_protocol_primary_logs_unavailable_exact (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_protocol_primary_logs_unavailable_exact) ... ok
+test_state_change_during_log_collection_is_rejected (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_state_change_during_log_collection_is_rejected) ... ok
+test_three_unchanged_driver_routines_retain_exact_ast (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_three_unchanged_driver_routines_retain_exact_ast) ... ok
+test_unexpected_gate_failure_or_oom_stays_failure (validation.test_ci_e1_r1_v4.DriverCollectorR1.test_unexpected_gate_failure_or_oom_stays_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 6.565s
+
+OK

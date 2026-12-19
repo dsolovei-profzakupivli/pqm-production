@@ -1,0 +1,26 @@
+{
+  "uid": 10001,
+  "fixtureOnly": true,
+  "files": [
+    {
+      "path": "outcomes.json",
+      "bytes": 28,
+      "sha256": "0fcb0be23f1f3de97e1fe420f38b3ab64a98f523fd165dc88185e3ddce09f08d"
+    },
+    {
+      "path": "resources.json",
+      "bytes": 28,
+      "sha256": "0fcb0be23f1f3de97e1fe420f38b3ab64a98f523fd165dc88185e3ddce09f08d"
+    },
+    {
+      "path": "probe.log",
+      "bytes": 28,
+      "sha256": "0fcb0be23f1f3de97e1fe420f38b3ab64a98f523fd165dc88185e3ddce09f08d"
+    },
+    {
+      "path": "screenshot.png",
+      "bytes": 28,
+      "sha256": "0fcb0be23f1f3de97e1fe420f38b3ab64a98f523fd165dc88185e3ddce09f08d"
+    }
+  ]
+}

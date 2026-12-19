@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "target": "pqm-v330-v3-5fda8751d19e409c",
+  "logFile": "container-always.log",
+  "exitCode": 0,
+  "stdout": "owned container output",
+  "stderr": "",
+  "bytes": 22,
+  "sha256": "8143b64d80384844e302d21daf103e5523a6f613fd9e1e1895037f02f660ef66"
+}

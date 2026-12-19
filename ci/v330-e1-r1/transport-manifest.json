@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "partLimitBytes": 41943040,
+  "archive": {
+    "name": "v330-complete.zip",
+    "bytes": 328006930,
+    "sha256": "9903178ad0ba4322e883c828eafd9beddc23995042bc5eb284410a2451b6dfb8"
+  },
+  "parts": [
+    {
+      "index": 0,
+      "path": "complete/part-000.bin",
+      "bytes": 41943040,
+      "sha256": "cc9c27c8c1e4f2c089ac9810fa34724bd769ed1f12572cac6c0e22b54072a4c2"
+    },
+    {
+      "index": 1,
+      "path": "complete/part-001.bin",
+      "bytes": 41943040,
+      "sha256": "c0dcd5aa3720ecc4f4a1a6080a7014c3982d991926170d5f09ff597fbbf46dd0"
+    },
+    {
+      "index": 2,
+      "path": "complete/part-002.bin",
+      "bytes": 41943040,
+      "sha256": "4fe8c555542fdbbd2256e71b3ba370a6ab4ec92127eb92eb853463969c4f33bb"
+    },
+    {
+      "index": 3,
+      "path": "complete/part-003.bin",
+      "bytes": 41943040,
+      "sha256": "e5e2303e6ff11d7ca268557209b7f85311f42842b7ffdb49d35dd47ec93f1ba0"
+    },
+    {
+      "index": 4,
+      "path": "complete/part-004.bin",
+      "bytes": 41943040,
+      "sha256": "a7a562e92ec498c0985409e5ba6d2706e73b0027086e13a795c8307bf42d6bc5"
+    },
+    {
+      "index": 5,
+      "path": "complete/part-005.bin",
+      "bytes": 41943040,
+      "sha256": "a7b76cf131a43fab26a04dcdeabd05ef5f30e56ef617f70777dab7527e78987e"
+    },
+    {
+      "index": 6,
+      "path": "complete/part-006.bin",
+      "bytes": 41943040,
+      "sha256": "02d0e87d292e1b26a43b94a509d4286329a3022c6235ca2974f0fa86f1ee5368"
+    },
+    {
+      "index": 7,
+      "path": "complete/part-007.bin",
+      "bytes": 34405650,
+      "sha256": "0c00edf7942bdd8054516eda187762ebbc05858fd8d6504e7ead0b88450db7ed"
+    }
+  ],
+  "assembly": "strict ordered binary concatenation; no ZIP extraction of transport parts"
+}

@@ -1,0 +1,211 @@
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.date-filter input {
+  width: 138px;
+}
+
+#frameworkFilter {
+  max-width: 280px;
+}
+
+.multi-filter {
+  position: relative;
+  min-width: 155px;
+}
+
+.multi-filter > summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid #ccd4dc;
+  border-radius: 7px;
+  background: #fff;
+  padding: 9px 30px 9px 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multi-filter > summary::-webkit-details-marker {
+  display: none;
+}
+
+.multi-filter > summary::after {
+  content: "›";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: grid;
+  width: 13px;
+  height: 13px;
+  place-items: center;
+  color: var(--muted);
+  font: 20px/13px Arial, sans-serif;
+  transform: translateY(-50%);
+}
+
+.multi-filter[open] > summary {
+  border-color: var(--blue);
+}
+
+.multi-filter[open] > summary::after {
+  content: "⌃";
+}
+
+.multi-panel {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: 430px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid #cbd4dc;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+/* Open filter panels use the browser top layer and escape isolated workspaces. */
+.multi-filter.popover-fixed[open] {
+  z-index: 10001;
+}
+.multi-filter.popover-fixed[open] > .multi-panel,
+.advanced-filters.popover-fixed[open] > :is(.advanced-filter-panel,.edr-monitoring-filter-grid) {
+  position: fixed;
+  z-index: 10000;
+  inset: auto;
+  margin: 0;
+  top: var(--registry-popover-top);
+  left: var(--registry-popover-left);
+  right: auto;
+  bottom: auto;
+  max-width: min(430px, calc(100vw - 16px));
+  max-height: min(320px, calc(100vh - 16px));
+}
+.toolbar-settings.popover-fixed[open] > .toolbar-settings-panel {
+  position: fixed;
+  z-index: 10000;
+  inset: auto;
+  margin: 0;
+  top: var(--registry-popover-top);
+  left: var(--registry-popover-left);
+  right: auto;
+  bottom: auto;
+  width: min(225px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.multi-filter.popover-fixed[open] > .multi-panel { min-width: var(--registry-popover-min-width); }
+.advanced-filters.popover-fixed[open] > .advanced-filter-panel { max-width: min(820px, calc(100vw - 16px)); }
+.advanced-filters.popover-fixed[open] > .edr-monitoring-filter-grid { max-width: calc(100vw - 16px); }
+
+.multi-panel label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.multi-panel label:hover {
+  background: var(--blue2);
+}
+
+.multi-panel input[type="checkbox"] {
+  margin-top: 2px;
+}
+
+.multi-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  margin-bottom: 5px;
+}
+
+/* Shared compact multiselect rows: retain the existing checkbox behavior and search. */
+.multi-panel{overflow-x:hidden;overscroll-behavior:contain}
+.multi-panel .multi-options{display:grid;gap:1px;min-width:0}
+.multi-panel label{box-sizing:border-box;display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:7px;min-height:31px;padding:5px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.multi-panel label:focus-within{outline:2px solid var(--blue);outline-offset:-2px;border-radius:5px}
+.multi-panel label input[type="checkbox"]{box-sizing:border-box;width:15px;height:15px;min-width:15px;max-width:15px;justify-self:center;align-self:start;margin:1px 0 0;flex:none}
+.multi-panel label span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.history-review-officer-filter{flex:0 1 170px;min-width:145px}
+.history-review-officer-filter>.multi-panel{width:min(260px,calc(100vw - 32px));max-height:min(320px,calc(100vh - 24px))}
+.history-review-officer-filter .multi-options{max-height:250px;overflow:auto}
+
+.wide-filter {
+  min-width: 180px;
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.table-scroll-top {
+  height: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcfd;
+}
+
+.table-scroll-top > div {
+  height: 1px;
+}
+
+.copy-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.copy-btn {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  opacity: .45;
+}
+
+.copy-cell:hover .copy-btn,
+.copy-btn:focus-visible {
+  opacity: 1;
+  border-color: #cbd4dc;
+  background: #fff;
+}
+
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.sortable:hover {
+  background: #e1ebf2;
+}
+
+.sort-arrow {
+  color: var(--blue);
+  font-size: 13px;
+  white-space: nowrap;
+}

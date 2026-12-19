@@ -1,0 +1,26 @@
+{
+  "status": "FAIL",
+  "container": "pqm-v330-v3-9bc33522fd7b4f2b",
+  "scenario": "gate",
+  "image": "fixture@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "containerId": "fixture-container",
+  "waitExitCode": 0,
+  "executionStatus": "FAIL",
+  "collectionStatus": "FAIL",
+  "retentionStatus": "NOT_APPLICABLE",
+  "logs": {
+    "status": "FAIL",
+    "target": "fixture-container",
+    "logFile": null,
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "Error: logs unavailable",
+    "error": "AssertionError('DOCKER_LOGS_FAILED')"
+  },
+  "previousStatus": "FAIL",
+  "containerExitCode": 0,
+  "OOMKilled": false,
+  "running": false,
+  "executionError": "KeyError('Id')",
+  "evidenceError": "AssertionError('MANDATORY_DOCKER_LOGS_UNAVAILABLE')"
+}

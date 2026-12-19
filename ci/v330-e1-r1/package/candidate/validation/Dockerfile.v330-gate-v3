@@ -1,0 +1,12 @@
+# Test image only; build/run requires separately authorized CI environment.
+ARG PQM_INPUT_IMAGE
+FROM ${PQM_INPUT_IMAGE}
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation && rm -rf /var/lib/apt/lists/*
+COPY validation/v330-gate-requirements.txt /tmp/v330-gate-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/v330-gate-requirements.txt
+RUN groupadd --gid 10001 pqm-gate && useradd --uid 10001 --gid 10001 --create-home pqm-gate
+USER 10001:10001
+ENV PQM_V330_CHROMIUM=/usr/bin/chromium PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENTRYPOINT ["python","-B","validation/docker_release_gate_v330_v3.py"]
+CMD ["--strict-linux","--output","/evidence/gate"]

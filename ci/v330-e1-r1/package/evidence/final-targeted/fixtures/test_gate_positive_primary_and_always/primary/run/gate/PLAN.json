@@ -1,0 +1,14 @@
+{
+  "jobs": [
+    {
+      "name": "required",
+      "kind": "unittest",
+      "relativeResult": "case.json",
+      "result": "D:\\AI\\Codex\\Projects\\pqm-v330-ci-e1-r1-local-20261218\\evidence\\final-targeted\\fixtures\\test_gate_positive_primary_and_always\\primary\\run\\gate\\case.json",
+      "expected": [
+        "fixture.actual"
+      ]
+    }
+  ],
+  "strictLinux": false
+}
