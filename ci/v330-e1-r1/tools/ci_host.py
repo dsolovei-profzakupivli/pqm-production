@@ -93,7 +93,10 @@ def prepare(root):
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     check(git('rev-parse', 'HEAD') == ci and git('rev-parse', 'HEAD^{tree}') == ci_tree, 'CI_IDENTITY')
-    check(git('rev-list', '--parents', '-n', '1', ci).split() == [ci, product], 'CI_DIRECT_PARENT')
+    predecessor = 'bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683'
+    check(git('rev-list', '--parents', '-n', '1', ci).split() == [ci, predecessor], 'CI_DIRECT_PARENT')
+    check(git('rev-list', '--parents', '-n', '1', predecessor).split() == [predecessor, product], 'CI_PREDECESSOR_PARENT')
+    check(git('rev-parse', predecessor + '^{tree}') == 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe', 'CI_PREDECESSOR_TREE')
     check(git('rev-parse', product + '^{tree}') == CONFIG['productTree'], 'PRODUCT_TREE_OBJECT')
     check(git('rev-list', '--parents', '-n', '1', product).split() == [product, CONFIG['baseCommit']], 'PRODUCT_PARENT')
     remote = git('ls-remote', 'origin', 'refs/heads/' + CONFIG['productBranch'], 'refs/heads/' + CONFIG['ciBranch'])

@@ -58,7 +58,6 @@
         "packages": "write"
       },
       "env": {
-        "RUN_ROOT": "${{ runner.temp }}/pqm-v330-${{ github.run_id }}-${{ github.run_attempt }}",
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
         "PRODUCT_SHA": "${{ inputs.product_sha }}",
         "PRODUCT_TREE": "${{ inputs.product_tree }}",
@@ -77,15 +76,18 @@
         {
           "name": "Create current run evidence root",
           "id": "bootstrap",
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir -p \"$RUN_ROOT/evidence/host\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\n(r/'OWNER.json').write_text(json.dumps({'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(r/'evidence/host/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\nPY",
-          "timeout-minutes": 1
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir -p \"$RUN_ROOT/evidence/host\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\n(r/'OWNER.json').write_text(json.dumps({'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(r/'evidence/host/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\nPY\nprintf 'RUN_ROOT=%s\\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'evidence_ready=true\\n' >> \"$GITHUB_OUTPUT\"",
+          "timeout-minutes": 1,
+          "env": {
+            "RUN_ROOT": "${{ runner.temp }}/pqm-v330-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
         },
         {
           "name": "Checkout CI-only transport, no credentials persisted",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 3,
+            "fetch-depth": 4,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -117,21 +119,21 @@
         {
           "name": "Always collect actual current inspect, wait receipts and logs",
           "id": "collect",
-          "if": "${{ always() && steps.bootstrap.outcome == 'success' }}",
+          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
           "name": "Always seal retained evidence and export readable archive",
           "id": "seal",
-          "if": "${{ always() && steps.bootstrap.outcome == 'success' }}",
+          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/ci_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
           "timeout-minutes": 5
         },
         {
           "name": "Always upload current run evidence including FAIL",
           "id": "upload",
-          "if": "${{ always() && steps.bootstrap.outcome == 'success' }}",
+          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
             "name": "pqm-v330-retention-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
