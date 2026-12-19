@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 4,
+            "fetch-depth": 5,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
