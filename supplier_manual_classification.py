@@ -8,14 +8,15 @@ from datetime import datetime, timezone
 import supplier_classification
 
 SUBJECT_TYPES = frozenset({
-    "individual_entrepreneur", "legal_entity", "branch", "representative_office",
+    "nonexistent", "individual_entrepreneur", "legal_entity", "branch", "representative_office",
     "joint_activity", "association", "other", "unknown",
 })
 RESIDENCIES = frozenset({"UA", "nonresident", "unknown"})
-GROUPS = frozenset({"fop", "legal_other", "nonresident", "unresolved"})
-LEGAL_OTHER_TYPES = SUBJECT_TYPES - {"individual_entrepreneur", "unknown"}
+GROUPS = frozenset({"fop", "legal_other", "nonresident", "unresolved", "nonexistent"})
+LEGAL_OTHER_TYPES = SUBJECT_TYPES - {"individual_entrepreneur", "unknown", "nonexistent"}
 
 SUBJECT_LABELS = {
+    "nonexistent": "Неіснуючі суб’єкти господарювання",
     "individual_entrepreneur": "ФОП", "legal_entity": "Юридична особа",
     "branch": "Філія / відокремлений підрозділ",
     "representative_office": "Представництво",
@@ -24,7 +25,7 @@ SUBJECT_LABELS = {
     "unknown": "Не визначено",
 }
 RESIDENCY_LABELS = {"UA": "Україна", "nonresident": "Нерезидент", "unknown": "Не визначено"}
-GROUP_LABELS = {"fop": "ФОП", "legal_other": "ЮО та інші",
+GROUP_LABELS = {"nonexistent": "Неіснуючі суб’єкти господарювання","fop": "ФОП", "legal_other": "ЮО та інші",
                 "nonresident": "Нерезиденти", "unresolved": "Потребує уточнення"}
 
 
@@ -65,6 +66,8 @@ def ensure_schema(con) -> None:
 def derive_group(subject_type: str, residency: str) -> str:
     if subject_type not in SUBJECT_TYPES or residency not in RESIDENCIES:
         raise ValueError("Невідомий тип суб'єкта або статус резидентства")
+    if subject_type == "nonexistent":
+        return "nonexistent"
     if residency == "nonresident":
         return "nonresident"
     if residency != "UA" or subject_type == "unknown":
@@ -160,7 +163,10 @@ def apply_effective(automatic: dict, manual_row: dict | None) -> dict:
                google_sheet_group=group, google_sheet_group_label=GROUP_LABELS[group],
                effective_subject_type_label=SUBJECT_LABELS[subject],
                residency_label=RESIDENCY_LABELS[residency])
-    if group == "fop":
+    if group == "nonexistent":
+        out.update(entity_type="nonexistent", classification_status="resolved",
+                   classification_reason="manual_nonexistent_append_blocked", target_sheet=None, append_allowed=False)
+    elif group == "fop":
         out.update(entity_type="individual_entrepreneur", classification_status="resolved",
                    classification_reason="manual_classification_confirmed", target_sheet="ФОП",
                    append_allowed=True, subject_nature="fop")

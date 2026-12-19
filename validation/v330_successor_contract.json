@@ -1,0 +1,30 @@
+{
+  "schema": "pqm-v330-successor-current-v2",
+  "inputTree": "03d59e00b1e646c16df8650af0d15f2f56c2685f",
+  "baseCommit": "0236fd248628ddb504f8d030b1c0c1223e06b119",
+  "qualificationControl": "application-local and unchanged",
+  "identity": "normalized full name + documented RNOKPP; unknown identity stays within same history row",
+  "coverage": "strict valid sentence_date < verified certificate_date, or reviewed fact-version-specific documentary evidence",
+  "missingDecisionDate": "explicit officer approval per identified person, fact fingerprint and certificate",
+  "unfinishedCycle": "extend one task; preserve investigated facts",
+  "newCycle": "only uncovered facts; unique immutable check id",
+  "history": "cycle snapshots; no live replacement of completed fact payload",
+  "scope": "local Sandbox successor; no live systems/CI/deployment",
+  "tests": [
+    "validation/test_v330_successor.py",
+    "validation/test_v330_taxonomy.py",
+    "validation/v330_successor_browser.py",
+    "validation/v330_successor_resources.py",
+    "validation/test_v330_reader_current.py",
+    "validation/test_v330_nazk_notice.py",
+    "validation/v330_notice_restart.py"
+  ],
+  "historicalReplacements": {
+    "test_operational_tasks.OperationalTaskCardTests.test_active_task_renderer_installs_amcu_row_save_handler": "validation.v329_completed_test_operational_tasks.OperationalTaskCardTests.test_active_task_renderer_installs_amcu_row_save_handler",
+    "test_supplier_manual_classification.ManualClassificationTests.test_all_subject_types_route_only_to_supported_internal_groups": "validation.test_v330_taxonomy.V330Taxonomy.test_all_subject_types_route_only_to_supported_internal_groups",
+    "validation.test_v330_reader.ReaderTests.test_active_manager_dependents_share_supplier_savepoint": "validation.test_v330_reader_current.ReaderCurrent.test_active_manager_dependents_share_supplier_savepoint"
+  },
+  "googleApply": "data/history/receipts and committed manager_updates only; no NAZK tasks or registry updates",
+  "nazkNotice": "persistent distinct-supplier revision/ack watermark; full existing refresh success acknowledgement atomic with owned job finish; later revisions remain pending",
+  "nazkScheduling": "existing schedule and refresh only; no queue, no additional automatic runs"
+}

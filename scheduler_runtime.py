@@ -430,7 +430,7 @@ def keepalive(db_path, job_key: str, owner_id: str, *, fence_expired: bool = Fal
 
 
 def finish(db_path, job_key: str, owner_id: str, *, status: str = "ok", error: str = "",
-           now: datetime | None = None, require_current: bool = False) -> bool:
+           now: datetime | None = None, require_current: bool = False, on_success=None) -> bool:
     stamp = (now or utc_now()).astimezone(timezone.utc)
     with closing(sqlite3.connect(db_path, timeout=30, isolation_level=None)) as con:
         migrate(con)
@@ -458,6 +458,8 @@ def finish(db_path, job_key: str, owner_id: str, *, status: str = "ok", error: s
             con.execute("""INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value)
               VALUES(?,?,?,?,?,?)""",
               (audit_id, _iso(stamp), manual_start[0], "background_job.finished", status, job_key))
+        if status == 'ok' and on_success is not None:
+            on_success(con)
         con.commit()
     return True
 

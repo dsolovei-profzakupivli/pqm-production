@@ -1,5 +1,6 @@
 const PqmSupplierClassification = (() => {
   const subjects = {
+    nonexistent: 'Неіснуючі суб’єкти господарювання',
     individual_entrepreneur: 'ФОП', legal_entity: 'Юридична особа',
     branch: 'Філія / відокремлений підрозділ', representative_office: 'Представництво',
     joint_activity: 'Спільна діяльність за договором', association: 'Об’єднання учасників',
@@ -55,7 +56,7 @@ const PqmSupplierClassification = (() => {
   function historyLabel(value) {
     if(!value)return '—';
     if(value.supplier_type_compact)return value.supplier_type_compact;
-    const labels={legal_entity:'ЮО',individual_entrepreneur:'ФОП',foreign_legal_entity:'ЮО',branch:'Філія',representative_office:'Представництво',joint_activity:'Спільна діяльність',association:'Об’єднання',other:'Інше',unknown:'Не визначено'};
+    const labels={nonexistent:'Неіснуючі суб’єкти господарювання',legal_entity:'ЮО',individual_entrepreneur:'ФОП',foreign_legal_entity:'ЮО',branch:'Філія',representative_office:'Представництво',joint_activity:'Спільна діяльність',association:'Об’єднання',other:'Інше',unknown:'Не визначено'};
     const country=value.registration_country_code|| (/^[A-Z]{2}$/.test(value.residency||'')?value.residency:value.residency==='nonresident'?'нерезидент':'—');
     return [labels[value.subject_type]||value.subject_type||'Не визначено',country].join(' · ');
   }
@@ -63,6 +64,7 @@ const PqmSupplierClassification = (() => {
   // Presentation only: never changes effective classification or manual priority.
   function presentationState(data) {
     const effective=data.effective;
+    if(effective.subject_type==='nonexistent')return effective.source==='manual'?'manual':'unknown';
     if(effective.subject_type==='unknown'||effective.residency==='unknown')return 'unknown';
     return effective.source==='manual'?'manual':'automatic';
   }

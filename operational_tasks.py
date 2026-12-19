@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import nazk_v33
 import re
 import uuid
 import calendar
@@ -168,15 +169,16 @@ def _supplier_name(con, code):
     return row[0] if row else ""
 
 
-def _supplier_name_map(con):
+def _supplier_name_map(con, literal_code=False):
+    key = (lambda value: str(value or "")) if literal_code else _digits
     names = {}
     for row in con.execute("""SELECT supplier_code,supplier_name FROM submissions
       WHERE COALESCE(supplier_name,'')<>'' ORDER BY date_published DESC"""):
-        code = _digits(row[0])
+        code = key(row[0])
         if code and code not in names:
             names[code] = row[1]
     for row in con.execute("SELECT supplier_code,full_name,short_name FROM supplier_edr_profiles"):
-        code = _digits(row[0])
+        code = key(row[0])
         edr_name = row[1] or row[2]
         if code and edr_name:
             names[code] = edr_name
@@ -192,7 +194,8 @@ def _active_applications(con, code):
       ORDER BY s.date_published DESC,s.id""", (code,))]
 
 
-def _active_application_map(con):
+def _v329__active_application_map(con, literal_code=False):
+    key = (lambda value: str(value or "")) if literal_code else _digits
     """Load the same current active qualifications used by the supplier registry.
 
     Historical qualification rows are deliberately insufficient: an active
@@ -200,7 +203,8 @@ def _active_application_map(con):
     still current.
     """
     grouped = {}
-    rows = con.execute(f"""SELECT DISTINCT DIGITS(rc.supplier_code) supplier_code,
+    identity = "LITERAL_CODE" if literal_code else "DIGITS"
+    rows = con.execute(f"""SELECT DISTINCT {identity}(rc.supplier_code) supplier_code,
       s.id,s.framework_id,s.date_published,
       COALESCE(NULLIF(f.pretty_id,''),f.id) framework_pretty_id,f.dk_code,f.title framework_title
       FROM registry_contracts rc
@@ -208,13 +212,19 @@ def _active_application_map(con):
       JOIN submissions s ON s.id=q.submission_id
       JOIN frameworks f ON f.id=rc.framework_id
       WHERE {supplier_activity.effective_active_sql('rc','f')}
-        AND DIGITS(rc.supplier_code)<>''
-      ORDER BY DIGITS(rc.supplier_code),s.date_published DESC,s.id""")
+        AND {identity}(rc.supplier_code)<>''
+      ORDER BY {identity}(rc.supplier_code),s.date_published DESC,s.id""")
     for row in rows:
         item = dict(row)
         code = item.pop("supplier_code")
         grouped.setdefault(code, []).append(item)
     return grouped
+
+
+def _active_application_map(con,literal_code=False,supplier_codes=None):
+    if nazk_v33.enabled(): return nazk_v33.active_map(con,supplier_codes)
+    return _v329__active_application_map(con,literal_code=literal_code)
+
 
 
 def _effective_active_applications(con, code):
@@ -243,24 +253,34 @@ def _effective_active_applications(con, code):
       LEFT JOIN framework_officers fo ON fo.framework_id=rc.framework_id
       WHERE {{supplier_condition}} AND {supplier_activity.effective_active_sql('rc','f')}
       ORDER BY COALESCE(f.dk_code,''),COALESCE(f.title,''),s.id"""
-    normalized=_digits(code)
+    normalized=str(code or '') if nazk_v33.enabled() else _digits(code)
     rows=con.execute(sql.format(supplier_condition="rc.supplier_code=?"),(normalized,)).fetchall()
     exact_code_exists=bool(rows) or bool(con.execute(
         "SELECT 1 FROM registry_contracts WHERE supplier_code=? LIMIT 1",(normalized,)).fetchone())
-    if not exact_code_exists:  # Preserve support for the few historical formatted supplier codes.
+    if not exact_code_exists and not nazk_v33.enabled():  # Legacy formatted-code compatibility only.
         rows=con.execute(sql.format(supplier_condition="DIGITS(rc.supplier_code)=?"),(normalized,)).fetchall()
     return [dict(row) for row in rows]
 
 
-def reconcile_stale_nazk_tasks(con, actor="PQM task builder", supplier_codes=None, active_applications=None):
+def reconcile_stale_nazk_tasks(con, actor="PQM task builder", supplier_codes=None, active_applications=None, literal_code=False):
+    key = (lambda value: str(value or "")) if literal_code else _digits
     """Cancel non-terminal NAZK tasks whose supplier has no effective qualification."""
-    allowed={_digits(code) for code in supplier_codes or [] if _digits(code)} if supplier_codes is not None else None
-    active=active_applications if active_applications is not None else _active_application_map(con)
+    allowed={key(code) for code in supplier_codes or [] if key(code)} if supplier_codes is not None else None
+    if nazk_v33.enabled():
+        active=active_applications if active_applications is not None else nazk_v33.active_map(con,supplier_codes)
+        condition='' if supplier_codes is None else ' AND supplier_code IN ('+','.join('?' for _ in allowed)+')'
+        rows=con.execute("SELECT id,supplier_code,status FROM operational_tasks WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled')"+condition,list(allowed or [])).fetchall() if allowed is None or allowed else []
+        ids=[]
+        for row in rows:
+            if not active.get(row['supplier_code']):
+                nazk_v33.transition_task(con,dict(row),'cancelled','no_active_qualifications',actor);ids.append(row['id'])
+        return {'cancelled':len(ids),'task_ids':ids}
+    active=active_applications if active_applications is not None else _active_application_map(con, literal_code=literal_code)
     rows=con.execute("""SELECT id,supplier_code,status FROM operational_tasks
       WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled')""").fetchall()
     stamp=now_iso(); cancelled=[]
     for row in rows:
-        code=_digits(row["supplier_code"])
+        code=key(row["supplier_code"])
         if (allowed is not None and code not in allowed) or active.get(code): continue
         cursor=con.execute("""UPDATE operational_tasks SET status='cancelled',resolution_code='no_active_qualifications',
           resolution_text='Відсутні активні кваліфікації',resolved_at=?,resolved_by=?,updated_at=?,version=version+1
@@ -291,18 +311,20 @@ def reconcile_stale_nazk_tasks_after_prozorro_sync(con, sync_result, actor="PQM 
     return {"skipped": None, **result}
 
 
-def reconcile_irrelevant_nazk_managers(con, actor="PQM task builder", supplier_codes=None):
+def _v329_reconcile_irrelevant_nazk_managers(con, actor="PQM task builder", supplier_codes=None, literal_code=False):
+    key = (lambda value: str(value or "")) if literal_code else _digits
     """Cancel active NAZK work when its historical person is no longer current."""
-    allowed={_digits(code) for code in supplier_codes or [] if _digits(code)} if supplier_codes is not None else None
-    rows=con.execute("""SELECT t.id,t.supplier_code,t.status,t.source_context,c.manager_id,c.manager_name,
+    identity = "LITERAL_CODE" if literal_code else "DIGITS"
+    allowed={key(code) for code in supplier_codes or [] if key(code)} if supplier_codes is not None else None
+    rows=con.execute(f"""SELECT t.id,t.supplier_code,t.status,t.source_context,c.manager_id,c.manager_name,
       sm.id current_manager_id,sm.manager_name current_manager_name
       FROM operational_tasks t
       LEFT JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER)
-      LEFT JOIN supplier_managers sm ON DIGITS(sm.supplier_code)=DIGITS(t.supplier_code) AND sm.is_current=1
+      LEFT JOIN supplier_managers sm ON {identity}(sm.supplier_code)={identity}(t.supplier_code) AND sm.is_current=1
       WHERE t.task_type='nazk_check' AND t.status NOT IN ('completed','cancelled')""").fetchall()
     stamp=now_iso(); cancelled=[]
     for row in rows:
-        code=_digits(row["supplier_code"])
+        code=key(row["supplier_code"])
         if allowed is not None and code not in allowed: continue
         same=(row["manager_id"] is not None and row["current_manager_id"]==row["manager_id"])
         if row["manager_id"] is None:
@@ -317,6 +339,20 @@ def reconcile_irrelevant_nazk_managers(con, actor="PQM task builder", supplier_c
                    {"reason_code":"manager_changed","task_person":row["manager_name"],"current_manager":row["current_manager_name"]})
             cancelled.append(row["id"])
     return {"cancelled":len(cancelled),"task_ids":cancelled}
+
+
+def reconcile_irrelevant_nazk_managers(con,actor='PQM task builder',supplier_codes=None,literal_code=False):
+    if not nazk_v33.enabled(): return _v329_reconcile_irrelevant_nazk_managers(con,actor,supplier_codes,literal_code)
+    codes=supplier_codes if supplier_codes is not None else [r[0] for r in con.execute("SELECT DISTINCT supplier_code FROM operational_tasks WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled')")]
+    ids=[]
+    for code in codes:
+        current=nazk_v33.manager(con,code)
+        rows=con.execute("SELECT t.id,t.status,c.manager_id,c.manager_name,c.person_tax_id FROM operational_tasks t LEFT JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER) WHERE t.supplier_code=? AND t.task_type='nazk_check' AND t.status NOT IN ('completed','cancelled')",(code,))
+        for row in rows:
+            if not nazk_v33.same_person(dict(row),current):
+                nazk_v33.transition_task(con,dict(row),'cancelled','manager_changed',actor);ids.append(row['id'])
+    return {'cancelled':len(ids),'task_ids':ids}
+
 
 
 def _event(con, task_id, kind, actor="PQM task builder", old=None, new=None, metadata=None):
@@ -341,23 +377,27 @@ def _create(con, key, task_type, code, priority, source, document, status="new",
     return task_id, True
 
 
-def materialize_nazk_tasks(con, actor="PQM task builder", *, supplier_codes=None,
-                           active_applications=None, supplier_names=None):
+def _v329_materialize_nazk_tasks(con, actor="PQM task builder", *, supplier_codes=None,
+                           active_applications=None, supplier_names=None, literal_code=False):
+    code_key = (lambda value: str(value or "")) if literal_code else _digits
     """Create only NAZK operational tasks from existing supplier-level checks."""
-    migrate(con)
-    allowed={_digits(code) for code in supplier_codes or [] if _digits(code)} if supplier_codes is not None else None
-    active_applications = active_applications if active_applications is not None else _active_application_map(con)
-    supplier_names = supplier_names if supplier_names is not None else _supplier_name_map(con)
+    # Reader runs inside a supplier savepoint; init_db already migrated these
+    # tables. executescript in migrate would implicitly commit that savepoint.
+    if not literal_code: migrate(con)
+    identity = "LITERAL_CODE" if literal_code else "DIGITS"
+    allowed={code_key(code) for code in supplier_codes or [] if code_key(code)} if supplier_codes is not None else None
+    active_applications = active_applications if active_applications is not None else _active_application_map(con, literal_code=literal_code)
+    supplier_names = supplier_names if supplier_names is not None else _supplier_name_map(con, literal_code=literal_code)
     counts={"created":0,"existing":0,"completed":0,"nazk":0}
-    checks=[dict(r) for r in con.execute("""SELECT c.*,GROUP_CONCAT(m.nazk_source_id) source_ids
+    checks=[dict(r) for r in con.execute(f"""SELECT c.*,GROUP_CONCAT(m.nazk_source_id) source_ids
       FROM supplier_nazk_checks c
-      JOIN supplier_managers sm ON DIGITS(sm.supplier_code)=DIGITS(c.supplier_code) AND sm.is_current=1
+      JOIN supplier_managers sm ON {identity}(sm.supplier_code)={identity}(c.supplier_code) AND sm.is_current=1
         AND ((c.manager_id IS NOT NULL AND c.manager_id=sm.id)
           OR (c.manager_id IS NULL AND NORMALIZE_NAME(c.manager_name)=sm.normalized_name))
       LEFT JOIN supplier_nazk_check_matches m ON m.check_id=c.id
       GROUP BY c.id ORDER BY c.id""")]
     for check in checks:
-        code=_digits(check["supplier_code"])
+        code=code_key(check["supplier_code"])
         if allowed is not None and code not in allowed: continue
         apps=active_applications.get(code, [])
         # Imported waiting history without a verified registry cycle is audit
@@ -391,6 +431,12 @@ def materialize_nazk_tasks(con, actor="PQM task builder", *, supplier_codes=None
         _,created=_create(con,key,"nazk_check",code,"critical" if check.get("result")=="confirmed" else "high",source,document,status,supplier_name=supplier_names.get(code,""))
         counts["created" if created else "existing"]+=1; counts["nazk"]+=1
     return counts
+
+
+def materialize_nazk_tasks(con,actor='PQM task builder',*,supplier_codes=None,active_applications=None,supplier_names=None,literal_code=False):
+    if nazk_v33.enabled(): return nazk_v33.reconcile_many(con,supplier_codes,actor,materialize=True)
+    return _v329_materialize_nazk_tasks(con,actor,supplier_codes=supplier_codes,active_applications=active_applications,supplier_names=supplier_names,literal_code=literal_code)
+
 
 
 def reconcile_duplicate_nazk_tasks(con, task_ids, actor="PQM NАЗК safe correction", *, apply=False):
@@ -1136,8 +1182,9 @@ def _task(con,row,detail=False):
         item["responses"]=[dict(r) for r in con.execute(
             "SELECT * FROM operational_task_responses WHERE task_id=? ORDER BY recorded_at DESC,id DESC",(item["id"],))]
         if item["task_type"]=="nazk_check":
-            current=con.execute("""SELECT id,manager_name,manager_tax_id FROM supplier_managers
-              WHERE DIGITS(supplier_code)=? AND is_current=1""",(_digits(item["supplier_code"]),)).fetchone()
+            current=con.execute('SELECT id,manager_name,manager_tax_id FROM supplier_managers WHERE '+
+              ('supplier_code' if nazk_v33.enabled() else 'DIGITS(supplier_code)')+'=? AND is_current=1',
+              (item['supplier_code'] if nazk_v33.enabled() else _digits(item['supplier_code']),)).fetchone()
             item["current_manager"]=dict(current) if current else {}
             check_id=item["source_context"].get("nazk_check_id")
             evidence=nazk_evidence.get(con,int(check_id))
@@ -1157,7 +1204,7 @@ def _task(con,row,detail=False):
             item["assigned_officer_name"]=evidence.get("responsible_uo_name") or ""
             check_manager=item.get("nazk_current_state",{}).get("manager_name") or item["source_context"].get("person_name") or ""
             check_manager_id=con.execute("SELECT manager_id FROM supplier_nazk_checks WHERE id=?",(check_id,)).fetchone()
-            edit_manager=con.execute("SELECT id,manager_name,manager_tax_id,manager_tax_id_source FROM supplier_managers WHERE id=? AND DIGITS(supplier_code)=?",(check_manager_id[0] if check_manager_id else None,_digits(item['supplier_code']))).fetchone()
+            edit_manager=con.execute('SELECT id,manager_name,manager_tax_id,manager_tax_id_source FROM supplier_managers WHERE id=? AND '+('supplier_code' if nazk_v33.enabled() else 'DIGITS(supplier_code)')+'=?',(check_manager_id[0] if check_manager_id else None,item['supplier_code'] if nazk_v33.enabled() else _digits(item['supplier_code']))).fetchone()
             item['identity_edit_context']=({'manager_id':edit_manager['id'],'person_name':edit_manager['manager_name'],'value':evidence.get('person_tax_id') or edit_manager['manager_tax_id'] or '', 'manager_value':edit_manager['manager_tax_id'] or '', 'source':_public_rnokpp_source(item['source_context'].get('rnokpp_source') or edit_manager['manager_tax_id_source'] or '')} if edit_manager and con.execute('SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)',(edit_manager['manager_name'],check_manager)).fetchone()[0] else {})
             item["task_person_is_current"]=bool(current and ((check_manager_id and check_manager_id[0] is not None and check_manager_id[0]==current["id"])
                 or (check_manager_id and check_manager_id[0] is None and con.execute("SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)",(check_manager,current["manager_name"])).fetchone()[0])))
@@ -1438,7 +1485,7 @@ def record_channel_sent(con,task_id,channel,payload,actor):
     return detail(con,task_id)
 
 
-def add_response(con,task_id,payload,actor):
+def _v329_add_response(con,task_id,payload,actor):
     current=detail(con,task_id); source=str(payload.get("source") or "")
     if current["task_type"]!="nazk_check" or source not in {"supplier","nazk","other"}: raise ValueError("Оберіть джерело інформації")
     result=str(payload.get("information_result") or "neutral")
@@ -1467,7 +1514,14 @@ def add_response(con,task_id,payload,actor):
     return detail(con,task_id)
 
 
-def update_response(con,task_id,evidence_id,payload,actor):
+def add_response(con,task_id,payload,actor):
+    if nazk_v33.enabled() and payload.get('information_result')=='refutes':
+        return nazk_v33.record_response(con,task_id,payload,actor)
+    return _v329_add_response(con,task_id,payload,actor)
+
+
+
+def _v329_update_response(con,task_id,evidence_id,payload,actor):
     current=detail(con,task_id)
     if current["task_type"]!="nazk_check": raise ValueError("Дія доступна лише для НАЗК-перевірки")
     if current["status"] in TERMINAL: raise ValueError("У завершеній задачі інформація доступна лише для перегляду")
@@ -1487,7 +1541,14 @@ def update_response(con,task_id,evidence_id,payload,actor):
     return detail(con,task_id)
 
 
-def set_nazk_result(con,task_id,result,actor,comment=""):
+def update_response(con,task_id,evidence_id,payload,actor):
+    if nazk_v33.enabled() and con.execute('SELECT 1 FROM nazk_v33_proofs WHERE evidence_id=?',(evidence_id,)).fetchone():
+        raise ValueError('Цей доказ уже використаний у рішенні УО; додайте новий документ зі збереженням історії')
+    return _v329_update_response(con,task_id,evidence_id,payload,actor)
+
+
+
+def _v329_set_nazk_result(con,task_id,result,actor,comment=""):
     current=detail(con,task_id)
     if current["task_type"]!="nazk_check" or current["status"] in TERMINAL: raise ValueError("Результат недоступний для цієї задачі")
     if result not in NAZK_RESULTS: raise ValueError("Оберіть результат перевірки")
@@ -1519,6 +1580,17 @@ def set_nazk_result(con,task_id,result,actor,comment=""):
     return detail(con,task_id)
 
 
+def set_nazk_result(con,task_id,result,actor,comment=''):
+    if nazk_v33.enabled():
+        if not con.in_transaction: con.execute('BEGIN IMMEDIATE')
+        current=detail(con,task_id)
+        if current['task_type']=='nazk_check' and result=='refuted': nazk_v33.require_refuted(con,current['nazk_check_id'])
+        elif current['task_type']=='nazk_check' and result=='confirmed':
+            nazk_v33.capture(con,current['nazk_check_id'],nazk_v33.matches(con,current['nazk_current_state']['manager_name']))
+    return _v329_set_nazk_result(con,task_id,result,actor,comment)
+
+
+
 def _public_identity_event(row):
     item=dict(row);metadata=_loads(item.get('metadata'))
     metadata.pop('_protected',None)
@@ -1543,7 +1615,7 @@ def identity_audit(con,task_id):
       "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected') ORDER BY id",(task_id,))]
 
 
-def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
+def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
     current=detail(con,task_id);payload=payload or {}
     if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів корекції')
     if current['task_type']!='nazk_check':raise ValueError('Дія доступна лише для НАЗК')
@@ -1561,7 +1633,7 @@ def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrativ
     if not check:raise ValueError('Не підтверджено зв’язок із перевіркою НАЗК')
     manager_id=check['manager_id']
     if manager_id is None and current.get('task_person_is_current'):manager_id=current.get('current_manager',{}).get('id')
-    manager=con.execute('SELECT * FROM supplier_managers WHERE id=? AND DIGITS(supplier_code)=?',(manager_id,_digits(current['supplier_code']))).fetchone()
+    manager=con.execute('SELECT * FROM supplier_managers WHERE id=? AND '+('supplier_code' if nazk_v33.enabled() else 'DIGITS(supplier_code)')+'=?',(manager_id,current['supplier_code'] if nazk_v33.enabled() else _digits(current['supplier_code']))).fetchone()
     if not manager or not con.execute('SELECT NORMALIZE_NAME(?)=NORMALIZE_NAME(?)',(manager['manager_name'],check['manager_name'])).fetchone()[0]:raise ValueError('Особу перевірки не підтверджено')
     if not terminal and (not manager['is_current'] or not current.get('task_person_is_current')):raise ValueError('Поточний керівник змінився. Оновіть картку.')
     old=check['person_tax_id'] or manager['manager_tax_id'] or ''
@@ -1590,6 +1662,29 @@ def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrativ
       metadata={'manager_id':manager_id,'unknown':unknown,'review_required':terminal,
                 '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source}})
     return detail(con,task_id)
+
+
+def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
+    if nazk_v33.enabled():
+        current=detail(con,task_id)
+        old=nazk_v33.tax(current.get('nazk_current_state',{}).get('person_tax_id') or current.get('current_manager',{}).get('manager_tax_id'))
+        new=nazk_v33.tax(value)
+        if old and new and old!=new:
+            if current['status'] in TERMINAL: raise ValueError('Інша фізична особа не може підмінити особу завершеного циклу')
+            info=payload or {}
+            if (info.get('expected_version')!=current['version'] or info.get('expected_manager_id')!=current['current_manager'].get('id')
+                    or info.get('expected_tax_id')!=old): raise ValueError('Дані змінилися. Оновіть картку.')
+            if not info.get('reason') or info.get('identity_verified') is not True:
+                raise ValueError('Обґрунтуйте та явно підтвердьте документально встановлену зміну фізичної особи')
+            change=nazk_v33.change_tax_identity(con,current['supplier_code'],new,actor)
+            _event(con,task_id,'manager_identity_changed',actor,metadata={'manager_id':change['manager_id'],'reason':info['reason']})
+            return detail(con,task_id)
+    result=_v329_set_task_manager_tax_id(con,task_id,value,actor,payload=payload,administrative=administrative)
+    if nazk_v33.enabled() and not administrative:
+        nazk_v33.reconcile(con,current['supplier_code'],actor)
+        result=detail(con,task_id)
+    return result
+
 
 
 def select_nazk_record(con,task_id,payload,actor):

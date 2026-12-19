@@ -11,6 +11,7 @@ import supplier_manual_classification
 
 
 ENTITY_TYPES = {
+    "nonexistent",
     "individual_entrepreneur",
     "legal_entity",
     "foreign_legal_entity",

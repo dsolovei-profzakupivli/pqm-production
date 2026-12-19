@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "priorTree": "12794f18e73b3adf9d1ac9e01ad9704eb9f954aa",
+  "priorCount": 2565,
+  "priorIdsSha256": "68bd1dd37e93f5e8c338abc887fb464a56a5275948838d68346eb7cca1c8e466",
+  "slots": {
+    "test_admin_google_compact.AdminGoogleCompactTests.test_scoped_layout_and_all_status_fields": {
+      "target": "v330_gate_layout.Layout.test_independent_sheet_status_and_dialog",
+      "reason": "Approved independent Reader sheet status replaces one global googleLastEdrSync; mandatory real browser also runs",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_oauth_hotfix.GoogleOAuthHotfixTests.test_conflict_xlsx_http_export_contains_all_preview_conflicts": {
+      "target": "test_v330_http.HttpTests.test_02_real_preview_apply_conflict_export_and_repeat",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_oauth_hotfix.GoogleOAuthHotfixTests.test_sandbox_apply_starts_with_conflicts_only_when_ready_and_preview_is_current": {
+      "target": "test_v330_http.HttpTests.test_02_real_preview_apply_conflict_export_and_repeat",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_oauth_hotfix.GoogleOAuthHotfixTests.test_ui_starts_in_loading_state_and_validates_callback_origin": {
+      "target": "v330_gate_layout.Layout.test_independent_sheet_status_and_dialog",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_runtime.GoogleRuntimeTests.test_conflict_xlsx_http_export_contains_all_preview_conflicts": {
+      "target": "test_v330_http.HttpTests.test_02_real_preview_apply_conflict_export_and_repeat",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_runtime.GoogleRuntimeTests.test_sandbox_apply_starts_with_conflicts_only_when_ready_and_preview_is_current": {
+      "target": "test_v330_http.HttpTests.test_02_real_preview_apply_conflict_export_and_repeat",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_google_runtime.GoogleRuntimeTests.test_ui_starts_in_loading_state_and_validates_callback_origin": {
+      "target": "v330_gate_layout.Layout.test_independent_sheet_status_and_dialog",
+      "reason": "Approved Reader sheet/cycle/revision API and new dialog; old requests are obsolete; transport/RBAC/current browser remain mandatory",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_manual_operation_interlock.ManualOperationInterlockTests.test_google_writer_http_apply_without_preview_ticket_is_rejected": {
+      "target": "test_v330_http.HttpTests.test_04_writer_all_mutation_entrypoints_retired",
+      "reason": "Approved Sandbox Writer mutation ingress is denied with 403 before claims/workers; ticket/execution-core tests retained separately",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_manual_operation_interlock.ManualOperationInterlockTests.test_google_writer_stale_sandbox_preview_requires_new_confirmation_before_claim": {
+      "target": "test_v330_http.HttpTests.test_04_writer_all_mutation_entrypoints_retired",
+      "reason": "Approved Sandbox Writer mutation ingress is denied with 403 before claims/workers; ticket/execution-core tests retained separately",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_registry_ux_cleanup.RegistryUxCleanupTests.test_edr_preview_dialog_exists_before_application_script_runs": {
+      "target": "v330_gate_layout.Layout.test_independent_sheet_status_and_dialog",
+      "reason": "Reader dialog is now injected after authorization; mandatory full real browser verifies working dialog",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "test_supplier_manual_classification.ManualClassificationTests.test_all_subject_types_route_only_to_supported_internal_groups": {
+      "target": "test_v330_taxonomy.V330Taxonomy.test_all_subject_types_route_only_to_supported_internal_groups",
+      "reason": "Owner-approved nonexistent category and complete subject/residency matrix; all other methods unchanged",
+      "kind": "current",
+      "expectedCount": 1
+    },
+    "validation.v329_completed_test_supplier_evidence_shadow_hooks_v3.HookTests.test_real_framework_ingestion_admission_and_rejection_hooks": {
+      "target": "v330_gate_ingestion.Ingestion.test_full_namespace_ingestion_hooks",
+      "reason": "Current sync function requires module globals and full schema; real SQL + both decisions and shadow-hook assertions",
+      "kind": "harness",
+      "expectedCount": 1
+    },
+    "test_sandbox_experience_integrity.ExperienceIntegrityTests.test_exact_prior_snapshot_and_unchanged_independent_server_functions": {
+      "target": "test_sandbox_experience_integrity.ExperienceIntegrityTests.test_exact_prior_snapshot_and_unchanged_independent_server_functions",
+      "reason": "Unchanged historical assertions run on exact creator source view; current source unchanged guard runs independently",
+      "kind": "historical:experience",
+      "expectedCount": 1
+    },
+    "test_sandbox_functionality_integrity.SandboxFunctionalityIntegrity.test_original_contracts_and_optimized_core_are_unchanged": {
+      "target": "test_sandbox_functionality_integrity.SandboxFunctionalityIntegrity.test_original_contracts_and_optimized_core_are_unchanged",
+      "reason": "Unchanged historical assertions run on exact creator source view; current source unchanged guard runs independently",
+      "kind": "historical:functionality",
+      "expectedCount": 1
+    },
+    "test_sandbox_integrity_audit.SandboxIntegrityAuditTests.test_writer_business_logic_ast_is_identical_to_v28": {
+      "target": "test_sandbox_integrity_audit.SandboxIntegrityAuditTests.test_writer_business_logic_ast_is_identical_to_v28",
+      "reason": "Unchanged historical assertions run on exact creator source view; current source unchanged guard runs independently",
+      "kind": "historical:writer",
+      "expectedCount": 1
+    }
+  },
+  "unchangedUnresolved": [
+    "test_supplier_classification_http.SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override"
+  ],
+  "fixtureRepairs": {
+    "test_manual_operation_interlock": "current marker DDL only; original assertions retained except two explicitly retired Writer ingress IDs",
+    "test_history_ui_alignment.HistoryAlignmentJsTests.test_history_interactions_and_shared_drag": "add document.querySelectorAll DOM stub; every original assertion retained",
+    "validation.v329_completed_test_supplier_filter_excel.SupplierFilterExcelTests.test_framework_search_discards_stale_success_and_error_without_sync": "add EXCEL_EXPORT_ICON VM global; every original assertion retained",
+    "validation.v329_completed_test_release_gate_infrastructure.ReleaseGateInfrastructureTests.test_c246_snapshot_materialization_fails_closed_on_missing_commit_and_bad_pins": "Drop inherited command-scoped Git overrides in this private fixture only; restore exact versioned test objects instead of git commit; every original materialization/bad-pin assertion executes using actual Git"
+  }
+}

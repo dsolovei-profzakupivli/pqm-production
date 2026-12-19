@@ -6,6 +6,7 @@ Snapshots say when they were observed, not that a person was confirmed/refuted.
 """
 import hashlib
 import json
+import nazk_v33
 import sqlite3
 from datetime import datetime, timezone
 
@@ -196,7 +197,7 @@ def project_decree_fields(record):
     return item
 
 
-def registry_records(con, check_id):
+def _v329_registry_records(con, check_id):
     """Current projection plus explicitly labelled historical evidence, read-only."""
     evidence_exists = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (TABLE,)).fetchone()
     result = []
@@ -217,3 +218,19 @@ def registry_records(con, check_id):
         item["match_status"] = relation["match_status"]
         result.append(item)
     return sorted(result, key=lambda r: (r.get("sentence_date") or "", r["source_id"]))
+
+
+def registry_records(con,check_id):
+    if nazk_v33.enabled():
+        records=nazk_v33.check_records(con,check_id)
+        check=con.execute('SELECT workflow_status FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone()
+        if records:
+            return [{**r,'registry_source':'cycle_snapshot','current_registry_present':bool(con.execute('SELECT 1 FROM nazk_registry WHERE source_id=?',(r['source_id'],)).fetchone())} for r in records]
+        if check and check[0] in ('completed','legacy_archived'):
+            result=[]
+            for link in con.execute('SELECT nazk_source_id FROM supplier_nazk_check_matches WHERE check_id=? ORDER BY nazk_source_id',(check_id,)):
+                snapshot=con.execute('SELECT payload_json FROM nazk_registry_evidence_sources WHERE source_id=?',(link[0],)).fetchone()
+                item=project_decree_fields(json.loads(snapshot[0])) if snapshot else {'source_id':link[0]}
+                result.append({**item,'registry_source':'historical_web_snapshot' if snapshot else 'missing_evidence','current_registry_present':False,'cycle_snapshot_verified':False})
+            return result
+    return _v329_registry_records(con,check_id)

@@ -49,6 +49,8 @@ def _now():
 def _database_connection(db_path, **kwargs):
     """Commit/rollback like sqlite's connection context, then always close it."""
     con = sqlite3.connect(db_path, **kwargs)
+    import nazk_v33
+    if nazk_v33.enabled(): con.create_function("NORMALIZE_NAME", 1, nazk_v33.name, deterministic=True)
     try:
         with con:
             yield con
@@ -79,6 +81,8 @@ def init_reference_tables(db_path):
         );
         CREATE INDEX IF NOT EXISTS idx_amcu_code ON amcu_registry(offender_code);
         """)
+        import nazk_v33
+        if nazk_v33.enabled(): con.execute("CREATE INDEX IF NOT EXISTS ix_nazk_v33_normalized ON nazk_registry(NORMALIZE_NAME(full_name))")
         for source in ("nazk", "amcu"):
             con.execute("INSERT OR IGNORE INTO reference_sync_state(source) VALUES (?)", (source,))
         amcu_dates = [(normalized, key) for key, value in con.execute("SELECT row_key,decision_date FROM amcu_registry") if (normalized := _date_iso(value)) != (value or "")]

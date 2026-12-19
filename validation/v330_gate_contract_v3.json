@@ -1,0 +1,41 @@
+{
+  "schema": 3,
+  "inputTree": "12794f18e73b3adf9d1ac9e01ad9704eb9f954aa",
+  "closureIndexSha256": "3961903d76957bc4748b3e6cef6b75960f25e48ef008a293c3aaf919485980f1",
+  "pnpmLockSha256": "d70dbb146d0a93365334088a06b41210cd202dc6cc096a1ec9e5b93518717e5c",
+  "edsVersion": "1.1.2",
+  "priorCases": 2565,
+  "currentCases": 142,
+  "historicalJobs": 25,
+  "historicalCases": 84,
+  "documentCases": 10,
+  "documentNegativeGuards": [
+    "empty",
+    "missing",
+    "not-executed"
+  ],
+  "productChanges": 0,
+  "historicalAssertionsChanged": 0,
+  "generalDecision": "NO-GO preserved; this gate must fail on unclassified regression outcomes",
+  "retiredHistoricalConversions": "Two explicitly retired V32.9 conversion cases remain recorded SKIP; current stored-PDF/browser tests are mandatory",
+  "platformSkips": "Never count Windows-only inability to execute POSIX guards as PASS; strict Linux must run them",
+  "unresolvedContract": null,
+  "resources": "Sequential Apply then existing manual NAZK refresh; unchanged 2-second probe; actual officer HTTP PATCH + stored-value readback; no product timeout/queue changes",
+  "currentCatalog": "v330_gate_current_ids_v3.json",
+  "mapping": "v330_gate_mapping_v3.json",
+  "replacement": {
+    "from": "test_supplier_classification_http.SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override",
+    "to": "test_v330_classification_integration_v2.ManualPriorityIntegrationV330.test_manual_priority_full_registry_csv_google_and_audit_both_modes"
+  },
+  "predecessorTree": "3cd0432e48e30c1e790b4ce25c2de259d81b560e",
+  "addressedCases": 23,
+  "ownerDecision": "Manual priority applies identically to all effective classification surfaces; source evidence and managers remain immutable",
+  "versionedCorrections": [
+    "AGG-1",
+    "ROUTE-1",
+    "CI-E1",
+    "S-1"
+  ],
+  "externalRegressionAccounting": "Exact expected/collected/actual multiset, all16 current routed child receipts, exact2 retired SKIP only",
+  "evidence": "Persistent /evidence bind mount; external inspect/exit/OOM collector and mandatory Docker retention selfcheck first"
+}

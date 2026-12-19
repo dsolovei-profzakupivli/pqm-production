@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "scope": "Frozen disposable fixture data only; restore objects, never execute git commit",
+  "commit": "525580fb2312c356aa1207ae13222dd3398f72d0",
+  "tree": "65ceb9181387f41092cac21dde2c56dd978977c4",
+  "objects": [
+    {
+      "kind": "blob",
+      "oid": "5b19790ec15006677f193f1a0f4d799b76dc94ac",
+      "sha256": "e990233b5dc56ebbb62313de81d790f544fa21b1acfa7e3b645376781ba6c4b3",
+      "base64": "IyBleGFjdCBoaXN0b3JpY2FsIHRlc3QK"
+    },
+    {
+      "kind": "tree",
+      "oid": "65ceb9181387f41092cac21dde2c56dd978977c4",
+      "sha256": "d0150b5157f0b0d1b34ada4cc0c4740c17706545f71a3c90149fdeaf6aaa3f91",
+      "base64": "MTAwNjQ0IHRlc3RfZXhhbXBsZV9pbnRlZ3JpdHkucHkAWxl5DsFQBmd/GT8aD015m3bclKw="
+    },
+    {
+      "kind": "commit",
+      "oid": "525580fb2312c356aa1207ae13222dd3398f72d0",
+      "sha256": "19b0da6bb0eca7cc170a2987e2cdaa458147e2f564e6b3f7a2abca81877a1306",
+      "base64": "dHJlZSA2NWNlYjkxODEzODdmNDEwOTJjYWMyMWRkZTJjNTZkZDk3ODk3N2M0CmF1dGhvciBTbmFwc2hvdCBUZXN0IDxzbmFwc2hvdC10ZXN0QGV4YW1wbGUuaW52YWxpZD4gMTcwMDAwMDAwMCArMDAwMApjb21taXR0ZXIgU25hcHNob3QgVGVzdCA8c25hcHNob3QtdGVzdEBleGFtcGxlLmludmFsaWQ+IDE3MDAwMDAwMDAgKzAwMDAKCnNuYXBzaG90IGZpeHR1cmUK"
+    }
+  ]
+}

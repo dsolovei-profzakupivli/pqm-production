@@ -1,5 +1,6 @@
 """Canonical supplier identity values used by document contexts."""
 import re
+import nazk_v33
 
 
 def _digits(value):
@@ -17,15 +18,15 @@ def current_manager_rnokpp(con, supplier_code, manager):
     usable only when the EDR profile explicitly identifies the supplier as FOP
     and its person is the same current manager. Nothing is persisted here.
     """
-    code = _digits(supplier_code)
+    code = str(supplier_code or '') if nazk_v33.enabled() else _digits(supplier_code)
     manager_id = (manager or {}).get("id")
     manager_name = str((manager or {}).get("manager_name") or "")
     if not code or manager_id is None or not manager_name:
         return {"value": "", "source": "", "identity_confirmed": False}
     row = con.execute(
-        """SELECT id,manager_name,manager_tax_id,manager_tax_id_source
+        f"""SELECT id,manager_name,manager_tax_id,manager_tax_id_source
            FROM supplier_managers
-           WHERE id=? AND DIGITS(supplier_code)=? AND is_current=1""",
+           WHERE id=? AND {('supplier_code' if nazk_v33.enabled() else 'DIGITS(supplier_code)')}=? AND is_current=1""",
         (manager_id, code),
     ).fetchone()
     if not row or _normalized_person(row["manager_name"]) != _normalized_person(manager_name):
@@ -47,8 +48,8 @@ def current_manager_rnokpp(con, supplier_code, manager):
     if not {"supplier_code", "manager_name", "source_sheet"} <= columns:
         return {"value": "", "source": "", "identity_confirmed": True}
     edr = con.execute(
-        """SELECT manager_name,source_sheet FROM supplier_edr_profiles
-           WHERE DIGITS(supplier_code)=?""",
+        f"""SELECT manager_name,source_sheet FROM supplier_edr_profiles
+           WHERE {('supplier_code' if nazk_v33.enabled() else 'DIGITS(supplier_code)')}=?""",
         (code,),
     ).fetchone()
     if not edr or str(edr["source_sheet"] or "").strip().casefold() != "фоп":

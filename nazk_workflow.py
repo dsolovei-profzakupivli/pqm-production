@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import nazk_v33
 import re
 import sqlite3
 import nazk_evidence
@@ -84,7 +85,7 @@ def mark_supplier_nazk_request_sent(
             "changed": True}
 
 
-def complete_supplier_nazk_check(
+def _v329_complete_supplier_nazk_check(
     con: sqlite3.Connection, check_id: int, *, result: str, evidence_date: str,
     document_url: str, checked_by: str, comment: str = "",
     document_title: str = "Відповідь за результатами перевірки НАЗК",
@@ -138,6 +139,21 @@ def complete_supplier_nazk_check(
             "changed": True}
 
 
+def complete_supplier_nazk_check(con,check_id,*,result,evidence_date,document_url,checked_by,
+        comment='',document_title='Відповідь за результатами перевірки НАЗК',timestamp=None,proof_payload=None):
+    if nazk_v33.enabled() and not con.in_transaction: con.execute('BEGIN IMMEDIATE')
+    result=str(result or '').strip().lower()
+    if nazk_v33.enabled() and result=='refuted':
+        return nazk_v33.finish_supplier(con,check_id,{**(proof_payload or {}),'response_date':evidence_date,
+            'reference_url':document_url,'comment':comment,'summary':document_title},checked_by)
+    if nazk_v33.enabled():
+        row=con.execute('SELECT manager_name FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone()
+        if row: nazk_v33.capture(con,check_id,registry_matches(con,row[0]))
+    return _v329_complete_supplier_nazk_check(con,check_id,result=result,evidence_date=evidence_date,
+        document_url=document_url,checked_by=checked_by,comment=comment,document_title=document_title,timestamp=timestamp)
+
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -146,7 +162,7 @@ def normalize_name(value: str | None) -> str:
     return " ".join(re.sub(r"[’'`\-]+", " ", str(value or "").casefold()).split())
 
 
-def registry_matches(con: sqlite3.Connection, manager_name: str) -> list[dict]:
+def _v329_registry_matches(con: sqlite3.Connection, manager_name: str) -> list[dict]:
     normalized = normalize_name(manager_name)
     if not normalized:
         return []
@@ -156,6 +172,11 @@ def registry_matches(con: sqlite3.Connection, manager_name: str) -> list[dict]:
            FROM nazk_registry WHERE NORMALIZE_NAME(full_name)=? ORDER BY sentence_date,source_id""",
         (normalized,),
     )]
+
+
+def registry_matches(con, manager_name):
+    return nazk_v33.matches(con, manager_name) if nazk_v33.enabled() else _v329_registry_matches(con, manager_name)
+
 
 
 def _date_value(value: object) -> str:
@@ -341,7 +362,7 @@ def get_submission_nazk_control(con: sqlite3.Connection, submission_id: str) -> 
     return dict(row) if row else None
 
 
-def submission_manager_tax_context(con, submission_id):
+def _v329_submission_manager_tax_context(con, submission_id):
     row=con.execute("""SELECT s.supplier_code,af.manager_name FROM submissions s
       LEFT JOIN application_fields af ON af.submission_id=s.id WHERE s.id=?""",(submission_id,)).fetchone()
     if not row: raise ValueError('Заявку не знайдено')
@@ -359,7 +380,12 @@ def submission_manager_tax_context(con, submission_id):
             'source':'manager' if canonical else 'submission' if local else '', 'editable':same}
 
 
-def save_submission_manager_tax_id(con,submission_id,value,actor,expected_manager_id=None,timestamp=None):
+def submission_manager_tax_context(con, submission_id):
+    return nazk_v33.submission_tax_context(con,submission_id) if nazk_v33.enabled() else _v329_submission_manager_tax_context(con,submission_id)
+
+
+
+def _v329_save_submission_manager_tax_id(con,submission_id,value,actor,expected_manager_id=None,timestamp=None):
     context=submission_manager_tax_context(con,submission_id)
     manager_id=context['manager_id']
     if not manager_id or (expected_manager_id is not None and str(expected_manager_id)!=str(manager_id)):
@@ -375,6 +401,12 @@ def save_submission_manager_tax_id(con,submission_id,value,actor,expected_manage
         con.execute('INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value) VALUES(?,?,?,?,?,?)',
           (submission_id,stamp,actor,f'manager_tax_id:{manager_id}',old,digits))
     return submission_manager_tax_context(con,submission_id)
+
+
+def save_submission_manager_tax_id(con,submission_id,value,actor,expected_manager_id=None,timestamp=None):
+    if nazk_v33.enabled(): return nazk_v33.save_submission_tax(con,submission_id,value,actor,expected_manager_id,timestamp)
+    return _v329_save_submission_manager_tax_id(con,submission_id,value,actor,expected_manager_id,timestamp)
+
 
 
 def get_submission_nazk_state(con: sqlite3.Connection, submission_id: str,
@@ -638,15 +670,16 @@ def get_supplier_application_nazk_state(con: sqlite3.Connection, supplier_code: 
 
 def ensure_submission_nazk_control(
     con: sqlite3.Connection, submission_id: str, manager_name: str | None = None,
-    *, timestamp: str | None = None,
+    *, timestamp: str | None = None, literal_code: bool = False,
 ) -> dict:
     """Create/update one application-level control without consulting old check results."""
+    identity = "LITERAL_CODE" if literal_code else "DIGITS"
     source = con.execute(
-        """SELECT s.supplier_code,
+        f"""SELECT s.supplier_code,
                   COALESCE(NULLIF(af.manager_name,''),NULLIF(edr.manager_name,''),'') manager_name
            FROM submissions s
            LEFT JOIN application_fields af ON af.submission_id=s.id
-           LEFT JOIN supplier_edr_profiles edr ON DIGITS(edr.supplier_code)=DIGITS(s.supplier_code)
+           LEFT JOIN supplier_edr_profiles edr ON {("edr.supplier_code=s.supplier_code" if nazk_v33.enabled() else identity+"(edr.supplier_code)="+identity+"(s.supplier_code)")}
            WHERE s.id=?""",
         (submission_id,),
     ).fetchone()
@@ -714,7 +747,9 @@ def complete_submission_nazk_check(
     sentenceDate and punishmentStart and the legally controlling field has not
     yet been approved.
     """
+    if nazk_v33.enabled() and not con.in_transaction: con.execute('BEGIN IMMEDIATE')
     timestamp = timestamp or now_iso()
+    if nazk_v33.enabled(): nazk_v33.require_pending_application(con,submission_id)
     control = ensure_submission_nazk_control(con, submission_id, timestamp=timestamp)
     if not control.get("manager_name"):
         raise ValueError("Не визначено ПІБ керівника")
@@ -733,11 +768,11 @@ def complete_submission_nazk_check(
     if not evidence_date:
         raise ValueError("Зазначте дату довідки/офіційної відповіді")
     manager_id = control.get("manager_id")
-    digits = re.sub(r"\D", "", manager_tax_id or "")
+    digits = re.sub(r"\D", "", manager_tax_id or (submission_manager_tax_context(con,submission_id).get("value") if nazk_v33.enabled() else "") or "")
     if digits:
         if len(digits) != 10:
             raise ValueError("РНОКПП керівника повинен містити 10 цифр")
-        if not manager_id:
+        if not manager_id and not nazk_v33.enabled():
             raise ValueError("Неможливо зберегти РНОКПП без надійного manager_id")
         save_submission_manager_tax_id(con,submission_id,digits,checked_by,manager_id,timestamp)
     cursor = con.execute(
@@ -791,11 +826,15 @@ def complete_submission_nazk_check(
              json.dumps({"submission_id": submission_id, "coverage_status": "legal_date_field_unresolved"},
                         ensure_ascii=False)),
         )
+    if nazk_v33.enabled():
+        nazk_v33.capture(con,check_id,registry_matches(con,control['manager_name']))
+        nazk_v33.add_proof(con,check_id,{'reference_url':str(selected.get('url') or document_url),
+            'certificate_date':evidence_date,'comment':comment},checked_by,qualification=True)
     return {"control": get_submission_nazk_control(con, submission_id), "check_id": check_id,
             "created": True, "coverage_status": "legal_date_field_unresolved"}
 
 
-def get_supplier_nazk_state(con: sqlite3.Connection, supplier_code: str) -> dict:
+def _v329_get_supplier_nazk_state(con: sqlite3.Connection, supplier_code: str) -> dict:
     summary = con.execute(
         "SELECT active_count FROM supplier_registry_summary WHERE supplier_code=?", (supplier_code,)
     ).fetchone()
@@ -856,6 +895,11 @@ def get_supplier_nazk_state(con: sqlite3.Connection, supplier_code: str) -> dict
             "previous_check_id": latest["id"] if latest else None}
 
 
+def get_supplier_nazk_state(con, supplier_code):
+    return nazk_v33.state(con, supplier_code) if nazk_v33.enabled() else _v329_get_supplier_nazk_state(con, supplier_code)
+
+
+
 def _supplier_state_from_prefetched(active_count: int, manager: dict | None,
                                     matches: list[dict], checks: list[dict]) -> dict:
     if active_count <= 0:
@@ -899,7 +943,7 @@ def _supplier_state_from_prefetched(active_count: int, manager: dict | None,
             "previous_check_id": latest["id"] if latest else None}
 
 
-def reconcile_supplier_nazk(con: sqlite3.Connection, supplier_code: str, *, apply: bool = False,
+def _v329_reconcile_supplier_nazk(con: sqlite3.Connection, supplier_code: str, *, apply: bool = False,
                             timestamp: str | None = None) -> dict:
     state = get_supplier_nazk_state(con, supplier_code)
     if apply and state.get("action") == "archive_duplicate_cycles":
@@ -948,7 +992,14 @@ def reconcile_supplier_nazk(con: sqlite3.Connection, supplier_code: str, *, appl
     return {**state, "check_id": check_id, "created": True}
 
 
-def reconcile_active_supplier_nazk(con: sqlite3.Connection, *, apply: bool = False,
+def reconcile_supplier_nazk(con, supplier_code, *, apply=False, timestamp=None):
+    if not nazk_v33.enabled(): return _v329_reconcile_supplier_nazk(con,supplier_code,apply=apply,timestamp=timestamp)
+    result = nazk_v33.reconcile(con,supplier_code,materialize=False) if apply else nazk_v33.state(con,supplier_code)
+    return {**result,'created':bool(result.get('checks_created'))}
+
+
+
+def _v329_reconcile_active_supplier_nazk(con: sqlite3.Connection, *, apply: bool = False,
                                    supplier_codes: list[str] | None = None) -> dict:
     counters = Counter()
     reasons = Counter()
@@ -995,3 +1046,10 @@ def reconcile_active_supplier_nazk(con: sqlite3.Connection, *, apply: bool = Fal
     return {"mode": "apply" if apply else "dry-run", "active_suppliers": sum(counters.values()),
             "states": dict(sorted(counters.items())), "reasons": dict(sorted(reasons.items())),
             "potential_needs_review": len(items), "items": items}
+
+
+def reconcile_active_supplier_nazk(con, *, apply=False, supplier_codes=None):
+    if not nazk_v33.enabled(): return _v329_reconcile_active_supplier_nazk(con,apply=apply,supplier_codes=supplier_codes)
+    codes=sorted(set(supplier_codes)) if supplier_codes is not None else sorted(nazk_v33.active_map(con))
+    items=[{'supplier_code':code,**reconcile_supplier_nazk(con,code,apply=apply)} for code in codes]
+    return {'items':items,'counters':dict(Counter(i['state'] for i in items)),'reasons':{}}

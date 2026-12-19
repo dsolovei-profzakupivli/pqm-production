@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "inputTree": "12794f18e73b3adf9d1ac9e01ad9704eb9f954aa",
+  "closureIndexSha256": "3961903d76957bc4748b3e6cef6b75960f25e48ef008a293c3aaf919485980f1",
+  "pnpmLockSha256": "d70dbb146d0a93365334088a06b41210cd202dc6cc096a1ec9e5b93518717e5c",
+  "edsVersion": "1.1.2",
+  "priorCases": 2565,
+  "currentCases": 108,
+  "historicalJobs": 25,
+  "historicalCases": 84,
+  "documentCases": 10,
+  "documentNegativeGuards": [
+    "empty",
+    "missing",
+    "not-executed"
+  ],
+  "productChanges": 0,
+  "historicalAssertionsChanged": 0,
+  "generalDecision": "NO-GO preserved; this gate must fail on unclassified regression outcomes",
+  "retiredHistoricalConversions": "Two explicitly retired V32.9 conversion cases remain recorded SKIP; current stored-PDF/browser tests are mandatory",
+  "platformSkips": "Never count Windows-only inability to execute POSIX guards as PASS; strict Linux must run them",
+  "unresolvedContract": "test_supplier_classification_http.SupplierClassificationHttpTests.test_13_preserves_existing_integration_semantics_after_manual_override",
+  "resources": "Sequential Apply then existing manual NAZK refresh; unchanged 2-second probe; actual officer HTTP PATCH + stored-value readback; no product timeout/queue changes"
+}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import nazk_v33
 import application_officers
 import background_jobs
 import auth_access
@@ -23,6 +24,7 @@ import legacy_google_factual_edr_preview
 import legacy_google_termination_audit
 import legacy_google_termination_import
 import edr_sync_v2
+import google_reader_cycle
 import google_verification_contract
 import supplier_evidence_shadow_hooks_v3 as evidence_shadow
 import google_writer_execution
@@ -1089,6 +1091,7 @@ def db() -> sqlite3.Connection:
         con.row_factory = sqlite3.Row
         from uo_work_queue import register_current_clock
         register_current_clock(con)
+        con.create_function("LITERAL_CODE", 1, lambda value: str(value or ""), deterministic=True)
         con.create_function("CASEFOLD", 1, unicode_casefold, deterministic=True)
         con.create_function("DIGITS", 1, lambda value: re.sub(r"\D", "", str(value or "")), deterministic=True)
         edr_sync_v2.register_verification_sql_functions(con)
@@ -1606,6 +1609,7 @@ def init_db() -> None:
             if column not in edr_columns:
                 con.execute(f"ALTER TABLE supplier_edr_profiles ADD COLUMN {column} TEXT DEFAULT ''")
         edr_sync_v2.migrate(con)
+        if SANDBOX_MODE: google_reader_cycle.schema(con)
         supplier_manual_classification.ensure_schema(con)
         if con.execute("SELECT COUNT(*) FROM remarks_catalog").fetchone()[0] == 0:
             con.executemany("INSERT INTO remarks_catalog(point,text,tag,category,active,updated_at) VALUES (?,?,?,?,1,?)",
@@ -1727,6 +1731,7 @@ def init_db() -> None:
         table_widths.migrate(con)
         formed_protocols.migrate(con)
         operational_tasks.migrate(con)
+        if SANDBOX_MODE: nazk_v33.schema(con)
         task_documents.migrate(con)
         navigation_settings.migrate(con)
         scheduler_runtime.migrate(con)
@@ -1779,6 +1784,9 @@ def rebuild_nazk_tasks(actor: str, *, workflow: str, lease_owner: str | None = N
     if workflow == "nazk_job" and not (SANDBOX_MODE and sandbox_runtime.nazk_read_enabled()) and not env_flag("PQM_ENABLE_NAZK_WORKFLOW", False):
         SERVER_LOG.info("NAZK materialization skipped: workflow not explicitly enabled")
         return {"skipped": "nazk_workflow_disabled", "created": 0}
+    if nazk_v33.enabled():
+        fence=(lambda con:scheduler_runtime.require_current_lease(con,'nazk_registry',lease_owner)) if lease_owner is not None else None
+        return nazk_v33.registry_rebuild(db,actor,fence)
     with db() as con:
         if lease_owner is not None:
             con.execute("BEGIN IMMEDIATE")
@@ -1964,6 +1972,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
     experience_submission_ids = []
     newly_active_qualification_ids = set()
     shadow_application_decisions = []
+    manager_decisions_v33 = []
     with db() as con:
         submissions_cursor = resource_cursor(framework_id, "submissions") if incremental else None
         new_application_ids = set()
@@ -2065,6 +2074,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                     newly_active_qualification_ids.add(item["id"])
                 if (item.get("status") in {"active", "unsuccessful"}
                         and (previous_qualification is None or previous_qualification[0] != item.get("status"))):
+                    if nazk_v33.enabled(): manager_decisions_v33.append(item.get('submissionID',''))
                     if evidence_shadow.enabled():
                         shadow_application_decisions.append((item.get("submissionID", ""),
                             "admit" if item["status"] == "active" else "reject"))
@@ -2106,6 +2116,13 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                     "SELECT id FROM registry_contracts WHERE qualification_id=? AND status='active'",
                     (qualification_id,)).fetchall():
                 edr_sync_v2.materialize_effective_admission(con, contract[0], now_iso())
+        if nazk_v33.enabled():
+            touched_codes=set()
+            for decided_id in manager_decisions_v33:
+                nazk_v33.adopt_application(con,decided_id,sync_current_supplier_manager)
+                owner=con.execute('SELECT supplier_code FROM submissions WHERE id=?',(decided_id,)).fetchone()
+                if owner: touched_codes.add(owner[0])
+            for touched_code in touched_codes: nazk_v33.reconcile(con,touched_code,'PQM Prozorro qualification decision')
         # Project admissions only after all source contracts have been persisted;
         # an intermediate qualification-only snapshot is not a lifecycle gap.
         for submission_id, outcome in shadow_application_decisions:
@@ -2352,12 +2369,14 @@ def sync_incremental_worker() -> None:
 
 
 def _finish_scheduler_lease(job_key: str, owner: str, status: str = "ok", error: str = "", *,
-                            require_current: bool = False) -> None:
+                            require_current: bool = False, on_success=None) -> bool:
     try:
-        scheduler_runtime.finish(DB_PATH, job_key, owner, status=status, error=error,
-                                 require_current=require_current)
+        options={'status':status,'error':error,'require_current':require_current}
+        if on_success is not None: options['on_success']=on_success
+        return scheduler_runtime.finish(DB_PATH, job_key, owner, **options)
     except Exception:
         SERVER_LOG.exception("Cannot finish scheduler lease job=%s owner=%s", job_key, owner)
+        return False
 
 
 def uo_statistics_revision() -> str | None:
@@ -2946,6 +2965,8 @@ def google_writer_environment():
 
 
 def google_writer_client():
+    if SANDBOX_MODE:
+        raise google_writer_execution.ExecutionConfigurationError('Direct Google Writer is retired in Sandbox V33.0')
     environment = google_writer_environment()
     prefix = 'PQM_' + environment + '_EXECUTION_'
     credentials = os.getenv(prefix + 'CREDENTIALS_FILE', '')
@@ -2962,6 +2983,7 @@ def google_writer_client():
 
 
 def google_writer_manual_available():
+    if SANDBOX_MODE: return False  # V33: direct Writer execution is retired.
     if not google_edr_effective_enabled() or (SAFE_MODE and not SANDBOX_MODE): return False
     expected_service = 'srv-dalfd77f3r2c7392uub0' if SANDBOX_MODE else 'srv-da7vmitg1s2s73fim0p0'
     if os.getenv('RENDER_SERVICE_ID') != expected_service: return False
@@ -3082,7 +3104,7 @@ APPLICATION_SEARCH_FIELDS = (
 
 def application_entity_type(params: dict) -> str:
     entity_type = params.get("entity_type", [""])[0].strip()
-    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
+    if entity_type and entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
         raise ValueError("Невідомий тип постачальника")
     return entity_type
 
@@ -5021,6 +5043,7 @@ def google_integration_status() -> dict:
     with db() as con:
         last = con.execute("""SELECT finished_at,status FROM supplier_edr_sync_log
           ORDER BY id DESC LIMIT 1""").fetchone()
+        reader_sheets = {name: {'last_success':google_reader_cycle.status(con,name,details=False)['last_success']} for name in google_reader_cycle.SHEETS} if SANDBOX_MODE else {}
     return {
         **({"enabled": google_edr_effective_enabled(),
             "configuration_source": "sandbox_edr_scope"} if SANDBOX_MODE else google_runtime_state()),
@@ -5030,6 +5053,7 @@ def google_integration_status() -> dict:
         "token_state": oauth.get("token_state", "absent"),
         "available": oauth.get("available", True),
         "message": oauth.get("message", ""),
+        "reader_sheets": reader_sheets,
         "last_edr_sync_at": last["finished_at"] if last else None,
         "last_edr_sync_status": last["status"] if last else None,
     }
@@ -5057,17 +5081,20 @@ def normalize_manager_name(value: str) -> str:
 
 def _supplier_manager_priority_instant(value, *, google_source: bool = False) -> datetime | None:
     """Normalize manager-priority timestamps to UTC without changing history dates."""
+    if nazk_v33.enabled() and not google_source and isinstance(value,str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})',value):
+        try: value=datetime.fromisoformat(value.replace('Z','+00:00'))
+        except ValueError: return None
     parser = (google_verification_contract.google_verification_instant if google_source
               else google_verification_contract.verification_instant)
     parsed = parser(value)
     return parsed["value"] if parsed.get("kind") == "datetime" else None
 
 
-def sync_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
+def _v329_sync_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
                                   source: str = "ЄДР", observed_at: str | None = None,
-                                  source_timestamp: str | None = None) -> dict:
+                                  source_timestamp: str | None = None, *, literal_code: bool = False) -> dict:
     """Keep one current manager while preserving every observed previous manager."""
-    code = re.sub(r"\D", "", supplier_code or "")
+    code = supplier_manual_classification._clean_code(supplier_code) if literal_code or nazk_v33.enabled() else re.sub(r"\D", "", supplier_code or "")
     name = " ".join((manager_name or "").split())
     normalized = normalize_manager_name(name)
     observed = observed_at or now_iso()
@@ -5104,11 +5131,22 @@ def sync_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, m
             "previous_manager_id": current["id"] if current else None, "reason": "manager_changed" if current else "manager_created"}
 
 
+def sync_current_supplier_manager(con,supplier_code,manager_name,source='ЄДР',observed_at=None,source_timestamp=None,*,literal_code=False,person_tax_id=None,verified_by=None):
+    if not nazk_v33.enabled(): return _v329_sync_current_supplier_manager(con,supplier_code,manager_name,source,observed_at,source_timestamp,literal_code=literal_code)
+    code=supplier_manual_classification._clean_code(supplier_code)
+    current=nazk_v33.manager(con,code)
+    if current and normalize_manager_name(manager_name)==current['normalized_name'] and nazk_v33.tax(current.get('manager_tax_id')) and nazk_v33.tax(person_tax_id) and current['manager_tax_id']!=person_tax_id:
+        return nazk_v33.change_tax_identity(con,code,person_tax_id,verified_by or source,observed_at)
+    result=_v329_sync_current_supplier_manager(con,code,manager_name,source,observed_at,source_timestamp,literal_code=True)
+    return nazk_v33.reconcile_manager_result(con,code,result,person_tax_id,verified_by or source)
+
+
+
 def enrich_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
                                     source: str = "ЄДР", observed_at: str | None = None,
-                                    source_timestamp: str | None = None) -> dict:
+                                    source_timestamp: str | None = None, *, literal_code: bool = False) -> dict:
     """Improve the current manager display without opening a new identity cycle."""
-    code = re.sub(r"\D", "", supplier_code or "")
+    code = supplier_manual_classification._clean_code(supplier_code) if literal_code or nazk_v33.enabled() else re.sub(r"\D", "", supplier_code or "")
     name = " ".join((manager_name or "").split())
     current = con.execute("""SELECT id,manager_name,source,updated_at FROM supplier_managers
       WHERE supplier_code=? AND is_current=1 ORDER BY id DESC LIMIT 1""", (code,)).fetchone()
@@ -5133,10 +5171,10 @@ def enrich_current_supplier_manager(con: sqlite3.Connection, supplier_code: str,
             "reason": "representation_enriched"}
 
 
-def establish_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
-                                       source: str = "ЄДР", observed_at: str | None = None) -> dict:
+def _v329_establish_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
+                                       source: str = "ЄДР", observed_at: str | None = None, *, literal_code: bool = False) -> dict:
     """Create the first known manager without manufacturing a previous cycle."""
-    code = re.sub(r"\D", "", supplier_code or "")
+    code = supplier_manual_classification._clean_code(supplier_code) if literal_code or nazk_v33.enabled() else re.sub(r"\D", "", supplier_code or "")
     name = " ".join((manager_name or "").split())
     normalized = normalize_manager_name(name)
     observed = observed_at or now_iso()
@@ -5162,41 +5200,59 @@ def establish_current_supplier_manager(con: sqlite3.Connection, supplier_code: s
             "reason": "first_manager_established"}
 
 
+def establish_current_supplier_manager(con,supplier_code,manager_name,source='ЄДР',observed_at=None,*,literal_code=False):
+    result=_v329_establish_current_supplier_manager(con,supplier_code,manager_name,source,observed_at,literal_code=literal_code or nazk_v33.enabled())
+    return nazk_v33.reconcile_manager_result(con,supplier_code,result,actor=source) if nazk_v33.enabled() else result
+
+
+
 def reestablish_current_supplier_manager(con: sqlite3.Connection, supplier_code: str, manager_name: str,
-                                         source: str = "ЄДР", observed_at: str | None = None) -> dict:
+                                         source: str = "ЄДР", observed_at: str | None = None, *, literal_code: bool = False) -> dict:
     """Restore a known identity as current without rewriting its closed historical row."""
-    result = establish_current_supplier_manager(con, supplier_code, manager_name, source, observed_at)
+    result = establish_current_supplier_manager(con, supplier_code, manager_name, source, observed_at, literal_code=literal_code)
     if result.get("established"):
         return {**result, "reestablished": True, "reason": "known_manager_reestablished"}
     return {**result, "reestablished": False}
 
 
-def refresh_current_submission_nazk_controls(con: sqlite3.Connection, supplier_code: str) -> int:
+def _v329_refresh_current_submission_nazk_controls(con: sqlite3.Connection, supplier_code: str, *, literal_code: bool = False) -> int:
     """Refresh only actionable submissions after the authoritative EDR manager changes.
 
     Historical/closed submissions are intentionally excluded: an old submission result must
     never be transferred to another manager or used to close a future submission.
     """
-    code = re.sub(r"\D", "", supplier_code or "")
+    code = supplier_manual_classification._clean_code(supplier_code) if literal_code or nazk_v33.enabled() else re.sub(r"\D", "", supplier_code or "")
     if not code:
         return 0
     rows = con.execute("""SELECT DISTINCT s.id
       FROM submissions s
       JOIN qualifications q ON q.submission_id=s.id
       JOIN frameworks f ON f.id=s.framework_id
-      WHERE DIGITS(s.supplier_code)=? AND q.status='active'
+      WHERE CASE WHEN ? THEN s.supplier_code ELSE DIGITS(s.supplier_code) END=? AND q.status='active'
         AND LOWER(COALESCE(f.status,''))='active'
         AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''
           OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now'))""",
-      (code,)).fetchall()
+      (literal_code,code)).fetchall()
     for row in rows:
-        ensure_submission_nazk_control(con, row[0])
+        ensure_submission_nazk_control(con, row[0], literal_code=literal_code)
     return len(rows)
 
 
-def reconcile_supplier_nazk_after_edr_manager_change(
+def refresh_current_submission_nazk_controls(con,supplier_code,*,literal_code=False):
+    if not nazk_v33.enabled(): return _v329_refresh_current_submission_nazk_controls(con,supplier_code,literal_code=literal_code)
+    rows=con.execute("""SELECT s.id FROM submissions s JOIN qualifications q ON q.id=s.qualification_id
+      JOIN frameworks f ON f.id=s.framework_id WHERE s.supplier_code=? AND q.status='active'
+      AND lower(coalesce(f.status,''))='active'
+      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''
+        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now'))""",(supplier_code,)).fetchall()
+    for row in rows: ensure_submission_nazk_control(con,row[0],literal_code=True)
+    return len(rows)
+
+
+
+def _v329_reconcile_supplier_nazk_after_edr_manager_change(
         con: sqlite3.Connection, supplier_code: str,
-        actor: str = "PQM confirmed EDR manager change") -> dict:
+        actor: str = "PQM confirmed EDR manager change", *, literal_code: bool = False) -> dict:
     """Reconcile one supplier from persisted NAZK data after a verified manager change.
 
     This path never fetches the NAZK registry. It closes tasks tied to a former
@@ -5204,16 +5260,16 @@ def reconcile_supplier_nazk_after_edr_manager_change(
     reconciles and materializes the current manager's persisted registry matches
     only when the supplier still has effective active qualifications.
     """
-    code = re.sub(r"\D", "", str(supplier_code or ""))
+    code = supplier_manual_classification._clean_code(supplier_code) if literal_code else re.sub(r"\D", "", str(supplier_code or ""))
     if not code:
         return {"skipped": "missing_supplier_code", "cancelled_old_manager": 0,
                 "cancelled_inactive_supplier": 0, "checks_created": 0,
                 "tasks_created": 0, "tasks_existing": 0}
     cancelled_manager = operational_tasks.reconcile_irrelevant_nazk_managers(
-        con, actor=actor, supplier_codes=[code])
-    active = operational_tasks._active_application_map(con).get(code, [])
+        con, actor=actor, supplier_codes=[code], literal_code=literal_code)
+    active = operational_tasks._active_application_map(con, literal_code=literal_code).get(code, [])
     cancelled_inactive = operational_tasks.reconcile_stale_nazk_tasks(
-        con, actor=actor, supplier_codes=[code], active_applications={code: active})
+        con, actor=actor, supplier_codes=[code], active_applications={code: active}, literal_code=literal_code)
     if not active:
         return {"skipped": "no_effective_active_qualifications",
                 "cancelled_old_manager": cancelled_manager["cancelled"],
@@ -5221,12 +5277,22 @@ def reconcile_supplier_nazk_after_edr_manager_change(
                 "checks_created": 0, "tasks_created": 0, "tasks_existing": 0}
     checks = reconcile_active_supplier_nazk(con, apply=True, supplier_codes=[code])
     tasks = operational_tasks.materialize_nazk_tasks(
-        con, actor=actor, supplier_codes=[code], active_applications={code: active})
+        con, actor=actor, supplier_codes=[code], active_applications={code: active}, literal_code=literal_code)
     return {"skipped": None,
             "cancelled_old_manager": cancelled_manager["cancelled"],
             "cancelled_inactive_supplier": cancelled_inactive["cancelled"],
             "checks_created": sum(bool(item.get("created")) for item in checks.get("items", [])),
             "tasks_created": tasks["created"], "tasks_existing": tasks["existing"]}
+
+
+def reconcile_supplier_nazk_after_edr_manager_change(con,supplier_code,actor='PQM confirmed EDR manager change',*,literal_code=False):
+    if nazk_v33.enabled():
+        result=nazk_v33.reconcile(con,str(supplier_code),actor)
+        return {'skipped':None,'cancelled_old_manager':result['cancelled_old_manager'],
+            'cancelled_inactive_supplier':result['cancelled_inactive_supplier'],'checks_created':result['checks_created'],
+            'tasks_created':result['created'],'tasks_existing':result['existing']}
+    return _v329_reconcile_supplier_nazk_after_edr_manager_change(con,supplier_code,actor,literal_code=literal_code)
+
 
 
 def sync_supplier_managers_from_edr() -> dict:
@@ -5507,53 +5573,92 @@ def _supplier_edr_rows(sheet_name: str, gid: str) -> list[dict]:
     return rows
 
 
-def _google_edr_sheet_values(sheet_name: str) -> list[list]:
-    """One grid read preserving row width and the displayed Kyiv verification timestamp."""
-    if sheet_name not in {"ФОП", "ЮО"}:
-        raise PermissionError("Unknown EDR source tab")
-    if SANDBOX_MODE and SUPPLIER_EDR_SHEET_ID != sandbox_runtime.SANDBOX_EDR_SPREADSHEET_ID:
-        raise PermissionError("SANDBOX EDR source identity mismatch")
-    if not google_edr_effective_enabled():
-        raise PermissionError("Google integration вимкнено адміністратором")
-    params = urllib.parse.urlencode({
-        "ranges": f"'{sheet_name}'!A:O", "includeGridData": "true",
-        "fields": "properties(timeZone),sheets(properties(title),data(startRow,startColumn,rowData(values(effectiveValue,formattedValue))))",
-    })
-    url = f"https://sheets.googleapis.com/v4/spreadsheets/{SUPPLIER_EDR_SHEET_ID}?{params}"
-    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {_google_access_token()}", "Accept": "application/json"})
+def _google_edr_sheet_values(sheet_name: str, *, reader=False, codes_only=False):
+    """Shared authorised GET transport; v33 preserves typed dates and read coverage."""
+    if sheet_name not in {'ФОП','ЮО'}:raise PermissionError('Unknown EDR source tab')
+    if SANDBOX_MODE and SUPPLIER_EDR_SHEET_ID != sandbox_runtime.SANDBOX_EDR_SPREADSHEET_ID:raise PermissionError('SANDBOX EDR source identity mismatch')
+    if not google_edr_effective_enabled():raise PermissionError('Google integration вимкнено адміністратором')
+    params=urllib.parse.urlencode({'ranges':"'"+sheet_name+"'!"+('B:B' if codes_only else 'A:O'),'includeGridData':'true',
+        'fields':'properties(timeZone),sheets(properties(title,sheetId),data(startRow,startColumn,rowData(values(effectiveValue,formattedValue,userEnteredFormat(numberFormat)))))'})
+    request=urllib.request.Request('https://sheets.googleapis.com/v4/spreadsheets/'+SUPPLIER_EDR_SHEET_ID+'?'+params,
+        headers={'Authorization':'Bearer '+_google_access_token(),'Accept':'application/json'},method='GET')
     try:
-        opener = sandbox_runtime.google_open if SANDBOX_MODE else urllib.request.urlopen
-        with opener(request, timeout=120) as response:
-            body = json.loads(response.read().decode())
-    except urllib.error.HTTPError as exc:
-        _raise_google_phase_error("edr_grid_read", exc)
-    sheets = body.get("sheets", [])
-    if len(sheets) != 1 or sheets[0].get("properties", {}).get("title") != sheet_name:
-        raise ValueError("Google EDR source tab identity mismatch")
-    if body.get("properties", {}).get("timeZone") not in {"Europe/Kyiv", "Europe/Kiev"}:
-        raise ValueError("Google EDR spreadsheet timezone must be Europe/Kyiv")
-    rows = {}
-    for data in sheets[0].get("data", []):
-        if data.get("startColumn", 0) != 0:
-            raise ValueError("Google EDR source column mismatch")
-        for offset, raw in enumerate(data.get("rowData", [])):
-            number = data.get("startRow", 0) + offset
-            if number in rows:
-                raise ValueError("Google EDR overlapping grid rows")
-            cells = raw.get("values", [])
-            values = []
-            for column, cell in enumerate(cells[:15]):
-                effective = cell.get("effectiveValue", {})
-                if "errorValue" in effective:
-                    raise ValueError("Google EDR source contains a cell error")
-                if column == 8 and number > 0:
-                    # The displayed value proves whether this is the new full
-                    # dd.MM.yyyy HH:mm:ss observation or a legacy date-only cell.
-                    values.append(cell.get("formattedValue", ""))
-                else:
-                    values.append(cell.get("formattedValue", effective.get("stringValue", "")))
-            rows[number] = values
-    return [rows.get(index, []) for index in range(max(rows, default=-1) + 1)]
+        opener=sandbox_runtime.google_open if SANDBOX_MODE else urllib.request.urlopen
+        with opener(request,timeout=120) as response:body=json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:_raise_google_phase_error('edr_grid_read',exc)
+    sheets=body.get('sheets',[])
+    if len(sheets)!=1 or sheets[0].get('properties',{}).get('title')!=sheet_name:raise ValueError('Google EDR source tab identity mismatch')
+    if body.get('properties',{}).get('timeZone') not in {'Europe/Kyiv','Europe/Kiev'}:raise ValueError('Google EDR spreadsheet timezone must be Europe/Kyiv')
+    grids=sheets[0].get('data')
+    if not isinstance(grids,list) or not grids:raise ValueError('Неповна відповідь Google: data відсутні')
+    rows={};errors={};expected_column=1 if codes_only else 0
+    for data in grids:
+        if data.get('startColumn',0)!=expected_column:raise ValueError('Google EDR source column mismatch')
+        if not isinstance(data.get('rowData'),list):raise ValueError('Неповна відповідь Google: rowData відсутні')
+        for offset,raw in enumerate(data['rowData']):
+            number=data.get('startRow',0)+offset
+            if number in rows:raise ValueError('Google EDR overlapping grid rows')
+            cells=raw.get('values',[])
+            if not isinstance(cells,list):raise ValueError('Некоректні клітинки Google')
+            values=[]
+            for column,cell in enumerate(cells[:1 if codes_only else 15]):
+                effective=cell.get('effectiveValue',{})
+                if reader and not codes_only and column==1 and number>0 and effective and 'stringValue' not in effective:
+                    errors[number]='Код B має бути буквальним текстом; числове значення не перетворюється на ключ'
+                if 'errorValue' in effective:
+                    if not reader or codes_only:raise ValueError('Google EDR source contains a cell error')
+                    if column in {1,3,4,6,8,9,10,11,12,13,14}:errors[number]='Помилка клітинки Google'
+                if reader and not codes_only and column in {8,9} and number>0:
+                    values.append(effective.get('numberValue',effective.get('stringValue',cell.get('formattedValue',''))))
+                else:values.append(cell.get('formattedValue',effective.get('stringValue','')))
+            rows[number]=values
+    values=[rows.get(i,[]) for i in range(max(rows,default=-1)+1)]
+    if codes_only:
+        if not values or values[0]!=['Код ЄДРПОУ']:raise ValueError('Неповний контроль міжаркушевих кодів')
+        return [str(row[0]) for row in values[1:] if row and str(row[0]).strip()]
+    if not reader:return values
+    if not values or tuple(values[0])!=edr_sync_v2.HEADERS:raise ValueError('Некоректні заголовки Google A:O')
+    gid=sheets[0]['properties'].get('sheetId')
+    if type(gid)!=int:raise ValueError('Не підтверджено ID аркуша')
+    return {'sheet':sheet_name,'headers':values[0],'complete':True,'rows':[
+        {'row':n+1,'values':row+['']*(15-len(row)),'error':errors.get(n,''),
+         'url':'https://docs.google.com/spreadsheets/d/'+SUPPLIER_EDR_SHEET_ID+'/edit#gid='+str(gid)+'&range=B'+str(n+1)}
+        for n,row in enumerate(values) if n>0 and row]}
+
+READER_CYCLE_ROUTES=frozenset({'/api/supplier-edr-sync-status','/api/supplier-edr-sync',
+    '/api/supplier-edr-sync/preview','/api/supplier-edr-sync/conflicts.xlsx','/api/supplier-edr-sync/cancel'})
+READER_CYCLE_LOCK=threading.RLock()
+
+def google_reader_source(selected):
+    selected=google_reader_cycle.sheet_name(selected)
+    source=_google_edr_sheet_values(selected,reader=True)
+    other='ЮО' if selected=='ФОП' else 'ФОП'
+    source.update(opposite_codes=_google_edr_sheet_values(other,reader=True,codes_only=True),opposite_complete=True)
+    return source
+
+def reader_cycle_worker(selected,cycle,applying):
+    try:
+        source=google_reader_source(selected)
+        with db() as con:
+            if applying:
+                google_reader_cycle.execute(con,selected,cycle,source,{
+                    key:(lambda *args, _fn=fn: _fn(*args,literal_code=True)) for key,fn in {
+                    'sync':sync_current_supplier_manager,'establish':establish_current_supplier_manager,
+                    'enrich':enrich_current_supplier_manager,'reestablish':reestablish_current_supplier_manager,
+                    'refresh':refresh_current_submission_nazk_controls,'reconcile':reconcile_supplier_nazk_after_edr_manager_change}.items()})
+            else:google_reader_cycle.prepare(con,selected,cycle,source)
+    except Exception as exc:
+        SERVER_LOG.exception('Google Reader cycle failed')
+        with db() as con:google_reader_cycle.fail(con,selected,cycle,exc)
+
+
+def start_reader_cycle(selected,cycle,applying):
+    try:
+        threading.Thread(target=reader_cycle_worker,args=(selected,cycle,applying),daemon=True,
+            name='pqm-google-reader-apply' if applying else 'pqm-google-reader-preview').start()
+    except Exception as exc:
+        with db() as con:google_reader_cycle.fail(con,selected,cycle,exc)
+        raise RuntimeError('Не вдалося запустити локальний процес синхронізації') from exc
 
 
 def supplier_edr_source_snapshot() -> dict:
@@ -6207,7 +6312,7 @@ def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_fresh
     full_completeness, short_completeness = value("edr_full_name"), value("edr_short_name")
     if full_completeness not in {"", "filled", "missing"} or short_completeness not in {"", "filled", "missing"}:
         raise ValueError("Невідомий фільтр заповненості назви ЄДР")
-    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
+    if entity_type and entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
         raise ValueError("Невідомий тип постачальника")
     result = []
     dk_map = _edr_monitoring_dk_map() if dk_codes else {}
@@ -6255,7 +6360,7 @@ def _edr_monitoring_filters(params: dict, *, include_freshness: bool = True) -> 
         where.append("(INSTR(CASEFOLD(supplier_code),?)>0 OR INSTR(CASEFOLD(supplier_name),?)>0 OR INSTR(CASEFOLD(manager_name),?)>0 OR INSTR(CASEFOLD(COALESCE(google_note,'')),?)>0)")
         args.extend([search] * 4)
     if entity_type:
-        if entity_type not in supplier_classification.ENTITY_TYPES:
+        if entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
             raise ValueError("Невідомий тип постачальника")
         where.append("SUPPLIER_ENTITY_TYPE(supplier_code)=?"); args.append(entity_type)
     if prozorro_statuses:
@@ -6369,7 +6474,7 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
     admission_from = params.get("admission_from", [""])[0].strip()
     admission_to = params.get("admission_to", [""])[0].strip()
     include_codes = params.get("_include_codes", [""])[0] == "1"
-    if entity_type and entity_type not in supplier_classification.ENTITY_TYPES:
+    if entity_type and entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
         raise ValueError("Невідомий тип постачальника")
     page = max(1, int(params.get("page", ["1"])[0] or 1))
     size = min(200, max(10, int(params.get("size", ["100"])[0] or 100)))
@@ -7588,6 +7693,11 @@ def start_nazk_registry_refresh(*, trigger: str = "manual", expected_revision=No
         return False
     if SANDBOX_MODE:
         sandbox_runtime.attest_internal_target(DB_PATH)
+    # Capture before acquiring the job lease. A later manager change must remain
+    # pending even if this refresh happens to observe the new current manager.
+    notice_snapshot=None
+    if nazk_v33.enabled():
+        with db() as con: notice_snapshot=nazk_v33.notice_snapshot(con)
     # The upstream fetch can take 900s. Keep the durable claim beyond that
     # bound so a missed heartbeat cannot start a second fetch beside the first.
     nazk_lease_seconds = 1200
@@ -7610,10 +7720,14 @@ def start_nazk_registry_refresh(*, trigger: str = "manual", expected_revision=No
         try:
             state = reference_status(DB_PATH).get("nazk", {})
             error = str(state.get("message") or "") if state.get("status") == "error" else ""
+            counts={}
             if not error:
-                rebuild_nazk_tasks("PQM NAZK job", workflow="nazk_job", lease_owner=owner)
-            _finish_scheduler_lease("nazk_registry", owner, "error" if error else "ok", error,
-                                    require_current=True)
+                counts=rebuild_nazk_tasks("PQM NAZK job", workflow="nazk_job", lease_owner=owner)
+                if counts.get('skipped'): error='NAZK reconciliation was not completed: '+str(counts['skipped'])
+            acknowledge=(lambda con:nazk_v33.acknowledge_notice(con,notice_snapshot)) if notice_snapshot is not None and not error else None
+            if not _finish_scheduler_lease("nazk_registry", owner, "error" if error else "ok", error,
+                                    require_current=True,on_success=acknowledge):
+                raise RuntimeError('NAZK job completion was not committed; refresh notice preserved')
         except Exception as exc:
             _finish_scheduler_lease("nazk_registry", owner, "error", str(exc), require_current=True)
             SERVER_LOG.exception("Explicit NAZK workflow failed")
@@ -12248,6 +12362,17 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in {"/api/login", "/api/logout"}:
             return method()
+        if SANDBOX_MODE and (path.startswith('/api/google-writer/') or path.startswith('/api/admin/google-writer/')) and self.command != 'GET':
+            self.read_json()
+            return self.send_json({'error':'Прямий Google Writer вимкнено в Sandbox V33.0','code':'writer_retired'},403)
+        if SANDBOX_MODE and path in READER_CYCLE_ROUTES:
+            if self.auth_role != 'admin':
+                if self.command == 'POST': self.read_json()
+                return self.send_json({'error':'Потрібні права адміністратора'},403)
+            try: sandbox_runtime.attest_internal_target(DB_PATH, require_operational=False)
+            except RuntimeError:
+                return self.send_json({'error':'SANDBOX destination attestation failed','code':'sandbox_target_guard'},503)
+            return self._reader_cycle_api(path)
         query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         sandbox_mutation = SANDBOX_MODE and self.command in {"POST", "PATCH", "PUT", "DELETE"}
         sandbox_refresh = SANDBOX_MODE and any(
@@ -12356,6 +12481,49 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         self.send_response(200);self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         self.send_header('Content-Disposition','attachment; filename="PQM_Frameworks.xlsx"');self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store')
         self.end_headers();self.wfile.write(raw)
+
+    def _reader_cycle_api(self, path):
+        try:
+            if self.command == 'GET':
+                if path != '/api/supplier-edr-sync-status': return self.send_json({'error':'Method not allowed'},405)
+                q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                selected=(q.get('sheet')or[''])[0]
+                with db() as con:
+                    if not selected:
+                        return self.send_json({'sheets':{name:google_reader_cycle.status(con,name,details=False) for name in google_reader_cycle.SHEETS},'oauth':google_oauth_status()})
+                    return self.send_json(google_reader_cycle.status(con,selected,(q.get('cycle_id')or[None])[0],details=(q.get('details')or['1'])[0]!='0'))
+            if self.command != 'POST': return self.send_json({'error':'Method not allowed'},405)
+            payload=self.read_json()
+            if not isinstance(payload,dict):raise ValueError('Потрібен JSON-об’єкт параметрів')
+            selected=google_reader_cycle.sheet_name(payload.get('sheet'))
+            if not google_edr_effective_enabled(): return self.send_json({'error':'Google integration вимкнено'},403)
+            if path.endswith('/preview'):
+                with READER_CYCLE_LOCK:
+                    with db() as con: cycle=google_reader_cycle.begin(con,selected,self.auth_user)
+                    start_reader_cycle(selected,cycle,False)
+                return self.send_json({'cycle_id':cycle,'sheet':selected,'phase':'loading'},202)
+            cycle=payload.get('cycle_id')
+            if not isinstance(cycle,str) or not re.fullmatch(r'[0-9a-f]{32}',cycle):raise ValueError('Потрібен ідентифікатор поточного циклу')
+            with db() as con:
+                row,data=google_reader_cycle.load(con,selected,cycle)
+                if data['actor']!=self.auth_user: raise PermissionError('Цикл належить іншому адміністратору')
+                if path.endswith('/conflicts.xlsx'):
+                    if payload.get('preview_revision')!=data.get('revision'):raise ValueError('Потрібна чинна ревізія Preview')
+                    raw=google_reader_cycle.conflicts_xlsx(data['plan'])
+                    self.send_response(200);self.send_header('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');self.send_header('Content-Length',str(len(raw)));self.send_header('Content-Disposition','attachment; filename="PQM_Google_conflicts.xlsx"');self.end_headers();self.wfile.write(raw);return
+                if path.endswith('/cancel'):
+                    google_reader_cycle.cancel(con,selected,cycle,self.auth_user)
+                    return self.send_json({'phase':'canceled'})
+                if path != '/api/supplier-edr-sync' or payload.get('confirmed') is not True:raise ValueError('Потрібне явне підтвердження Apply')
+                con.commit()  # Persist possible orphan recovery before the claim transaction.
+                with READER_CYCLE_LOCK:
+                    con.execute('BEGIN IMMEDIATE')
+                    claimed=google_reader_cycle.claim(con,selected,cycle,payload.get('preview_revision'),self.auth_user)
+                    con.commit()
+                    if claimed:start_reader_cycle(selected,cycle,True)
+            return self.send_json({'cycle_id':cycle,'sheet':selected,'phase':'applying' if claimed else row['phase']},202)
+        except PermissionError as exc:return self.send_json({'error':str(exc)},403)
+        except (ValueError,RuntimeError,OSError,GooglePhaseError) as exc:return self.send_json({'error':str(exc)},409)
 
     def _do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -13044,6 +13212,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             return self.send_json(remarks_catalog(force=query.get("refresh") == ["1"],
                 include_inactive=self.auth_role == 'admin' and query.get('all') == ['1']))
+        if SANDBOX_MODE and parsed.path == '/api/nazk-refresh-required':
+            with db() as con: return self.send_json(nazk_v33.notice(con))
         if parsed.path == "/api/reference-status":
             refs = reference_status(DB_PATH)
             refs["nazk"]["manual_operation"] = scheduler_execution_snapshot("nazk_registry")
@@ -15043,7 +15213,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                             evidence_date=str(payload.get("evidence_date") or ""),
                             document_url=str(payload.get("document_url") or ""),
                             document_title=str(payload.get("document_title") or ""),
-                            checked_by=str(payload.get("checked_by") or self.auth_user),
+                            proof_payload=payload,
+                            checked_by=self.auth_user if nazk_v33.enabled() else str(payload.get("checked_by") or self.auth_user),
                             comment=str(payload.get("comment") or ""),
                         )
                     else:
@@ -15090,7 +15261,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                             document_id=str(payload.get("selected_document_id") or ""),
                             document_url=str(payload.get("selected_document_url") or ""),
                             evidence_date=str(payload.get("evidence_date") or ""),
-                            checked_by=str(payload.get("checked_by") or self.auth_user),
+                            checked_by=self.auth_user if nazk_v33.enabled() else str(payload.get("checked_by") or self.auth_user),
                             comment=str(payload.get("comment") or ""),
                             manager_tax_id=str(payload.get("manager_tax_id") or ""),
                         )
@@ -15173,6 +15344,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     return self.send_json({'error': 'БД зайнята; потрібна звірка збереження',
                                            'code': 'bulk_database_busy'}, 503)
                 raise
+            if nazk_v33.enabled() and application_final_status(con,submission_id):
+                return self.send_json({'error':'Заявка вже має фінальний статус. Оновіть дані.',
+                    'code':'application_final_locked','status':409},409)
             if "protocol_officer" in payload:
                 officer = resolve_protocol_officer_assignment(con, payload["protocol_officer"])
                 if officer is None:
@@ -15295,10 +15469,11 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                             "SELECT supplier_code FROM submissions WHERE id=?", (submission_id,)
                         ).fetchone()
                         if supplier:
-                            sync_current_supplier_manager(
-                                con, supplier[0], new,
-                                source=f"Підтверджено УО у заявці {submission_id}", observed_at=now_iso(),
-                            )
+                            if nazk_v33.enabled():
+                                nazk_v33.observe_application(con,submission_id,new,user)
+                            else:
+                                sync_current_supplier_manager(con,supplier[0],new,
+                                    source=f"Підтверджено УО у заявці {submission_id}",observed_at=now_iso())
                     con.execute("INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value) VALUES (?,?,?,?,?,?)", (submission_id, now_iso(), user, field, old, new))
                     if field in {"protocol_number", "protocol_date", "protocol_decision", "manager_name", "compliance_status", "compliance_comments", "protocol_remarks", "document_package"}:
                         con.execute("""UPDATE application_fields SET generated_protocol_number='',generated_protocol_date='',
@@ -15411,9 +15586,9 @@ def main():
     except Exception:
         SERVER_LOG.exception("Sandbox missing experience scan could not start")
     scheduler_enabled = apply_scheduler_settings(catch_up=True)
-    if not background_jobs.disabled():
+    if not SANDBOX_MODE and not background_jobs.disabled():
         google_writer_service().start()  # Fourth job only: disabled by default, no startup catch-up.
-    if (SANDBOX_MODE and google_writer_environment()=='SANDBOX' and
+    if (google_writer_manual_available() and SANDBOX_MODE and google_writer_environment()=='SANDBOX' and
             env_flag('PQM_SANDBOX_AUTO_CONTINUE_CHUNKS',True)):
         # This continues only an already-manual Sandbox run from verified chunk
         # receipts or a read-only recovery proof; it never creates a Preview or a new run.

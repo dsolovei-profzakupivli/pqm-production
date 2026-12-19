@@ -1,0 +1,176 @@
+{
+  "test_v330_reader_current": {
+    "expectedCount": 28,
+    "ids": [
+      "test_v330_reader_current.ReaderCurrent.test_active_manager_dependents_share_supplier_savepoint",
+      "test_v330_reader_current.ReaderCurrent.test_all_stale_preserves_last_success",
+      "test_v330_reader_current.ReaderCurrent.test_both_sheets_replace_only_their_own_success_summary",
+      "test_v330_reader_current.ReaderCurrent.test_cancel_expiry_and_two_sheet_plans",
+      "test_v330_reader_current.ReaderCurrent.test_equal_or_unknown_different_verification_conflicts",
+      "test_v330_reader_current.ReaderCurrent.test_fatal_error_after_committed_portion_reports_true_result",
+      "test_v330_reader_current.ReaderCurrent.test_ignored_columns_do_not_invalidate_apply",
+      "test_v330_reader_current.ReaderCurrent.test_incomplete_read_rejected",
+      "test_v330_reader_current.ReaderCurrent.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+      "test_v330_reader_current.ReaderCurrent.test_literal_manager_callbacks_and_representation_history",
+      "test_v330_reader_current.ReaderCurrent.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+      "test_v330_reader_current.ReaderCurrent.test_manual_priority_and_classification_revision_invalidate_plan",
+      "test_v330_reader_current.ReaderCurrent.test_milliseconds_zone_and_google_serial",
+      "test_v330_reader_current.ReaderCurrent.test_missing_name_can_fill_without_newer_verification",
+      "test_v330_reader_current.ReaderCurrent.test_name_clear_always_blocks_dash_is_meaningful",
+      "test_v330_reader_current.ReaderCurrent.test_new_verification_event_and_no_repeat_business_change",
+      "test_v330_reader_current.ReaderCurrent.test_newer_missing_required_unit_blocks_every_field",
+      "test_v330_reader_current.ReaderCurrent.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+      "test_v330_reader_current.ReaderCurrent.test_noop_receipt_does_not_count_business_update",
+      "test_v330_reader_current.ReaderCurrent.test_notice_marker_rolls_back_with_supplier",
+      "test_v330_reader_current.ReaderCurrent.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+      "test_v330_reader_current.ReaderCurrent.test_partial_conflicts_and_independent_last_dates",
+      "test_v330_reader_current.ReaderCurrent.test_readback_failure_rolls_back_supplier",
+      "test_v330_reader_current.ReaderCurrent.test_repeat_apply_and_wrong_revision_are_blocked",
+      "test_v330_reader_current.ReaderCurrent.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+      "test_v330_reader_current.ReaderCurrent.test_source_or_pqm_change_skips_supplier_without_replanning",
+      "test_v330_reader_current.ReaderCurrent.test_supplier_error_rolls_back_and_preserves_last_summary",
+      "test_v330_reader_current.ReaderCurrent.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+    ]
+  },
+  "test_v330_http": {
+    "expectedCount": 7,
+    "ids": [
+      "test_v330_http.HttpTests.test_01_rbac_and_sheet_validation",
+      "test_v330_http.HttpTests.test_02_real_preview_apply_conflict_export_and_repeat",
+      "test_v330_http.HttpTests.test_03_independent_sheet_and_cancel",
+      "test_v330_http.HttpTests.test_04_writer_all_mutation_entrypoints_retired",
+      "test_v330_http.HttpTests.test_05_transport_failure_preserves_last_success",
+      "test_v330_http.HttpTests.test_06_nonexistent_manual_http_authorship_history_cancel",
+      "test_v330_http.HttpTests.test_07_changed_source_is_reported_per_supplier_without_new_plan"
+    ]
+  },
+  "test_v330_successor": {
+    "expectedCount": 36,
+    "ids": [
+      "test_v330_successor.Successor.test_completion_holds_write_lease_while_validating_coverage",
+      "test_v330_successor.Successor.test_confirmed_lifecycle_not_replaced_by_refutation",
+      "test_v330_successor.Successor.test_decided_active_unsuccessful_same_adoption_and_no_date_substitution",
+      "test_v330_successor.Successor.test_earlier_date_does_not_close",
+      "test_v330_successor.Successor.test_equal_date_is_not_coverage",
+      "test_v330_successor.Successor.test_final_decision_arriving_before_edit_lease_blocks_stale_pending_edit",
+      "test_v330_successor.Successor.test_first_manager_active_supplier_runs_nazk",
+      "test_v330_successor.Successor.test_fop_same_shared_person_rules",
+      "test_v330_successor.Successor.test_four_match_combinations_old_task_cancelled_independently",
+      "test_v330_successor.Successor.test_literal_person_and_activity_lookup_do_not_merge_similar_keys",
+      "test_v330_successor.Successor.test_microsecond_manual_observation_is_protected_in_preview",
+      "test_v330_successor.Successor.test_missing_approval_not_transferred_to_other_record",
+      "test_v330_successor.Successor.test_missing_date_requires_explicit_scoped_approval",
+      "test_v330_successor.Successor.test_multiple_materializations_no_typeerror_or_duplicates",
+      "test_v330_successor.Successor.test_new_cycle_only_uncovered_and_no_key_collision",
+      "test_v330_successor.Successor.test_new_older_id_covered_no_new_task",
+      "test_v330_successor.Successor.test_no_active_qualifications_no_task",
+      "test_v330_successor.Successor.test_no_certificate_universal_requirement_for_other_documents",
+      "test_v330_successor.Successor.test_open_task_absorbs_new_uncovered_fact",
+      "test_v330_successor.Successor.test_pending_name_edit_clear_and_tax_do_not_change_current",
+      "test_v330_successor.Successor.test_primary_ten_records_one_task_and_links",
+      "test_v330_successor.Successor.test_qualification_certificate_reused_but_new_application_guard_independent",
+      "test_v330_successor.Successor.test_real_prozorro_ingestion_applies_both_decisions_once",
+      "test_v330_successor.Successor.test_result_only_refutation_rejected",
+      "test_v330_successor.Successor.test_return_identity_verification_reconciles_existing_task",
+      "test_v330_successor.Successor.test_return_known_person_reuses_proof_only_with_verified_pair",
+      "test_v330_successor.Successor.test_same_name_different_verified_tax_is_new_person",
+      "test_v330_successor.Successor.test_same_source_material_change_reevaluated_and_history_frozen",
+      "test_v330_successor.Successor.test_savepoint_rollback_includes_identity_tasks_proofs",
+      "test_v330_successor.Successor.test_stale_application_preserves_newer_google",
+      "test_v330_successor.Successor.test_stale_record_specific_approval_rejected",
+      "test_v330_successor.Successor.test_strict_date_and_partial_then_combined_documentary_coverage",
+      "test_v330_successor.Successor.test_summary_zero_does_not_hide_effective_active_qualification",
+      "test_v330_successor.Successor.test_supplier_route_same_coverage_validation",
+      "test_v330_successor.Successor.test_unknown_tax_no_transfer_to_another_history_row",
+      "test_v330_successor.Successor.test_verified_pair_can_cover_another_supplier_but_other_tax_cannot"
+    ]
+  },
+  "test_v330_taxonomy": {
+    "expectedCount": 12,
+    "ids": [
+      "test_v330_taxonomy.V330Taxonomy.test_all_subject_types_route_only_to_supported_internal_groups",
+      "test_v330_taxonomy.V330Taxonomy.test_bulk_preview_preserves_literal_codes_and_changes_only_selected",
+      "test_v330_taxonomy.V330Taxonomy.test_cancel_restores_automatic_classification_and_keeps_tombstone_revision",
+      "test_v330_taxonomy.V330Taxonomy.test_existing_decision_requires_explicit_replacement_and_revision",
+      "test_v330_taxonomy.V330Taxonomy.test_manual_override_persists_and_prozorro_refresh_does_not_remove_it",
+      "test_v330_taxonomy.V330Taxonomy.test_nonexistent_history_and_restore_remain_guarded",
+      "test_v330_taxonomy.V330Taxonomy.test_nonresident_and_unknown_are_blocked_from_both_existing_tabs",
+      "test_v330_taxonomy.V330Taxonomy.test_override_maps_fop_and_legal_other_without_changing_auto_evidence",
+      "test_v330_taxonomy.V330Taxonomy.test_read_and_mutation_routes_use_separate_permissions",
+      "test_v330_taxonomy.V330Taxonomy.test_same_decision_is_idempotent_and_does_not_add_audit_event",
+      "test_v330_taxonomy.V330Taxonomy.test_schema_adds_only_its_own_tables_idempotently",
+      "test_v330_taxonomy.V330Taxonomy.test_stale_member_rejects_bulk_without_partial_write"
+    ]
+  },
+  "test_v330_nazk_notice": {
+    "expectedCount": 12,
+    "ids": [
+      "test_v330_nazk_notice.Notice.test_ack_failure_rolls_back_job_success_and_ack_together",
+      "test_v330_nazk_notice.Notice.test_apply_stores_manager_and_notice_without_any_task_change",
+      "test_v330_nazk_notice.Notice.test_apply_without_manager_change_has_no_notice",
+      "test_v330_nazk_notice.Notice.test_change_after_refresh_started_is_not_acknowledged_prematurely",
+      "test_v330_nazk_notice.Notice.test_failed_fetch_preserves_notice_and_old_tasks",
+      "test_v330_nazk_notice.Notice.test_failed_job_completion_cannot_commit_notice_ack",
+      "test_v330_nazk_notice.Notice.test_incomplete_portions_never_acknowledge_and_retry_has_no_duplicates",
+      "test_v330_nazk_notice.Notice.test_interrupted_reconciliation_preserves_notice",
+      "test_v330_nazk_notice.Notice.test_outdated_or_repeated_ack_cannot_erase_new_generation",
+      "test_v330_nazk_notice.Notice.test_partial_apply_counts_only_committed_managers",
+      "test_v330_nazk_notice.Notice.test_repeated_and_sequential_changes_keep_distinct_pending_suppliers",
+      "test_v330_nazk_notice.Notice.test_successful_full_refresh_reconciles_then_acknowledges"
+    ]
+  },
+  "validation.v330_gate_schema": {
+    "expectedCount": 2,
+    "ids": [
+      "validation.v330_gate_schema.Schema.test_repeated_schema_preserves_existing_rows_and_foreign_keys",
+      "validation.v330_gate_schema.Schema.test_schema_aware_manual_fixture_uses_real_marker_definition"
+    ]
+  },
+  "validation.v330_gate_checks": {
+    "expectedCount": 9,
+    "ids": [
+      "validation.v330_gate_checks.Accounting.test_actual_success_has_matching_outcome_and_id",
+      "validation.v330_gate_checks.Accounting.test_changed_runtime_id_is_detected",
+      "validation.v330_gate_checks.Accounting.test_duplicate_multiplicity_is_not_lost",
+      "validation.v330_gate_checks.Accounting.test_empty_collection_fails",
+      "validation.v330_gate_checks.Accounting.test_empty_expected_inventory_fails",
+      "validation.v330_gate_checks.Accounting.test_extra_id_fails",
+      "validation.v330_gate_checks.Accounting.test_failure_exit_is_not_success_even_with_complete_inventory",
+      "validation.v330_gate_checks.Accounting.test_missing_id_fails",
+      "validation.v330_gate_checks.Accounting.test_unexecuted_cases_fail_after_collection"
+    ]
+  },
+  "validation.v330_gate_layout": {
+    "expectedCount": 1,
+    "ids": [
+      "validation.v330_gate_layout.Layout.test_independent_sheet_status_and_dialog"
+    ]
+  },
+  "v330_gate_ingestion": {
+    "expectedCount": 1,
+    "ids": [
+      "v330_gate_ingestion.Ingestion.test_full_namespace_ingestion_hooks"
+    ]
+  },
+  "test_v330_classification_integration_v2": {
+    "expectedCount": 1,
+    "ids": [
+      "test_v330_classification_integration_v2.ManualPriorityIntegrationV330.test_manual_priority_full_registry_csv_google_and_audit_both_modes"
+    ]
+  },
+  "v330_gate_classification_checks_v2": {
+    "expectedCount": 10,
+    "ids": [
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_actual_complete_result_passes",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_changed_independent_route_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_missing_actual_outcome_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_missing_current_id_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_missing_mapping_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_missing_or_duplicate_replacement_slot_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_skip_with_exit_zero_is_not_pass",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_valid_current_routing_and_all_previous_routes",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_wrong_actual_id_or_child_exit_fails",
+      "v330_gate_classification_checks_v2.ClassificationRouting.test_zero_executed_tests_fail"
+    ]
+  }
+}

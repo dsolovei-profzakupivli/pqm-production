@@ -1,0 +1,236 @@
+{
+  "run_v329_messages_history_v2.py": {
+    "expectedCount": 21,
+    "ids": [
+      "test_sandbox_messages_integrity.MessagesIntegrityTests.test_exact_additive_variant_and_immutable_history",
+      "test_sandbox_messages_integrity.MessagesIntegrityTests.test_every_pinned_file_one_byte_mutation_is_rejected",
+      "test_sandbox_messages_integrity.MessagesIntegrityTests.test_partial_forged_baseline_and_arbitrary_hash_are_rejected",
+      "test_sandbox_messages_integrity.MessagesIntegrityTests.test_no_unrelated_server_functions_or_components_changed",
+      "test_sandbox_nazk_messages_integrated_integrity.IntegratedNazkMessagesIntegrityTests.test_exact_integrated_tree_and_candidate_scope",
+      "test_sandbox_nazk_messages_integrated_integrity.IntegratedNazkMessagesIntegrityTests.test_every_integrated_file_rejects_single_content_byte_mutation",
+      "test_sandbox_nazk_messages_integrated_integrity.IntegratedNazkMessagesIntegrityTests.test_manifest_single_byte_and_json_value_mutations_are_rejected",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_crlf_and_lf_have_the_same_pinned_text_identity",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_content_addition_deletion_and_json_value_mutation_are_rejected",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_exact_additive_manifest_and_approved_docx_gold_masters",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_single_byte_mutations_of_every_pinned_file_are_rejected",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_changed_manifest_bytes_are_rejected",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_nazk_workflow_qualification_and_scheduler_logic_match_parent",
+      "test_nazk_authority_request_integrity.NazkAuthorityRequestIntegrityTests.test_generation_route_uses_tasks_manage_and_direction_is_separate",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_same_content_accepts_lf_crlf_and_mixed_endings",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_single_content_byte_is_rejected",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_added_or_deleted_character_is_rejected",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_changed_json_value_is_rejected",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_spaces_key_order_case_and_bare_cr_are_not_normalized",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_real_failed_fixture_diff_is_exactly_line_endings",
+      "test_messages_historical_line_endings.HistoricalTextLineEndingTests.test_published_manifests_and_protected_product_entries_remain_immutable"
+    ],
+    "provenance": "Exact113 closure AST; independent messages-exact-inputs.log count21"
+  },
+  "run_integrated_writer_ui_v10_history.py": {
+    "expectedCount": 4,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v10.GoogleWriterIntegratedCandidateIntegrityV10.test_type_filter_uses_existing_classes_without_future_manual_type",
+      "test_google_writer_integrated_candidate_integrity_v10.GoogleWriterIntegratedCandidateIntegrityV10.test_v10_pins_current_candidate_and_preserves_v1_v9_contracts",
+      "test_google_writer_integrated_candidate_integrity_v10.GoogleWriterIntegratedCandidateIntegrityV10.test_v9_history_fixture_is_exact_and_matches_its_v9_manifest",
+      "test_google_writer_integrated_candidate_integrity_v10.GoogleWriterIntegratedCandidateIntegrityV10.test_v9_is_routed_to_its_pinned_revision_and_v10_runs_on_current_checkout"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v10_history.py.log"
+  },
+  "run_integrated_writer_ui_v11_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v11.GoogleWriterIntegratedCandidateIntegrityV11.test_previous_overlay_runs_on_its_exact_git_snapshot",
+      "test_google_writer_integrated_candidate_integrity_v11.GoogleWriterIntegratedCandidateIntegrityV11.test_v11_pins_current_candidate_and_preserves_v1_v10_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v11_history.py.log"
+  },
+  "run_integrated_writer_ui_v12_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v12.GoogleWriterIntegratedCandidateIntegrityV12.test_history_archives_are_staged_from_git_and_mounted_read_only",
+      "test_google_writer_integrated_candidate_integrity_v12.GoogleWriterIntegratedCandidateIntegrityV12.test_v12_pins_current_candidate_and_preserves_v1_v11_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v12_history.py.log"
+  },
+  "run_integrated_writer_ui_v13_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v13.GoogleWriterIntegratedCandidateIntegrityV13.test_v12_is_historical_and_v13_is_current",
+      "test_google_writer_integrated_candidate_integrity_v13.GoogleWriterIntegratedCandidateIntegrityV13.test_v13_pins_current_candidate_and_preserves_v1_v12_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v13_history.py.log"
+  },
+  "run_integrated_writer_ui_v14_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v14.GoogleWriterIntegratedCandidateIntegrityV14.test_v13_is_historical_and_v14_is_current",
+      "test_google_writer_integrated_candidate_integrity_v14.GoogleWriterIntegratedCandidateIntegrityV14.test_v14_pins_current_candidate_and_preserves_v1_v13_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v14_history.py.log"
+  },
+  "run_integrated_writer_ui_v15_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v15.GoogleWriterIntegratedCandidateIntegrityV15.test_v14_is_historical_v15_is_current_and_browser_gate_is_complete",
+      "test_google_writer_integrated_candidate_integrity_v15.GoogleWriterIntegratedCandidateIntegrityV15.test_v15_pins_current_candidate_and_preserves_v1_v14_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v15_history.py.log"
+  },
+  "run_integrated_writer_ui_v16_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v16.GoogleWriterIntegratedCandidateIntegrityV16.test_v15_is_snapshot_v16_is_current_and_all_integrity_routes_are_preserved",
+      "test_google_writer_integrated_candidate_integrity_v16.GoogleWriterIntegratedCandidateIntegrityV16.test_v16_pins_current_candidate_and_preserves_v1_v15_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v16_history.py.log"
+  },
+  "run_integrated_writer_ui_v17_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v17.GoogleWriterIntegratedCandidateIntegrityV17.test_v16_is_snapshot_v17_is_current_and_http_regression_is_routed",
+      "test_google_writer_integrated_candidate_integrity_v17.GoogleWriterIntegratedCandidateIntegrityV17.test_v17_pins_current_candidate_and_preserves_v1_v16_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v17_history.py.log"
+  },
+  "run_integrated_writer_ui_v18_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v18.GoogleWriterIntegratedCandidateIntegrityV18.test_v17_is_snapshot_v18_is_current_and_all_routes_are_preserved",
+      "test_google_writer_integrated_candidate_integrity_v18.GoogleWriterIntegratedCandidateIntegrityV18.test_v18_pins_current_candidate_and_preserves_v1_v17_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v18_history.py.log"
+  },
+  "run_integrated_writer_ui_v19_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v19.GoogleWriterIntegratedCandidateIntegrityV19.test_v18_is_snapshot_v19_is_current_and_all_routes_are_preserved",
+      "test_google_writer_integrated_candidate_integrity_v19.GoogleWriterIntegratedCandidateIntegrityV19.test_v19_pins_current_candidate_and_preserves_v1_v18_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v19_history.py.log"
+  },
+  "run_integrated_writer_ui_v20_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v20.GoogleWriterIntegratedCandidateIntegrityV20.test_v19_runs_on_exact_baseline_snapshot_and_v20_pins_current_checkout",
+      "test_google_writer_integrated_candidate_integrity_v20.GoogleWriterIntegratedCandidateIntegrityV20.test_v20_pins_current_candidate_and_preserves_v1_v19_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v20_history.py.log"
+  },
+  "run_integrated_writer_ui_v21_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v21.GoogleWriterIntegratedCandidateIntegrityV21.test_v20_runs_on_exact_baseline_snapshot_and_v21_pins_current_checkout",
+      "test_google_writer_integrated_candidate_integrity_v21.GoogleWriterIntegratedCandidateIntegrityV21.test_v21_pins_current_candidate_and_preserves_v1_v20_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v21_history.py.log"
+  },
+  "run_integrated_writer_ui_v22_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v22.GoogleWriterIntegratedCandidateIntegrityV22.test_v21_runs_on_exact_baseline_snapshot_and_v22_pins_current_checkout",
+      "test_google_writer_integrated_candidate_integrity_v22.GoogleWriterIntegratedCandidateIntegrityV22.test_v22_pins_current_candidate_and_preserves_v1_v21_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v22_history.py.log"
+  },
+  "run_integrated_writer_ui_v23_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v23.GoogleWriterIntegratedCandidateIntegrityV23.test_v22_runs_on_its_exact_snapshot_and_v23_pins_current_checkout",
+      "test_google_writer_integrated_candidate_integrity_v23.GoogleWriterIntegratedCandidateIntegrityV23.test_v23_pins_current_candidate_and_preserves_v1_v22_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v23_history.py.log"
+  },
+  "run_integrated_writer_ui_v24_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v24.GoogleWriterIntegratedCandidateIntegrityV24.test_v23_runs_on_its_exact_snapshot_and_v24_pins_the_drawer_candidate",
+      "test_google_writer_integrated_candidate_integrity_v24.GoogleWriterIntegratedCandidateIntegrityV24.test_v24_pins_current_candidate_and_preserves_v1_v23_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v24_history.py.log"
+  },
+  "run_integrated_writer_ui_v25_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v25.GoogleWriterIntegratedCandidateIntegrityV25.test_v24_runs_on_its_exact_snapshot_and_v25_pins_current_candidate",
+      "test_google_writer_integrated_candidate_integrity_v25.GoogleWriterIntegratedCandidateIntegrityV25.test_v25_pins_current_candidate_and_preserves_v1_v24_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v25_history.py.log"
+  },
+  "run_integrated_writer_ui_v26_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v26.GoogleWriterIntegratedCandidateIntegrityV26.test_v25_runs_on_its_exact_snapshot_and_v26_pins_current_candidate",
+      "test_google_writer_integrated_candidate_integrity_v26.GoogleWriterIntegratedCandidateIntegrityV26.test_v26_pins_current_candidate_and_preserves_v1_v25_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v26_history.py.log"
+  },
+  "run_integrated_writer_ui_v27_history.py": {
+    "expectedCount": 5,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_current_file_corruption_is_rejected",
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_current_tree_and_exact_scope",
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_historical_failure_stays_nonzero",
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_historical_route_uses_exact_sha_and_original_contract",
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_routes_history_and_current_without_omitting_groups"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v27_history.py.log"
+  },
+  "run_integrated_writer_ui_v28_history.py": {
+    "expectedCount": 6,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_current_file_corruption_is_rejected",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_current_tree_and_exact_scope",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_historical_failure_stays_nonzero",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_historical_route_uses_exact_sha_and_original_contract",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_routes_history_and_current_without_omitting_groups",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_runtime_guards_outside_approved_functions_are_unchanged"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v28_history.py.log"
+  },
+  "run_integrated_writer_ui_v27_candidate_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_v26_runs_on_exact_snapshot_and_v27_is_current_overlay",
+      "test_google_writer_integrated_candidate_integrity_v27.GoogleWriterIntegratedCandidateIntegrityV27.test_v27_pins_candidate_and_preserves_v1_v26_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v27_candidate_history.py.log"
+  },
+  "run_integrated_writer_ui_v28_candidate_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_historical_routing_and_preview_export_contracts_are_mandatory",
+      "test_google_writer_integrated_candidate_integrity_v28.GoogleWriterIntegratedCandidateIntegrityV28.test_v28_pins_candidate_and_preserves_v1_v27_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v28_candidate_history.py.log"
+  },
+  "run_google_writer_update_append_v2_v26_history.py": {
+    "expectedCount": 7,
+    "ids": [
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_behavior_contract_is_complete_and_preserves_other_rules",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_contract_is_additive_and_pins_the_b988_current_candidate",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_edr_authority_date_conflict_and_incomplete_source_suites",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_exact_candidate_files_match_current_pins_and_mutations_fail",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_unavailable_tabs_and_invalid_headers_fail_before_a_source_snapshot_exists",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_writer_behavior_suite",
+      "test_google_writer_update_append_v2_integrity.GoogleWriterUpdateAppendV2Integrity.test_writer_eligibility_is_decided_event_based"
+    ],
+    "provenance": "retest-run_google_writer_update_append_v2_v26_history.py.log"
+  },
+  "run_integrated_writer_ui_v29_history.py": {
+    "expectedCount": 2,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v29.GoogleWriterIntegratedCandidateIntegrityV29.test_v28_history_and_shared_date_reason_contract_are_mandatory",
+      "test_google_writer_integrated_candidate_integrity_v29.GoogleWriterIntegratedCandidateIntegrityV29.test_v29_pins_candidate_and_preserves_v1_v28_contracts"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v29_history.py.log"
+  },
+  "run_integrated_writer_ui_v30_history.py": {
+    "expectedCount": 3,
+    "ids": [
+      "test_google_writer_integrated_candidate_integrity_v30.GoogleWriterIntegratedCandidateIntegrityV30.test_sandbox_sync_guards_and_v29_sync_contracts_are_present",
+      "test_google_writer_integrated_candidate_integrity_v30.GoogleWriterIntegratedCandidateIntegrityV30.test_two_v27_v28_lineages_and_v29_are_routed_to_exact_snapshots",
+      "test_google_writer_integrated_candidate_integrity_v30.GoogleWriterIntegratedCandidateIntegrityV30.test_v30_pins_integrated_tree_and_preserves_sandbox_v28"
+    ],
+    "provenance": "retest-run_integrated_writer_ui_v30_history.py.log"
+  }
+}

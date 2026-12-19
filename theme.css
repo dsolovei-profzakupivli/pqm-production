@@ -1,4 +1,4 @@
-/* Personal colour palette only. No environment identity, layout or artwork. */
+/* Personal colour palette and shared themed components. */
 @media screen {
 :root{
   --surface:#fff;--border:var(--line);
@@ -283,3 +283,45 @@ html[data-theme="dark"] #applicationsView #officerCards>.officer-card:focus-visi
 .kpi-card[role="button"]{cursor:pointer}
 .kpi-card[role="button"]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .kpi-card[role="button"].active{background:var(--control-active);border-color:var(--blue)}
+
+/* V33: common dialog geometry and tokens for both palettes. */
+#googleReaderDialog{width:min(1120px,calc(100vw - 48px));max-width:none;height:min(700px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);padding:0;overflow:hidden;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+#googleReaderDialog form{display:flex;flex-direction:column;height:100%;min-height:0;margin:0}
+#googleReaderDialog form>header,#googleReaderDialog form>footer{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:14px 20px;margin:0;background:var(--surface);border-color:var(--line)}
+#googleReaderDialog form>header{justify-content:space-between;border-bottom:1px solid var(--line)}
+#googleReaderDialog form>footer{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+#googleReaderDialog h2,#googleReaderDialog h3,#googleReaderDialog p{margin:0 0 8px}
+.google-reader-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:16px 20px;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
+.google-reader-controls{display:flex;align-items:end;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.google-reader-controls label{display:grid;gap:4px;min-width:180px}
+#googleReaderDialog :is(input,select){background:var(--control-bg);color:var(--ink);border:1px solid var(--control-border)}
+#googleReaderDialog :is(button,input,select):focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+#googleReaderDialog button:disabled{color:var(--control-disabled);cursor:default}
+.google-reader-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.google-reader-metrics article{padding:10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;display:flex;justify-content:space-between;gap:8px}
+.google-reader-field-totals{grid-column:1/-1;color:var(--muted);font-size:12px}
+.google-reader-item{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;overflow-wrap:anywhere;background:var(--surface);color:var(--ink)}
+.google-reader-item header{display:flex;justify-content:space-between;gap:12px}
+.google-reader-item header span{color:var(--muted);white-space:nowrap}
+.google-reader-item ul{margin:8px 0;padding-left:20px}
+.google-reader-pages{display:flex;gap:12px;align-items:center;justify-content:center;padding:12px}
+#googleReaderError{white-space:pre-wrap;color:var(--red);background:var(--red2)}
+#googleReaderProgress{width:100%;accent-color:var(--blue)}
+#googleReaderDialog[open].pqm-modal-shell{height:min(700px,calc(100dvh - 48px))!important;max-height:calc(100dvh - 48px)!important;box-sizing:border-box!important}
+#googleReaderDialog>form.pqm-modal-frame{height:100%!important;max-height:100%!important;display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important}
+#googleReaderDialog .google-reader-scroll{overflow-y:auto!important}
+#schedulerJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:10px}
+#schedulerJobs>:is(.scheduler-job,.google-runtime-panel){min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:11px;overflow-wrap:anywhere}
+#schedulerJobs .google-runtime-panel .section-header{display:block;padding:0}
+#schedulerJobs .google-runtime-panel h2{font-size:15px;margin:0 0 6px}
+#schedulerJobs .google-runtime-panel .section-actions{display:flex;flex-wrap:wrap;gap:5px}
+#schedulerJobs .google-runtime-panel dl,#schedulerJobs .scheduler-job dl{display:grid;gap:5px;margin:10px 0}
+#schedulerJobs .google-runtime-panel dl>div{display:block}
+#schedulerJobs .google-runtime-panel dl{grid-template-columns:1fr}
+#schedulerJobs .google-runtime-panel dt{color:var(--muted)}
+#schedulerJobs .google-runtime-panel dd{margin:2px 0 6px}
+#schedulerJobs :is(button,input,select){font-size:11px}
+#schedulerJobs .scheduler-editor>summary{cursor:pointer;color:var(--blue);padding:8px 0}
+html[data-pqm-environment="sandbox"] #schedulerJobs>.scheduler-job{background:var(--surface)!important;color:var(--ink)}
+@media(max-width:1100px){#schedulerJobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#schedulerJobs{grid-template-columns:1fr}.google-reader-metrics{grid-template-columns:1fr 1fr}}
