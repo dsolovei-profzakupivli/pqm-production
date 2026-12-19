@@ -48,5 +48,19 @@
       "memory": "4g"
     },
     "execution": "retention-only; full Gate and resource acceptance NOT_RUN"
+  },
+  "inputReuse": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
+    "runtimeManifestDigest": "sha256:a85295f6d2e71ce67f2d0c1cc2b1f074f1dc18870111fb9f522c44d11ff835dd",
+    "configDigest": "sha256:d1099430c238d804c58643741efb23a82c56f1a1b8c3de5d5be1e79b46a270a1",
+    "attestationManifestDigest": "sha256:d96bdb62ec80555ebb6cd53bb8df3fe1ff0bd5c27f100413fa1439b2c734a7d2",
+    "originRunId": "50480799925",
+    "originAttempt": "1",
+    "originCICommit": "eda8335feaa8387b60585f552f6f5d3761da71d3",
+    "originCITree": "1bd445993b1d7f2ab9d811f9df5fecb8273d370e",
+    "evidenceFile": "reuse-origin.zip",
+    "archiveSHA256": "2933bc72f6c4a3328fcad5065743089d7a00199168c6f1b04b6e71c2c2acf196",
+    "manifestSEAL": "8af23d059a4b4c4ab0cc2b8b0410c1bbe4be11b864e1cf7e8d96bb4987fbdb80",
+    "rebuildAllowed": false
   }
 }

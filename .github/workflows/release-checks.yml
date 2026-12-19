@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 5,
+            "fetch-depth": 6,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -102,7 +102,7 @@
           "timeout-minutes": 10
         },
         {
-          "name": "Build input and Gate images once; pin registry digests",
+          "name": "Verify exact input reuse; build Gate once and pin digests",
           "id": "build",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build --root \"$RUN_ROOT\"",
           "env": {
