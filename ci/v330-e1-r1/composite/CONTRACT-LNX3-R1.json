@@ -1,0 +1,63 @@
+{
+  "version": "LNX-3-R1",
+  "productAS": "2a81abdde120149860c1809b115428922a703fe9",
+  "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+  "productFiles": 1452,
+  "validationTree": "ce6c67d87e984f620a5958d4a8ec6f88ef543b8c",
+  "effectiveTree": "effe5b2f464ec1021019b0071f9c42b8c5c33a80",
+  "validationManifestSha256": "000b649aaae261222b3c0d61219cccc8c4f10b7be4edba368e4acc094bdd5e76",
+  "effectiveFiles": 1471,
+  "validationFiles": 19,
+  "baselineValidationContract": "candidate/validation/v330_gate_contract_v4.json (byte unchanged)",
+  "unchangedInventories": {
+    "standardJobs": 57,
+    "current": 142,
+    "regression": 2565,
+    "routed": 16,
+    "historyCases": 84,
+    "historyJobs": 25,
+    "document": 10,
+    "negativeGuards": 3,
+    "ciDriverTests": 18,
+    "resourceProbes": 9,
+    "largePreview": 1,
+    "platformChecks": 10,
+    "retiredConversionSkips": 2
+  },
+  "separateR1Tests": {
+    "count": 10,
+    "ids": [
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_01_saved_alias_copy2_rejected_without_outside_change",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_02_alias_copytree_cannot_create_outside_directory",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_03_unregistered_destinations_have_no_native_fallback",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_04_traversal_is_rejected_before_normalization",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_05_alias_root_and_copy2_registration_are_rejected",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_06_reverse_alias_is_not_a_registered_destination",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_07_hardlink_and_foreign_owner_guards_remain",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_08_type_and_source_identity_guards_remain",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_09_allowed_historical_overlays_preserve_source_and_modes",
+      "validation.v330_lnx3_r1_checks.HistoricalDestinationR1.test_10_wrapper_restoration_after_guard_error"
+    ],
+    "script": "validation/v330_lnx3_r1_checks.py"
+  },
+  "linuxBlockingAddition": {
+    "after": "same-image actual retention4",
+    "before": "full Gate57 dispatch",
+    "command": [
+      "python",
+      "-B",
+      "validation/v330_lnx3_r1_checks.py",
+      "--require-linux",
+      "--output",
+      "/evidence/lnx3-r1/results.json"
+    ],
+    "expectedCount": 10,
+    "allowSkip": false,
+    "persistentEvidence": true,
+    "actualPOSIXUID10001": "MANDATORY_NOT_RUN_LOCALLY"
+  },
+  "existingLinuxPreflightScriptUnchanged": true,
+  "driverV4Unchanged": true,
+  "imageBuild": "NOT_RUN",
+  "releaseDecision": "NO-GO"
+}

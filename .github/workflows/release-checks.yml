@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 manual full technical Release Gate",
+  "name": "PQM V33.0 manual composite image and addressed Linux preflight",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "Full technical Gate; no target resource acceptance",
+          "description": "Build accepted composite; retention4, LNX preflight, R1 only",
           "type": "choice",
           "options": [
-            "full-technical-gate"
+            "composite-linux-preflight"
           ],
-          "default": "full-technical-gate",
+          "default": "composite-linux-preflight",
           "required": true
         }
       }
@@ -46,16 +46,16 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-ci-e1-r1-full-technical",
+    "group": "pqm-v330-composite-linux-preflight",
     "cancel-in-progress": false
   },
   "jobs": {
-    "full_technical_gate": {
+    "composite_linux_preflight": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 350,
+      "timeout-minutes": 150,
       "permissions": {
         "contents": "read",
-        "packages": "read"
+        "packages": "write"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 7,
+            "fetch-depth": 8,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -102,38 +102,50 @@
           "timeout-minutes": 10
         },
         {
-          "name": "Verify and pull accepted immutable Gate; no builds",
-          "id": "verify_image",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-image --root \"$RUN_ROOT\"",
+          "id": "build",
+          "name": "Verify exact base and build one composite Gate",
+          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build --root \"$RUN_ROOT\"",
+          "timeout-minutes": 30,
           "env": {
             "GHCR_TOKEN": "${{ github.token }}"
-          },
-          "timeout-minutes": 20
+          }
         },
         {
-          "name": "Fresh four actual retention scenarios on this runner",
+          "id": "image_source",
+          "name": "Actual image product validation effective inventory",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" image-source --root \"$RUN_ROOT\"",
+          "timeout-minutes": 5
+        },
+        {
           "id": "selfcheck",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
+          "name": "Phase A: four actual retention scenarios",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
+          "timeout-minutes": 15
+        },
+        {
+          "id": "preflight",
+          "name": "Phase B: accepted addressed Linux preflight v4",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" preflight --root \"$RUN_ROOT\"",
+          "timeout-minutes": 25
+        },
+        {
+          "id": "restart",
+          "name": "Phase B: explicit nested two-process restart",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" restart --root \"$RUN_ROOT\"",
+          "timeout-minutes": 5
+        },
+        {
+          "id": "r1",
+          "name": "Phase C BLOCKING: exact LNX-3-R1 ten outcomes",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" r1 --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
-        },
-        {
-          "name": "Frozen full scope=all under technical budget",
-          "id": "gate",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" gate --root \"$RUN_ROOT\"",
-          "timeout-minutes": 245
-        },
-        {
-          "name": "Exact 18 CI-E1-R1 v4 cases on the same immutable image",
-          "id": "supplement",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" supplement --root \"$RUN_ROOT\"",
-          "timeout-minutes": 8
         },
         {
           "name": "Always collect actual current inspect, wait receipts and logs",
           "id": "collect",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
-          "timeout-minutes": 15
+          "timeout-minutes": 10
         },
         {
           "name": "Always seal retained evidence and export readable archive",
@@ -148,18 +160,18 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-full-technical-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-composite-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
             "compression-level": 0
           },
-          "timeout-minutes": 20
+          "timeout-minutes": 15
         },
         {
-          "name": "Require every primary phase, collector and uploaded evidence",
+          "name": "Require build retention LNX nested restart R1 and sealed evidence",
           "if": "${{ always() }}",
-          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','verify-image','selfcheck','gate','supplement','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('FULL_TECHNICAL_GATE_PASS; target resource acceptance NOT_RUN')\nPY",
+          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','build','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('COMPOSITE_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
           "env": {
             "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",

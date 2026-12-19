@@ -1,4 +1,4 @@
-"""Manual full technical CI orchestration; immutable image verification, no builds/deployment."""
+"""Manual composite image build and addressed Linux preflight only; no full Gate or deployment."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
@@ -55,7 +55,7 @@ def sha40(s):
 
 
 def driver_argv(mode, image, root):
-    check(mode in ('selfcheck', 'gate', 'collect'), 'FROZEN_DRIVER_MODE_REQUIRED')
+    check(mode in ('selfcheck', 'collect'), 'FROZEN_DRIVER_MODE_REQUIRED')
     check(bool(re.fullmatch(r'ghcr\.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:[0-9a-f]{64}', image)), 'IMMUTABLE_GATE_IMAGE_REQUIRED')
     return ['sudo', '-n', '/usr/bin/python3.12', '-B', '-m', 'validation.v330_ci_driver_v4',
             '--mode', mode, '--image', image, '--evidence', str(root / 'evidence/containers'),
@@ -68,7 +68,7 @@ def resource_limits(cpu, memory, free):
     check(free >= 30 * 1024**3, 'FULL_GATE_DISK_RESERVE_30G_INSUFFICIENT')
 
 
-def source_identity(stage):
+def product_identity(stage):
     rows = json.loads((HERE / 'package/CANDIDATE-TREE.json').read_bytes())['entries']
     actual = {p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file() or p.is_symlink()}
     check(actual == {r['path'] for r in rows}, 'EFFECTIVE_SOURCE_FILE_SET')
@@ -83,15 +83,16 @@ def source_identity(stage):
 def ancestry(git, ci, ci_tree, product):
     check(product == '2a81abdde120149860c1809b115428922a703fe9', 'EXACT_PRODUCT_AS')
     check(git('rev-parse', 'HEAD') == ci and git('rev-parse', 'HEAD^{tree}') == ci_tree, 'CI_IDENTITY')
-    chain = [ci, '5a74e21e9f03af87b56295003979c91af5c0ddf0', 'eda8335feaa8387b60585f552f6f5d3761da71d3',
+    chain = [ci, '3a0e230036904778686b38d5ea2680fb049afc4e', '5a74e21e9f03af87b56295003979c91af5c0ddf0', 'eda8335feaa8387b60585f552f6f5d3761da71d3',
              'bcd2c984c504edec6d0f96c7c0a144d29caefc74',
              'bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683', product, CONFIG['baseCommit']]
     for child, parent in zip(chain, chain[1:]):
         check(git('rev-list', '--parents', '-n', '1', child).split() == [child, parent], 'EXACT_ANCESTRY:' + child)
-    for commit, tree in [(chain[1], '8589b8445b6b3720a1b6758a8b83780347ee5750'),
-                         (chain[2], '1bd445993b1d7f2ab9d811f9df5fecb8273d370e'),
-                         (chain[3], '7fa1ce01e52527e59684be9d9931af283fc942d1'),
-                         (chain[4], 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe'),
+    for commit, tree in [(chain[1], '17f98e1c509bddccb5a577126e4c3cd7680bcfc4'),
+                         (chain[2], '8589b8445b6b3720a1b6758a8b83780347ee5750'),
+                         (chain[3], '1bd445993b1d7f2ab9d811f9df5fecb8273d370e'),
+                         (chain[4], '7fa1ce01e52527e59684be9d9931af283fc942d1'),
+                         (chain[5], 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe'),
                          (product, CONFIG['productTree'])]:
         check(git('rev-parse', commit + '^{tree}') == tree, 'EXACT_ANCESTOR_TREE:' + commit)
 
@@ -108,7 +109,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'full-technical-gate', 'FULL_TECHNICAL_ONLY')
+    check(os.environ['OPERATION'] == 'composite-linux-preflight', 'FULL_TECHNICAL_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -153,6 +154,8 @@ def prepare(root):
     # The accepted materializer's ownership marker is service metadata, not product input.
     marker = root / 'source/.v330-stage-owner.json'
     save(root / 'evidence/host/STAGE-OWNER.json', json.loads(marker.read_bytes())); marker.unlink()
+    save(root / 'evidence/host/PRODUCT-BEFORE.json', product_identity(root / 'source'))
+    deliver_composite(root / 'source')
     save(root / 'evidence/host/SOURCE-BEFORE.json', source_identity(root / 'source'))
     for p in (root / 'source').rglob('*'):
         if p.is_file(): p.chmod(0o555 if p.stat().st_mode & 0o111 else 0o444)
@@ -225,13 +228,29 @@ def provenance_identity(slsa, kind, origin, input_image=None):
         args = slsa['invocation']['parameters']['args']; path = slsa['invocation']['configSource']['entryPoint']
         graph = slsa.get('buildConfig', {}).get('llbDefinition')
     check(isinstance(graph, list) and bool(graph), 'PROVENANCE_MODE_MAX_REQUIRED')
-    expected_path = 'Dockerfile' if kind == 'input' else 'validation/Dockerfile.v330-gate-v3'
+    expected_path = ('delta/validation/Dockerfile.v330-gate-v4' if kind == 'composite' else 'Dockerfile' if kind == 'input' else 'validation/Dockerfile.v330-gate-v3')
     check(path in (expected_path, Path(expected_path).name), 'PROVENANCE_DOCKERFILE')
-    for key, value in {'org.opencontainers.image.revision': '2a81abdde120149860c1809b115428922a703fe9',
-                       'pqm.source.tree': CONFIG['productTree'], 'pqm.package.manifest': CONFIG['packageManifestSHA256'],
-                       'org.opencontainers.image.source': 'https://github.com/' + CONFIG['repository']}.items():
-        check(args.get('label:' + key) == value, 'PROVENANCE_SOURCE_LABEL:' + key)
-    if kind == 'gate': check(args.get('build-arg:PQM_INPUT_IMAGE') == input_image, 'PROVENANCE_IMMUTABLE_INPUT_FROM')
+    if kind == 'composite':
+        required_args={'PQM_VALIDATION_MANIFEST_SHA256':CONFIG['composite']['manifestSHA256'],
+            'PQM_EFFECTIVE_SOURCE_TREE':CONFIG['composite']['effectiveTree'],'PQM_VALIDATION_DELTA_TREE':CONFIG['composite']['validationTree']}
+        for key,value in required_args.items():check(args.get('build-arg:'+key)==value,'COMPOSITE_PROVENANCE_ARG:'+key)
+        # FROM is literal in the sealed Dockerfile. Require an exact base reference
+        # in max LLB/resolved materials, mapped through the verified index/runtime.
+        graph_text=json.dumps(graph,sort_keys=True)
+        dependencies=(definition.get('resolvedDependencies',[]) if 'buildDefinition' in slsa else slsa.get('materials',[]))
+        check(base_binding(graph_text,dependencies),'COMPOSITE_PROVENANCE_BASE')
+        def no_exec(value):
+            if isinstance(value,dict):
+                check('exec' not in value,'UNEXPECTED_COMPOSITE_RUN_DEPENDENCY_REINSTALL')
+                for child in value.values():no_exec(child)
+            elif isinstance(value,list):
+                for child in value:no_exec(child)
+        no_exec(graph)
+        for key,value in image_labels(kind).items():
+            if 'label:'+key in args:check(args['label:'+key]==value,'COMPOSITE_LABEL_ARG:'+key)
+    else:
+        for key,value in image_labels(kind).items():check(args.get('label:'+key)==value,'PROVENANCE_SOURCE_LABEL:'+key)
+        if kind!='input':check(args.get('build-arg:PQM_INPUT_IMAGE')==input_image,'PROVENANCE_IMMUTABLE_INPUT_FROM')
     # Run binding is anchored by the exact sealed primary receipt and immutable digests.
     # If registry provenance also exposes GitHub run fields, none may contradict it.
     found = {}
@@ -318,10 +337,8 @@ def registry_image(root, env, builder, kind, destination, metadata, origin, expe
         '--format', '{{json .Image}}', image], root, kind + '-registry-config', env=env, timeout=60))
     if 'linux/amd64' in image_config: image_config = image_config['linux/amd64']
     check(image_config['os'] == 'linux' and image_config['architecture'] == 'amd64', 'REGISTRY_CONFIG_PLATFORM')
-    for key, value in {'org.opencontainers.image.revision': '2a81abdde120149860c1809b115428922a703fe9',
-                       'pqm.source.tree': CONFIG['productTree'], 'pqm.package.manifest': CONFIG['packageManifestSHA256'],
-                       'org.opencontainers.image.source': 'https://github.com/' + CONFIG['repository']}.items():
-        check(image_config['config']['Labels'].get(key) == value, 'REGISTRY_CONFIG_SOURCE_LABEL:' + key)
+    for key,value in image_labels(kind).items():
+        check(image_config['config']['Labels'].get(key)==value,'REGISTRY_CONFIG_SOURCE_LABEL:'+key)
     provenance = json.loads(call(['docker', 'buildx', '--builder', builder, 'imagetools', 'inspect',
         '--format', '{{json .Provenance}}', image], root, kind + '-registry-provenance', env=env, timeout=60))
     # Buildx emits a bare object for one platform and a platform map for multiple platforms.
@@ -337,40 +354,160 @@ def registry_image(root, env, builder, kind, destination, metadata, origin, expe
     return result
 
 
-def verify_image(root):
-    spec = CONFIG['gateReuse']
-    origin = primary_origin(HERE / spec['evidenceFile'], spec)
-    save(root / 'evidence/host/PRIMARY-GATE-BUILD-RECEIPT.json', origin)
-    verification_run = {'runId': os.environ['GITHUB_RUN_ID'], 'attempt': os.environ['GITHUB_RUN_ATTEMPT'],
-                        'ciSHA': os.environ['EXPECTED_CI_SHA']}
-    check(verification_run['runId'] != origin['runId'] and verification_run['attempt'] == '1', 'NEW_VERIFICATION_RUN_REQUIRED')
-    auth = root / 'docker-auth'; auth.mkdir(mode=0o700)
-    env = dict(os.environ, DOCKER_CONFIG=str(auth), BUILDX_CONFIG=str(auth / 'buildx'))
-    env.pop('GHCR_TOKEN', None); env.pop('BUILDX_BUILDER', None)
-    receipt = {'status': 'FAIL', 'role': 'NEW_GATE_VERIFICATION_RECEIPT',
-               'verificationRun': verification_run, 'originalBuildRun': {k:origin[k] for k in ('runId','attempt','ciSHA')},
-               'rebuildAllowed': False, 'image': spec['image']}
+def manifest_data():
+    path=HERE/CONFIG['composite']['manifest'];check(digest(path)==CONFIG['composite']['manifestSHA256'],'VALIDATION_MANIFEST_SHA')
+    check((path.parent/'VALIDATION-SEAL.sha256').read_text().split()==[CONFIG['composite']['manifestSHA256'],'VALIDATION-MANIFEST.json'],'VALIDATION_MANIFEST_SEAL')
+    data=json.loads(path.read_bytes());check(digest(HERE/CONFIG['composite']['contract'])==CONFIG['composite']['contractSHA256'],'SEALED_R1_CONTRACT')
+    contract=json.loads((HERE/CONFIG['composite']['contract']).read_bytes())
+    from ci_integrity import tree
+    check(data['product']['AS']=='2a81abdde120149860c1809b115428922a703fe9' and data['product']['tree']==CONFIG['productTree'] and len(data['product']['files'])==1452,'PRODUCT_BINDING')
+    check(tree(data['product']['files'])==data['product']['tree'],'SEPARATE_PRODUCT_TREE')
+    rows=data['validation']['files'];check(len(rows)==19 and tree(rows)==data['validation']['tree']==CONFIG['composite']['validationTree'],'VALIDATION19_TREE')
+    check(len({x['path'] for x in data['product']['files']+rows})==1471 and tree(data['product']['files']+rows)==data['effective']['tree']==CONFIG['composite']['effectiveTree'],'COMPOSITE1471_TREE')
+    check(contract['productAS']==data['product']['AS'] and contract['productTree']==data['product']['tree'] and contract['validationTree']==data['validation']['tree'] and contract['effectiveTree']==data['effective']['tree'] and contract['validationManifestSha256']==CONFIG['composite']['manifestSHA256'],'R1_IDENTITY_BINDING')
+    check(len(contract['separateR1Tests']['ids'])==len(set(contract['separateR1Tests']['ids']))==10 and contract['linuxBlockingAddition']['allowSkip'] is False,'MANDATORY_R1_TEN')
+    check(contract['linuxBlockingAddition']['command']==['python','-B','validation/v330_lnx3_r1_checks.py','--require-linux','--output','/evidence/lnx3-r1/results.json'],'EXACT_R1_COMMAND')
+    return data,contract
+
+
+def deliver_composite(stage):
+    data,_=manifest_data();delta=HERE/'composite/delta'
+    check({p.relative_to(delta).as_posix() for p in delta.rglob('*') if p.is_file() or p.is_symlink()}=={x['path'] for x in data['validation']['files']},'EXACT_DELIVERED19')
+    for row in data['validation']['files']:
+        source=delta/row['path'];dest=stage/row['path']
+        check(not source.is_symlink() and digest(source)==row['sha256'] and blob(source.read_bytes())==row['oid'],'VALIDATION_FILE_BYTES')
+        check(not dest.exists() and not dest.is_symlink() and dest.resolve().is_relative_to(stage.resolve()),'PRODUCT_OVERLAY_FORBIDDEN')
+        dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest)
+
+
+def source_identity(stage):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('accepted_composite_verifier',stage/'validation/v330_gate_source_v4.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module.verify(stage,HERE/CONFIG['composite']['manifest'],CONFIG['composite']['manifestSHA256'])
+
+
+def image_labels(kind):
+    if kind=='composite':return {
+        'org.opencontainers.image.revision':'validation-v4:'+CONFIG['composite']['manifestSHA256'],
+        'org.opencontainers.image.source':'','pqm.source.tree':CONFIG['composite']['effectiveTree'],'pqm.package.manifest':'',
+        'pqm.product.package.manifest':CONFIG['packageManifestSHA256'],'pqm.product.as':'2a81abdde120149860c1809b115428922a703fe9',
+        'pqm.product.tree':CONFIG['productTree'],'pqm.validation.manifest.sha256':CONFIG['composite']['manifestSHA256'],
+        'pqm.validation.tree':CONFIG['composite']['validationTree']}
+    return {'org.opencontainers.image.revision':'2a81abdde120149860c1809b115428922a703fe9','pqm.source.tree':CONFIG['productTree'],
+            'pqm.package.manifest':CONFIG['packageManifestSHA256'],'org.opencontainers.image.source':'https://github.com/'+CONFIG['repository']}
+
+
+def base_binding(graph_text,dependencies):
+    import urllib.parse
+    expected=CONFIG['gateReuse'];image=expected['image'];repo=image.split('@')[0]
+    permitted={image,repo+'@'+expected['runtimeManifestDigest']};sources=[]
+    def walk(value):
+        if isinstance(value,dict):
+            source=value.get('source')
+            if isinstance(source,dict) and isinstance(source.get('identifier'),str) and source['identifier'].startswith('docker-image://'):
+                sources.append(source['identifier'].removeprefix('docker-image://'))
+            for child in value.values():walk(child)
+        elif isinstance(value,list):
+            for child in value:walk(child)
+    walk(json.loads(graph_text))
+    # Only actual LLB source identifiers count, never an unrelated label/string.
+    if not sources or not set(sources)<=permitted:return False
+    material_found=False
+    for dep in dependencies:
+        uri=urllib.parse.unquote(dep.get('uri',''))
+        if not uri.startswith('pkg:docker/'):continue
+        name=uri.removeprefix('pkg:docker/').split('?',1)[0].split('@',1)[0]
+        if name!=repo:return False
+        value=dep.get('digest',{}).get('sha256')
+        if value not in (image.split(':')[-1],expected['runtimeManifestDigest'].split(':')[-1]):return False
+        query=urllib.parse.parse_qs(uri.partition('?')[2])
+        if 'digest' in query and query['digest']!=['sha256:'+value]:return False
+        material_found=True
+    return not dependencies or material_found
+
+
+def builder_ready(output,name):
+    fields={}
+    for line in output.splitlines():
+        key,sep,value=line.strip().partition(':')
+        if sep:fields.setdefault(key,[]).append(value.strip())
+    check(fields.get('Name',[None])[0]==name and fields.get('Driver')==['docker-container'],'EXPLICIT_DOCKER_CONTAINER_BUILDER')
+    check(fields.get('Status') and all(s=='running' for s in fields['Status']),'BUILDER_NOT_RUNNING')
+    check(any('linux/amd64' in p for p in fields.get('Platforms',[])),'BUILDER_AMD64_REQUIRED')
+
+
+def build_context(root):
+    data,_=manifest_data();context=root/'build-context';context.mkdir(exist_ok=False)
+    for row in data['validation']['files']:
+        source=root/'source'/row['path'];check(digest(source)==row['sha256'],'BUILD_DELTA_SOURCE')
+        dest=context/'delta'/row['path'];dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest)
+    shutil.copyfile(HERE/CONFIG['composite']['manifest'],context/'VALIDATION-MANIFEST.json')
+    check({p.relative_to(context).as_posix() for p in context.rglob('*') if p.is_file()}=={'VALIDATION-MANIFEST.json',*('delta/'+x['path'] for x in data['validation']['files'])},'MINIMAL_BUILD_CONTEXT')
+    save(root/'evidence/host/BUILD-CONTEXT.json',{'files':20,'validationFiles':19,'productFilesCopied':0,'manifestSHA256':CONFIG['composite']['manifestSHA256'],'validationTree':CONFIG['composite']['validationTree'],'effectiveTree':CONFIG['composite']['effectiveTree']})
+    return context
+
+
+def require_tag_absent(root,env,builder,tag):
+    args=['docker','buildx','--builder',builder,'imagetools','inspect',tag]
+    p=subprocess.run(args,env=env,capture_output=True,text=True,timeout=60)
+    save(root/'evidence/host/TAG-ABSENCE.json',{'argv':args,'exitCode':p.returncode,'stdout':redacted(p.stdout),'stderr':redacted(p.stderr)})
+    text=(p.stdout+' '+p.stderr).lower()
+    check(p.returncode!=0 and ('not found' in text or 'manifest unknown' in text) and not any(x in text for x in ('unauthorized','denied','forbidden','timeout','timed out')),'TAG_EXISTING_OR_ABSENCE_UNPROVEN')
+
+
+def build(root):
+    token=os.environ.get('GHCR_TOKEN');check(bool(token),'EPHEMERAL_BUILD_TOKEN_REQUIRED')
+    # Exclusive intent rejects re-entry after any partial build; no automatic rebuild.
+    with (root/'evidence/host/BUILD-INTENT.json').open('x') as f:json.dump({'maximumGateBuilds':1,'inputBuilds':0,'retry':False},f)
+    data,_=manifest_data();origin=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse'])
+    save(root/'evidence/host/PRIMARY-BASE-BUILD-RECEIPT.json',origin)
+    new={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}
+    check(new['attempt']=='1' and new['runId']!=origin['runId'],'NEW_RUN_ATTEMPT1_REQUIRED')
+    auth=root/'docker-auth';auth.mkdir(mode=0o700);builder='pqm-v330-'+new['runId']+'-'+new['attempt']
+    check(re.fullmatch(r'pqm-v330-[0-9]+-[0-9]+',builder),'UNIQUE_BUILDER_NAME')
+    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=builder);env.pop('GHCR_TOKEN',None)
+    created=False
     try:
-        token = os.environ.get('GHCR_TOKEN'); check(bool(token), 'EPHEMERAL_READ_TOKEN_REQUIRED')
-        call(['docker', 'login', 'ghcr.io', '--username', os.environ['GITHUB_ACTOR'], '--password-stdin'], root, 'registry-login', env=env, stdin=token, timeout=60)
-        # imagetools is a registry reader, not a build. No builder is created or bootstrapped.
-        proof = registry_image(root, env, 'default', 'gate', CONFIG['registry']['gate'],
-            origin['originalMetadata'], receipt['originalBuildRun'], expected=spec, input_image=CONFIG['inputReuse']['image'])
-        call(['docker','pull','--platform','linux/amd64',spec['image']],root,'pull-gate',env=env,timeout=600)
-        info = json.loads(call(['docker','image','inspect',spec['image']],root,'image-inspect',env=env))[0]
-        check(info['Os']=='linux' and info['Architecture']=='amd64', 'IMAGE_PLATFORM')
-        check(info['Config']['User']=='10001:10001', 'IMAGE_UID')
-        check(info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v3.py'], 'IMAGE_GATE_ENTRYPOINT')
-        check(spec['image'] in info['RepoDigests'] and info['Id']==proof['configDigest'], 'ACTUAL_PULL_IDENTITY')
-        check(shutil.disk_usage(root).free >= 30*1024**3, 'POST_PULL_DISK_RESERVE_30G')
-        save(root/'evidence/host/IMAGES.json', {'gate':spec['image']})
-        save(root/'evidence/host/SOURCE-AFTER-VERIFY.json',source_identity(root/'source'))
-        receipt.update(status='PASS',registryProof=proof,pulledConfig=info['Id'],imageBytes=info['Size'])
-    except BaseException as error:
-        receipt['error']=redacted(type(error).__name__+': '+str(error)); raise
+        names=call(['docker','buildx','ls','--format','{{.Name}}'],root,'builder-list',env=env,timeout=60)
+        check(builder not in [n.strip().rstrip('*') for n in names.splitlines()],'BUILDER_NAME_CONFLICT')
+        call(['docker','buildx','create','--name',builder,'--driver','docker-container'],root,'builder-create',env=env,timeout=60);created=True
+        builder_ready(call(['docker','buildx','inspect',builder,'--bootstrap','--timeout','120s'],root,'builder-bootstrap',env=env,timeout=150),builder)
+        call(['docker','login','ghcr.io','--username',os.environ['GITHUB_ACTOR'],'--password-stdin'],root,'registry-login',env=env,stdin=token,timeout=60)
+        base=registry_image(root,env,builder,'base',CONFIG['registry']['gate'],origin['originalMetadata'],{k:origin[k] for k in ('runId','attempt','ciSHA')},expected=CONFIG['gateReuse'],input_image=CONFIG['inputReuse']['image'])
+        save(root/'evidence/host/BASE-VERIFICATION.json',{'status':'PASS','originalBuildRun':{k:origin[k] for k in ('runId','attempt','ciSHA')},'verificationRun':new,'proof':base})
+        context=build_context(root)
+        tag=CONFIG['composite']['destination']+':lnx3r1-'+CONFIG['composite']['validationTree']+'-'+new['runId']+'-'+new['attempt']
+        require_tag_absent(root,env,builder,tag)
+        metadata=root/'evidence/host/build-composite.json'
+        args=['docker','buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(metadata),'-t',tag,
+              '-f',str(context/'delta/validation/Dockerfile.v330-gate-v4'),
+              '--build-arg','PQM_VALIDATION_MANIFEST_SHA256='+CONFIG['composite']['manifestSHA256'],
+              '--build-arg','PQM_VALIDATION_DELTA_TREE='+CONFIG['composite']['validationTree'],
+              '--build-arg','PQM_EFFECTIVE_SOURCE_TREE='+CONFIG['composite']['effectiveTree'],str(context)]
+        call(args,root,'build-composite-logs',env=env,timeout=900)
+        proof=registry_image(root,env,builder,'composite',CONFIG['composite']['destination'],json.loads(metadata.read_bytes()),new)
+        image=proof['image'];call(['docker','pull','--platform','linux/amd64',image],root,'pull-composite',env=env,timeout=600)
+        info=json.loads(call(['docker','image','inspect',image],root,'image-inspect',env=env))[0]
+        check(info['Id']==proof['configDigest'] and image in info['RepoDigests'] and info['Os']=='linux' and info['Architecture']=='amd64','COMPOSITE_PULL_IDENTITY')
+        check(info['Config']['User']=='10001:10001' and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py'] and info['Config']['WorkingDir']=='/app','IMAGE_EXECUTION_IDENTITY')
+        for key,value in image_labels('composite').items():check(info['Config']['Labels'].get(key)==value,'PULLED_LABEL:'+key)
+        actual_env=dict(v.split('=',1) for v in info['Config']['Env'] if '=' in v)
+        check(actual_env.get('PQM_V330_VALIDATION_MANIFEST')=='/gate-provenance/VALIDATION-MANIFEST.json' and actual_env.get('PQM_V330_VALIDATION_MANIFEST_SHA256')==CONFIG['composite']['manifestSHA256'],'PULLED_MANIFEST_ENV')
+        save(root/'evidence/host/IMAGES.json',{'gate':image,'base':CONFIG['gateReuse']['image']})
+        save(root/'evidence/host/COMPOSITE-BUILD-RECEIPT.json',{'status':'PASS','buildRun':new,'tag':tag,'digest':image,'proof':proof,'imageBytes':info['Size'],'inputBuilds':0,'dependencyReinstalls':0})
+        save(root/'evidence/host/SOURCE-AFTER-BUILD.json',source_identity(root/'source'))
+        check(shutil.disk_usage(root).free>=30*1024**3,'POST_BUILD_DISK_RESERVE_30G')
     finally:
-        save(root/'evidence/host/GATE-REUSE-VERIFICATION.json',receipt)
-        if auth.is_dir() and auth.parent==root: shutil.rmtree(auth)
+        primary=sys.exc_info()[1]
+        try:
+            if created:
+                try:call(['docker','buildx','rm',builder],root,'builder-cleanup',env=env,timeout=60)
+                except BaseException as e:
+                    save(root/'evidence/host/BUILDER-CLEANUP-FAIL.json',{'error':redacted(repr(e)),'primaryPreserved':primary is not None})
+                    if primary is None:raise
+        finally:
+            if auth.is_dir() and auth.parent==root:shutil.rmtree(auth)
 
 
 def current(root):
@@ -389,236 +526,194 @@ def current(root):
     print(json.dumps({'status': 'PASS', 'scenarios': 4, 'uid': 10001, 'image': image}))
 
 
-def probe(root, mode):
-    image = json.loads((root / 'evidence/host/IMAGES.json').read_bytes())['gate']
-    call(driver_argv(mode, image, root), root, 'driver-' + mode, cwd=root / 'source', timeout=480 if mode in ('selfcheck','collect') else 180)
-    if mode == 'selfcheck':
-        call(['sudo', '-n', '/usr/bin/python3.12', '-B', str(Path(__file__).resolve()), 'verify-current', '--root', str(root)], root, 'verify-current', timeout=90)
-
-
-def required_inventory(source=None):
-    """Read frozen catalogs/AST only. No product test is loaded or executed here."""
-    import ast
-    source = Path(source or HERE/'package/candidate')
-    def load(name): return json.loads((source/'validation'/name).read_bytes())
-    current_ids=load('v330_gate_current_ids_v3.json')
-    history=load('v330_gate_history_ids.json')
-    jobs=[{'name':n,'kind':'unittest','expected':s['ids']} for n,s in current_ids.items()]
-    jobs += [{'name':'notice-process-restart','kind':'json','expected':None},
-             {'name':'full-current-2565','kind':'regression','expected':None}]
-    jobs += [{'name':n,'kind':'history','expected':s['ids']} for n,s in history.items()]
-    jobs += [{'name':'document-history-ten','kind':'document','expected':None}]
-    jobs += [{'name':'document-negative-'+n,'kind':'negative','expected':n} for n in ('empty','missing','not-executed')]
-    jobs += [{'name':'browser-'+n,'kind':'json','expected':None} for n in ('reader','successor')]
-    names=['one-'+str(n) for n in (100,500,1000,10000)]+['hundred-tasks']
-    names += [str(n)+'-'+str(reg)+'-'+str(tasks) for n,reg in ((10000,31069),(10000,100000)) for tasks in (False,True)]
-    jobs += [{'name':'resource-'+n,'kind':'resource','expected':None} for n in names]
-    jobs += [{'name':'large-first-preview','kind':'preview','expected':None}]
-    prior=load('v330_gate_prior_ids.json')['ids']
-    platform_ids=[]
-    for name in ('test_sandbox_execution_transport','test_google_writer_prewrite_stage_contract'):
-        module=ast.parse((source/(name+'.py')).read_bytes())
-        for cls in [x for x in module.body if isinstance(x,ast.ClassDef)]:
-            for method in [x for x in cls.body if isinstance(x,ast.FunctionDef) and x.name.startswith('test_')]:
-                if any(isinstance(x,ast.Attribute) and x.attr in ('skipUnless','skipTest') for x in ast.walk(method)):
-                    platform_ids.append(name+'.'+cls.name+'.'+method.name)
-    methods=next(ast.literal_eval(n.value) for n in ast.parse((source/'validation/v330_gate_document_history.py').read_bytes()).body
-                 if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='METHODS' for t in n.targets))
-    replace={'test_text_newlines_are_portable_and_binary_is_byte_exact','test_github_and_render_require_current_and_historical_checks'}
-    docs=[('validation.v329_completed_test_document_release_integrity_v1' if n in replace else 'test_document_release_integrity_v1')+'.DocumentReleaseIntegrity.'+n for n in methods]
-    result={'gateJobs':jobs,'current':current_ids,'regression':prior,'routedSlots':load('v330_gate_mapping_v3.json')['slots'],
-            'history':history,'document':docs,'platform':platform_ids,
-            'targeted':json.loads((HERE/'package/TARGETED-IDS.json').read_bytes()),
-            'scope':'all','strictLinux':True,'targetResourceAcceptance':'NOT_RUN'}
-    check(len(jobs)==57 and sum(len(s['ids']) for s in current_ids.values())==142, 'CURRENT_OR_GATE_CATALOG_COUNT')
-    check(len(prior)==2565 and len(result['routedSlots'])==16 and len(history)==25 and sum(len(s['ids']) for s in history.values())==84, 'REGRESSION_HISTORY_COUNT')
-    check(len(docs)==10 and len(platform_ids)==10 and set(platform_ids)<=set(prior) and len(result['targeted'])==18,'PLATFORM_DOCUMENT_TARGETED_COUNT')
-    return result
-
-
-def container_contract(info,folder,image):
-    check(info['Config']['Image']==image and info['Config']['User']=='10001:10001','FULL_IMAGE_UID')
-    h=info['HostConfig']
-    check(h['Memory']==12*1024**3 and h['NanoCpus']==3*10**9 and h['ShmSize']==1024**3,'FULL_CGROUP_LIMITS')
-    check(h['ReadonlyRootfs'] is True and h['NetworkMode']=='none' and h['Tmpfs']=={'/tmp':'rw,nosuid,nodev,size=8g'},'FULL_ISOLATION')
-    mounts=[m for m in info['Mounts'] if m['Type']=='bind']
-    check(len(mounts)==2 and {m['Destination'] for m in mounts}=={'/evidence','/gate-inputs/closure'},'FULL_MOUNT_SET')
-    for m in mounts:
-        expected=folder if m['Destination']=='/evidence' else HERE/'package/closure'
-        check(Path(m['Source']).resolve()==expected.resolve() and m['RW'] is (m['Destination']=='/evidence'),'FULL_MOUNT_IDENTITY')
-
-
-def stop_owned(root,folder,image):
-    """Only quiesce a current-run container after immutable ID/name/image proof."""
-    ledger=folder/'host-commands.json'
-    if not ledger.is_file(): return
-    rows=json.loads(ledger.read_bytes())
-    creates=[r for r in rows if r.get('args',[])[:2]==['docker','create'] and r.get('exitCode')==0]
-    check(len(creates)<=1,'MULTIPLE_OWNED_CREATES')
-    if not creates:return
-    r=creates[0];target=r['stdout'].strip();args=r['args'];name=args[args.index('--name')+1]
-    check(re.fullmatch('[0-9a-f]{64}',target) and re.fullmatch(r'pqm-v330-(?:v3|extra)-[0-9a-f]{16}',name),'STOP_OWNERSHIP_LEDGER')
-    info=json.loads(call(['docker','inspect',target],root,'quiesce-'+name,timeout=30))[0]
-    check(info['Id']==target and info['Name'].lstrip('/')==name and info['Config']['Image']==image,'STOP_OWNERSHIP_IDENTITY')
-    container_contract(info,folder,image) if name.startswith('pqm-v330-extra-') or folder.name=='full-gate' else None
-    if info['State']['Running']:
-        call(['docker','stop','--time','10',target],root,'stop-'+name,timeout=30)
-        call(['docker','wait',target],root,'stop-wait-'+name,timeout=30)
-        after=json.loads(call(['docker','inspect',target],root,'stopped-'+name,timeout=30))[0]
-        check(after['State']['Running'] is False,'OWNED_CONTAINER_NOT_STOPPED')
-
-
-def history_path_binding(root,create=False):
-    # Frozen history receipts store /evidence/gate/... and the external checker
-    # resolves that absolute path. Map it to the very same owned host files.
-    # No receipt bytes, accounting routines or Docker mounts are changed.
-    alias=Path('/evidence');target=(root/'evidence/containers/full-gate').resolve()
-    if create:
-        check(not alias.exists() and not alias.is_symlink(),'HOST_EVIDENCE_PATH_ALREADY_OCCUPIED')
-        alias.symlink_to(target,target_is_directory=True)
-    check(alias.is_symlink() and alias.readlink()==target,'HOST_EVIDENCE_ALIAS_IDENTITY')
-    check(alias.resolve()==target,'HOST_EVIDENCE_ALIAS_RESOLUTION')
-    receipt=root/'evidence/host/HISTORY-PATH-BINDING.json'
-    proof={'status':'PASS','alias':str(alias),'target':str(target),'receiptBytesChanged':False,'createdByCurrentRun':True,'root':str(root)}
-    if not create:check(receipt.is_file() and json.loads(receipt.read_bytes())==proof,'HOST_EVIDENCE_ALIAS_OWNER_RECEIPT')
-    save(receipt,proof)
-
-
-def full_gate(root):
-    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
-    current(root)  # Current run root and its four fresh immutable-ID receipts only.
-    required=required_inventory();save(root/'evidence/host/REQUIRED-INVENTORIES.json',required)
-    check(os.getuid()==0,'ROOT_HOST_COLLECTOR_REQUIRED')
-    history_path_binding(root,create=True)
-    args=driver_argv('gate',image,root)
-    timeout=False
-    with (root/'evidence/host/full-gate.stdout.log').open('w') as out,(root/'evidence/host/full-gate.stderr.log').open('w') as err:
+def probe(root,mode):
+    check(mode in ('selfcheck','collect') and os.getuid()==0,'ROOT_HOST_CONTROLLER_REQUIRED')
+    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];args=driver_argv(mode,image,root)
+    timed_out=False
+    with (root/('evidence/host/driver-'+mode+'.stdout.log')).open('w') as out,(root/('evidence/host/driver-'+mode+'.stderr.log')).open('w') as err:
         p=subprocess.Popen(args,cwd=root/'source',stdout=out,stderr=err,start_new_session=True)
-        try: code=p.wait(timeout=240*60)
+        try:code=p.wait(timeout=480)
         except subprocess.TimeoutExpired:
-            timeout=True;os.killpg(p.pid,signal.SIGTERM)
+            timed_out=True;os.killpg(p.pid,signal.SIGTERM)
             try:p.wait(timeout=10)
             except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);p.wait(timeout=10)
             code=p.returncode
         finally:
-            save(root/'evidence/host/driver-gate.json',{'argv':args,'exitCode':p.returncode,'timeout':timeout,'deadlineSeconds':240*60})
-            if timeout:stop_owned(root,root/'evidence/containers/full-gate',image)
-    check(not timeout and code==0,'FULL_GATE_FAIL_OR_TIMEOUT')
-    verify_full(root,required)
+            save(root/('evidence/host/driver-'+mode+'.json'),{'argv':args,'exitCode':p.returncode,'timeout':timed_out,'deadlineSeconds':480})
+            if timed_out:
+                for folder in (root/'evidence/containers').glob('*'):stop_owned(root,folder,image)
+    check(not timed_out and code==0,'DRIVER_FAIL_OR_TIMEOUT:'+mode)
+    if mode=='selfcheck':current(root)
 
 
-def verify_full(root,required=None):
-    sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
-    from validation.v330_gate_artifacts_v3 import verify
-    required=required or required_inventory()
-    folder=root/'evidence/containers/full-gate';output=folder/'gate'
-    plan=json.loads((output/'PLAN.json').read_bytes())
-    check(plan['scope']=='all' and plan['strictLinux'] is True,'FULL_SCOPE_STRICT_REQUIRED')
-    actual=[{k:j.get(k) for k in ('name','kind','expected')} for j in plan['jobs']]
-    check(actual==required['gateJobs'],'FULL_REQUIRED_PLAN_MISMATCH')
-    history_path_binding(root)
-    proof=verify(output)
-    prior=json.loads((output/'full-current/results.json').read_bytes())
-    for id in required['platform']:
-        rows=[r for r in prior['outcomes'] if r['id']==id]
-        check(rows and all(r['status']=='PASS' for r in rows),'PLATFORM_MUST_EXECUTE:'+id)
-    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
-    latest=folder/'container-inspect-always-after-logs.json'
-    info=json.loads((latest if latest.is_file() else folder/'container-inspect-after-logs.json').read_bytes())[0]
-    container_contract(info,folder,image)
-    receipt={'status':'PASS','artifactProof':proof,'platformExecuted':10,'targetResourceAcceptance':'NOT_RUN'}
-    save(root/'evidence/host/FULL-GATE-ACCOUNTING.json',receipt)
-    return receipt
-
-
-SUPPLEMENT_CODE = '''import contextlib,json,os,pathlib,sys,unittest
-from validation.v330_gate_core import run
-out=pathlib.Path('/evidence');required=json.loads(sys.argv[1]);assert len(required)==18
-os.environ['PQM_CI_E1_R1_PROOFS']=str(out/'fixtures')
-suite=unittest.defaultTestLoader.loadTestsFromName('validation.test_ci_e1_r1_v4')
-with (out/'test.log').open('w',encoding='utf-8') as log,contextlib.redirect_stderr(log):
- result=run(suite,required,out/'results.json')
-raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
+SOURCE_CODE='''import json,os,pathlib,stat,sys
+from validation.v330_gate_source_v4 import verify
+root=pathlib.Path('/app');manifest=pathlib.Path('/gate-provenance/VALIDATION-MANIFEST.json')
+assert sys.platform.startswith('linux') and os.getuid()==10001 and not os.access(root,os.W_OK)
+proof=verify(root,manifest,sys.argv[1]);data=json.loads(manifest.read_bytes());modes=[]
+for row in data['validation']['files']:
+ p=root/row['path'];s=p.stat();assert stat.S_ISREG(s.st_mode) and stat.S_IMODE(s.st_mode)==0o444 and s.st_uid==s.st_gid==0
+ modes.append({'path':row['path'],'mode':oct(stat.S_IMODE(s.st_mode)),'uid':s.st_uid,'gid':s.st_gid})
+for d in (root,root/'validation',root/'docs',manifest.parent):assert d.is_dir() and os.access(d,os.X_OK)
+pathlib.Path('/evidence/source-proof.json').write_text(json.dumps({'status':'PASS','sourceIdentity':proof,'validationModes':modes,'uid':os.getuid()}))
 '''
 
 
-def supplement_collect(root,primary):
+def phase_command(phase):
+    if phase in ('image-source','postidentity'):return ['-B','-c',SOURCE_CODE,CONFIG['composite']['manifestSHA256']]
+    if phase=='preflight':return ['-B','validation/v330_lnx_preflight_v4.py','--mode','linux','--output','/evidence/preflight']
+    if phase=='restart':return ['-B','validation/v330_gate_child_v4.py','validation/v330_notice_restart.py','/evidence/restart.json']
+    if phase=='r1':return ['-B','validation/v330_lnx3_r1_checks.py','--require-linux','--output','/evidence/lnx3-r1/results.json']
+    raise ValueError('UNKNOWN_ADDRESSED_PHASE')
+
+
+def semantic_proof(folder,phase):
+    import importlib.util
+    def load(p):return json.loads((folder/p).read_bytes())
+    if phase in ('image-source','postidentity'):
+        data=load('source-proof.json')
+        proof=data['sourceIdentity'];check(data['status']=='PASS' and data['uid']==10001,'SOURCE_PROOF_UID')
+        check(proof['productAS']=='2a81abdde120149860c1809b115428922a703fe9' and proof['productTree']==CONFIG['productTree'] and proof['productFiles']==1452,'ACTUAL_PRODUCT_SOURCE')
+        check(proof['validationTree']==CONFIG['composite']['validationTree'] and proof['validationFiles']==19 and proof['effectiveTree']==CONFIG['composite']['effectiveTree'] and proof['effectiveFiles']==1471 and proof['manifestSha256']==CONFIG['composite']['manifestSHA256'] and proof['sourceInventoryComplete'] is True,'ACTUAL_COMPOSITE_SOURCE')
+        check(len(data['validationModes'])==19,'ACTUAL_19_FILE_MODES');return data
+    # Reuse the accepted exact accounting function, not test implementations.
+    accounting=HERE/'package/candidate/validation/v330_gate_accounting_v3.py'
+    spec=importlib.util.spec_from_file_location('accepted_exact_accounting',accounting)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    if phase=='r1':
+        _,contract=manifest_data();data=load('lnx3-r1/results.json')
+        proof=module.actual(data,contract['separateR1Tests']['ids'],0)
+        check(all(x['status']=='PASS' for x in data['outcomes']) and data['testsRun']==10,'R1_TEN_PASS_NO_SKIP')
+        probes=load('lnx3-r1/destination-probes.json');check(probes['actualOS'].startswith('linux') and probes['actualLinuxConfirmation'] is True and probes['probes'],'R1_ACTUAL_LINUX_PROBES')
+        for p in probes['probes']:
+            check(p['status']=='PASS','R1_PROBE_STATUS')
+            if 'sourceBefore' in p:check(p['sourceBefore']==p['sourceAfter'] and p['controlBefore']==p['controlAfter'],'R1_SOURCE_SENTINEL_METADATA')
+        return {'status':'PASS','actualMethods':10,'proof':proof,'destinationProbes':len(probes['probes']),'foreignOwnerNegative':'MODEL; actual POSIX ownership checks/stat remain in phase B'}
+    if phase=='restart':
+        d=load('restart.json');check(d['status']=='PASS' and d['actualProcesses']==2 and d['sameOwnedDatabase'] is True and d['tasksUnchanged'] is True and d['noticeBefore']==d['noticeAfter'] and d['noticeBefore']['required'],'ACTUAL_NESTED_RESTART')
+        return d
+    d=load('preflight/PREFLIGHT.json')
+    check(d['status']=='PASS' and d['actualLinux'] is True and d['linuxConfirmation']=='PASS' and d['standardGateJobsExecuted']==0,'ACTUAL_LNX_PREFLIGHT')
+    cases=['private-copy-stat','runtime','messages','taxonomy','taxonomy-http','primary-error-and-cleanup','browser-startup']
+    check([x['name'] for x in d['cases']]==cases and all(x['status']=='PASS' for x in d['cases']),'FULL_PREFLIGHT_CASE_SET')
+    source=d['sourceIdentity'];check(source['effectiveTree']==CONFIG['composite']['effectiveTree'] and source['manifestSha256']==CONFIG['composite']['manifestSHA256'] and source['effectiveFiles']==1471,'PREFLIGHT_SOURCE_IDENTITY')
+    statproof=load('preflight/copy-stat.json');check(statproof['actualLinux'] is True and statproof['sourceBefore']==statproof['sourceAfter'] and statproof['sourceUntouched'] is True and statproof['privateOverlay']=='PASS','ACTUAL_COPY_STAT')
+    check(statproof['sourceBefore']['mode']=='0o444' and statproof['destinationFirst']['uid']==statproof['destinationDuplicate']['uid']==10001 and int(statproof['destinationDuplicate']['mode'],8)&0o200,'PRIVATE_COPY_UID_MODE')
+    runtime=load('preflight/runtime/runtime.json');check(runtime['status']=='PASS' and runtime['actualLinux'] and len(runtime['originalGuardNegatives'])==5 and runtime['serverStartup']=='actual loopback HTTP200','STARTUP_PATH_GUARDS')
+    check(runtime['PROTOCOLS']==runtime['DATA']+'/protocols' and runtime['CACHE']==runtime['DATA']+'/cache' and runtime['DB']==runtime['DATA']+'/pqm_sandbox.sqlite3','ACTUAL_RUNTIME_PATH_BINDING')
+    catalog=json.loads((HERE/'package/candidate/validation/v330_gate_history_ids.json').read_bytes())['run_v329_messages_history_v2.py']
+    history=load('preflight/messages/result.json');module.actual(load('preflight/messages/child-results.json'),catalog['ids'])
+    check(history['status']=='PASS' and history['ids']==catalog['ids'] and history['testsRun']==21 and history['actualChildReport']=='/evidence/preflight/messages/child-results.json','MESSAGES21_CHILD_BINDING')
+    hydrate=load('preflight/messages/hydrate-113.json')
+    original=json.loads((HERE/'package/candidate/validation/fixtures/v329_messages_execution_closure_v2.json').read_bytes())['entries']
+    check(hydrate['status']=='PASS' and hydrate['sourceCount']==113 and hydrate['entries']=={n:e['oid'] for n,e in original.items()},'MESSAGES113_HYDRATION')
+    ids=json.loads((HERE/'package/candidate/validation/v330_gate_current_ids_v3.json').read_bytes())['test_v330_taxonomy']['ids']
+    module.actual(load('preflight/taxonomy.json'),ids)
+    module.actual(load('preflight/taxonomy-http.json'),['test_supplier_manual_classification.ManualClassificationHttpTests.test_admin_post_saves_manual_classification_through_real_http_route'])
+    sites=load('preflight/taxonomy.json.temp-sites.json')+load('preflight/taxonomy-http.json.temp-sites.json');check(len({s['line'] for s in sites})==2,'BOTH_TAXONOMY_TEMP_SITES')
+    processes=load('preflight/cleanup/process-probes.json');check(processes['status']=='PASS' and processes['realOwnedProcesses'] is True and len(processes['probes'])==4,'BROWSER_ERROR_CLEANUP')
+    check([x['result'] for x in processes['probes']]==['PASS','ERROR','ERROR','ERROR'],'PRIMARY_ERRORS_NOT_PASS')
+    browser=load('preflight/browser-startup/browser-startup.json');check(browser['status']=='PASS' and browser['actualBrowserStartup'] and browser['actualLinux'] and (folder/'preflight/browser-startup/startup.png').stat().st_size>0,'ACTUAL_CHROMIUM_STARTUP')
+    return {'status':'PASS','cases':cases,'messages':21,'hydrate':113,'taxonomy':12,'http':1,'originalGuardNegatives':5,'actualBrowserStartup':True}
+
+
+def container_contract(info,folder,image):
+    check(info['Config']['Image']==image and info['Config']['User']=='10001:10001' and info['Config']['WorkingDir']=='/app','ADDRESSED_IMAGE_UID_WORKDIR')
+    h=info['HostConfig'];check(h['Memory']==12*1024**3 and h['NanoCpus']==3*10**9 and h['ShmSize']==1024**3,'ADDRESSED_TECHNICAL_LIMITS')
+    check(h['ReadonlyRootfs'] is True and h['NetworkMode']=='none' and h['Tmpfs']=={'/tmp':'rw,nosuid,nodev,size=8g'},'ADDRESSED_ISOLATION')
+    mounts=[m for m in info['Mounts'] if m['Type']=='bind'];check(len(mounts)==2,'ONLY_TWO_BIND_MOUNTS')
+    by={m['Destination']:m for m in mounts};check(set(by)=={'/evidence','/gate-inputs/closure'},'NO_SHADOW_MOUNTS')
+    check(by['/evidence']['RW'] is True and Path(by['/evidence']['Source']).resolve()==folder.resolve() and by['/gate-inputs/closure']['RW'] is False and Path(by['/gate-inputs/closure']['Source']).resolve()==(HERE/'package/closure').resolve(),'MOUNT_SOURCE_IDENTITY')
+
+
+def addressed_collect(root,phase,primary):
     sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
     from validation.v330_ci_driver_v4 import identity,inspect_current,collect_logs
-    from validation.v330_gate_accounting_v3 import actual
-    folder=root/'evidence/targeted18';target=primary['containerId'];commands=[]
+    folder=root/'evidence/addressed'/phase;target=primary['containerId'];commands=[];record={'status':'FAIL','phase':phase}
     def docker(args,check=True):
         p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=60)
-        commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr})
-        save(folder/'host-commands-always.json',commands)
-        if check and p.returncode:raise RuntimeError('SUPPLEMENT_DOCKER_FAILED')
+        commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr});save(folder/'host-commands-always.json',commands)
+        if check and p.returncode:raise RuntimeError('CURRENT_DOCKER_COLLECTION_FAILED')
         return p
-    result={'status':'FAIL'}
     try:
-        before=inspect_current(docker,folder,'inspect-always',target)
-        logs=collect_logs(docker,folder,'container-always',target)
-        after=inspect_current(docker,folder,'inspect-always-after-logs',target)
-        check(before is not None and after is not None,'SUPPLEMENT_CURRENT_INSPECT')
-        run=identity(after)
-        check(run==identity(before) and run['id']==target and run['name']==primary['container'],'SUPPLEMENT_RUN_IDENTITY')
-        if 'containerIdentity' in primary: check(run==primary['containerIdentity'],'SUPPLEMENT_PRIOR_RUN_IDENTITY')
-        check(after['State']['Running'] is False and after['State']['ExitCode']==0 and after['State']['OOMKilled'] is False and primary['waitExitCode']==0,'SUPPLEMENT_ACTUAL_OUTCOME')
+        before=inspect_current(docker,folder,'inspect-always',target);logs=collect_logs(docker,folder,'container-always',target);after=inspect_current(docker,folder,'inspect-always-after-logs',target)
+        check(before is not None and after is not None,'CURRENT_INSPECT_REQUIRED');run=identity(after)
+        check(run==identity(before) and run['id']==target and run['name']==primary['container'],'ACTUAL_RUN_IDENTITY')
+        if 'containerIdentity' in primary:check(run==primary['containerIdentity'],'PRIMARY_RUN_IDENTITY')
+        check(after['State']['Running'] is False and after['State']['ExitCode']==0 and after['State']['OOMKilled'] is False and primary['waitExitCode']==0,'ACTUAL_EXIT_OOM_WAIT')
         container_contract(after,folder,primary['image'])
-        check(after['Config']['Entrypoint']==['python'] and after['Config']['Cmd']==['-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])],'SUPPLEMENT_COMMAND_IDENTITY')
-        check(logs['status']=='PASS' and logs['exitCode']==0,'SUPPLEMENT_LOGS_REQUIRED')
-        file=folder/logs['logFile'];check(file.stat().st_size==logs['bytes'] and digest(file)==logs['sha256'],'SUPPLEMENT_LOG_BYTES')
-        proof=actual(json.loads((folder/'results.json').read_bytes()),required_inventory()['targeted'],0)
-        check((folder/'test.log').is_file() and (folder/'fixtures').is_dir(),'SUPPLEMENT_CHILD_EVIDENCE')
-        check(all(p.stat().st_uid==10001 for p in folder.rglob('*') if p.is_file() and p.name not in ('EXTERNAL-SUPPLEMENT.json','SUPPLEMENT-ALWAYS.json','host-commands.json','host-commands-always.json') and not p.name.startswith(('inspect-','container-always'))),'SUPPLEMENT_PERSISTED_UID')
-        result.update(status='PASS',containerIdentity=run,accounting=proof,logs=logs)
-    finally:save(folder/'SUPPLEMENT-ALWAYS.json',result)
-    return result
+        check(after['Config']['Entrypoint']==['python'] and after['Config']['Cmd']==phase_command(phase),'ACTUAL_PHASE_COMMAND')
+        check(logs['status']=='PASS' and logs['exitCode']==0 and (folder/logs['logFile']).stat().st_size==logs['bytes'] and digest(folder/logs['logFile'])==logs['sha256'],'MANDATORY_LOG_BYTES')
+        proof=semantic_proof(folder,phase);record.update(status='PASS',containerIdentity=run,logs=logs,proof=proof)
+    finally:save(folder/'ALWAYS-ADDRESSED.json',record)
+    return record
 
 
-def supplement(root):
-    current(root);verify_full(root)
+def addressed(root,phase):
     image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
-    folder=root/'evidence/targeted18';folder.mkdir();os.chown(folder,10001,10001)
-    name='pqm-v330-extra-'+uuid.uuid4().hex[:16];state={'status':'FAIL','image':image,'container':name}
-    commands=[]
+    if phase in ('preflight','restart','r1'):current(root)
+    predecessors={'preflight':['image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
+    for p in predecessors:check(json.loads((root/('evidence/host/PHASE-'+p+'.json')).read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+p)
+    folder=root/'evidence/addressed'/phase;folder.mkdir(parents=True,exist_ok=False);os.chown(folder,10001,10001)
+    name='pqm-v330-addressed-'+uuid.uuid4().hex[:16];state={'status':'FAIL','phase':phase,'image':image,'container':name};commands=[]
     def docker(args,timeout=60):
-        try:
-            p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=timeout)
-            commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr})
-            check(p.returncode==0,'SUPPLEMENT_DOCKER_COMMAND');return p.stdout.strip()
-        finally:save(folder/'host-commands.json',commands)
+        p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=timeout)
+        commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr});save(folder/'host-commands.json',commands)
+        check(p.returncode==0,'ADDRESSED_DOCKER_COMMAND');return p.stdout.strip()
     try:
-        args=['create','--name',name,'--network','none','--read-only','--user','10001:10001',
-              '--memory','12g','--cpus','3','--shm-size','1g','--tmpfs','/tmp:rw,nosuid,nodev,size=8g',
-              '--mount','type=bind,src='+str(folder)+',dst=/evidence',
+        args=['create','--name',name,'--network','none','--read-only','--user','10001:10001','--memory','12g','--cpus','3','--shm-size','1g',
+              '--tmpfs','/tmp:rw,nosuid,nodev,size=8g','--mount','type=bind,src='+str(folder)+',dst=/evidence',
               '--mount','type=bind,src='+str((HERE/'package/closure').resolve())+',dst=/gate-inputs/closure,readonly',
-              '--entrypoint','python',image,'-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])]
-        state['containerId']=docker(args);save(folder/'EXTERNAL-SUPPLEMENT.json',state)
-        docker(['start',state['containerId']]);state['waitExitCode']=int(docker(['wait',state['containerId']],240))
-        state.update(supplement_collect(root,state))
+              '-e','PQM_V330_CLOSURE=/gate-inputs/closure','-e','PQM_V330_JOB_HOME=/evidence/restart-state','--entrypoint','python',image,*phase_command(phase)]
+        state['containerId']=docker(args);save(folder/'EXTERNAL-ADDRESSED.json',state);docker(['start',state['containerId']])
+        try:state['waitExitCode']=int(docker(['wait',state['containerId']],{'preflight':1200,'r1':480}.get(phase,240)))
+        except subprocess.TimeoutExpired:
+            save(folder/'TIMEOUT.json',{'phase':phase,'containerId':state['containerId'],'retry':False});stop_owned(root,folder,image);raise
+        state.update(addressed_collect(root,phase,state))
     finally:
-        # Failed waits must not leave an owned writer racing export.
-        try:stop_owned(root,folder,image)
-        finally:save(folder/'EXTERNAL-SUPPLEMENT.json',state)
-    check(state['status']=='PASS','SUPPLEMENT_NOT_PASS')
+        primary=sys.exc_info()[1]
+        if primary is not None:state['primaryError']=type(primary).__name__+': '+str(primary)
+        try:
+            try:stop_owned(root,folder,image)
+            except BaseException as cleanup:
+                save(folder/'QUIESCE-FAIL.json',{'error':type(cleanup).__name__+': '+str(cleanup),'primaryPreserved':primary is not None})
+                if primary is None:raise
+        finally:save(folder/'EXTERNAL-ADDRESSED.json',state)
+    check(state['status']=='PASS','ADDRESSED_PHASE_FAILED:'+phase)
+
+
+def stop_owned(root,folder,image):
+    ledger=folder/'host-commands.json'
+    if not ledger.is_file():return
+    made=[x for x in json.loads(ledger.read_bytes()) if x.get('args',[])[:2]==['docker','create'] and x.get('exitCode')==0]
+    check(len(made)<=1,'ONE_CURRENT_CREATE');
+    if not made:return
+    row=made[0];id=row['stdout'].strip();args=row['args'];name=args[args.index('--name')+1]
+    check(re.fullmatch('[0-9a-f]{64}',id) and re.fullmatch(r'pqm-v330-(?:addressed|v3)-[0-9a-f]{16}',name),'OWNED_LEDGER_ID_NAME')
+    i=json.loads(call(['docker','inspect',id],root,'quiesce-'+name,timeout=30))[0]
+    check(i['Id']==id and i['Name'].lstrip('/')==name and i['Config']['Image']==image,'NO_FOREIGN_CONTAINER_STOP')
+    if i['State']['Running']:
+        call(['docker','stop','--time','10',id],root,'stop-'+name,timeout=30);call(['docker','wait',id],root,'wait-stopped-'+name,timeout=30)
+        after=json.loads(call(['docker','inspect',id],root,'stopped-'+name,timeout=30))[0];check(after['State']['Running'] is False,'STABLE_EVIDENCE_BEFORE_EXPORT')
 
 
 def collect(root):
-    check((root/'evidence/host/IMAGES.json').is_file() and (root/'source').is_dir(),'GATE_NOT_RUN')
-    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];errors=[]
-    # Independent collection attempts retain diagnostics from every available contour.
-    for folder in [*(root/'evidence/containers').glob('*'),root/'evidence/targeted18']:
-        try:stop_owned(root,folder,image)
-        except BaseException as e:errors.append('quiesce '+folder.name+': '+repr(e))
-    for name,operation in [
-        ('driver',lambda:probe(root,'collect')),
-        ('retention',lambda:current(root)),
-        ('full',lambda:verify_full(root)),
-        ('targeted',lambda:supplement_collect(root,json.loads((root/'evidence/targeted18/EXTERNAL-SUPPLEMENT.json').read_bytes()))),
-        ('postidentity',lambda:save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source')))]:
-        try:operation()
-        except BaseException as e:errors.append(name+': '+repr(e))
-    save(root/'evidence/host/EXTERNAL-COLLECTION.json',{'status':'FAIL' if errors else 'PASS','errors':errors})
+    errors=[];rows=[]
+    try:
+        image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
+        for folder in [*(root/'evidence/containers').glob('*'),*(root/'evidence/addressed').glob('*')]:
+            try:stop_owned(root,folder,image)
+            except BaseException as e:errors.append('quiesce '+folder.name+': '+repr(e))
+        for label,operation in [('driver',lambda:probe(root,'collect')),('retention',lambda:current(root)),('postidentity',lambda:addressed(root,'postidentity'))]:
+            try:operation()
+            except BaseException as e:errors.append(label+': '+repr(e))
+        for p in (root/'evidence/addressed').glob('*/EXTERNAL-ADDRESSED.json'):
+            try:rows.append(addressed_collect(root,p.parent.name,json.loads(p.read_bytes())))
+            except BaseException as e:errors.append(p.parent.name+': '+repr(e))
+    except BaseException as e:errors.append('image not ready: '+repr(e))
+    try:save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source'))
+    except BaseException as e:errors.append('host source: '+repr(e))
+    save(root/'evidence/host/EXTERNAL-COLLECTION.json',{'status':'FAIL' if errors else 'PASS','errors':errors,'availableAddressed':rows,'primaryStatusesNeverRewritten':True})
     check(not errors,'EXTERNAL_COLLECTION_INCOMPLETE')
 
 
@@ -640,22 +735,18 @@ def export(root):
     checksum = out / 'evidence.tar.gz.sha256'
     checksum.write_text(digest(archive) + '  evidence.tar.gz\n', encoding='ascii'); os.chown(checksum, uid, gid); checksum.chmod(0o600)
     print(json.dumps({'archiveSHA256': digest(archive), 'manifestSHA256': digest(evidence / 'MANIFEST.json'), 'members': len(inventory)}))
-    alias=Path('/evidence');owner=evidence/'host/HISTORY-PATH-BINDING.json'
-    if owner.is_file():
-        proof=json.loads(owner.read_bytes())
-        if proof.get('createdByCurrentRun') is True and proof.get('root')==str(root) and alias.is_symlink() and alias.readlink()==(root/'evidence/containers/full-gate').resolve():
-            alias.unlink()  # Only our owned ephemeral host mapping, after seal/export.
+
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare', 'verify-image', 'selfcheck', 'gate', 'supplement', 'collect', 'verify-current', 'export']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','build','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     if a.phase == 'verify-current': current(root); return
     if a.phase == 'export': export(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare': prepare, 'verify-image': verify_image, 'selfcheck': lambda r: probe(r, 'selfcheck'), 'gate': full_gate, 'supplement': supplement, 'collect': collect}[a.phase](root)
+        {'prepare':prepare,'build':build,'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':lambda r:addressed(r,'r1'),'collect':collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise

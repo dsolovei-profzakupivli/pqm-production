@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "fresh retention4 then frozen full scope=all plus exact18; target resource acceptance NOT_RUN"
+    "execution": "retention4; accepted Linux preflight plus nested restart; exact R1 blocking10; full57 and target resources NOT_RUN"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -76,5 +76,16 @@
     "archiveSHA256": "b1b625798ef1ac3c61f4cef88f75227e8fef006dad3d0e072ee1a647ea0771b5",
     "manifestSEAL": "d6a140a1d003264ad27f998e0a69a8d79d380acfa6dd452727405199aeb8a645",
     "rebuildAllowed": false
+  },
+  "composite": {
+    "validationTree": "ce6c67d87e984f620a5958d4a8ec6f88ef543b8c",
+    "effectiveTree": "effe5b2f464ec1021019b0071f9c42b8c5c33a80",
+    "manifestSHA256": "000b649aaae261222b3c0d61219cccc8c4f10b7be4edba368e4acc094bdd5e76",
+    "validationFiles": 19,
+    "effectiveFiles": 1471,
+    "manifest": "composite/VALIDATION-MANIFEST.json",
+    "contract": "composite/CONTRACT-LNX3-R1.json",
+    "destination": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci",
+    "contractSHA256": "1f6329d762a749f3e280498c988e1aa065185a90e3bcdb1e539bf0a69e43f3f9"
   }
 }

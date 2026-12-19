@@ -1,0 +1,41 @@
+# Composite validation image only; building/publishing requires separate approval.
+FROM ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:4287308d7768a4dd76e2d323043fb865e00f62561e4303fb6496b258c6812906
+ARG PQM_VALIDATION_MANIFEST_SHA256
+ARG PQM_EFFECTIVE_SOURCE_TREE
+ARG PQM_VALIDATION_DELTA_TREE
+# Each COPY is a regular file: directory execute permissions are never set0444.
+COPY --chown=0:0 --chmod=0444 ["delta/docs/V330_VALIDATION_COMPOSITE_V4_UA.md", "/app/docs/V330_VALIDATION_COMPOSITE_V4_UA.md"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/Dockerfile.v330-gate-v4", "/app/validation/Dockerfile.v330-gate-v4"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/docker_release_gate_v330_v4.py", "/app/validation/docker_release_gate_v330_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/run_local_release_v330_v4.py", "/app/validation/run_local_release_v330_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_browser_evidence_v4.py", "/app/validation/v330_browser_evidence_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_browser_v4.py", "/app/validation/v330_gate_browser_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_child_v4.py", "/app/validation/v330_gate_child_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_contract_v4.json", "/app/validation/v330_gate_contract_v4.json"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_history_runner_v4.py", "/app/validation/v330_gate_history_runner_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_large_preview_v4.py", "/app/validation/v330_gate_large_preview_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_source_v4.py", "/app/validation/v330_gate_source_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_gate_suite_v4.py", "/app/validation/v330_gate_suite_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_lnx3_r1_checks.py", "/app/validation/v330_lnx3_r1_checks.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_lnx_binding_tests_v4.py", "/app/validation/v330_lnx_binding_tests_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_lnx_preflight_v4.py", "/app/validation/v330_lnx_preflight_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_lnx_runtime_probe_v4.py", "/app/validation/v330_lnx_runtime_probe_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_lnx_tests_v4.py", "/app/validation/v330_lnx_tests_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_private_staging_v4.py", "/app/validation/v330_private_staging_v4.py"]
+COPY --chown=0:0 --chmod=0444 ["delta/validation/v330_taxonomy_fixture_v4.py", "/app/validation/v330_taxonomy_fixture_v4.py"]
+COPY --chown=0:0 --chmod=0444 VALIDATION-MANIFEST.json /gate-provenance/VALIDATION-MANIFEST.json
+ENV PQM_V330_VALIDATION_MANIFEST=/gate-provenance/VALIDATION-MANIFEST.json \
+    PQM_V330_VALIDATION_MANIFEST_SHA256=${PQM_VALIDATION_MANIFEST_SHA256}
+LABEL org.opencontainers.image.revision="validation-v4:${PQM_VALIDATION_MANIFEST_SHA256}" \
+      org.opencontainers.image.source="" \
+      pqm.source.tree=${PQM_EFFECTIVE_SOURCE_TREE} \
+      pqm.package.manifest="" \
+      pqm.product.package.manifest="cf60c437b5c6e184cabd50fc7fdefb2c115b3f2b202cbda42aa2472dadeab881" \
+      pqm.product.as="2a81abdde120149860c1809b115428922a703fe9" \
+      pqm.product.tree="9c4be894294f607c2cb585ccdf5d0dca239a2050" \
+      pqm.validation.manifest.sha256=${PQM_VALIDATION_MANIFEST_SHA256} \
+      pqm.validation.tree=${PQM_VALIDATION_DELTA_TREE}
+USER 10001:10001
+WORKDIR /app
+ENTRYPOINT ["python","-B","validation/docker_release_gate_v330_v4.py"]
+CMD ["--strict-linux","--output","/evidence/gate"]
