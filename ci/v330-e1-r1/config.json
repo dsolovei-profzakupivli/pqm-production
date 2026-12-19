@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "retention-only; full Gate and resource acceptance NOT_RUN"
+    "execution": "fresh retention4 then frozen full scope=all plus exact18; target resource acceptance NOT_RUN"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -61,6 +61,20 @@
     "evidenceFile": "reuse-origin.zip",
     "archiveSHA256": "2933bc72f6c4a3328fcad5065743089d7a00199168c6f1b04b6e71c2c2acf196",
     "manifestSEAL": "8af23d059a4b4c4ab0cc2b8b0410c1bbe4be11b864e1cf7e8d96bb4987fbdb80",
+    "rebuildAllowed": false
+  },
+  "gateReuse": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:4287308d7768a4dd76e2d323043fb865e00f62561e4303fb6496b258c6812906",
+    "runtimeManifestDigest": "sha256:eebd81a4dbd946b8a72c5236e514163d72273e61a961f93786915d9a40329f25",
+    "configDigest": "sha256:b684773c2bcb0b150a37bde880d35766bca1f86ae98444620b14d2f9e66f857f",
+    "attestationManifestDigest": "sha256:93aabc8606f4c1b1d5450790a8c73c03bba403a7a7f5181ddfd53028c3b300c9",
+    "originRunId": "50485894639",
+    "originAttempt": "1",
+    "originCICommit": "5a74e21e9f03af87b56295003979c91af5c0ddf0",
+    "originCITree": "8589b8445b6b3720a1b6758a8b83780347ee5750",
+    "evidenceFile": "reuse-origin.zip",
+    "archiveSHA256": "b1b625798ef1ac3c61f4cef88f75227e8fef006dad3d0e072ee1a647ea0771b5",
+    "manifestSEAL": "d6a140a1d003264ad27f998e0a69a8d79d380acfa6dd452727405199aeb8a645",
     "rebuildAllowed": false
   }
 }

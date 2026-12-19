@@ -1,4 +1,4 @@
-"""Manual retention-only CI orchestration; not a deployment mechanism."""
+"""Manual full technical CI orchestration; immutable image verification, no builds/deployment."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
@@ -7,6 +7,8 @@ import os
 import platform
 import re
 import shutil
+import signal
+import uuid
 import subprocess
 import sys
 import tarfile
@@ -53,7 +55,7 @@ def sha40(s):
 
 
 def driver_argv(mode, image, root):
-    check(mode in ('selfcheck', 'collect'), 'ONLY_RETENTION_OR_COLLECTION_ALLOWED')
+    check(mode in ('selfcheck', 'gate', 'collect'), 'FROZEN_DRIVER_MODE_REQUIRED')
     check(bool(re.fullmatch(r'ghcr\.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:[0-9a-f]{64}', image)), 'IMMUTABLE_GATE_IMAGE_REQUIRED')
     return ['sudo', '-n', '/usr/bin/python3.12', '-B', '-m', 'validation.v330_ci_driver_v4',
             '--mode', mode, '--image', image, '--evidence', str(root / 'evidence/containers'),
@@ -63,7 +65,7 @@ def driver_argv(mode, image, root):
 def resource_limits(cpu, memory, free):
     # 12 GiB future technical workload plus 3 GiB host headroom; no new product limit.
     check(cpu >= 4 and memory >= 15 * 1024**3, 'RUNNER_CPU_OR_MEMORY_INSUFFICIENT')
-    check(free >= 8 * 1024**3, 'RUNNER_DISK_PREFLIGHT_INSUFFICIENT')
+    check(free >= 30 * 1024**3, 'FULL_GATE_DISK_RESERVE_30G_INSUFFICIENT')
 
 
 def source_identity(stage):
@@ -81,14 +83,15 @@ def source_identity(stage):
 def ancestry(git, ci, ci_tree, product):
     check(product == '2a81abdde120149860c1809b115428922a703fe9', 'EXACT_PRODUCT_AS')
     check(git('rev-parse', 'HEAD') == ci and git('rev-parse', 'HEAD^{tree}') == ci_tree, 'CI_IDENTITY')
-    chain = [ci, 'eda8335feaa8387b60585f552f6f5d3761da71d3',
+    chain = [ci, '5a74e21e9f03af87b56295003979c91af5c0ddf0', 'eda8335feaa8387b60585f552f6f5d3761da71d3',
              'bcd2c984c504edec6d0f96c7c0a144d29caefc74',
              'bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683', product, CONFIG['baseCommit']]
     for child, parent in zip(chain, chain[1:]):
         check(git('rev-list', '--parents', '-n', '1', child).split() == [child, parent], 'EXACT_ANCESTRY:' + child)
-    for commit, tree in [(chain[1], '1bd445993b1d7f2ab9d811f9df5fecb8273d370e'),
-                         (chain[2], '7fa1ce01e52527e59684be9d9931af283fc942d1'),
-                         (chain[3], 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe'),
+    for commit, tree in [(chain[1], '8589b8445b6b3720a1b6758a8b83780347ee5750'),
+                         (chain[2], '1bd445993b1d7f2ab9d811f9df5fecb8273d370e'),
+                         (chain[3], '7fa1ce01e52527e59684be9d9931af283fc942d1'),
+                         (chain[4], 'a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe'),
                          (product, CONFIG['productTree'])]:
         check(git('rev-parse', commit + '^{tree}') == tree, 'EXACT_ANCESTOR_TREE:' + commit)
 
@@ -105,7 +108,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'retention-only', 'RETENTION_ONLY')
+    check(os.environ['OPERATION'] == 'full-technical-gate', 'FULL_TECHNICAL_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -156,24 +159,11 @@ def prepare(root):
     call(['sudo', '-n', 'install', '-d', '-o', '10001', '-g', '10001', '-m', '0750', str(root / 'evidence/containers')], root, 'evidence-owner')
 
 
-def builder_ready(output, name):
-    # buildx inspect has no --format option; validate its documented plain output.
-    fields = {}
-    for line in output.splitlines():
-        key, sep, value = line.strip().partition(':')
-        if sep: fields.setdefault(key, []).append(value.strip())
-    check(fields.get('Name', [None])[0] == name, 'BUILDER_NAME')
-    check(fields.get('Driver') == ['docker-container'], 'BUILDER_DRIVER')
-    check(fields.get('Status') and all(s == 'running' for s in fields['Status']), 'BUILDER_NOT_RUNNING')
-    platforms = [p.strip().rstrip('*') for v in fields.get('Platforms', []) for p in v.split(',')]
-    check('linux/amd64' in platforms, 'BUILDER_AMD64_UNAVAILABLE')
-
-
 def primary_origin(archive, spec):
-    check(spec['rebuildAllowed'] is False, 'INPUT_REBUILD_FORBIDDEN')
+    check(spec['rebuildAllowed'] is False, 'GATE_REBUILD_FORBIDDEN')
     check(digest(archive) == spec['archiveSHA256'], 'ORIGIN_ARCHIVE_DIGEST')
     files = {}; selected = {}
-    wanted = {'MANIFEST.json', 'SEAL.sha256', 'host/build-input.json', 'host/build-input-logs.json',
+    wanted = {'MANIFEST.json', 'SEAL.sha256', 'host/build-gate.json', 'host/build-gate-logs.json',
               'host/IDENTITY.json', 'host/SOURCE-BEFORE.json', 'host/PHASE-prepare.json',
               'host/PHASE-build.json', 'host/BUILDER.json'}
     with zipfile.ZipFile(archive) as z:
@@ -200,24 +190,25 @@ def primary_origin(archive, spec):
     check(len(expected) == len(manifest['members']) and expected == {k: v for k, v in files.items() if k not in ('MANIFEST.json', 'SEAL.sha256')}, 'ORIGIN_SEALED_MEMBER_SET')
     check(manifest['runId'] == spec['originRunId'] and manifest['attempt'] == spec['originAttempt'], 'ORIGIN_RUN_BINDING')
     def item(name): return json.loads(selected['host/' + name])
-    identity = item('IDENTITY.json'); metadata = item('build-input.json'); log = item('build-input-logs.json')
+    check(item('PHASE-build.json')['status'] == 'PASS', 'ORIGIN_GATE_BUILD_PHASE')
+    identity = item('IDENTITY.json'); metadata = item('build-gate.json'); log = item('build-gate-logs.json')
     check(identity['ciSHA'] == spec['originCICommit'] and identity['ciTree'] == spec['originCITree'], 'ORIGIN_CI_IDENTITY')
     check(identity['productSHA'] == '2a81abdde120149860c1809b115428922a703fe9' and identity['productTree'] == CONFIG['productTree'], 'ORIGIN_PRODUCT_IDENTITY')
     check(item('PHASE-prepare.json')['status'] == 'PASS' and item('SOURCE-BEFORE.json') == {'status': 'PASS', 'tree': CONFIG['productTree'], 'files': 1452}, 'ORIGIN_SOURCE_PREPARATION')
-    check(log['exitCode'] == 0 and '--push' in log['argv'] and '--provenance=mode=max' in log['argv'], 'ORIGIN_INPUT_BUILD_NOT_SUCCESSFUL')
+    check(log['exitCode'] == 0 and '--push' in log['argv'] and '--provenance=mode=max' in log['argv'], 'ORIGIN_GATE_BUILD_NOT_SUCCESSFUL')
     builder = item('BUILDER.json')
     check(builder['driver'] == 'docker-container' and builder['bootstrap'] == 'PASS' and log['argv'][log['argv'].index('--builder') + 1] == builder['name'], 'ORIGIN_BUILD_BACKEND')
     check(metadata['containerimage.digest'] == spec['image'].split('@')[1], 'ORIGIN_IMAGE_DIGEST')
-    expected_tag = CONFIG['registry']['input'] + ':' + identity['productSHA'] + '-' + spec['originRunId'] + '-' + spec['originAttempt']
+    expected_tag = CONFIG['registry']['gate'] + ':' + identity['productSHA'] + '-' + spec['originRunId'] + '-' + spec['originAttempt']
     check(metadata['image.name'] == expected_tag and log['argv'][log['argv'].index('-t') + 1] == expected_tag, 'ORIGIN_RUN_TAG')
     env = metadata['buildx.build.provenance']['invocation']['environment']
     check(env['github_run_id'] == spec['originRunId'] and env['github_run_attempt'] == spec['originAttempt'] and env['github_workflow_sha'] == spec['originCICommit'], 'ORIGIN_METADATA_RUN')
     inputs = env['github_event_payload']['inputs']
     check(inputs['product_sha'] == identity['productSHA'] and inputs['product_tree'] == CONFIG['productTree'] and inputs['package_manifest_sha256'] == CONFIG['packageManifestSHA256'], 'ORIGIN_SOURCE_INPUTS')
-    return {'role': 'PRIMARY_BUILD_RECEIPT', 'runId': spec['originRunId'], 'attempt': spec['originAttempt'],
+    return {'role': 'PRIMARY_GATE_BUILD_RECEIPT', 'runId': spec['originRunId'], 'attempt': spec['originAttempt'],
             'ciSHA': spec['originCICommit'], 'archiveSHA256': spec['archiveSHA256'], 'manifestSEAL': spec['manifestSEAL'],
-            'sealedMembers': len(expected), 'originalMetadata': metadata, 'originalMetadataSHA256': files['host/build-input.json']['sha256'],
-            'originalBuildLogSHA256': files['host/build-input-logs.json']['sha256'], 'inputBuildExitCode': log['exitCode'],
+            'sealedMembers': len(expected), 'originalMetadata': metadata, 'originalMetadataSHA256': files['host/build-gate.json']['sha256'],
+            'originalBuildLogSHA256': files['host/build-gate-logs.json']['sha256'], 'gateBuildExitCode': log['exitCode'],
             'originalOverallBuildPhase': item('PHASE-build.json'), 'identity': identity}
 
 
@@ -346,92 +337,40 @@ def registry_image(root, env, builder, kind, destination, metadata, origin, expe
     return result
 
 
-def build(root):
-    token = os.environ.get('GHCR_TOKEN')
-    check(bool(token), 'EPHEMERAL_GITHUB_TOKEN_REQUIRED')
-    spec = CONFIG['inputReuse']
+def verify_image(root):
+    spec = CONFIG['gateReuse']
     origin = primary_origin(HERE / spec['evidenceFile'], spec)
-    save(root / 'evidence/host/PRIMARY-INPUT-BUILD-RECEIPT.json', origin)
+    save(root / 'evidence/host/PRIMARY-GATE-BUILD-RECEIPT.json', origin)
     verification_run = {'runId': os.environ['GITHUB_RUN_ID'], 'attempt': os.environ['GITHUB_RUN_ATTEMPT'],
                         'ciSHA': os.environ['EXPECTED_CI_SHA']}
-    check(verification_run['runId'] != origin['runId'] and verification_run['attempt'] == '1', 'SEPARATE_NEW_VERIFICATION_RUN_REQUIRED')
+    check(verification_run['runId'] != origin['runId'] and verification_run['attempt'] == '1', 'NEW_VERIFICATION_RUN_REQUIRED')
     auth = root / 'docker-auth'; auth.mkdir(mode=0o700)
-    builder = 'pqm-v330-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
-    check(bool(re.fullmatch(r'pqm-v330-[0-9]+-[0-9]+', builder)), 'UNIQUE_BUILDER_NAME')
-    env = dict(os.environ, DOCKER_CONFIG=str(auth), BUILDX_CONFIG=str(auth / 'buildx'), BUILDX_BUILDER=builder)
-    env.pop('GHCR_TOKEN', None)
-    created = False
+    env = dict(os.environ, DOCKER_CONFIG=str(auth), BUILDX_CONFIG=str(auth / 'buildx'))
+    env.pop('GHCR_TOKEN', None); env.pop('BUILDX_BUILDER', None)
+    receipt = {'status': 'FAIL', 'role': 'NEW_GATE_VERIFICATION_RECEIPT',
+               'verificationRun': verification_run, 'originalBuildRun': {k:origin[k] for k in ('runId','attempt','ciSHA')},
+               'rebuildAllowed': False, 'image': spec['image']}
     try:
-        names = call(['docker', 'buildx', 'ls', '--format', '{{.Name}}'], root, 'builder-list', env=env, timeout=60)
-        check(builder not in [n.strip().rstrip('*') for n in names.splitlines()], 'BUILDER_NAME_CONFLICT')
-        call(['docker', 'buildx', 'create', '--name', builder, '--driver', 'docker-container'],
-             root, 'builder-create', env=env, timeout=60)
-        created = True
-        output = call(['docker', 'buildx', 'inspect', builder, '--bootstrap', '--timeout', '120s'],
-                      root, 'builder-bootstrap', env=env, timeout=150)
-        builder_ready(output, builder)
-        save(root / 'evidence/host/BUILDER.json', {'name': builder, 'driver': 'docker-container',
-             'bootstrap': 'PASS', 'selection': 'explicit --builder on Gate build and registry verification; no input build', 'privateConfig': True})
+        token = os.environ.get('GHCR_TOKEN'); check(bool(token), 'EPHEMERAL_READ_TOKEN_REQUIRED')
         call(['docker', 'login', 'ghcr.io', '--username', os.environ['GITHUB_ACTOR'], '--password-stdin'], root, 'registry-login', env=env, stdin=token, timeout=60)
-        identity = json.loads((root / 'evidence/host/IDENTITY.json').read_bytes())
-        check(identity['ciSHA'] == verification_run['ciSHA'] and identity['productSHA'] == origin['identity']['productSHA'], 'VERIFICATION_SOURCE_IDENTITY')
-        tag = identity['productSHA'] + '-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
-        check(bool(re.fullmatch(r'[0-9a-f]{40}-[0-9]+-[0-9]+', tag)), 'UNIQUE_RUN_TAG')
-        labels = ['--label', 'org.opencontainers.image.revision=' + identity['productSHA'], '--label', 'pqm.source.tree=' + CONFIG['productTree'], '--label', 'pqm.package.manifest=' + CONFIG['packageManifestSHA256'], '--label', 'org.opencontainers.image.source=https://github.com/' + CONFIG['repository']]
-        check(CONFIG['registry'] == {'input': 'ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci',
-                                     'gate': 'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci'}, 'REGISTRY_DESTINATION')
-        verification = {'role': 'NEW_INPUT_VERIFICATION_RECEIPT', 'status': 'FAIL',
-                        'verificationRun': verification_run, 'originalBuildRun': {
-                            'runId': origin['runId'], 'attempt': origin['attempt'], 'ciSHA': origin['ciSHA']},
-                        'image': spec['image'], 'primaryArchiveSHA256': origin['archiveSHA256'], 'rebuildAllowed': False}
-        try:
-            input_proof = registry_image(root, env, builder, 'input', CONFIG['registry']['input'],
-                origin['originalMetadata'], verification['originalBuildRun'], expected=spec)
-            verification['status'] = 'PASS'; verification['registryProof'] = input_proof
-        except BaseException as error:
-            verification['error'] = redacted(type(error).__name__ + ': ' + str(error)); raise
-        finally:
-            save(root / 'evidence/host/INPUT-REUSE-VERIFICATION.json', verification)
-        images = {'input': input_proof['image']}; proofs = {'input': input_proof}
-        save(root / 'evidence/host/IMAGES.json', images)
-        metadata = root / 'evidence/host/build-gate.json'
-        args = ['docker', 'buildx', 'build', '--builder', builder, '--platform', 'linux/amd64',
-                '--progress', 'plain', '--provenance=mode=max', '--push', '--metadata-file', str(metadata),
-                '-t', CONFIG['registry']['gate'] + ':' + tag, '-f', str(root / 'source/validation/Dockerfile.v330-gate-v3'),
-                *labels, '--build-arg', 'PQM_INPUT_IMAGE=' + images['input'], str(root / 'source')]
-        call(args, root, 'build-gate-logs', env=env, timeout=900)
-        raw = json.loads(metadata.read_bytes())
-        proofs['gate'] = registry_image(root, env, builder, 'gate', CONFIG['registry']['gate'], raw,
-                                        verification_run, input_image=images['input'])
-        images['gate'] = proofs['gate']['image']
-        save(root / 'evidence/host/IMAGES.json', images)
-        call(['docker', 'pull', '--platform', 'linux/amd64', images['gate']], root, 'pull-gate', env=env, timeout=300)
-        info = json.loads(call(['docker', 'image', 'inspect', images['gate']], root, 'image-inspect'))[0]
-        check(info['Os'] == 'linux' and info['Architecture'] == 'amd64', 'IMAGE_PLATFORM')
-        check(info['Config']['User'] == '10001:10001', 'IMAGE_UID')
-        check(info['Config']['Entrypoint'] == ['python', '-B', 'validation/docker_release_gate_v330_v3.py'], 'IMAGE_GATE_ENTRYPOINT')
-        check(images['gate'] in info['RepoDigests'], 'PULLED_IMAGE_DIGEST')
-        check(info['Id'] == proofs['gate']['configDigest'], 'PULLED_IMAGE_CONFIG_DIGEST')
-        for key, value in {'org.opencontainers.image.revision': identity['productSHA'], 'pqm.source.tree': CONFIG['productTree'], 'pqm.package.manifest': CONFIG['packageManifestSHA256']}.items():
-            check(info['Config']['Labels'][key] == value, 'IMAGE_PROVENANCE_LABEL')
-        check(shutil.disk_usage(root).free >= 2 * 1024**3, 'POST_BUILD_DISK_RESERVE')
-        save(root / 'evidence/host/SOURCE-AFTER-BUILD.json', source_identity(root / 'source'))
+        # imagetools is a registry reader, not a build. No builder is created or bootstrapped.
+        proof = registry_image(root, env, 'default', 'gate', CONFIG['registry']['gate'],
+            origin['originalMetadata'], receipt['originalBuildRun'], expected=spec, input_image=CONFIG['inputReuse']['image'])
+        call(['docker','pull','--platform','linux/amd64',spec['image']],root,'pull-gate',env=env,timeout=600)
+        info = json.loads(call(['docker','image','inspect',spec['image']],root,'image-inspect',env=env))[0]
+        check(info['Os']=='linux' and info['Architecture']=='amd64', 'IMAGE_PLATFORM')
+        check(info['Config']['User']=='10001:10001', 'IMAGE_UID')
+        check(info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v3.py'], 'IMAGE_GATE_ENTRYPOINT')
+        check(spec['image'] in info['RepoDigests'] and info['Id']==proof['configDigest'], 'ACTUAL_PULL_IDENTITY')
+        check(shutil.disk_usage(root).free >= 30*1024**3, 'POST_PULL_DISK_RESERVE_30G')
+        save(root/'evidence/host/IMAGES.json', {'gate':spec['image']})
+        save(root/'evidence/host/SOURCE-AFTER-VERIFY.json',source_identity(root/'source'))
+        receipt.update(status='PASS',registryProof=proof,pulledConfig=info['Id'],imageBytes=info['Size'])
+    except BaseException as error:
+        receipt['error']=redacted(type(error).__name__+': '+str(error)); raise
     finally:
-        primary = sys.exc_info()[1]
-        try:
-            if created:
-                try:
-                    # Only our confirmed-created builder; published images and other caches stay intact.
-                    call(['docker', 'buildx', 'rm', builder], root, 'builder-cleanup', env=env, timeout=60)
-                except BaseException as error:
-                    save(root / 'evidence/host/BUILDER-CLEANUP-FAIL.json',
-                         {'error': redacted(type(error).__name__ + ': ' + str(error)),
-                          'primaryFailurePreserved': primary is not None})
-                    if primary is None: raise
-        finally:
-            # Only this run's temporary credentials; never included in evidence or archives.
-            if auth.is_dir() and auth.parent == root:
-                shutil.rmtree(auth)
+        save(root/'evidence/host/GATE-REUSE-VERIFICATION.json',receipt)
+        if auth.is_dir() and auth.parent==root: shutil.rmtree(auth)
 
 
 def current(root):
@@ -452,17 +391,235 @@ def current(root):
 
 def probe(root, mode):
     image = json.loads((root / 'evidence/host/IMAGES.json').read_bytes())['gate']
-    call(driver_argv(mode, image, root), root, 'driver-' + mode, cwd=root / 'source', timeout=480 if mode == 'selfcheck' else 180)
+    call(driver_argv(mode, image, root), root, 'driver-' + mode, cwd=root / 'source', timeout=480 if mode in ('selfcheck','collect') else 180)
     if mode == 'selfcheck':
         call(['sudo', '-n', '/usr/bin/python3.12', '-B', str(Path(__file__).resolve()), 'verify-current', '--root', str(root)], root, 'verify-current', timeout=90)
 
 
+def required_inventory(source=None):
+    """Read frozen catalogs/AST only. No product test is loaded or executed here."""
+    import ast
+    source = Path(source or HERE/'package/candidate')
+    def load(name): return json.loads((source/'validation'/name).read_bytes())
+    current_ids=load('v330_gate_current_ids_v3.json')
+    history=load('v330_gate_history_ids.json')
+    jobs=[{'name':n,'kind':'unittest','expected':s['ids']} for n,s in current_ids.items()]
+    jobs += [{'name':'notice-process-restart','kind':'json','expected':None},
+             {'name':'full-current-2565','kind':'regression','expected':None}]
+    jobs += [{'name':n,'kind':'history','expected':s['ids']} for n,s in history.items()]
+    jobs += [{'name':'document-history-ten','kind':'document','expected':None}]
+    jobs += [{'name':'document-negative-'+n,'kind':'negative','expected':n} for n in ('empty','missing','not-executed')]
+    jobs += [{'name':'browser-'+n,'kind':'json','expected':None} for n in ('reader','successor')]
+    names=['one-'+str(n) for n in (100,500,1000,10000)]+['hundred-tasks']
+    names += [str(n)+'-'+str(reg)+'-'+str(tasks) for n,reg in ((10000,31069),(10000,100000)) for tasks in (False,True)]
+    jobs += [{'name':'resource-'+n,'kind':'resource','expected':None} for n in names]
+    jobs += [{'name':'large-first-preview','kind':'preview','expected':None}]
+    prior=load('v330_gate_prior_ids.json')['ids']
+    platform_ids=[]
+    for name in ('test_sandbox_execution_transport','test_google_writer_prewrite_stage_contract'):
+        module=ast.parse((source/(name+'.py')).read_bytes())
+        for cls in [x for x in module.body if isinstance(x,ast.ClassDef)]:
+            for method in [x for x in cls.body if isinstance(x,ast.FunctionDef) and x.name.startswith('test_')]:
+                if any(isinstance(x,ast.Attribute) and x.attr in ('skipUnless','skipTest') for x in ast.walk(method)):
+                    platform_ids.append(name+'.'+cls.name+'.'+method.name)
+    methods=next(ast.literal_eval(n.value) for n in ast.parse((source/'validation/v330_gate_document_history.py').read_bytes()).body
+                 if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='METHODS' for t in n.targets))
+    replace={'test_text_newlines_are_portable_and_binary_is_byte_exact','test_github_and_render_require_current_and_historical_checks'}
+    docs=[('validation.v329_completed_test_document_release_integrity_v1' if n in replace else 'test_document_release_integrity_v1')+'.DocumentReleaseIntegrity.'+n for n in methods]
+    result={'gateJobs':jobs,'current':current_ids,'regression':prior,'routedSlots':load('v330_gate_mapping_v3.json')['slots'],
+            'history':history,'document':docs,'platform':platform_ids,
+            'targeted':json.loads((HERE/'package/TARGETED-IDS.json').read_bytes()),
+            'scope':'all','strictLinux':True,'targetResourceAcceptance':'NOT_RUN'}
+    check(len(jobs)==57 and sum(len(s['ids']) for s in current_ids.values())==142, 'CURRENT_OR_GATE_CATALOG_COUNT')
+    check(len(prior)==2565 and len(result['routedSlots'])==16 and len(history)==25 and sum(len(s['ids']) for s in history.values())==84, 'REGRESSION_HISTORY_COUNT')
+    check(len(docs)==10 and len(platform_ids)==10 and set(platform_ids)<=set(prior) and len(result['targeted'])==18,'PLATFORM_DOCUMENT_TARGETED_COUNT')
+    return result
+
+
+def container_contract(info,folder,image):
+    check(info['Config']['Image']==image and info['Config']['User']=='10001:10001','FULL_IMAGE_UID')
+    h=info['HostConfig']
+    check(h['Memory']==12*1024**3 and h['NanoCpus']==3*10**9 and h['ShmSize']==1024**3,'FULL_CGROUP_LIMITS')
+    check(h['ReadonlyRootfs'] is True and h['NetworkMode']=='none' and h['Tmpfs']=={'/tmp':'rw,nosuid,nodev,size=8g'},'FULL_ISOLATION')
+    mounts=[m for m in info['Mounts'] if m['Type']=='bind']
+    check(len(mounts)==2 and {m['Destination'] for m in mounts}=={'/evidence','/gate-inputs/closure'},'FULL_MOUNT_SET')
+    for m in mounts:
+        expected=folder if m['Destination']=='/evidence' else HERE/'package/closure'
+        check(Path(m['Source']).resolve()==expected.resolve() and m['RW'] is (m['Destination']=='/evidence'),'FULL_MOUNT_IDENTITY')
+
+
+def stop_owned(root,folder,image):
+    """Only quiesce a current-run container after immutable ID/name/image proof."""
+    ledger=folder/'host-commands.json'
+    if not ledger.is_file(): return
+    rows=json.loads(ledger.read_bytes())
+    creates=[r for r in rows if r.get('args',[])[:2]==['docker','create'] and r.get('exitCode')==0]
+    check(len(creates)<=1,'MULTIPLE_OWNED_CREATES')
+    if not creates:return
+    r=creates[0];target=r['stdout'].strip();args=r['args'];name=args[args.index('--name')+1]
+    check(re.fullmatch('[0-9a-f]{64}',target) and re.fullmatch(r'pqm-v330-(?:v3|extra)-[0-9a-f]{16}',name),'STOP_OWNERSHIP_LEDGER')
+    info=json.loads(call(['docker','inspect',target],root,'quiesce-'+name,timeout=30))[0]
+    check(info['Id']==target and info['Name'].lstrip('/')==name and info['Config']['Image']==image,'STOP_OWNERSHIP_IDENTITY')
+    container_contract(info,folder,image) if name.startswith('pqm-v330-extra-') or folder.name=='full-gate' else None
+    if info['State']['Running']:
+        call(['docker','stop','--time','10',target],root,'stop-'+name,timeout=30)
+        call(['docker','wait',target],root,'stop-wait-'+name,timeout=30)
+        after=json.loads(call(['docker','inspect',target],root,'stopped-'+name,timeout=30))[0]
+        check(after['State']['Running'] is False,'OWNED_CONTAINER_NOT_STOPPED')
+
+
+def history_path_binding(root,create=False):
+    # Frozen history receipts store /evidence/gate/... and the external checker
+    # resolves that absolute path. Map it to the very same owned host files.
+    # No receipt bytes, accounting routines or Docker mounts are changed.
+    alias=Path('/evidence');target=(root/'evidence/containers/full-gate').resolve()
+    if create:
+        check(not alias.exists() and not alias.is_symlink(),'HOST_EVIDENCE_PATH_ALREADY_OCCUPIED')
+        alias.symlink_to(target,target_is_directory=True)
+    check(alias.is_symlink() and alias.readlink()==target,'HOST_EVIDENCE_ALIAS_IDENTITY')
+    check(alias.resolve()==target,'HOST_EVIDENCE_ALIAS_RESOLUTION')
+    receipt=root/'evidence/host/HISTORY-PATH-BINDING.json'
+    proof={'status':'PASS','alias':str(alias),'target':str(target),'receiptBytesChanged':False,'createdByCurrentRun':True,'root':str(root)}
+    if not create:check(receipt.is_file() and json.loads(receipt.read_bytes())==proof,'HOST_EVIDENCE_ALIAS_OWNER_RECEIPT')
+    save(receipt,proof)
+
+
+def full_gate(root):
+    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
+    current(root)  # Current run root and its four fresh immutable-ID receipts only.
+    required=required_inventory();save(root/'evidence/host/REQUIRED-INVENTORIES.json',required)
+    check(os.getuid()==0,'ROOT_HOST_COLLECTOR_REQUIRED')
+    history_path_binding(root,create=True)
+    args=driver_argv('gate',image,root)
+    timeout=False
+    with (root/'evidence/host/full-gate.stdout.log').open('w') as out,(root/'evidence/host/full-gate.stderr.log').open('w') as err:
+        p=subprocess.Popen(args,cwd=root/'source',stdout=out,stderr=err,start_new_session=True)
+        try: code=p.wait(timeout=240*60)
+        except subprocess.TimeoutExpired:
+            timeout=True;os.killpg(p.pid,signal.SIGTERM)
+            try:p.wait(timeout=10)
+            except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);p.wait(timeout=10)
+            code=p.returncode
+        finally:
+            save(root/'evidence/host/driver-gate.json',{'argv':args,'exitCode':p.returncode,'timeout':timeout,'deadlineSeconds':240*60})
+            if timeout:stop_owned(root,root/'evidence/containers/full-gate',image)
+    check(not timeout and code==0,'FULL_GATE_FAIL_OR_TIMEOUT')
+    verify_full(root,required)
+
+
+def verify_full(root,required=None):
+    sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
+    from validation.v330_gate_artifacts_v3 import verify
+    required=required or required_inventory()
+    folder=root/'evidence/containers/full-gate';output=folder/'gate'
+    plan=json.loads((output/'PLAN.json').read_bytes())
+    check(plan['scope']=='all' and plan['strictLinux'] is True,'FULL_SCOPE_STRICT_REQUIRED')
+    actual=[{k:j.get(k) for k in ('name','kind','expected')} for j in plan['jobs']]
+    check(actual==required['gateJobs'],'FULL_REQUIRED_PLAN_MISMATCH')
+    history_path_binding(root)
+    proof=verify(output)
+    prior=json.loads((output/'full-current/results.json').read_bytes())
+    for id in required['platform']:
+        rows=[r for r in prior['outcomes'] if r['id']==id]
+        check(rows and all(r['status']=='PASS' for r in rows),'PLATFORM_MUST_EXECUTE:'+id)
+    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
+    latest=folder/'container-inspect-always-after-logs.json'
+    info=json.loads((latest if latest.is_file() else folder/'container-inspect-after-logs.json').read_bytes())[0]
+    container_contract(info,folder,image)
+    receipt={'status':'PASS','artifactProof':proof,'platformExecuted':10,'targetResourceAcceptance':'NOT_RUN'}
+    save(root/'evidence/host/FULL-GATE-ACCOUNTING.json',receipt)
+    return receipt
+
+
+SUPPLEMENT_CODE = '''import contextlib,json,os,pathlib,sys,unittest
+from validation.v330_gate_core import run
+out=pathlib.Path('/evidence');required=json.loads(sys.argv[1]);assert len(required)==18
+os.environ['PQM_CI_E1_R1_PROOFS']=str(out/'fixtures')
+suite=unittest.defaultTestLoader.loadTestsFromName('validation.test_ci_e1_r1_v4')
+with (out/'test.log').open('w',encoding='utf-8') as log,contextlib.redirect_stderr(log):
+ result=run(suite,required,out/'results.json')
+raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
+'''
+
+
+def supplement_collect(root,primary):
+    sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
+    from validation.v330_ci_driver_v4 import identity,inspect_current,collect_logs
+    from validation.v330_gate_accounting_v3 import actual
+    folder=root/'evidence/targeted18';target=primary['containerId'];commands=[]
+    def docker(args,check=True):
+        p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=60)
+        commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr})
+        save(folder/'host-commands-always.json',commands)
+        if check and p.returncode:raise RuntimeError('SUPPLEMENT_DOCKER_FAILED')
+        return p
+    result={'status':'FAIL'}
+    try:
+        before=inspect_current(docker,folder,'inspect-always',target)
+        logs=collect_logs(docker,folder,'container-always',target)
+        after=inspect_current(docker,folder,'inspect-always-after-logs',target)
+        check(before is not None and after is not None,'SUPPLEMENT_CURRENT_INSPECT')
+        run=identity(after)
+        check(run==identity(before) and run['id']==target and run['name']==primary['container'],'SUPPLEMENT_RUN_IDENTITY')
+        if 'containerIdentity' in primary: check(run==primary['containerIdentity'],'SUPPLEMENT_PRIOR_RUN_IDENTITY')
+        check(after['State']['Running'] is False and after['State']['ExitCode']==0 and after['State']['OOMKilled'] is False and primary['waitExitCode']==0,'SUPPLEMENT_ACTUAL_OUTCOME')
+        container_contract(after,folder,primary['image'])
+        check(after['Config']['Entrypoint']==['python'] and after['Config']['Cmd']==['-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])],'SUPPLEMENT_COMMAND_IDENTITY')
+        check(logs['status']=='PASS' and logs['exitCode']==0,'SUPPLEMENT_LOGS_REQUIRED')
+        file=folder/logs['logFile'];check(file.stat().st_size==logs['bytes'] and digest(file)==logs['sha256'],'SUPPLEMENT_LOG_BYTES')
+        proof=actual(json.loads((folder/'results.json').read_bytes()),required_inventory()['targeted'],0)
+        check((folder/'test.log').is_file() and (folder/'fixtures').is_dir(),'SUPPLEMENT_CHILD_EVIDENCE')
+        check(all(p.stat().st_uid==10001 for p in folder.rglob('*') if p.is_file() and p.name not in ('EXTERNAL-SUPPLEMENT.json','SUPPLEMENT-ALWAYS.json','host-commands.json','host-commands-always.json') and not p.name.startswith(('inspect-','container-always'))),'SUPPLEMENT_PERSISTED_UID')
+        result.update(status='PASS',containerIdentity=run,accounting=proof,logs=logs)
+    finally:save(folder/'SUPPLEMENT-ALWAYS.json',result)
+    return result
+
+
+def supplement(root):
+    current(root);verify_full(root)
+    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
+    folder=root/'evidence/targeted18';folder.mkdir();os.chown(folder,10001,10001)
+    name='pqm-v330-extra-'+uuid.uuid4().hex[:16];state={'status':'FAIL','image':image,'container':name}
+    commands=[]
+    def docker(args,timeout=60):
+        try:
+            p=subprocess.run(['docker',*args],capture_output=True,text=True,timeout=timeout)
+            commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr})
+            check(p.returncode==0,'SUPPLEMENT_DOCKER_COMMAND');return p.stdout.strip()
+        finally:save(folder/'host-commands.json',commands)
+    try:
+        args=['create','--name',name,'--network','none','--read-only','--user','10001:10001',
+              '--memory','12g','--cpus','3','--shm-size','1g','--tmpfs','/tmp:rw,nosuid,nodev,size=8g',
+              '--mount','type=bind,src='+str(folder)+',dst=/evidence',
+              '--mount','type=bind,src='+str((HERE/'package/closure').resolve())+',dst=/gate-inputs/closure,readonly',
+              '--entrypoint','python',image,'-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])]
+        state['containerId']=docker(args);save(folder/'EXTERNAL-SUPPLEMENT.json',state)
+        docker(['start',state['containerId']]);state['waitExitCode']=int(docker(['wait',state['containerId']],240))
+        state.update(supplement_collect(root,state))
+    finally:
+        # Failed waits must not leave an owned writer racing export.
+        try:stop_owned(root,folder,image)
+        finally:save(folder/'EXTERNAL-SUPPLEMENT.json',state)
+    check(state['status']=='PASS','SUPPLEMENT_NOT_PASS')
+
+
 def collect(root):
-    check((root / 'evidence/host/IMAGES.json').is_file() and (root / 'source').is_dir(), 'RETENTION_NOT_RUN')
-    probe(root, 'collect')
-    # Collector PASS cannot erase any primary failure, missing case or earlier phase.
-    call(['sudo', '-n', '/usr/bin/python3.12', '-B', str(Path(__file__).resolve()), 'verify-current', '--root', str(root)], root, 'verify-current-always', timeout=90)
-    save(root / 'evidence/host/SOURCE-POSTIDENTITY.json', source_identity(root / 'source'))
+    check((root/'evidence/host/IMAGES.json').is_file() and (root/'source').is_dir(),'GATE_NOT_RUN')
+    image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];errors=[]
+    # Independent collection attempts retain diagnostics from every available contour.
+    for folder in [*(root/'evidence/containers').glob('*'),root/'evidence/targeted18']:
+        try:stop_owned(root,folder,image)
+        except BaseException as e:errors.append('quiesce '+folder.name+': '+repr(e))
+    for name,operation in [
+        ('driver',lambda:probe(root,'collect')),
+        ('retention',lambda:current(root)),
+        ('full',lambda:verify_full(root)),
+        ('targeted',lambda:supplement_collect(root,json.loads((root/'evidence/targeted18/EXTERNAL-SUPPLEMENT.json').read_bytes()))),
+        ('postidentity',lambda:save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source')))]:
+        try:operation()
+        except BaseException as e:errors.append(name+': '+repr(e))
+    save(root/'evidence/host/EXTERNAL-COLLECTION.json',{'status':'FAIL' if errors else 'PASS','errors':errors})
+    check(not errors,'EXTERNAL_COLLECTION_INCOMPLETE')
 
 
 def export(root):
@@ -483,17 +640,22 @@ def export(root):
     checksum = out / 'evidence.tar.gz.sha256'
     checksum.write_text(digest(archive) + '  evidence.tar.gz\n', encoding='ascii'); os.chown(checksum, uid, gid); checksum.chmod(0o600)
     print(json.dumps({'archiveSHA256': digest(archive), 'manifestSHA256': digest(evidence / 'MANIFEST.json'), 'members': len(inventory)}))
+    alias=Path('/evidence');owner=evidence/'host/HISTORY-PATH-BINDING.json'
+    if owner.is_file():
+        proof=json.loads(owner.read_bytes())
+        if proof.get('createdByCurrentRun') is True and proof.get('root')==str(root) and alias.is_symlink() and alias.readlink()==(root/'evidence/containers/full-gate').resolve():
+            alias.unlink()  # Only our owned ephemeral host mapping, after seal/export.
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare', 'build', 'selfcheck', 'collect', 'verify-current', 'export']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare', 'verify-image', 'selfcheck', 'gate', 'supplement', 'collect', 'verify-current', 'export']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     if a.phase == 'verify-current': current(root); return
     if a.phase == 'export': export(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare': prepare, 'build': build, 'selfcheck': lambda r: probe(r, 'selfcheck'), 'collect': collect}[a.phase](root)
+        {'prepare': prepare, 'verify-image': verify_image, 'selfcheck': lambda r: probe(r, 'selfcheck'), 'gate': full_gate, 'supplement': supplement, 'collect': collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise

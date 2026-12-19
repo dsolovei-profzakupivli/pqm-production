@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 manual retention-only smoke",
+  "name": "PQM V33.0 manual full technical Release Gate",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "Only the four Docker retention probes",
+          "description": "Full technical Gate; no target resource acceptance",
           "type": "choice",
           "options": [
-            "retention-only"
+            "full-technical-gate"
           ],
-          "default": "retention-only",
+          "default": "full-technical-gate",
           "required": true
         }
       }
@@ -46,16 +46,16 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-ci-e1-r1-retention-only",
+    "group": "pqm-v330-ci-e1-r1-full-technical",
     "cancel-in-progress": false
   },
   "jobs": {
-    "retention_smoke": {
+    "full_technical_gate": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 90,
+      "timeout-minutes": 350,
       "permissions": {
         "contents": "read",
-        "packages": "write"
+        "packages": "read"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 6,
+            "fetch-depth": 7,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -102,33 +102,45 @@
           "timeout-minutes": 10
         },
         {
-          "name": "Verify exact input reuse; build Gate once and pin digests",
-          "id": "build",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build --root \"$RUN_ROOT\"",
+          "name": "Verify and pull accepted immutable Gate; no builds",
+          "id": "verify_image",
+          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-image --root \"$RUN_ROOT\"",
           "env": {
             "GHCR_TOKEN": "${{ github.token }}"
           },
-          "timeout-minutes": 40
+          "timeout-minutes": 20
         },
         {
-          "name": "Only success0 fail7 SIGKILL137 actual OOM137",
+          "name": "Fresh four actual retention scenarios on this runner",
           "id": "selfcheck",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
         },
         {
+          "name": "Frozen full scope=all under technical budget",
+          "id": "gate",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" gate --root \"$RUN_ROOT\"",
+          "timeout-minutes": 245
+        },
+        {
+          "name": "Exact 18 CI-E1-R1 v4 cases on the same immutable image",
+          "id": "supplement",
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" supplement --root \"$RUN_ROOT\"",
+          "timeout-minutes": 8
+        },
+        {
           "name": "Always collect actual current inspect, wait receipts and logs",
           "id": "collect",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
-          "timeout-minutes": 5
+          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
+          "timeout-minutes": 15
         },
         {
           "name": "Always seal retained evidence and export readable archive",
           "id": "seal",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/ci_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
-          "timeout-minutes": 5
+          "timeout-minutes": 10
         },
         {
           "name": "Always upload current run evidence including FAIL",
@@ -136,18 +148,18 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-retention-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-full-technical-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
             "compression-level": 0
           },
-          "timeout-minutes": 10
+          "timeout-minutes": 20
         },
         {
-          "name": "Retain failures; stop before any full Gate",
+          "name": "Require every primary phase, collector and uploaded evidence",
           "if": "${{ always() }}",
-          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','build','selfcheck','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('RETENTION_ONLY_PASS; full Gate NOT_RUN')\nPY",
+          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','verify-image','selfcheck','gate','supplement','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('FULL_TECHNICAL_GATE_PASS; target resource acceptance NOT_RUN')\nPY",
           "env": {
             "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
