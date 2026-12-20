@@ -283,7 +283,7 @@
     "fallbackBuilds": 0
   },
   "threeFixes": {
-    "operation": "validation-three-fixes-reuse",
+    "operation": "full-technical-gate-ba92",
     "contract": "three-fixes/PACKAGING-CONTRACT.json",
     "contractSHA256": "238f415ffccf8c89fbb7fbe6e49e8a732b9915f58af26cfffef72a7aa0bf954b",
     "recipe": "three-fixes/Dockerfile",
@@ -309,8 +309,8 @@
     "fallbackBuilds": 0,
     "inputBuilds": 0,
     "dependencyBuilds": 0,
-    "parent": "61e988e69062e8b526df51230237e07603a4ccb7",
-    "parentTree": "69ab82fc20203c83be554465e4614f140cf517b4",
+    "parent": "4195247e0cac118f8fc6cedb58bfe067004f78fd",
+    "parentTree": "c3ac4b4bc81e1af15fd0803a1ab201d7a8456740",
     "browserHomeSHA256": "66eb799e62918c7fa5981bc0cd894e944b9edd02178da022404443aceac8f7c3",
     "browserEntrySHA256": "2e337b48a99f178cbfa6795af72f004a19adf73f6c4fb95a332d2f358a515c2e",
     "reuse": {

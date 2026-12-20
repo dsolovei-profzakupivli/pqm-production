@@ -73,6 +73,13 @@ def verify_full(root,required=None):
     check(actual==required['gateJobs'],'FULL_REQUIRED_PLAN_MISMATCH')
     history_path_binding(root)
     proof=verify(output)
+    # The frozen accounting reads exact receipt_path(), not diagnostic sidecars.
+    # Keep its 16-slot contract explicit on the host; sidecars remain evidence.
+    from validation.v330_gate_accounting_v3 import receipt_path
+    current=output/'full-current'
+    expected={receipt_path(current,old).name for old in required['routedSlots']}
+    observed={p.name for p in current.iterdir()if p.is_file()and (re.fullmatch(r'slot-[0-9a-f]{16}\.json',p.name)or p.name=='manual-priority-current-v2.json')}
+    check(len(expected)==16 and observed==expected,'EXACT16_ACTUAL_ROUTED_RECEIPTS')
     prior=json.loads((output/'full-current/results.json').read_bytes())
     for id in required['platform']:
         rows=[r for r in prior['outcomes'] if r['id']==id]
@@ -81,7 +88,7 @@ def verify_full(root,required=None):
     latest=folder/'container-inspect-always-after-logs.json'
     info=json.loads((latest if latest.is_file() else folder/'container-inspect-after-logs.json').read_bytes())[0]
     container_contract(info,folder,image)
-    receipt={'status':'PASS','artifactProof':proof,'platformExecuted':10,'targetResourceAcceptance':'NOT_RUN'}
+    receipt={'status':'PASS','artifactProof':proof,'platformExecuted':10,'routedReceipts':16,'actualRoutedReceiptNames':sorted(expected),'targetResourceAcceptance':'NOT_RUN'}
     path=root/'evidence/host/FULL-GATE-ACCOUNTING.json'
     if path.is_file():check(load(path)==receipt,'FULL_ACCOUNTING_IMMUTABLE')
     else:save(path,receipt)
@@ -191,7 +198,7 @@ def execute(root,phase,h):
     bind(root,h)
     if phase=='postidentity':
         h['require_phases'](root,['gate','supplement'])
-        save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source'))
+        save(root/'evidence/host/SOURCE-THREE-POSTIDENTITY.json',source_identity(root/'source'))
         h['addressed'](root,'postidentity');return
     if phase=='supplement':
         h['require_phases'](root,['gate']);supplement(root);return
@@ -238,7 +245,7 @@ def runtime_proofs(root,h,im):
         check(assess(folder,receipt,before,after,load(folder/'container-retrieval.json'),prior=True)['status']=='PASS','RETENTION_RECEIPTS')
         window(after,phases['selfcheck']);ledger(folder,after['Id'],image_ref,receipt['container'])
     # Runtime layout, source before/after: current container/command/exit/log/semantic proofs.
-    expected=load(host/'SOURCE-BEFORE.json')
+    expected=load(host/'SOURCE-THREE-BEFORE.json')
     for phase in('layout','image-source','postidentity'):
         folder=root/'evidence/addressed'/phase;receipt=load(folder/'EXTERNAL-ADDRESSED.json');always=load(folder/'ALWAYS-ADDRESSED.json')
         before=load(folder/'inspect-always.json')[0];after=load(folder/'inspect-always-after-logs.json')[0]
@@ -269,7 +276,7 @@ def runtime_proofs(root,h,im):
     check(extra['Config']['Entrypoint']==['python']and extra['Config']['Cmd']==['-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])],'TARGETED_EXACT_COMMAND')
     logs=load(target/'container-always-retrieval.json');check(logs==proof['logs']==primary['logs']and logs['status']=='PASS'and logs['exitCode']==0 and digest(target/logs['logFile'])==logs['sha256']and(target/logs['logFile']).stat().st_size==logs['bytes'],'TARGETED_LOG_BYTES')
     window(extra,phases['supplement']);ledger(target,extra['Id'],image_ref,primary['container'])
-    check(load(host/'SOURCE-AFTER-REUSE-VERIFY.json')==load(host/'SOURCE-POSTIDENTITY.json')==expected==source_identity(root/'source'),'FULL_HOST_SOURCE_POSTIDENTITY')
+    check(load(host/'SOURCE-THREE-AFTER-VERIFY.json')==load(host/'SOURCE-THREE-POSTIDENTITY.json')==expected==source_identity(root/'source'),'FULL_HOST_SOURCE_POSTIDENTITY')
     collection=load(host/'EXTERNAL-COLLECTION.json');check(collection['status']=='PASS'and collection['errors']==[]and collection['assertionsExecuted']==0 and collection['primaryStatusesNeverRewritten']is True,'FULL_STAGE_AWARE_COLLECTION')
     check(collection['primaryPhases']=={k:v for k,v in phases.items()if k!='collect'},'COLLECT_PRIMARY_STATUSES_UNCHANGED')
     check({r['containerId']for r in collection['availableRuntime']}==seen,'COLLECT_ALL_CURRENT_RUNTIME')
@@ -283,7 +290,7 @@ def final(root,h):
         check(os.environ['SEAL_OUTCOME']==os.environ['UPLOAD_OUTCOME']=='success','FULL_SEAL_UPLOAD')
         check(re.fullmatch('[0-9]+',os.environ['ARTIFACT_ID'])and re.fullmatch('[0-9a-f]{64}',os.environ['ARTIFACT_DIGEST']),'FULL_ARTIFACT_ID')
         check(all(load(root/('evidence/host/PHASE-'+n+'.json'))['status']=='PASS'for n in PHASES),'FULL_REQUIRED_PHASE_PASS')
-        im=image(root,h,full=True);rt=runtime_proofs(root,h,im);seal=sealed(root)
+        im=h['current_image'](root);rt=runtime_proofs(root,h,im);seal=sealed(root)
         return {'status':'PASS','scope':'Full technical Linux Gate57; target resources/deployment NOT_RUN','run':run_identity(),'ciTree':os.environ['EXPECTED_CI_TREE'],'image':im['image'],'runtime':rt,'seal':seal,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':os.environ['ARTIFACT_DIGEST']}
     finally:
         alias=Path('/evidence');owner=root/'evidence/host/HISTORY-PATH-BINDING.json'
