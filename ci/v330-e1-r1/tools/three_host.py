@@ -1,4 +1,4 @@
-"""One source-only derived build and addressed three-scenario acceptance.
+"""Read-only exact immutable reuse and three independent addressed scenarios.
 
 Prepared locally. Execution requires a separately authorized manual CI operation.
 The accepted base verifier is unchanged; a separate function namespace binds the
@@ -12,26 +12,25 @@ from ci_current import load,run_identity,context,window,ledger,sealed
 import three_contract as C
 
 HERE=H.HERE;CONFIG=H.CONFIG;CFG=CONFIG['threeFixes'];SAVE=H.save
-PHASES=('prepare','verify-reuse','build-derived','layout','image-source','selfcheck','preflight','restart','r1','clarity','taxonomy','browser','postidentity','collect')
+COMMON=('prepare','verify-reuse','layout','image-source','selfcheck','preflight','restart','r1')
+SCENARIOS=('clarity','taxonomy','browser')
+PHASES=COMMON+tuple(x for name in SCENARIOS for x in(name,'safety-'+name))+('postidentity','collect')
+RUNTIME_PHASES=('layout','image-source','preflight','restart','r1','clarity','safety-clarity','taxonomy','safety-taxonomy','browser','safety-browser','postidentity')
 CLARITY='test_sandbox_clarity_csv.ClarityHTTPTests.test_current_population_and_original_first_four_fields_match_baseline'
 PARENT='test_supplier_manual_classification.ManualClassificationTests.test_all_subject_types_route_only_to_supported_internal_groups'
 TARGET='test_v330_taxonomy.V330Taxonomy.test_all_subject_types_route_only_to_supported_internal_groups'
 
 def contract():return C.contract(HERE,CONFIG)
 def origin():return run_identity()
-def tags():
-    r=origin();return CONFIG['registry']['gate']+':three-fixes-v1-'+CFG['source']['manifestSHA256'][:12]+'-'+r['runId']+'-'+r['attempt']+'-'+r['ciSHA'][:12]
-def builder():
-    r=origin();return 'pqm-v330-three-'+r['runId']+'-'+r['attempt']
-def build_argv(root):
-    ctx=root/'three-build-context'
-    return ['docker','buildx','build','--builder',builder(),'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(root/'evidence/host/build-three.json'),'-t',tags(),'-f',str(ctx/'Dockerfile'),str(ctx)]
+
+
+
 
 def isolated_view(root):
     # A separate globals mapping, never a monkeypatch of accepted H or shared modules.
     env=dict(vars(H));new=copy.deepcopy(CONFIG);s=CFG['source']
     new['composite'].update(manifest=CFG['manifest'],manifestSHA256=s['manifestSHA256'],validationTree=s['validationTree'],effectiveTree=s['effectiveTree'])
-    receipt=root/'evidence/host/THREE-BUILD-RECEIPT.json'
+    receipt=root/'evidence/host/THREE-VERIFICATION-RECEIPT.json'
     # Inherited preflight HOME reader also binds the image. This view is used
     # for source materialization before build, but runtime requires the strict
     # current_image proof first; the old d87 image must never fill this binding.
@@ -95,7 +94,8 @@ def registry(root,reader,metadata,record):
     e=dict(vars(H));e['image_labels']=lambda kind:{k:v for k,v in c['runtimeConfig']['expectedConfig']['Labels'].items()}
     e['provenance_identity']=lambda slsa,kind,build,input_image=None:C.provenance(slsa,HERE,CONFIG,build)
     fn=types.FunctionType(H.registry_identity.__code__,e,'strict_three_registry',H.registry_identity.__defaults__)
-    result,rt,cfg,slsa=fn(root,reader,'three',spec,metadata,origin(),record=record)
+    pins=CFG['reuse'];check(spec=={k:pins[k]for k in('image','runtimeManifestDigest','configDigest','attestationManifestDigest')},'EXACT_ACCEPTED_REUSE_DIGESTS')
+    result,rt,cfg,slsa=fn(root,reader,'three',spec,metadata,pins['primaryBuild'],record=record)
     blobs=[reader.blob(x)for x in rt['layers'][40:]]
     fs=C.filesystem(load(HERE/'three-fixes/base-runtime.json'),load(HERE/'three-fixes/base-config.json'),rt,cfg,blobs,c,slsa)
     return result,rt,cfg,fs
@@ -110,75 +110,26 @@ def validate_pull(root,proof,cfg):
     return i
 
 def current_image(root):
-    context(root,'current');c=contract();host=root/'evidence/host';r=load(host/'THREE-BUILD-RECEIPT.json');m=load(host/'build-three.json')
-    check(r['status']=='PASS'and r['buildRun']==origin()and r['tag']==tags()==m['image.name'],'CURRENT_BUILD_ORIGIN_TAG')
-    for k,v in {'derivedBuilds':1,'inputBuilds':0,'dependencyBuilds':0,'fallbackBuilds':0}.items():check(type(r[k])is int and r[k]==v,'EXACT_INTEGER_BUILD_COUNT')
-    check(r['contractSHA256']==CFG['contractSHA256']and r['recipeSHA256']==CFG['recipeSHA256']and r['baseImage']==c['base']['image']and r['basePrimaryBuild']==c['base']['primaryBuild']and r['source']==c['source'],'CURRENT_BUILD_CONTRACT_SOURCE')
-    check(load(host/'THREE-BUILD-INTENT.json')==intent(),'EXCLUSIVE_CURRENT_BUILD_INTENT')
-    log=load(host/'build-three-logs.json');check(log['exitCode']==0 and log['argv']==build_argv(root),'EXACT_ONE_BUILD_COMMAND')
-    env=m['buildx.build.provenance']['invocation']['environment']
-    check(all(env.get(k)==origin()[v]for k,v in {'github_run_id':'runId','github_run_attempt':'attempt','github_workflow_sha':'ciSHA'}.items()),'BUILD_METADATA_ORIGIN')
-    proof,rt,cfg,fs=registry(root,Recorded(root),m,False)
-    check(proof==r['proof']and fs==r['filesystemDelta'],'REPLAY_STRICT_PROVENANCE_LAYERS');validate_pull(root,proof,cfg)
-    # Base historical proof and current verification remain separate and unchanged.
-    from ci_current import image as accepted_image
-    base=accepted_image(root,vars(H),full=True);check(base['image']==c['base']['image'],'ACCEPTED_BASE_CURRENT_VERIFICATION')
-    return proof
+    from three_reuse import current
+    return current(root,globals())
 
-def intent():
-    c=contract();return {'contract':'THREE-FIXES-v1','buildRun':origin(),'maximumBuilds':1,'fallback':False,'baseImage':c['base']['image'],'source':c['source'],'contractSHA256':CFG['contractSHA256'],'recipeSHA256':CFG['recipeSHA256'],'repository':CONFIG['registry']['gate']}
+def verify_reuse(root):
+    from three_reuse import verify
+    return verify(root,globals())
 
-def build(root):
-    H.require_phases(root,['prepare','verify-reuse']);c=contract();H.current_image(root)
-    check(os.environ.get('GITHUB_ACTOR')and os.environ.get('GHCR_TOKEN'),'EPHEMERAL_CURRENT_TOKEN_REQUIRED')
-    # Exclusive creation is before login/create/build; no retries or fallback.
-    with(root/'evidence/host/THREE-BUILD-INTENT.json').open('x')as f:json.dump(intent(),f)
-    overlay(root);ctx=root/'three-build-context';ctx.mkdir(mode=0o700)
-    for name,pin in c['context'].items():
-        raw=(HERE/'three-fixes'/name).read_bytes();check(hashlib.sha256(raw).hexdigest()==pin,'EXACT_CONTEXT_BYTES');(ctx/name).write_bytes(raw)
-    auth=root/'three-docker-auth';auth.mkdir(mode=0o700);name=builder()
-    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=name);env.pop('GHCR_TOKEN',None)
-    made=False;reader=None
-    try:
-        names=H.call(['docker','buildx','ls','--format','{{.Name}}'],root,'three-builder-list',env=env,timeout=60)
-        check(name not in[n.strip().rstrip('*')for n in names.splitlines()],'BUILDER_CONFLICT')
-        H.call(['docker','buildx','create','--name',name,'--driver','docker-container'],root,'three-builder-create',env=env,timeout=60);made=True
-        H.builder_ready(H.call(['docker','buildx','inspect',name,'--bootstrap','--timeout','120s'],root,'three-builder-bootstrap',env=env,timeout=150),name)
-        H.call(['docker','login','ghcr.io','--username',os.environ['GITHUB_ACTOR'],'--password-stdin'],root,'three-login',env=env,stdin=os.environ['GHCR_TOKEN'],timeout=60)
-        reader=H.RegistryRead(root)
-        try:reader.request('v2/dsolovei-profzakupivli/pqm-v330-gate-ci/manifests/'+tags().split(':')[-1],2*1024**2)
-        except RuntimeError as e:check(str(e)=='REGISTRY_GET_PROOF_DENIED:404','TAG_ABSENCE_NOT_PROVEN')
-        else:raise ValueError('NO_REGISTRY_OVERWRITE')
-        H.call(build_argv(root),root,'build-three-logs',env=env,timeout=900)
-        m=load(root/'evidence/host/build-three.json');check(m['image.name']==tags(),'EXACT_BUILD_TAG')
-        e=m['buildx.build.provenance']['invocation']['environment']
-        check(all(e.get(k)==origin()[v]for k,v in {'github_run_id':'runId','github_run_attempt':'attempt','github_workflow_sha':'ciSHA'}.items()),'ACTUAL_METADATA_ORIGIN')
-        proof,rt,cfg,fs=registry(root,Recorded(root,reader),m,True)
-        H.call(['docker','pull','--platform','linux/amd64',proof['image']],root,'three-pull',env=env,timeout=600)
-        H.call(['docker','image','inspect',proof['image']],root,'three-image-inspect',env=env,timeout=60);info=validate_pull(root,proof,cfg)
-        check(shutil.disk_usage(root).free>=30*1024**3,'POST_BUILD_DISK_RESERVE')
-        SAVE(root/'evidence/host/SOURCE-THREE-AFTER-BUILD.json',new_source(root))
-        SAVE(root/'evidence/host/THREE-BUILD-RECEIPT.json',{'status':'PASS','buildRun':origin(),'baseImage':c['base']['image'],'basePrimaryBuild':c['base']['primaryBuild'],'source':c['source'],'tag':tags(),'image':proof['image'],'proof':proof,'filesystemDelta':fs,'derivedBuilds':1,'inputBuilds':0,'dependencyBuilds':0,'fallbackBuilds':0,'contractSHA256':CFG['contractSHA256'],'recipeSHA256':CFG['recipeSHA256'],'actualPull':'PASS','imageBytes':info.get('Size')})
-        current_image(root)
-    finally:
-        primary=sys.exc_info()[1]
-        if reader is not None:reader.token=None
-        try:
-            if made:
-                try:H.call(['docker','buildx','rm',name],root,'three-builder-cleanup',env=env,timeout=60)
-                except BaseException as e:
-                    SAVE(root/'evidence/host/THREE-CLEANUP-FAIL.json',{'error':H.redacted(repr(e)),'primaryPreserved':primary is not None})
-                    if primary is None:raise
-        finally:
-            check(auth.parent==root and auth.name=='three-docker-auth'and not auth.is_symlink(),'OWNED_AUTH_CLEANUP');shutil.rmtree(auth)
+
+
+
 
 def command(phase,native):
+    if phase.startswith('safety-'):return native('image-source')
     if phase in('clarity','taxonomy'):
         return ['-B','validation/v330_gate_child_v4.py','validation/run_local_release_v330_v4.py','/evidence/focus','--focus',CLARITY if phase=='clarity'else PARENT]
     if phase=='browser':return ['-B','/evidence/three_browser_home.py','/evidence/browser_entry.py']
     return native(phase)
 
 def semantics(root,folder,phase,native):
+    if phase.startswith('safety-'):return native(folder,'image-source')
     if phase not in('clarity','taxonomy','browser'):return native(folder,phase)
     if phase in('clarity','taxonomy'):
         sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
@@ -187,10 +138,9 @@ def semantics(root,folder,phase,native):
         check(data['status']=='PASS'and data['testsRun']==1 and [r['status']for r in data['outcomes']]==['PASS'],'ONE_ACTUAL_FOCUSED_PARENT_PASS')
         receipts=list((folder/'focus').glob('slot-*.json'))
         if phase=='taxonomy':
-            exact=folder/'focus'/('slot-'+hashlib.sha256(PARENT.encode()).hexdigest()[:16]+'.json')
-            check(receipts==[exact],'EXACT_ONE_ROUTED_CHILD_RECEIPT');child=actual(load(exact),[TARGET],0)
-            check(load(exact)['status']=='PASS'and[r['status']for r in load(exact)['outcomes']]==['PASS'],'ACTUAL_ROUTED_CHILD_PASS')
-            return {'status':'PASS','parent':proof,'child':child,'parentId':PARENT,'targetId':TARGET,'childReceipt':exact.name,'timeoutSeconds':240}
+            from taxonomy_receipts import routed_receipt
+            child=routed_receipt(folder/'focus',PARENT,TARGET,actual,0)
+            return {'status':'PASS','parent':proof,**child,'parentId':PARENT,'targetId':TARGET,'timeoutSeconds':240}
         check(receipts==[],'CLARITY_HAS_NO_ROUTED_CHILD');return {'status':'PASS','parent':proof,'testId':CLARITY,'pinnedHistoricalOverlay':'executed by unchanged exact Clarity test'}
     data=load(folder/'browser/browser-successor.json')
     # JSON PASS is necessary, never sufficient: outer exit/wait/HOME/cleanup proofs below.
@@ -203,20 +153,26 @@ def semantics(root,folder,phase,native):
 
 def runtime(root,phase):
     V=isolated_view(root)
-    if phase in('clarity','taxonomy','browser'):
-        H.require_phases(root,[PHASES[PHASES.index(phase)-1]])
-    if phase=='layout':H.require_phases(root,['build-derived'])
+    if phase in SCENARIOS:
+        from three_safety import ready
+        ready(root,phase,globals())
+    if phase=='layout':H.require_phases(root,['verify-reuse'])
     if phase=='postidentity':
-        H.require_phases(root,['clarity','taxonomy','browser']);SAVE(root/'evidence/host/SOURCE-THREE-POSTIDENTITY.json',new_source(root))
-    # Accepted external controller, exact identity/wait/logs/mount guards and cleanup.
+        H.require_phases(root,COMMON)
+        for name in SCENARIOS:
+            receipt=load(root/('evidence/host/SCENARIO-SAFETY-'+name+'.json'))
+            check(receipt['safeToContinue']is True and receipt['run']==origin()and receipt['image']==CFG['reuse']['image'],'UNSAFE_SCENARIO_BLOCKS_POSTIDENTITY')
+        SAVE(root/'evidence/host/SOURCE-THREE-POSTIDENTITY.json',new_source(root))
     V.addressed(root,phase)
 
 def final(root):
     context(root,'final');im=current_image(root);V=isolated_view(root);host=root/'evidence/host'
     phases={n:load(host/('PHASE-'+n+'.json'))for n in PHASES}
     check(all(x.get('status')=='PASS'and x.get('phase')==n for n,x in phases.items()),'ALL_MANDATORY_PHASES_PASS')
+    for name in SCENARIOS:
+        safety=load(host/('SCENARIO-SAFETY-'+name+'.json'));check(safety['safeToContinue']is True and safety['primaryStatus']=='PASS'and safety['run']==origin()and safety['image']==im['image'],'FINAL_SCENARIO_SAFETY_AND_PRIMARY_PASS')
     ordered=list(phases.values());check(all(type(x[k])in(int,float)and x['startedAt']<=x['finishedAt']for x in ordered for k in('startedAt','finishedAt'))and all(a['finishedAt']<=b['startedAt']for a,b in zip(ordered,ordered[1:])),'ACTUAL_PHASE_ORDER')
-    source=load(host/'SOURCE-THREE-BEFORE.json');check(source==new_source(root)==load(host/'SOURCE-THREE-AFTER-BUILD.json')==load(host/'SOURCE-THREE-POSTIDENTITY.json'),'SOURCE_POSTIDENTITY')
+    source=load(host/'SOURCE-THREE-BEFORE.json');check(source==new_source(root)==load(host/'SOURCE-THREE-AFTER-VERIFY.json')==load(host/'SOURCE-THREE-POSTIDENTITY.json'),'SOURCE_POSTIDENTITY')
     sys.path[:0]=[str(root/'source'),str(root/'source/validation')]
     from validation.v330_ci_driver_v4 import validate_selfcheck,identity,assess
     retained=validate_selfcheck(root/'evidence/containers',im['image']);seen={};required={}
@@ -224,7 +180,7 @@ def final(root):
         f=root/'evidence/containers'/('selfcheck-'+row['scenario']);d=load(f/'EXTERNAL-RESULT.json');a=load(f/'container-inspect.json')[0];b=load(f/'container-inspect-after-logs.json')[0];logs=load(f/'container-retrieval.json')
         proof=assess(f,d,a,b,logs,prior=True);check(proof['status']=='PASS'and b['Image']==im['configDigest'],'ACTUAL_RETENTION_IDENTITY')
         ident=identity(b);check(ident['id']not in seen,'DISTINCT_CURRENT_CONTAINER');seen[ident['id']]=row['scenario'];window(b,phases['selfcheck']);ledger(f,ident['id'],im['image'],ident['name']);required[('containers',f.name)]=ident['id']
-    for phase in('layout','image-source','preflight','restart','r1','clarity','taxonomy','browser','postidentity'):
+    for phase in RUNTIME_PHASES:
         f=root/'evidence/addressed'/phase;d=load(f/'EXTERNAL-ADDRESSED.json');always=load(f/'ALWAYS-ADDRESSED.json');a=load(f/'inspect-always.json')[0];b=load(f/'inspect-always-after-logs.json')[0];i=identity(b)
         check(d['status']==always['status']=='PASS'and d['phase']==always['phase']==phase and d['image']==im['image']and d['containerIdentity']==always['containerIdentity']==i==identity(a),'ACTUAL_ADDRESSED_RECEIPTS_IDENTITY')
         check(i['id']not in seen and i['id']==d['containerId']and i['name']==d['container']and b['Image']==im['configDigest'],'DISTINCT_CURRENT_RUNTIME');seen[i['id']]=phase
@@ -234,7 +190,7 @@ def final(root):
         logs=load(f/'container-always-retrieval.json');check(logs==d['logs']==always['logs']and logs['status']=='PASS'and logs['exitCode']==0 and logs['target']==i['id'],'ACTUAL_LOG_RECEIPT')
         p=f/logs['logFile'];check(p.parent==f and p.stat().st_size==logs['bytes']and digest(p)==logs['sha256'],'ACTUAL_LOG_BYTES')
         check(V.semantic_proof(f,phase)==d['proof']==always['proof'],'ACTUAL_PRIMARY_SEMANTIC_PROOF')
-        if phase in('image-source','postidentity'):check(d['proof']['sourceIdentity']==source,'ACTUAL_RUNTIME_SOURCE')
+        if phase in('image-source','postidentity')or phase.startswith('safety-'):check(d['proof']['sourceIdentity']==source,'ACTUAL_RUNTIME_SOURCE')
         if phase=='preflight':
             from ci_current import home_proof,browser_proof
             cc=copy.deepcopy(CONFIG);cc['brw2Reuse']['image']=im['image'];home_proof(f,{'CONFIG':cc,'HERE':HERE});browser_proof(f)
@@ -252,14 +208,16 @@ def final(root):
     return {'status':'PASS','scope':'three-scenario addressed acceptance only','image':im['image'],'source':source,'retention':4,'containers':len(required),'artifactId':os.environ['ARTIFACT_ID'],'seal':seal,'fullGate57':'NOT_RUN','resourceAcceptance':'NOT_RUN','release':'NO-GO; STOP for owner decision'}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('phase',choices=[*PHASES,'export','final']);p.add_argument('--root',required=True);a=p.parse_args();root=Path(a.root).resolve();context(root,a.phase)
+    p=argparse.ArgumentParser();p.add_argument('phase',choices=[*COMMON,*SCENARIOS,'postidentity','collect','export','final']);p.add_argument('--root',required=True);a=p.parse_args();root=Path(a.root).resolve();context(root,a.phase)
     if a.phase=='export':H.export(root);return
     if a.phase=='final':print(json.dumps(final(root)));return
+    if a.phase in SCENARIOS:
+        from three_safety import run
+        return run(root,a.phase,globals())
     record={'phase':a.phase,'status':'FAIL','startedAt':time.time()}
     try:
-        if a.phase=='prepare':contract();H.prepare(root)
-        elif a.phase=='verify-reuse':H.verify_reuse(root)
-        elif a.phase=='build-derived':build(root)
+        if a.phase=='prepare':contract();H.prepare(root);overlay(root)
+        elif a.phase=='verify-reuse':verify_reuse(root)
         elif a.phase=='selfcheck':isolated_view(root).probe(root,'selfcheck')
         elif a.phase=='collect':collect(root)
         else:runtime(root,a.phase)
@@ -273,7 +231,6 @@ def collect(root):
     import inspect
     src=inspect.getsource(H.collect)
     src=src.replace("('prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity')",repr(PHASES[:-1]))
-    src=src.replace("phases['verify-reuse'].get('status')","phases['build-derived'].get('status')")
     env=dict(vars(H),current_image=current_image);exec(compile(src,'accepted_raw_collector_with_phase_bindings','exec'),env);env['collect'](root)
 
 if __name__=='__main__':main()

@@ -1,5 +1,5 @@
 {
-  "name": "PQM validation-only three-fix image and addressed acceptance",
+  "name": "PQM exact image reuse and independent addressed acceptance",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "One derived source-only build and three addressed scenarios; no full Gate57",
+          "description": "Builds0/writes0 exact ba92 image; three independent addressed scenarios",
           "type": "choice",
           "options": [
-            "validation-three-fixes"
+            "validation-three-fixes-reuse"
           ],
-          "default": "validation-three-fixes",
+          "default": "validation-three-fixes-reuse",
           "required": true
         }
       }
@@ -56,7 +56,7 @@
       "permissions": {
         "contents": "read",
         "actions": "read",
-        "packages": "write"
+        "packages": "read"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -88,7 +88,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 16,
+            "fetch-depth": 17,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -104,21 +104,11 @@
         },
         {
           "id": "verify_reuse",
-          "name": "Fresh accepted d87 origin/provenance/pull verification; no base rebuild",
-          "timeout-minutes": 12,
+          "name": "Fresh strict immutable ba92 origin/provenance/layers and actual pull; builds0",
+          "timeout-minutes": 15,
           "run": "python3.12 -B \"$CI_HOME/tools/three_host.py\" verify-reuse --root \"$RUN_ROOT\"",
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
-        },
-        {
-          "id": "build_derived",
-          "name": "ONE explicit docker-container derived build/push and strict five-file packaging proof",
-          "timeout-minutes": 30,
-          "run": "python3.12 -B \"$CI_HOME/tools/three_host.py\" build-derived --root \"$RUN_ROOT\"",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
-            "GHCR_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
           }
         },
         {
@@ -160,26 +150,29 @@
         {
           "id": "clarity",
           "name": "Actual exact Clarity regression; one parent outcome",
-          "timeout-minutes": 12,
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" clarity --root \"$RUN_ROOT\""
+          "timeout-minutes": 15,
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" GITHUB_OUTPUT=\"$GITHUB_OUTPUT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" clarity --root \"$RUN_ROOT\""
         },
         {
           "id": "taxonomy",
           "name": "Actual exact routed parent and one taxonomy child receipt",
-          "timeout-minutes": 6,
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" taxonomy --root \"$RUN_ROOT\""
+          "timeout-minutes": 9,
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" GITHUB_OUTPUT=\"$GITHUB_OUTPUT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" taxonomy --root \"$RUN_ROOT\"",
+          "if": "${{ always() && steps.r1.outcome == 'success' && steps.clarity.outputs.safe_to_continue == 'true' }}"
         },
         {
           "id": "browser",
           "name": "Full unchanged Browser Successor body with HOME command binding copy",
-          "timeout-minutes": 25,
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" browser --root \"$RUN_ROOT\""
+          "timeout-minutes": 28,
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" GITHUB_OUTPUT=\"$GITHUB_OUTPUT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" browser --root \"$RUN_ROOT\"",
+          "if": "${{ always() && steps.r1.outcome == 'success' && steps.clarity.outputs.safe_to_continue == 'true' && steps.taxonomy.outputs.safe_to_continue == 'true' }}"
         },
         {
           "id": "postidentity",
           "name": "Actual host/runtime postidentity",
           "timeout-minutes": 3,
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" postidentity --root \"$RUN_ROOT\""
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/three_host.py\" postidentity --root \"$RUN_ROOT\"",
+          "if": "${{ always() && steps.r1.outcome == 'success' && steps.clarity.outputs.safe_to_continue == 'true' && steps.taxonomy.outputs.safe_to_continue == 'true' && steps.browser.outputs.safe_to_continue == 'true' }}"
         },
         {
           "name": "Always collect raw current containers without rerunning assertions",
