@@ -193,7 +193,7 @@ def home_proof(folder,h):
     return {'status':'PASS','home':home['path'],'effectiveInheritance':observed,'currentRun':run}
 
 
-PHASES=('prepare','verify-reuse','build-derived','layout','image-source','selfcheck','gate','supplement','postidentity','collect')
+PHASES=('prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity','collect')
 def execute(root,phase,h):
     bind(root,h)
     if phase=='postidentity':

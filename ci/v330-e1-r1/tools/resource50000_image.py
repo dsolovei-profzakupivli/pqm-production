@@ -55,7 +55,7 @@ def registry(root,reader,metadata,record):
     return result,rt,cfg,fs
 
 def validate_pull(root,proof,cfg):
-    im=proof['image'];pull=load(root/'evidence/host/two-pull.json');ins=load(root/'evidence/host/two-image-inspect.json')
+    im=proof['image'];pull=load(root/'evidence/host/resource50000-pull.json');ins=load(root/'evidence/host/resource50000-image-inspect.json')
     check(pull['exitCode']==ins['exitCode']==0 and pull['argv']==['docker','pull','--platform','linux/amd64',im]and ins['argv']==['docker','image','inspect',im],'ACTUAL_PULL_INSPECT_COMMANDS')
     rows=json.loads(ins['stdout']);check(len(rows)==1,'ONE_INSPECTED_IMAGE');i=rows[0]
     check(i['Id']==proof['configDigest']and im in i['RepoDigests']and i['Os']=='linux'and i['Architecture']=='amd64','ACTUAL_PULL_IMMUTABLE_IDENTITY')

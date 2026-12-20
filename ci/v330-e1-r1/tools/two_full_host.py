@@ -1,8 +1,8 @@
-"""One consolidated derived build and the accepted complete technical Gate57."""
+"""Exact immutable resource50000 reuse and the accepted complete technical Gate57."""
 from pathlib import Path
 import argparse,json,time,types
 import ci_full as F
-import resource50000_image as I
+import resource50000_reuse as I
 from ci_integrity import check,digest
 from ci_current import context,load,run_identity
 H=I.H;S=I.S;PHASES=F.PHASES
@@ -62,10 +62,8 @@ def main():
     try:
         if a.phase=='prepare':S.contract();I.contract();H.prepare(root);S.overlay(root)
         elif a.phase=='verify-reuse':S.verify_reuse(root)
-        elif a.phase=='build-derived':
-            I.build(root);H.save(root/'evidence/host/IMAGES.json',{'gate':I.current_image(root)['image']})
         elif a.phase in('layout','image-source'):
-            H.require_phases(root,['build-derived']);I.isolated_view(root).addressed(root,a.phase)
+            H.require_phases(root,['verify-reuse']);I.isolated_view(root).addressed(root,a.phase)
         elif a.phase=='selfcheck':I.isolated_view(root).probe(root,'selfcheck')
         elif a.phase in('gate','supplement','postidentity'):
             F.execute(root,a.phase,view(root))

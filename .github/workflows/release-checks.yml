@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33 resource50000 full technical Gate57",
+  "name": "PQM resource50000 strict immutable reuse full technical Gate57",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -56,7 +56,7 @@
       "permissions": {
         "contents": "read",
         "actions": "read",
-        "packages": "write"
+        "packages": "read"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -88,7 +88,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 20,
+            "fetch-depth": 21,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -104,21 +104,11 @@
         },
         {
           "id": "verify_reuse",
-          "name": "Fresh strict accepted b111 base verification and actual pull",
+          "name": "Fresh strict exact5e983a20 immutable verification and actual pull; builds0",
           "run": "python3.12 -B \"$CI_HOME/tools/two_full_host.py\" verify-reuse --root \"$RUN_ROOT\"",
           "timeout-minutes": 10,
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
-        },
-        {
-          "id": "build_derived",
-          "name": "One source-only derived build with explicit docker-container builder and max provenance",
-          "run": "python3.12 -B \"$CI_HOME/tools/two_full_host.py\" build-derived --root \"$RUN_ROOT\"",
-          "timeout-minutes": 15,
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
-            "GHCR_TOKEN": "${{ github.token }}"
           }
         },
         {
@@ -168,7 +158,7 @@
           "name": "Always seal retained evidence and export readable archive",
           "id": "seal",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/two_full_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
+          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/two_full_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
           "timeout-minutes": 10
         },
         {

@@ -1,12 +1,12 @@
-"""Accepted stage-aware collector; additional required build phase binding only."""
+"""Accepted stage-aware collector; verified-reuse phase binding only."""
 def collect(root):
     errors=[];rows=[];phases={}
-    for name in ('prepare','verify-reuse','build-derived','layout','image-source','selfcheck','gate','supplement','postidentity'):
+    for name in ('prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity'):
         path=root/('evidence/host/PHASE-'+name+'.json')
         try:phases[name]=json.loads(path.read_bytes())if path.is_file()else{'status':'NOT_RUN'}
         except Exception as e:errors.append('phase receipt '+name+': '+repr(e));phases[name]={'status':'UNREADABLE'}
     image=None
-    if phases['build-derived'].get('status')=='PASS':
+    if phases['verify-reuse'].get('status')=='PASS':
         try:
             image=current_image(root)['image']
         except Exception as e:errors.append('verified image receipt: '+repr(e));image=None
