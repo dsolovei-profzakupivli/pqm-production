@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 IMG1 exact image reuse and Linux preflight",
+  "name": "PQM V33.0 BRW1 derived image and addressed Linux preflight",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "Exact immutable image reuse without build; layout/source1471 then retention/LNX/restart/R1",
+          "description": "One BRW1-v1 derived build and addressed preflight only",
           "type": "choice",
           "options": [
-            "img1-reuse-linux-preflight"
+            "brw1-derived-linux-preflight"
           ],
-          "default": "img1-reuse-linux-preflight",
+          "default": "brw1-derived-linux-preflight",
           "required": true
         }
       }
@@ -46,16 +46,16 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-img1-reuse-linux-preflight",
+    "group": "pqm-v330-brw1-addressed-linux-preflight",
     "cancel-in-progress": false
   },
   "jobs": {
     "img1_linux_preflight": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 150,
+      "timeout-minutes": 210,
       "permissions": {
         "contents": "read",
-        "packages": "read"
+        "packages": "write"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 10,
+            "fetch-depth": 11,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -102,59 +102,68 @@
           "timeout-minutes": 10
         },
         {
-          "id": "verify_image",
-          "name": "Verify primary B6 origin and exact immutable image, then pull",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-image --root \"$RUN_ROOT\"",
+          "id": "verify_base",
+          "name": "Fresh immutable base and complete primary origins, preserve B7 FAIL",
+          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-base --root \"$RUN_ROOT\"",
+          "timeout-minutes": 30
+        },
+        {
+          "id": "build_brw1",
+          "name": "One BRW1-v1 derived build, raw registry and filesystem guards, immutable pull",
+          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build-brw1 --root \"$RUN_ROOT\"",
+          "env": {
+            "GHCR_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          },
           "timeout-minutes": 30
         },
         {
           "id": "layout",
           "name": "BLOCKING actual UID10001 layout before source guard",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" layout --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" layout --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
           "id": "image_source",
           "name": "Actual image product validation effective inventory",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" image-source --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" image-source --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
           "id": "selfcheck",
           "name": "Phase A: four actual retention scenarios",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
           "timeout-minutes": 15
         },
         {
           "id": "preflight",
           "name": "Phase B: accepted addressed Linux preflight v4",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" preflight --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" preflight --root \"$RUN_ROOT\"",
           "timeout-minutes": 25
         },
         {
           "id": "restart",
           "name": "Phase B: explicit nested two-process restart",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" restart --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" restart --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
           "id": "r1",
           "name": "Phase C BLOCKING: exact R1 ten outcomes and existing postidentity",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" r1 --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" r1 --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
         },
         {
           "name": "Always collect actual current inspect, wait receipts and logs",
           "id": "collect",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" collect --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
         },
         {
           "name": "Always seal retained evidence and export readable archive",
           "id": "seal",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/ci_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
+          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/ci_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
           "timeout-minutes": 10
         },
         {
@@ -163,7 +172,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-img1-reuse-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-brw1-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
@@ -172,9 +181,9 @@
           "timeout-minutes": 15
         },
         {
-          "name": "Require verified reuse, all runtime phases, postidentity and sealed evidence",
+          "name": "Require complete current BRW1 identity and runtime evidence after seal/upload",
           "if": "${{ always() }}",
-          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','verify-image','layout','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nv=json.loads((r/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json').read_bytes())\nc=json.loads((pathlib.Path(os.environ['CI_HOME'])/'config.json').read_bytes())['derivedReuse']\nassert v['status']=='PASS' and v['image']==c['image'] and v['primaryBuildOrigin']=={'runId':c['originRunId'],'attempt':c['originAttempt'],'ciSHA':c['originCICommit']}\nassert v['verificationRun']=={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}\nassert v['originalB6Verification']=='FAIL' and v['builds']==v['registryWrites']==0\nassert json.loads((r/'evidence/addressed/postidentity/EXTERNAL-ADDRESSED.json').read_bytes())['status']=='PASS'\nassert json.loads((r/'evidence/host/SOURCE-POSTIDENTITY.json').read_bytes())['effectiveTree']==c.get('effectiveTree',json.loads((pathlib.Path(os.environ['CI_HOME'])/'config.json').read_bytes())['composite']['effectiveTree'])\nprint('IMG1_REUSE_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" final --root \"$RUN_ROOT\"",
           "env": {
             "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",

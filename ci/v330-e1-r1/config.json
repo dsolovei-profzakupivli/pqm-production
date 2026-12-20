@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "immutable e415aa reuse verification; actual layout/source1471, retention4, Linux preflight7, restart, R1; no build/write/fallback or full Gate57/target resources"
+    "execution": "One BRW1-v1 derived build only; new digest layout/source1471/retention4/preflight7/restart/R1/postidentity; full Gate57 and target resources excluded"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -78,12 +78,12 @@
     "rebuildAllowed": false
   },
   "composite": {
-    "validationTree": "ce6c67d87e984f620a5958d4a8ec6f88ef543b8c",
-    "effectiveTree": "effe5b2f464ec1021019b0071f9c42b8c5c33a80",
-    "manifestSHA256": "000b649aaae261222b3c0d61219cccc8c4f10b7be4edba368e4acc094bdd5e76",
+    "validationTree": "8ac550d5212706ad64232a243202ce32067202bb",
+    "effectiveTree": "4471a83066f536e92c50d9758f864a0664ff903f",
+    "manifestSHA256": "444637cfdefe078ed37a1a01f7a857ab08377a4438596a4e1c237b94990f1bd3",
     "validationFiles": 19,
     "effectiveFiles": 1471,
-    "manifest": "composite/VALIDATION-MANIFEST.json",
+    "manifest": "brw1/VALIDATION-MANIFEST.json",
     "contract": "composite/CONTRACT-LNX3-R1.json",
     "destination": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci",
     "contractSHA256": "1f6329d762a749f3e280498c988e1aa065185a90e3bcdb1e539bf0a69e43f3f9"
@@ -112,5 +112,146 @@
     "originBuildCommandExit": 0,
     "originVerificationStatus": "FAIL",
     "rebuildAllowed": false
+  },
+  "historicalConfig": {
+    "schema": 1,
+    "repository": "dsolovei-profzakupivli/pqm-production",
+    "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+    "packageManifestSHA256": "cf60c437b5c6e184cabd50fc7fdefb2c115b3f2b202cbda42aa2472dadeab881",
+    "baseCommit": "0236fd248628ddb504f8d030b1c0c1223e06b119",
+    "productBranch": "codex/v330-ci-e1-r1-product-20261219",
+    "ciBranch": "codex/v330-ci-e1-r1-smoke-20261219",
+    "registry": {
+      "input": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci",
+      "gate": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci"
+    },
+    "frozenFiles": {
+      "Dockerfile": "e26de7e84dac1f3aa69c511facaf0f28138cb294da3f98c74ffce260c63268ad",
+      "validation/Dockerfile.v330-gate-v3": "0b5b266661e10e823fdf24196f598ce6ad2ec7ee1da5522e8933738de21402c9",
+      "validation/docker_release_gate_v330_v3.py": "67c4364763ea2d4cdbb02e91d64dbb02ee65fa4f51eadabf8b9f94cd40ff8efb",
+      "validation/v330_ci_driver_v4.py": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+      "validation/v330_ci_artifact_probe_v3.py": "0a186b7141e20c3022dd35a0074ec4e0e0ef20c3dec3e0ec5d56cbb78729854f",
+      "validation/v330_gate_prepare.py": "29ea10ba0521b6580bae3054cbc86389b2bdfc97ef233607c6a6b1c60d34f5d5",
+      "validation/v330-gate-requirements.txt": "1275e2cd682da90f5df2dd2094aa09aaeb19a2397e2c258b6fc4aac0a08256c8",
+      "tools/prozorro_eds_adapter/pnpm-lock.yaml": "d70dbb146d0a93365334088a06b41210cd202dc6cc096a1ec9e5b93518717e5c"
+    },
+    "resources": {
+      "runner": "ubuntu-24.04",
+      "architecture": "amd64",
+      "technicalGate": {
+        "cpu": 3,
+        "memory": "12g"
+      },
+      "retentionProbe": {
+        "cpu": 1,
+        "memory": "64m",
+        "tmpfs": "8g",
+        "shm": "1g"
+      },
+      "targetBackend": {
+        "cpu": 1,
+        "memory": "2g",
+        "memorySwap": "2g",
+        "processes": 1,
+        "threads": "stock ThreadingHTTPServer; no new fixed cap",
+        "backlog": 128,
+        "scratch": "disk-backed",
+        "shm": "64m"
+      },
+      "browser": {
+        "cpu": 2,
+        "memory": "4g"
+      },
+      "execution": "immutable e415aa reuse verification; actual layout/source1471, retention4, Linux preflight7, restart, R1; no build/write/fallback or full Gate57/target resources"
+    },
+    "inputReuse": {
+      "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
+      "runtimeManifestDigest": "sha256:a85295f6d2e71ce67f2d0c1cc2b1f074f1dc18870111fb9f522c44d11ff835dd",
+      "configDigest": "sha256:d1099430c238d804c58643741efb23a82c56f1a1b8c3de5d5be1e79b46a270a1",
+      "attestationManifestDigest": "sha256:d96bdb62ec80555ebb6cd53bb8df3fe1ff0bd5c27f100413fa1439b2c734a7d2",
+      "originRunId": "50480799925",
+      "originAttempt": "1",
+      "originCICommit": "eda8335feaa8387b60585f552f6f5d3761da71d3",
+      "originCITree": "1bd445993b1d7f2ab9d811f9df5fecb8273d370e",
+      "evidenceFile": "reuse-origin.zip",
+      "archiveSHA256": "2933bc72f6c4a3328fcad5065743089d7a00199168c6f1b04b6e71c2c2acf196",
+      "manifestSEAL": "8af23d059a4b4c4ab0cc2b8b0410c1bbe4be11b864e1cf7e8d96bb4987fbdb80",
+      "rebuildAllowed": false
+    },
+    "gateReuse": {
+      "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:4287308d7768a4dd76e2d323043fb865e00f62561e4303fb6496b258c6812906",
+      "runtimeManifestDigest": "sha256:eebd81a4dbd946b8a72c5236e514163d72273e61a961f93786915d9a40329f25",
+      "configDigest": "sha256:b684773c2bcb0b150a37bde880d35766bca1f86ae98444620b14d2f9e66f857f",
+      "attestationManifestDigest": "sha256:93aabc8606f4c1b1d5450790a8c73c03bba403a7a7f5181ddfd53028c3b300c9",
+      "originRunId": "50485894639",
+      "originAttempt": "1",
+      "originCICommit": "5a74e21e9f03af87b56295003979c91af5c0ddf0",
+      "originCITree": "8589b8445b6b3720a1b6758a8b83780347ee5750",
+      "evidenceFile": "reuse-origin.zip",
+      "archiveSHA256": "b1b625798ef1ac3c61f4cef88f75227e8fef006dad3d0e072ee1a647ea0771b5",
+      "manifestSEAL": "d6a140a1d003264ad27f998e0a69a8d79d380acfa6dd452727405199aeb8a645",
+      "rebuildAllowed": false
+    },
+    "composite": {
+      "validationTree": "ce6c67d87e984f620a5958d4a8ec6f88ef543b8c",
+      "effectiveTree": "effe5b2f464ec1021019b0071f9c42b8c5c33a80",
+      "manifestSHA256": "000b649aaae261222b3c0d61219cccc8c4f10b7be4edba368e4acc094bdd5e76",
+      "validationFiles": 19,
+      "effectiveFiles": 1471,
+      "manifest": "composite/VALIDATION-MANIFEST.json",
+      "contract": "composite/CONTRACT-LNX3-R1.json",
+      "destination": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci",
+      "contractSHA256": "1f6329d762a749f3e280498c988e1aa065185a90e3bcdb1e539bf0a69e43f3f9"
+    },
+    "packaging": {
+      "contract": "composite/PACKAGING-CONTRACT-IMG1-v1.json",
+      "contractSHA256": "9df9e1267242e3d354080a897531b9fb0d6817c14b4a07a9330c01ce01290e7a",
+      "recipe": "composite/Dockerfile.img1-permissions",
+      "recipeSHA256": "e32e26482b2305c235c011c3dbebe95a98763f7205b5e49c3dbfbe0d042303f2"
+    },
+    "derivedReuse": {
+      "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:e415aa382e15ccc348030feaaff6985241b123e9d862c366919b14aaf7286ab0",
+      "runtimeManifestDigest": "sha256:5bf4e7f3966ddd76ec19b2a4cc5270d6ba2a56826d9420ba160e612db7bc7c39",
+      "configDigest": "sha256:33d4f53e613ca1163c2525d57232ccad7258be7ed47852440c2790f40a800ee6",
+      "attestationManifestDigest": "sha256:40d74741bf10c6fb5a316ae714586613914c0deedf49e5ef9ae1f0050162856e",
+      "metadataLayerDigest": "sha256:b8af8e21120046a6ff3c1c99a518305efd3d0c7471dc115a6d54bcda5252c0ab",
+      "metadataDiffID": "sha256:e4cd3c87bd37666c48533cecbead8680474678964f93cb5ca1a13096e9b536be",
+      "originRunId": "50535203348",
+      "originAttempt": "1",
+      "originCICommit": "1d4678784284671af6630a556a5bd771df8a34d6",
+      "originCITree": "1a24347bbe70d75102ea869024f58eff666ac266",
+      "originArtifactId": "17328777734",
+      "evidenceFile": "derived-origin.zip",
+      "archiveSHA256": "a511f675312c34ac94cd5b71d0912d2901c8def9886fb5af0030cd26148403fe",
+      "manifestSEAL": "dcada771a985875624679c530c5fee373ce0f0a0b55ef6577f69e4ea30ab4ab6",
+      "originBuildCommandExit": 0,
+      "originVerificationStatus": "FAIL",
+      "rebuildAllowed": false
+    }
+  },
+  "brw1": {
+    "contract": "brw1/PACKAGING-CONTRACT-BRW1-v1.json",
+    "contractSHA256": "a47a1cca4306c7a2282654664e12100054c22d12fe8ca96ace1c50f08744f80e",
+    "recipe": "brw1/Dockerfile.brw1-v1",
+    "recipeSHA256": "07cf3ef08591737d732025b679c8f91bd8b73bd3b6ce2aa3d4a32135100872e5",
+    "acceptanceContract": "brw1/CONTRACT-BRW1-v1.json",
+    "acceptanceContractSHA256": "396e8973134ffc8351f96f51f25e68f1a533cca30d3017c1c301fca7f40a4c81",
+    "acceptedPackageSEAL": "a4acb1d3b2d1e0023a4ae323c8ca6fd777e9e671aeb660bb24e06003320d6587",
+    "nextImageDigest": "PENDING_BUILD",
+    "inputBuilds": 0,
+    "compositeBuilds": 0,
+    "dependencyBuilds": 0,
+    "fallbackAllowed": false,
+    "maxDerivedBuilds": 1,
+    "b7Evidence": {
+      "file": "b7-origin.zip",
+      "archiveSHA256": "879b905a20210559131553b2e0f10f735e91faf63d2041df9e6feabde9df0e19",
+      "manifestSEAL": "7126e789ba53f1f30e541aef260fd1aa1296bf1780fdd6b61cce1d6b2aaf8aa2",
+      "runId": "50577571579",
+      "attempt": "1",
+      "ciSHA": "e2c7e004fa86b9ddd64a22366520456ec85c9989",
+      "ciTree": "d8a279968bbed4f7d4f76b7e3e25253d8a59a970",
+      "members": 243
+    }
   }
 }

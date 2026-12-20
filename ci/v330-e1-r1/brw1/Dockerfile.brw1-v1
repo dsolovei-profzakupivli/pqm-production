@@ -1,0 +1,6 @@
+# BRW1-v1 source-delta only; build/publication requires separate approval.
+FROM ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:e415aa382e15ccc348030feaaff6985241b123e9d862c366919b14aaf7286ab0
+COPY --chown=0:0 --chmod=0444 adapter.py /app/validation/v330_lnx_preflight_v4.py
+COPY --chown=0:0 --chmod=0444 VALIDATION-MANIFEST.json /gate-provenance/VALIDATION-MANIFEST.json
+ENV PQM_V330_VALIDATION_MANIFEST_SHA256=444637cfdefe078ed37a1a01f7a857ab08377a4438596a4e1c237b94990f1bd3
+LABEL org.opencontainers.image.revision="validation-v4:444637cfdefe078ed37a1a01f7a857ab08377a4438596a4e1c237b94990f1bd3" pqm.source.tree="4471a83066f536e92c50d9758f864a0664ff903f" pqm.validation.tree="8ac550d5212706ad64232a243202ce32067202bb" pqm.validation.manifest.sha256="444637cfdefe078ed37a1a01f7a857ab08377a4438596a4e1c237b94990f1bd3"

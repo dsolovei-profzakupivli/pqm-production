@@ -1,6 +1,6 @@
 """Blocking addressed preflight, separate from the57 standard Gate jobs."""
 from pathlib import Path
-import argparse,hashlib,json,os,shutil,stat,subprocess,sys,tempfile,time
+import argparse,hashlib,json,os,shutil,stat,subprocess,sys,tempfile,time,queue,threading,traceback
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'validation')]
 from validation.v330_gate_artifacts_v3 import atomic_json
 
@@ -41,11 +41,27 @@ def copy_probe(output,linux):
 
 def browser_smoke(output):
     assert sys.platform.startswith('linux')and os.getuid()==10001,'ACTUAL_LINUX_UID10001_REQUIRED'
-    import v330_fixture as f
     from playwright.sync_api import sync_playwright
-    service=thread=None
+    from validation.v330_browser_evidence_v4 import Evidence
+    evidence=Evidence(output,'reader');process=reader=None
+    results={'status':'ERROR','actualBrowserStartup':False,'actualLinux':True,
+             'businessContour':'NOT_RUN; full inherited browser assertions run in standard Gate'}
     try:
-        f.install_transport();service,thread,url=f.http_service()
+        # Same guarded entrypoint/ready JSON/stop protocol as v330_browser.py.
+        # The controller never imports the fixture/server or its audit hook.
+        process=subprocess.Popen([os.environ.get('PQM_V330_TEST_PYTHON',sys.executable),'-B',str(ROOT/'validation/v330_fixture.py')],
+          stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf-8',
+          env={**os.environ,'PYTHONIOENCODING':'utf-8','PYTHONDONTWRITEBYTECODE':'1'},cwd=ROOT)
+        ready=queue.Queue()
+        def read_ready():
+            try:ready.put((True,evidence.readline(process)))
+            except BaseException as error:ready.put((False,error))
+        reader=threading.Thread(target=read_ready,daemon=True);reader.start()
+        try:ok,line=ready.get(timeout=20)
+        except queue.Empty:raise TimeoutError('Backend fixture readiness timeout')from None
+        if not ok:raise line
+        if not line:raise RuntimeError('Backend fixture exited before readiness; see preserved fixture stderr')
+        fixture=json.loads(line);url=fixture['url'];results['temp']=fixture['temp']
         with sync_playwright()as p:
             browser=p.chromium.launch(executable_path=os.environ['PQM_V330_CHROMIUM'],headless=True)
             ctx=browser.new_context();ctx.route('**/*',lambda route:route.continue_()if route.request.url.startswith(url)else route.abort())
@@ -53,11 +69,30 @@ def browser_smoke(output):
             key,value=response.headers['set-cookie'].split(';')[0].split('=',1);ctx.add_cookies([{'name':key,'value':value,'url':url}])
             page=ctx.new_page();page.goto(url,wait_until='networkidle');page.wait_for_function("currentMe?.role==='admin'")
             page.screenshot(path=str(output/'startup.png'));ctx.close();browser.close()
-        report={'status':'PASS','actualBrowserStartup':True,'actualLinux':True,'businessContour':'NOT_RUN; full inherited browser assertions run in standard Gate'}
-        atomic_json(output/'browser-startup.json',report);return report
+        results.update(status='PASS',actualBrowserStartup=True)
+    except BaseException:
+        results.update(status='ERROR',traceback=traceback.format_exc());raise
     finally:
-        if service is not None:service.shutdown();service.server_close();thread.join(10)
-        f.cleanup()
+        errors=[]
+        if reader is not None:
+            reader.join(.1)
+            # Release a blocked readiness read before Evidence.communicate().
+            for action in ('terminate','kill'):
+                if not reader.is_alive():break
+                try:
+                    if process.poll()is None:getattr(process,action)()
+                    reader.join(5)
+                except Exception as error:errors.append({'phase':action,'error':repr(error)})
+        stuck=reader is not None and reader.is_alive()
+        if stuck:errors.append({'phase':'readiness','error':'Owned readiness reader did not stop'})
+        report=evidence.finish({'process':None if stuck else process,'results':results})
+        if errors:report.update(status='ERROR',readinessCleanupErrors=errors)
+        report['fixtureStderrFile']=evidence.errfile
+        atomic_json(output/'browser-startup.json',report)
+        if report.get('status')!='PASS':
+            stderr=output/evidence.errfile
+            if stderr.is_file():print(stderr.read_text(encoding='utf-8',errors='replace'),file=sys.stderr)
+    return report
 
 def cleanup_process_probes(output):
     from validation.v330_browser_evidence_v4 import Evidence
@@ -94,7 +129,25 @@ def run(output,*,linux):
         home=output/(name+'-state');env={**os.environ,'PQM_V330_JOB_HOME':str(home)}
         command=[sys.executable,'-B',str(ROOT/'validation/v330_gate_child_v4.py'),script,*args]
         with (output/(name+'.log')).open('wb')as log:proc=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
-        data=json.loads(Path(result).read_bytes());assert proc.returncode==0 and data['status']=='PASS',(name,proc.returncode,data)
+        path=Path(result);data={};problem=[]
+        if proc.returncode!=0:problem.append('CHILD_NONZERO_EXIT')
+        if not path.is_file():problem.append('MISSING_CHILD_RESULT')
+        else:
+            try:
+                data=json.loads(path.read_bytes())
+                if not isinstance(data,dict):raise ValueError('Child result must be an object')
+            except (OSError,ValueError)as error:problem.append('INVALID_CHILD_RESULT: '+repr(error));data={}
+        if data.get('status')!='PASS':problem.append('CHILD_RESULT_NOT_PASS')
+        if name=='browser-startup'and data.get('status')=='PASS':
+            screenshot=path.parent/'startup.png'
+            if not(data.get('actualBrowserStartup')is True and data.get('actualLinux')is True and type(data.get('fixtureExit'))is int and data['fixtureExit']==0
+                   and data.get('cleanupPending')is False and data.get('cleanupErrors')==[]and not data.get('readinessCleanupErrors')
+                   and screenshot.is_file()and screenshot.stat().st_size>0):problem.append('INCOMPLETE_BROWSER_STARTUP')
+        if problem:
+            primary=(output/(name+'.log')).read_text(encoding='utf-8',errors='replace')
+            atomic_json(output/(name+'-failure.json'),{'status':'FAIL','exitCode':proc.returncode,'problems':problem,
+              'result':str(path),'childLog':str(output/(name+'.log')),'primaryChildLog':primary,'childResult':data})
+            raise RuntimeError(name+': '+', '.join(problem)+'; primary child log:\n'+primary)
         if expected is not None:
             from validation.v330_gate_accounting_v3 import actual
             actual(data,expected,proc.returncode)
@@ -125,7 +178,7 @@ def run(output,*,linux):
 
 def main():
     if sys.argv[1:2]==['--browser-smoke']:
-        out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True);browser_smoke(out);return 0
+        out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True);result=browser_smoke(out);return 0 if result['status']=='PASS'else 1
     p=argparse.ArgumentParser();p.add_argument('--mode',choices=['local','linux'],required=True);p.add_argument('--output',required=True);a=p.parse_args()
     result=run(a.output,linux=a.mode=='linux');print(json.dumps(result));return 0 if result['status']=='PASS'else 1
 if __name__=='__main__':raise SystemExit(main())
