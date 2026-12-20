@@ -1,4 +1,4 @@
-"""BRW1-v1 sole derived build and addressed Linux preflight; no input/composite/dependency/fallback routes."""
+"""BRW-2 exact immutable reuse and addressed Linux preflight; no builds or registry writes."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
@@ -26,7 +26,7 @@ def save(path, value):
 
 
 def redacted(value):
-    token = os.environ.get('GHCR_TOKEN', '')
+    token = os.environ.get('GH_TOKEN', '')
     return value.replace(token, '[REDACTED]') if token else value
 
 
@@ -83,8 +83,8 @@ def product_identity(stage):
 def ancestry(git,ci,ci_tree,product):
     check(product=='2a81abdde120149860c1809b115428922a703fe9','EXACT_PRODUCT_AS')
     check(git('rev-parse','HEAD')==ci and git('rev-parse','HEAD^{tree}')==ci_tree,'CI_IDENTITY')
-    chain=[ci,'e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
-    trees=['d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
+    chain=[ci,'8eb503d78b3fb81e4afb11a8a936b4c53edbe501','31248b68e211b572b83180d4e815b124fb370fea','e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
+    trees=['9057334ece8341da496d11de034d549918964e70','990bdf2e373918bc2eb25675cf6968777c187c50','d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
     for child,parent in zip(chain,chain[1:]):check(git('rev-list','--parents','-n','1',child).split()==[child,parent],'EXACT_ANCESTRY:'+child)
     for commit,tree in zip(chain[1:-1],trees):check(git('rev-parse',commit+'^{tree}')==tree,'EXACT_ANCESTOR_TREE:'+commit)
 
@@ -101,7 +101,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'brw1-derived-linux-preflight', 'BRW1_DERIVED_ONLY')
+    check(os.environ['OPERATION'] == 'brw2-home-reuse-linux-preflight', 'BRW2_REUSE_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -663,7 +663,7 @@ pathlib.Path('/evidence/source-proof.json').write_text(json.dumps({'status':'PAS
 def phase_command(phase):
     if phase=='layout':return ['-B','-c',LAYOUT_CODE,CONFIG['composite']['manifestSHA256']]
     if phase in ('image-source','postidentity'):return ['-B','-c',SOURCE_CODE,CONFIG['composite']['manifestSHA256']]
-    if phase=='preflight':return ['-B','validation/v330_lnx_preflight_v4.py','--mode','linux','--output','/evidence/preflight']
+    if phase=='preflight':return ['-B','/evidence/brw2_home_runtime.py','validation/v330_lnx_preflight_v4.py','--mode','linux','--output','/evidence/preflight']
     if phase=='restart':return ['-B','validation/v330_gate_child_v4.py','validation/v330_notice_restart.py','/evidence/restart.json']
     if phase=='r1':return ['-B','validation/v330_lnx3_r1_checks.py','--require-linux','--output','/evidence/lnx3-r1/results.json']
     raise ValueError('UNKNOWN_ADDRESSED_PHASE')
@@ -719,6 +719,8 @@ def semantic_proof(folder,phase):
     browser=load('preflight/browser-startup/browser-startup.json');check(browser.get('status')=='PASS' and browser.get('actualBrowserStartup')is True and browser.get('actualLinux')is True and (folder/'preflight/browser-startup/startup.png').stat().st_size>0,'ACTUAL_CHROMIUM_STARTUP')
     from ci_current import browser_proof
     browser_proof(folder)
+    from ci_current import home_proof
+    home_proof(folder,globals())
     return {'status':'PASS','cases':cases,'messages':21,'hydrate':113,'taxonomy':12,'http':1,'originalGuardNegatives':5,'actualBrowserStartup':True}
 
 
@@ -758,7 +760,7 @@ def addressed_collect(root,phase,primary):
 def addressed(root,phase):
     image=current_image(root)['image']
     if phase in ('preflight','restart','r1'):current(root)
-    predecessors={'layout':['build-brw1'],'image-source':['layout'],'preflight':['layout','image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
+    predecessors={'layout':['verify-reuse'],'image-source':['layout'],'preflight':['layout','image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
     for p in predecessors:check(json.loads((root/('evidence/host/PHASE-'+p+'.json')).read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+p)
     folder=root/'evidence/addressed'/phase;folder.mkdir(parents=True,exist_ok=False);os.chown(folder,10001,10001)
     name='pqm-v330-addressed-'+uuid.uuid4().hex[:16];state={'status':'FAIL','phase':phase,'image':image,'container':name};commands=[]
@@ -767,6 +769,12 @@ def addressed(root,phase):
         commands.append({'args':['docker',*args],'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr});save(folder/'host-commands.json',commands)
         check(p.returncode==0,'ADDRESSED_DOCKER_COMMAND');return p.stdout.strip()
     try:
+        if phase=='preflight':
+            launcher=HERE/CONFIG['brw2Reuse']['runtimeLauncher']
+            check(digest(launcher)==CONFIG['brw2Reuse']['runtimeLauncherSHA256']and not launcher.is_symlink(),'HOME_EXACT_SERVICE_LAUNCHER')
+            target=folder/'brw2_home_runtime.py';shutil.copyfile(launcher,target);os.chown(target,0,0);target.chmod(0o444)
+            from ci_current import run_identity
+            save(folder/'HOME-CONTEXT.json',{'run':run_identity(),'ciTree':os.environ['EXPECTED_CI_TREE'],'phase':phase,'image':image,'container':name})
         args=['create','--name',name,'--network','none','--read-only','--user','10001:10001','--memory','12g','--cpus','3','--shm-size','1g',
               '--tmpfs','/tmp:rw,nosuid,nodev,size=8g','--mount','type=bind,src='+str(folder)+',dst=/evidence',
               '--mount','type=bind,src='+str((HERE/'package/closure').resolve())+',dst=/gate-inputs/closure,readonly',
@@ -946,36 +954,8 @@ def registry_identity(root,reader,kind,spec,metadata,origin,input_image=None,rec
     return result,manifest,config,slsa
 
 
-def _verify_base_b7(root):
-    require_phases(root,['prepare']);s=reuse_spec();c=packaging_contract();manifest_data()
-    current_run={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}
-    check(current_run['attempt']=='1'and current_run['runId']not in('50485894639','50526807611','50535203348')and current_run['ciSHA']!=s['originCICommit'],'NEW_VERIFICATION_RUN_NOT_NEW_BUILD')
-    with(root/'evidence/host/VERIFICATION-INTENT.json').open('x')as f:json.dump({'image':s['image'],'verificationRun':current_run,'builds':0,'registryWrites':0,'rebuildAllowed':False},f)
-    gate=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse']);base=composite_origin(HERE/c['base']['evidenceFile'],c);derived=derived_origin(HERE/s['evidenceFile'])
-    save(root/'evidence/host/PRIMARY-GATE-ORIGIN.json',gate);save(root/'evidence/host/PRIMARY-COMPOSITE-ORIGIN.json',base);save(root/'evidence/host/PRIMARY-DERIVED-ORIGIN.json',derived)
-    def origin(x):return{k:x[k]for k in('runId','attempt','ciSHA')}
-    reader=RegistryRead(root)
-    try:
-        old_proof,old_runtime,old_config,_=registry_identity(root,reader,'base',CONFIG['gateReuse'],gate['originalMetadata'],origin(gate),CONFIG['inputReuse']['image'])
-        base_proof,base_runtime,base_config,_=registry_identity(root,reader,'composite',c['base'],base['originalMetadata'],origin(base))
-        proof,runtime,config,slsa=registry_identity(root,reader,'derived',s,derived['originalMetadata'],origin(derived))
-        check(base_runtime['layers'][:len(old_runtime['layers'])]==old_runtime['layers']and base_config['rootfs']['diff_ids'][:len(old_config['rootfs']['diff_ids'])]==old_config['rootfs']['diff_ids'],'ORIGINAL_GATE_PREFIX_CHAIN')
-        old_layer=reader.blob(base_runtime['layers'][35]);before=base_permission_evidence(old_layer,base_runtime['layers'][35],base_config['rootfs']['diff_ids'][35],c)
-        check(runtime['layers'][-1]['digest']==s['metadataLayerDigest']and config['rootfs']['diff_ids'][-1]==s['metadataDiffID'],'EXACT_DERIVED_METADATA_LAYER_DIFFID')
-        new_layer=reader.blob(runtime['layers'][-1]);delta=derived_filesystem(base_runtime,base_config,runtime,config,new_layer,c)
-        projection=derived['originalSLSAProjection'];check(slsa==(projection.get('SLSA')or projection.get('linux/amd64',{}).get('SLSA')),'PRIMARY_RAW_PREDICATE_BINDING')
-        (root/'evidence/host/base-permission-layer.tar.gz').write_bytes(old_layer);(root/'evidence/host/derived-metadata-layer.tar.gz').write_bytes(new_layer)
-        save(root/'evidence/host/BASE-PACKAGING-METADATA.json',before);save(root/'evidence/host/DERIVED-METADATA-DELTA.json',delta)
-    finally:reader.token=None
-    call(['docker','pull','--platform','linux/amd64',s['image']],root,'pull-derived',timeout=600)
-    info=json.loads(call(['docker','image','inspect',s['image']],root,'image-inspect'))[0]
-    check(info['Id']==s['configDigest']and s['image']in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','ACTUAL_PULL_IDENTITY')
-    check(info['Config']['User']=='10001:10001'and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py']and info['Config']['Cmd']==config['config']['Cmd']and info['Config']['WorkingDir']=='/app','ACTUAL_PULL_RUNTIME_CONFIGURATION')
-    for key,value in image_labels('derived').items():check(info['Config']['Labels'].get(key)==value,'PULLED_SOURCE_LABEL:'+key)
-    check(info['Config']['Env']==config['config']['Env']and info['Config'].get('Healthcheck')==config['config'].get('Healthcheck'),'PULLED_ENV_HEALTHCHECK')
-    check(shutil.disk_usage(root).free>=30*1024**3,'POST_VERIFY_DISK_RESERVE_30G')
-    save(root/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json',{'status':'PASS','image':s['image'],'contract':'IMG1-v1','contractSHA256':CONFIG['packaging']['contractSHA256'],'recipeSHA256':CONFIG['packaging']['recipeSHA256'],'primaryBuildOrigin':origin(derived),'primaryGateOrigin':origin(gate),'primaryCompositeOrigin':origin(base),'originalB6Verification':'FAIL','originalCompositeRuntime':'FAIL','verificationRun':current_run,'proof':proof,'filesystemDelta':delta,'builds':0,'registryWrites':0,'actualPull':'PASS'})
-    save(root/'evidence/host/IMAGES.json',{'gate':s['image'],'base':c['base']['image'],'originalGateBase':CONFIG['gateReuse']['image']})
+
+
 
 
 def r1_with_postidentity(root):
@@ -987,12 +967,12 @@ def r1_with_postidentity(root):
 
 def collect(root):
     errors=[];rows=[];phases={}
-    for name in ('prepare','verify-base','build-brw1','layout','image-source','selfcheck','preflight','restart','r1'):
+    for name in ('prepare','verify-reuse','layout','image-source','selfcheck','preflight','restart','r1'):
         path=root/('evidence/host/PHASE-'+name+'.json')
         try:phases[name]=json.loads(path.read_bytes())if path.is_file()else{'status':'NOT_RUN'}
         except Exception as e:errors.append('phase receipt '+name+': '+repr(e));phases[name]={'status':'UNREADABLE'}
     image=None
-    if phases['build-brw1'].get('status')=='PASS':
+    if phases['verify-reuse'].get('status')=='PASS':
         try:
             image=current_image(root)['image']
         except Exception as e:errors.append('verified image receipt: '+repr(e));image=None
@@ -1021,32 +1001,11 @@ def collect(root):
     check(not errors,'EXTERNAL_COLLECTION_INCOMPLETE')
 
 
-def verify_base(root):
-    global CONFIG
-    active=CONFIG
-    # B3/B5/B6 identities remain their original source contracts, not the new BRW1 tree.
-    try:
-        CONFIG=active['historicalConfig']
-        _verify_base_b7(root)
-    finally:CONFIG=active
-    (root/'evidence/host/IMAGES.json').rename(root/'evidence/host/BASE-IMAGES.json')
-    (root/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json').rename(root/'evidence/host/BASE-IMAGE-VERIFICATION-RECEIPT.json')
-    from brw1_contract import sealed,contract
-    c=contract(HERE,CONFIG);spec=CONFIG['brw1']['b7Evidence'];b7=sealed(HERE/spec['file'],spec)
-    check(b7['baseRuntime']['layers']==c['base']['requiredLayerPrefix']and b7['baseConfig']['rootfs']['diff_ids']==c['base']['requiredDiffIDPrefix'],'BRW1_B7_EXACT_BASE_PREFIX')
-    save(root/'evidence/host/B7-ACCEPTED-EVIDENCE.json',b7)
-    save(root/'evidence/host/SOURCE-AFTER-BASE-VERIFY.json',source_identity(root/'source'))
 
-def brw1_context(root):
-    from brw1_contract import contract
-    c=contract(HERE,CONFIG);folder=root/'brw1-build-context';folder.mkdir(exist_ok=False)
-    sources={'Dockerfile':HERE/CONFIG['brw1']['recipe'],'adapter.py':HERE/'composite/delta/validation/v330_lnx_preflight_v4.py','VALIDATION-MANIFEST.json':HERE/CONFIG['composite']['manifest']}
-    for name,path in sources.items():
-        check(not path.is_symlink()and digest(path)==c['context'][name],'BRW1_CONTEXT_EXACT_BYTES:'+name)
-        shutil.copyfile(path,folder/name)
-    check({p.name for p in folder.iterdir()}==set(c['context'])and all(p.is_file()and not p.is_symlink()for p in folder.iterdir()),'BRW1_CONTEXT_ONLY_THREE_REGULAR_FILES')
-    save(root/'evidence/host/BRW1-BUILD-CONTEXT.json',{'status':'PASS','files':{n:digest(folder/n)for n in sources},'contractSHA256':CONFIG['brw1']['contractSHA256'],'inputOrDependencyBuild':False})
-    return folder
+
+
+
+
 
 def brw1_registry(root,reader,metadata,origin,record=True):
     d=metadata['containerimage.digest'];check(re.fullmatch('sha256:[0-9a-f]{64}',d),'BRW1_NEW_INDEX_DIGEST')
@@ -1061,69 +1020,47 @@ def brw1_registry(root,reader,metadata,origin,record=True):
     check(spec['image']!=CONFIG['derivedReuse']['image'],'BRW1_NEW_DIGEST_NOT_BASE')
     return registry_identity(root,reader,'brw1',spec,metadata,origin,record=record)
 
-def build_brw1(root):
-    require_phases(root,['prepare','verify-base'])
-    from brw1_contract import contract,filesystem
-    c=contract(HERE,CONFIG);manifest_data()
-    check(CONFIG['brw1']['maxDerivedBuilds']==1 and CONFIG['brw1']['fallbackAllowed']is False,'BRW1_ONE_BUILD_NO_FALLBACK')
-    new={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':sha40(os.environ['EXPECTED_CI_SHA'])}
-    check(new['attempt']=='1'and re.fullmatch('[0-9]+',new['runId'])and new['runId']not in('50485894639','50526807611','50535203348','50577571579'),'BRW1_FRESH_BUILD_RUN_ATTEMPT1')
-    token=os.environ.get('GHCR_TOKEN');check(bool(token),'BRW1_EPHEMERAL_TOKEN_REQUIRED')
-    # Exclusive intent makes a second invocation fail before any build or login.
-    with(root/'evidence/host/BRW1-BUILD-INTENT.json').open('x')as f:json.dump({'contract':'BRW1-v1','buildRun':new,'maximumBuilds':1,'fallback':False,'recipeSHA256':CONFIG['brw1']['recipeSHA256'],'contractSHA256':CONFIG['brw1']['contractSHA256'],'manifestSHA256':CONFIG['composite']['manifestSHA256'],'base':c['base']['image'],'repository':CONFIG['registry']['gate']},f)
-    folder=brw1_context(root);auth=root/'brw1-docker-auth';auth.mkdir(mode=0o700)
-    builder='pqm-v330-brw1-'+new['runId']+'-'+new['attempt']
-    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=builder);env.pop('GHCR_TOKEN',None)
-    created=False;reader=None
+
+
+
+
+def verify_reuse(root):
+    from brw2_host import origin_archive,primary_binding,IMAGE,SPEC,ORIGIN,ZIP_SHA,SEAL
+    from brw1_contract import contract,filesystem,sealed
+    from ci_current import run_identity,image_bindings
+    require_phases(root,['prepare']);s=CONFIG['brw2Reuse'];run=run_identity();host=root/'evidence/host'
+    check(s['image']==IMAGE and s['primaryBuild']==ORIGIN and s['primaryArchiveSHA256']==ZIP_SHA and s['primarySEAL']==SEAL,'REUSE_ACCEPTED_ORIGIN_PINS')
+    check(all(s[k]==SPEC[k]for k in ('runtimeManifestDigest','configDigest','attestationManifestDigest')),'REUSE_EXACT_DIGEST_PINS')
+    check(run['runId']not in(ORIGIN['runId'],s['HOMEProof']['runId'])and run['ciSHA']not in(ORIGIN['ciSHA'],s['HOMEProof']['diagnosticCommit']),'REUSE_NEW_CURRENT_VERIFICATION')
+    counts={k:s[k]for k in('inputBuilds','compositeBuilds','dependencyBuilds','derivedBuilds','registryWrites','fallbackBuilds')}
+    check(all(type(n)is int and n==0 for n in counts.values())and CONFIG['brw1']['maxDerivedBuilds']==0,'REUSE_ZERO_BUILDS_WRITES')
+    intent={'verificationRun':run,'ciTree':os.environ['EXPECTED_CI_TREE'],'primaryBuild':ORIGIN,'image':IMAGE,'counts':counts,'rebuildAllowed':False}
+    with(host/'BRW1-VERIFICATION-INTENT.json').open('x')as f:json.dump(intent,f)
+    archive=host/'primary-origin.zip'
+    with archive.open('xb')as f:
+        p=subprocess.run(['gh','api','--method','GET','repos/'+CONFIG['repository']+'/actions/artifacts/'+str(s['primaryArtifactId'])+'/zip'],stdout=f,stderr=subprocess.PIPE,timeout=60)
+    save(host/'primary-artifact-GET.json',{'Method':'GET','artifactId':s['primaryArtifactId'],'exitCode':p.returncode,'stderr':redacted(p.stderr.decode(errors='replace'))})
+    check(p.returncode==0,'REUSE_PRIMARY_ARTIFACT_GET')
+    raws=origin_archive(archive);get=lambda n:json.loads(raws['host/'+n]);old=get('BRW1-BUILD-RECEIPT.json');primary_binding(old,get('IDENTITY.json'))
+    save(host/'PRIMARY-ORIGIN.json',{'primaryBuild':ORIGIN,'artifactId':s['primaryArtifactId'],'archiveSHA256':ZIP_SHA,'seal':SEAL,'members':277,'priorPreflight':'FAIL','priorBrowser':'ERROR','originalBuildReceipt':old,'identity':get('IDENTITY.json')})
+    metadata=get('build-brw1.json');save(host/'PRIMARY-BUILD-METADATA.json',metadata)
+    c=contract(HERE,CONFIG);b7=sealed(HERE/CONFIG['brw1']['b7Evidence']['file'],CONFIG['brw1']['b7Evidence']);save(host/'B7-ACCEPTED-EVIDENCE.json',b7)
+    reader=RegistryRead(root)
     try:
-        names=call(['docker','buildx','ls','--format','{{.Name}}'],root,'brw1-builder-list',env=env,timeout=60)
-        check(builder not in [n.strip().rstrip('*')for n in names.splitlines()],'BRW1_BUILDER_NAME_CONFLICT')
-        call(['docker','buildx','create','--name',builder,'--driver','docker-container'],root,'brw1-builder-create',env=env,timeout=60);created=True
-        builder_ready(call(['docker','buildx','inspect',builder,'--bootstrap','--timeout','120s'],root,'brw1-builder-bootstrap',env=env,timeout=150),builder)
-        call(['docker','login','ghcr.io','--username',os.environ['GITHUB_ACTOR'],'--password-stdin'],root,'brw1-registry-login',env=env,stdin=token,timeout=60)
-        reader=RegistryRead(root);tag=CONFIG['registry']['gate']+':brw1-v1-'+CONFIG['composite']['manifestSHA256'][:12]+'-'+new['runId']+'-'+new['attempt']
-        try:reader.request('v2/dsolovei-profzakupivli/pqm-v330-gate-ci/manifests/'+tag.split(':')[-1],2*1024**2)
-        except RuntimeError as error:check(str(error)=='REGISTRY_GET_PROOF_DENIED:404','BRW1_TAG_ABSENCE_NOT_PROVEN')
-        else:raise ValueError('BRW1_TAG_ALREADY_EXISTS_NO_OVERWRITE')
-        metadata=root/'evidence/host/build-brw1.json'
-        argv=['docker','buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(metadata),'-t',tag,'-f',str(folder/'Dockerfile'),str(folder)]
-        call(argv,root,'build-brw1-logs',env=env,timeout=900)
-        m=json.loads(metadata.read_bytes());check(m['image.name']==tag,'BRW1_METADATA_TAG')
-        e=m['buildx.build.provenance']['invocation']['environment']
-        for k,v in {'github_run_id':'runId','github_run_attempt':'attempt','github_workflow_sha':'ciSHA'}.items():check(isinstance(e,dict)and e.get(k)==new[v],'BRW1_METADATA_CURRENT_ORIGIN:'+k)
-        proof,rt,config,slsa=brw1_registry(root,reader,m,new)
-        b7=json.loads((root/'evidence/host/B7-ACCEPTED-EVIDENCE.json').read_bytes())
-        rawlayers=[]
+        proof,rt,config,slsa=registry_identity(root,reader,'brw1',s,metadata,ORIGIN)
+        layers=[]
         for i,desc in enumerate(rt['layers'][38:]):
-            raw=reader.blob(desc);rawlayers.append(raw);(root/('evidence/host/brw1-layer-'+str(i)+'.tar.gz')).write_bytes(raw)
-        delta=filesystem(b7['baseRuntime'],b7['baseConfig'],rt,config,rawlayers,c,slsa)
-        save(root/'evidence/host/BRW1-FILESYSTEM-DELTA.json',delta)
-        image=proof['image'];call(['docker','pull','--platform','linux/amd64',image],root,'brw1-pull',env=env,timeout=600)
-        info=json.loads(call(['docker','image','inspect',image],root,'brw1-image-inspect',env=env))[0]
-        check(info['Id']==proof['configDigest']and image in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','BRW1_ACTUAL_PULL_IDENTITY')
-        # Docker's projection may omit raw fields; full raw Config was checked above.
-        for key in ('User','Env','Entrypoint','Cmd','WorkingDir','Labels','Healthcheck'):
-            check(info['Config'].get(key)==config['config'].get(key),'BRW1_PULL_RUNTIME_CONFIG:'+key)
-        check(info['RootFS']['Layers']==config['rootfs']['diff_ids'],'BRW1_PULL_DIFFID_IDENTITY')
-        save(root/'evidence/host/SOURCE-AFTER-BUILD.json',source_identity(root/'source'))
-        check(shutil.disk_usage(root).free>=30*1024**3,'BRW1_POST_BUILD_DISK_RESERVE')
-        save(root/'evidence/host/IMAGES.json',{'gate':image,'base':c['base']['image'],'originalGateBase':CONFIG['gateReuse']['image']})
-        from ci_current import image_bindings
-        bindings=image_bindings(root,len(rt['layers'])-38)
-        composite_image=json.loads((HERE/CONFIG['historicalConfig']['packaging']['contract']).read_bytes())['base']['image']
-        save(root/'evidence/host/BRW1-BUILD-RECEIPT.json',{'status':'PASS','contract':'BRW1-v1','contractSHA256':CONFIG['brw1']['contractSHA256'],'recipeSHA256':CONFIG['brw1']['recipeSHA256'],'buildRun':new,'image':image,'proof':proof,'derivedBuilds':1,'inputBuilds':0,'compositeBuilds':0,'dependencyReinstalls':0,'actualPull':'PASS','b7PrimaryPreflight':'FAIL','b7Verification':'PASS','originChain':[CONFIG['gateReuse']['image'],composite_image,c['base']['image'],image],'newEffectiveTree':CONFIG['composite']['effectiveTree'],'filesystemDelta':delta,'tag':tag,'imageBytes':info.get('Size'),'evidenceBindings':bindings})
-    finally:
-        primary=sys.exc_info()[1]
-        if reader is not None:reader.token=None
-        try:
-            if created:
-                try:call(['docker','buildx','rm',builder],root,'brw1-builder-cleanup',env=env,timeout=60)
-                except BaseException as cleanup:
-                    save(root/'evidence/host/BRW1-CLEANUP-FAIL.json',{'error':redacted(repr(cleanup)),'primaryPreserved':primary is not None})
-                    if primary is None:raise
-        finally:
-            check(auth.parent==root and auth.name=='brw1-docker-auth'and not auth.is_symlink(),'BRW1_OWNED_AUTH_CLEANUP')
-            shutil.rmtree(auth)
+            raw=reader.blob(desc);layers.append(raw);(host/('brw1-layer-'+str(i)+'.tar.gz')).write_bytes(raw)
+        delta=filesystem(b7['baseRuntime'],b7['baseConfig'],rt,config,layers,c,slsa);save(host/'BRW1-FILESYSTEM-DELTA.json',delta)
+    finally:reader.token=None
+    call(['docker','pull','--platform','linux/amd64',IMAGE],root,'brw1-pull',timeout=600)
+    info=json.loads(call(['docker','image','inspect',IMAGE],root,'brw1-image-inspect'))[0]
+    check(info['Id']==s['configDigest']and IMAGE in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','REUSE_ACTUAL_PULL_IDENTITY')
+    for k in('User','Env','Entrypoint','Cmd','WorkingDir','Labels','Healthcheck'):check(info['Config'].get(k)==config['config'].get(k),'REUSE_PULL_CONFIG:'+k)
+    check(info['RootFS']['Layers']==config['rootfs']['diff_ids'],'REUSE_PULL_DIFFIDS')
+    save(host/'IMAGES.json',{'gate':IMAGE})
+    save(host/'BRW1-VERIFICATION-RECEIPT.json',{'status':'PASS','contract':'BRW1-v1','recipeSHA256':CONFIG['brw1']['recipeSHA256'],'contractSHA256':CONFIG['brw1']['contractSHA256'],'primaryBuild':ORIGIN,'verificationRun':run,'ciTree':os.environ['EXPECTED_CI_TREE'],'image':IMAGE,'proof':proof,'filesystemDelta':delta,'counts':counts,'actualPull':'PASS','priorPreflight':'FAIL','priorBrowser':'ERROR','evidenceBindings':image_bindings(root,len(layers))})
+    save(host/'SOURCE-AFTER-REUSE-VERIFY.json',source_identity(root/'source'))
 
 
 def current_image(root):
@@ -1136,7 +1073,7 @@ def final_verify(root):
 
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','verify-base','build-brw1','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export','final']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','verify-reuse','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export','final']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     from ci_current import context
@@ -1146,7 +1083,7 @@ def main():
     if a.phase == 'final': final_verify(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare':prepare,'verify-base':verify_base,'build-brw1':build_brw1,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':r1_with_postidentity,'collect':collect}[a.phase](root)
+        {'prepare':prepare,'verify-reuse':verify_reuse,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':r1_with_postidentity,'collect':collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise

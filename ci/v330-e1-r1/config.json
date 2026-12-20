@@ -237,12 +237,12 @@
     "acceptanceContract": "brw1/CONTRACT-BRW1-v1.json",
     "acceptanceContractSHA256": "396e8973134ffc8351f96f51f25e68f1a533cca30d3017c1c301fca7f40a4c81",
     "acceptedPackageSEAL": "a4acb1d3b2d1e0023a4ae323c8ca6fd777e9e671aeb660bb24e06003320d6587",
-    "nextImageDigest": "PENDING_BUILD",
+    "nextImageDigest": "sha256:d87d916c5c4db21cf61177505601bb3692e0e7d9c8cd2d25bb82da6c6d13abe6",
     "inputBuilds": 0,
     "compositeBuilds": 0,
     "dependencyBuilds": 0,
     "fallbackAllowed": false,
-    "maxDerivedBuilds": 1,
+    "maxDerivedBuilds": 0,
     "b7Evidence": {
       "file": "b7-origin.zip",
       "archiveSHA256": "879b905a20210559131553b2e0f10f735e91faf63d2041df9e6feabde9df0e19",
@@ -253,5 +253,33 @@
       "ciTree": "d8a279968bbed4f7d4f76b7e3e25253d8a59a970",
       "members": 243
     }
+  },
+  "brw2Reuse": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:d87d916c5c4db21cf61177505601bb3692e0e7d9c8cd2d25bb82da6c6d13abe6",
+    "runtimeManifestDigest": "sha256:08d75f8fce225836719f027a1609a39330f94aa36f8b9c58838447006cf43959",
+    "configDigest": "sha256:75781262b6c4fc89eb2a86ec09f7458f21551b01426a71dba2d0a7711c59d6e8",
+    "attestationManifestDigest": "sha256:e4485372fcecb321729db3bc5411cf6bb6cc77f393f20c41069cacf2dded1911",
+    "primaryBuild": {
+      "runId": "50599528985",
+      "attempt": "1",
+      "ciSHA": "31248b68e211b572b83180d4e815b124fb370fea"
+    },
+    "primaryArtifactId": 17355326100,
+    "primaryArchiveSHA256": "809539b61a8f2bf9f44a0da08166142720cfb9dd4d997639b0dbea2ed7e488e8",
+    "primarySEAL": "ee30effab3831e8f5a4f51e3a3989304f160fb0cfb11e319912fdb521f7540f8",
+    "HOMEProof": {
+      "runId": "50605447577",
+      "attempt": "1",
+      "artifactId": 17357023619,
+      "diagnosticCommit": "8eb503d78b3fb81e4afb11a8a936b4c53edbe501"
+    },
+    "runtimeLauncher": "tools/brw2_home_runtime.py",
+    "runtimeLauncherSHA256": "492f8c410ef523e18c37285906a867b27572c8a63fc7b9c00c1cf2dc349c5bfe",
+    "inputBuilds": 0,
+    "compositeBuilds": 0,
+    "dependencyBuilds": 0,
+    "derivedBuilds": 0,
+    "registryWrites": 0,
+    "fallbackBuilds": 0
   }
 }
