@@ -281,5 +281,37 @@
     "derivedBuilds": 0,
     "registryWrites": 0,
     "fallbackBuilds": 0
+  },
+  "threeFixes": {
+    "operation": "validation-three-fixes",
+    "contract": "three-fixes/PACKAGING-CONTRACT.json",
+    "contractSHA256": "238f415ffccf8c89fbb7fbe6e49e8a732b9915f58af26cfffef72a7aa0bf954b",
+    "recipe": "three-fixes/Dockerfile",
+    "recipeSHA256": "6cbb68ae1a7e3c2bf1f3f032a9c0f1072291e77ec2533eae3813d36a353c5a33",
+    "manifest": "three-fixes/VALIDATION-MANIFEST.json",
+    "source": {
+      "productAS": "2a81abdde120149860c1809b115428922a703fe9",
+      "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+      "productFiles": 1452,
+      "validationTree": "0039d5fd1986520bdfd8f04cb39bce9a155fb87a",
+      "effectiveTree": "741de95c6bec0675fec1a2060437eefe98047b85",
+      "validationFiles": 19,
+      "effectiveFiles": 1471,
+      "manifestSHA256": "b7f3d238c9219dcb5e77a0024a2130619dc9f43498d98891adc8e3c0899d4010",
+      "modifiedFromBase": [
+        "validation/v330_private_staging_v4.py",
+        "validation/run_local_release_v330_v4.py",
+        "validation/v330_gate_suite_v4.py",
+        "validation/v330_browser_evidence_v4.py"
+      ]
+    },
+    "maximumDerivedBuilds": 1,
+    "fallbackBuilds": 0,
+    "inputBuilds": 0,
+    "dependencyBuilds": 0,
+    "parent": "b0bb73b6d8743e70141c299f8aae891c9ce2b725",
+    "parentTree": "3eeca02fd7414086fd502fd4695c890f1fe533d1",
+    "browserHomeSHA256": "66eb799e62918c7fa5981bc0cd894e944b9edd02178da022404443aceac8f7c3",
+    "browserEntrySHA256": "2e337b48a99f178cbfa6795af72f004a19adf73f6c4fb95a332d2f358a515c2e"
   }
 }
