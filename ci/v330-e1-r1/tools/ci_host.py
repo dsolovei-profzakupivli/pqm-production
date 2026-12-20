@@ -83,8 +83,8 @@ def product_identity(stage):
 def ancestry(git,ci,ci_tree,product):
     check(product=='2a81abdde120149860c1809b115428922a703fe9','EXACT_PRODUCT_AS')
     check(git('rev-parse','HEAD')==ci and git('rev-parse','HEAD^{tree}')==ci_tree,'CI_IDENTITY')
-    chain=[ci,'8eb503d78b3fb81e4afb11a8a936b4c53edbe501','31248b68e211b572b83180d4e815b124fb370fea','e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
-    trees=['9057334ece8341da496d11de034d549918964e70','990bdf2e373918bc2eb25675cf6968777c187c50','d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
+    chain=[ci,'a74c97be0bc92f84ed01a8799277e9df27d7397f','8eb503d78b3fb81e4afb11a8a936b4c53edbe501','31248b68e211b572b83180d4e815b124fb370fea','e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
+    trees=['fbdc99c5f049d8ee402ba30d0425ee18ad4b6cb0','9057334ece8341da496d11de034d549918964e70','990bdf2e373918bc2eb25675cf6968777c187c50','d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
     for child,parent in zip(chain,chain[1:]):check(git('rev-list','--parents','-n','1',child).split()==[child,parent],'EXACT_ANCESTRY:'+child)
     for commit,tree in zip(chain[1:-1],trees):check(git('rev-parse',commit+'^{tree}')==tree,'EXACT_ANCESTOR_TREE:'+commit)
 
@@ -708,7 +708,12 @@ def semantic_proof(folder,phase):
     history=load('preflight/messages/result.json');module.actual(load('preflight/messages/child-results.json'),catalog['ids'])
     check(history['status']=='PASS' and history['ids']==catalog['ids'] and history['testsRun']==21 and history['actualChildReport']=='/evidence/preflight/messages/child-results.json','MESSAGES21_CHILD_BINDING')
     hydrate=load('preflight/messages/hydrate-113.json')
-    original=json.loads((HERE/'package/candidate/validation/fixtures/v329_messages_execution_closure_v2.json').read_bytes())['entries']
+    fixture_path='validation/fixtures/v329_messages_execution_closure_v2.json'
+    fixture=folder.parents[2]/'source'/fixture_path
+    expected=next(r for r in json.loads((HERE/'package/CANDIDATE-TREE.json').read_bytes())['entries']if r['path']==fixture_path)
+    fixture_bytes=fixture.read_bytes()
+    check(not fixture.is_symlink()and blob(fixture_bytes)==expected['oid'],'MESSAGES_FIXTURE_EXACT_SOURCE_BLOB')
+    original=json.loads(fixture_bytes)['entries']
     check(hydrate['status']=='PASS' and hydrate['sourceCount']==113 and hydrate['entries']=={n:e['oid'] for n,e in original.items()},'MESSAGES113_HYDRATION')
     ids=json.loads((HERE/'package/candidate/validation/v330_gate_current_ids_v3.json').read_bytes())['test_v330_taxonomy']['ids']
     module.actual(load('preflight/taxonomy.json'),ids)
