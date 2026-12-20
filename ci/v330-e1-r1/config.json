@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "One source-only ba92-derived image; source20/effective1472, retention4, embedded blocking Linux preflight, full Gate57, separate18 and postidentity; target resource acceptance excluded"
+    "execution": "One b111-derived source-only image; full mandatory Gate57 on registry31069/50000; stress100000 historical/informational only; target resources excluded"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -352,6 +352,49 @@
         "validation/docker_release_gate_v330_v4.py",
         "validation/v330_gate_resources_v4.py"
       ]
+    },
+    "maximumDerivedBuilds": 1,
+    "inputBuilds": 0,
+    "dependencyBuilds": 0,
+    "fallbackBuilds": 0
+  },
+  "resource50000": {
+    "operation": "full-technical-gate-resource50000",
+    "parent": "46affb832df6a1dca4d83f191b52a2a0d5ec4e56",
+    "parentTree": "55f70b3e7cee5d6879c4362255fd6370fec7b806",
+    "contract": "resource50000/PACKAGING-CONTRACT.json",
+    "contractSHA256": "d4428a5223364ab5f28113f5054e7c51beaa275ce4390129d0dc1c34661252c6",
+    "recipe": "resource50000/Dockerfile",
+    "recipeSHA256": "925909c993635c5f174717c793497622fcc9f03f00498e0f2a0e0974acee9e1c",
+    "manifest": "resource50000/VALIDATION-MANIFEST.json",
+    "source": {
+      "productAS": "2a81abdde120149860c1809b115428922a703fe9",
+      "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+      "productFiles": 1452,
+      "validationTree": "6b9f88be012650c259bf81e7a3475868b923e283",
+      "effectiveTree": "f52cedc4a33688643c38c32ce2c4ecb0f10978ce",
+      "validationFiles": 20,
+      "effectiveFiles": 1472,
+      "manifestSHA256": "d040a17024c804d0b6ec3d5e2e2ab6b8b31ded947fa053133b0f33af44ce355c",
+      "modifiedFromBase": [
+        "validation/docker_release_gate_v330_v4.py"
+      ]
+    },
+    "reuse": {
+      "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:b1111838b04da7c3c09172575492c99b2b75f3b19f516d59e2e4b6bb8f0b6a9b",
+      "runtimeManifestDigest": "sha256:251c50e7faff7719770e9951aba6d8161ee1ac1820e11ff252e7987b0382e652",
+      "configDigest": "sha256:205945c1dfb46cae0d8ff2aa6a9ea3ef829ee3e4b2b38ddae107c801530ad0ce",
+      "attestationManifestDigest": "sha256:2b0d15727158e9e63c394e923e91ff18fb224138aecea1666c6244869d0b5036",
+      "primaryBuild": {
+        "runId": "50660021477",
+        "attempt": "1",
+        "ciSHA": "46affb832df6a1dca4d83f191b52a2a0d5ec4e56"
+      },
+      "primaryTree": "55f70b3e7cee5d6879c4362255fd6370fec7b806",
+      "artifactId": 17380536113,
+      "members": 604,
+      "archiveSHA256": "11f4a2d1e1bd48604907764989253f2af92455ed6b4dadf4ed5da5231149779d",
+      "seal": "6002867c58fd4f07786c4a519b80cde335d85dbacd49d46dec72132ad6e0235d"
     },
     "maximumDerivedBuilds": 1,
     "inputBuilds": 0,

@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,json,time,types
 import ci_full as F
-import two_image as I
+import resource50000_image as I
 from ci_integrity import check,digest
 from ci_current import context,load,run_identity
 H=I.H;S=I.S;PHASES=F.PHASES

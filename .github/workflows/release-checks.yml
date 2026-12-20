@@ -1,5 +1,5 @@
 {
-  "name": "PQM consolidated validation fix and one full technical Gate57",
+  "name": "PQM V33 resource50000 full technical Gate57",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "One source-only ba92-derived build and mandatory full Gate57",
+          "description": "One b111-derived source-only image and mandatory Gate57 registry31069/50000",
           "type": "choice",
           "options": [
-            "full-technical-gate-two-fixes"
+            "full-technical-gate-resource50000"
           ],
-          "default": "full-technical-gate-two-fixes",
+          "default": "full-technical-gate-resource50000",
           "required": true
         }
       }
@@ -88,7 +88,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 19,
+            "fetch-depth": 20,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -104,7 +104,7 @@
         },
         {
           "id": "verify_reuse",
-          "name": "Fresh strict accepted ba92 base verification and actual pull",
+          "name": "Fresh strict accepted b111 base verification and actual pull",
           "run": "python3.12 -B \"$CI_HOME/tools/two_full_host.py\" verify-reuse --root \"$RUN_ROOT\"",
           "timeout-minutes": 10,
           "env": {
