@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 BRW2 immutable reuse addressed Linux acceptance",
+  "name": "PQM V33.0 full technical Gate57 immutable HOME transport",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "Exact immutable reuse, runtime HOME and addressed acceptance only",
+          "description": "One full technical Gate57; target resources and deployment excluded",
           "type": "choice",
           "options": [
-            "brw2-home-reuse-linux-preflight"
+            "full-technical-gate-home"
           ],
-          "default": "brw2-home-reuse-linux-preflight",
+          "default": "full-technical-gate-home",
           "required": true
         }
       }
@@ -46,13 +46,13 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-brw2-addressed-linux-preflight",
+    "group": "pqm-v330-full-technical-gate",
     "cancel-in-progress": false
   },
   "jobs": {
-    "img1_linux_preflight": {
+    "full_technical_gate": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 210,
+      "timeout-minutes": 350,
       "permissions": {
         "contents": "read",
         "actions": "read",
@@ -88,7 +88,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 14,
+            "fetch-depth": 15,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -97,7 +97,7 @@
           "timeout-minutes": 5
         },
         {
-          "name": "Verify exact refs, sealed delivery and runner",
+          "name": "Verify exact ancestry, full source, sealed closure and runner",
           "id": "prepare",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" prepare --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
@@ -106,7 +106,7 @@
           "id": "verify_reuse",
           "name": "Fresh immutable BRW1 reuse, historical origin and actual pull; builds0",
           "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-reuse --root \"$RUN_ROOT\"",
-          "timeout-minutes": 30,
+          "timeout-minutes": 15,
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
           }
@@ -127,25 +127,25 @@
           "id": "selfcheck",
           "name": "Phase A: four actual retention scenarios",
           "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" selfcheck --root \"$RUN_ROOT\"",
-          "timeout-minutes": 15
-        },
-        {
-          "id": "preflight",
-          "name": "Addressed preflight7 with private HOME before unchanged browser startup",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" preflight --root \"$RUN_ROOT\"",
-          "timeout-minutes": 25
-        },
-        {
-          "id": "restart",
-          "name": "Phase B: explicit nested two-process restart",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" restart --root \"$RUN_ROOT\"",
-          "timeout-minutes": 5
-        },
-        {
-          "id": "r1",
-          "name": "Phase C BLOCKING: exact R1 ten outcomes and existing postidentity",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" r1 --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
+        },
+        {
+          "id": "gate",
+          "name": "Full strict Linux Gate57 scope=all with explicit private HOME transport",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" gate --root \"$RUN_ROOT\"",
+          "timeout-minutes": 245
+        },
+        {
+          "id": "supplement",
+          "name": "Separate exact CI-E1-R1 v4 mandatory18",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" supplement --root \"$RUN_ROOT\"",
+          "timeout-minutes": 8
+        },
+        {
+          "id": "postidentity",
+          "name": "Runtime and materialized host source postidentity",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" postidentity --root \"$RUN_ROOT\"",
+          "timeout-minutes": 5
         },
         {
           "name": "Always collect actual current inspect, wait receipts and logs",
@@ -167,7 +167,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-brw2-acceptance-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-full-technical-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
@@ -176,7 +176,7 @@
           "timeout-minutes": 15
         },
         {
-          "name": "Require complete current BRW1 identity and runtime evidence after seal/upload",
+          "name": "Require current full Gate57 accounting, identities and uploaded seal",
           "if": "${{ always() }}",
           "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" final --root \"$RUN_ROOT\"",
           "env": {

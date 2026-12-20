@@ -83,8 +83,8 @@ def product_identity(stage):
 def ancestry(git,ci,ci_tree,product):
     check(product=='2a81abdde120149860c1809b115428922a703fe9','EXACT_PRODUCT_AS')
     check(git('rev-parse','HEAD')==ci and git('rev-parse','HEAD^{tree}')==ci_tree,'CI_IDENTITY')
-    chain=[ci,'a74c97be0bc92f84ed01a8799277e9df27d7397f','8eb503d78b3fb81e4afb11a8a936b4c53edbe501','31248b68e211b572b83180d4e815b124fb370fea','e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
-    trees=['fbdc99c5f049d8ee402ba30d0425ee18ad4b6cb0','9057334ece8341da496d11de034d549918964e70','990bdf2e373918bc2eb25675cf6968777c187c50','d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
+    chain=[ci,'65bf816b0a55c15abd212eddbb9d2391e5a9f644','a74c97be0bc92f84ed01a8799277e9df27d7397f','8eb503d78b3fb81e4afb11a8a936b4c53edbe501','31248b68e211b572b83180d4e815b124fb370fea','e2c7e004fa86b9ddd64a22366520456ec85c9989','1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
+    trees=['e8e17c55ae84826c82dd0a3c5142257d0743a9b1','fbdc99c5f049d8ee402ba30d0425ee18ad4b6cb0','9057334ece8341da496d11de034d549918964e70','990bdf2e373918bc2eb25675cf6968777c187c50','d8a279968bbed4f7d4f76b7e3e25253d8a59a970','1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
     for child,parent in zip(chain,chain[1:]):check(git('rev-list','--parents','-n','1',child).split()==[child,parent],'EXACT_ANCESTRY:'+child)
     for commit,tree in zip(chain[1:-1],trees):check(git('rev-parse',commit+'^{tree}')==tree,'EXACT_ANCESTOR_TREE:'+commit)
 
@@ -101,7 +101,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'brw2-home-reuse-linux-preflight', 'BRW2_REUSE_ONLY')
+    check(os.environ['OPERATION'] == 'full-technical-gate-home', 'FULL_TECHNICAL_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -972,7 +972,7 @@ def r1_with_postidentity(root):
 
 def collect(root):
     errors=[];rows=[];phases={}
-    for name in ('prepare','verify-reuse','layout','image-source','selfcheck','preflight','restart','r1'):
+    for name in ('prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity'):
         path=root/('evidence/host/PHASE-'+name+'.json')
         try:phases[name]=json.loads(path.read_bytes())if path.is_file()else{'status':'NOT_RUN'}
         except Exception as e:errors.append('phase receipt '+name+': '+repr(e));phases[name]={'status':'UNREADABLE'}
@@ -1073,12 +1073,17 @@ def current_image(root):
     return image(root,globals(),full=False)
 
 def final_verify(root):
-    from ci_current import final
+    from ci_full import final
     print(json.dumps(final(root,globals())))
 
 
+def full_phase(root,phase):
+    from ci_full import execute
+    return execute(root,phase,globals())
+
+
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','verify-reuse','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export','final']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity','collect','verify-current','export','final']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     from ci_current import context
@@ -1088,7 +1093,7 @@ def main():
     if a.phase == 'final': final_verify(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare':prepare,'verify-reuse':verify_reuse,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':r1_with_postidentity,'collect':collect}[a.phase](root)
+        {'prepare':prepare,'verify-reuse':verify_reuse,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'gate':lambda r:full_phase(r,'gate'),'supplement':lambda r:full_phase(r,'supplement'),'postidentity':lambda r:full_phase(r,'postidentity'),'collect':collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise
