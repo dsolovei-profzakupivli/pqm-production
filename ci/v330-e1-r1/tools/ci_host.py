@@ -1,4 +1,4 @@
-"""IMG1-v1 metadata-only packaging and addressed Linux preflight; no full Gate or deployment."""
+"""IMG1-v1 exact-image reuse and addressed Linux preflight; no build/write/fallback; no full Gate or deployment."""
 from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
@@ -31,7 +31,7 @@ def redacted(value):
 
 
 def call(args, root, stem, cwd=None, env=None, stdin=None, timeout=1800):
-    # Tokens only arrive on stdin for docker login; never in argv or evidence.
+    # Reuse controller never logs into or writes to a registry.
     try:
         p = subprocess.run(args, cwd=cwd, env=env, input=stdin, text=True,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
@@ -55,7 +55,7 @@ def sha40(s):
 
 
 def driver_argv(mode, image, root):
-    check(mode in ('selfcheck', 'collect'), 'FROZEN_DRIVER_MODE_REQUIRED')
+    check(mode=='selfcheck', 'FROZEN_DRIVER_SELFCHECK_ONLY')
     check(bool(re.fullmatch(r'ghcr\.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:[0-9a-f]{64}', image)), 'IMMUTABLE_GATE_IMAGE_REQUIRED')
     return ['sudo', '-n', '/usr/bin/python3.12', '-B', '-m', 'validation.v330_ci_driver_v4',
             '--mode', mode, '--image', image, '--evidence', str(root / 'evidence/containers'),
@@ -83,8 +83,8 @@ def product_identity(stage):
 def ancestry(git,ci,ci_tree,product):
     check(product=='2a81abdde120149860c1809b115428922a703fe9','EXACT_PRODUCT_AS')
     check(git('rev-parse','HEAD')==ci and git('rev-parse','HEAD^{tree}')==ci_tree,'CI_IDENTITY')
-    chain=[ci,'6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
-    trees=['bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
+    chain=[ci,'1d4678784284671af6630a556a5bd771df8a34d6','6fe56727fbdf3150473de7cfad31a47f06628f73','3a0e230036904778686b38d5ea2680fb049afc4e','5a74e21e9f03af87b56295003979c91af5c0ddf0','eda8335feaa8387b60585f552f6f5d3761da71d3','bcd2c984c504edec6d0f96c7c0a144d29caefc74','bac2de511eaf32eaf2b9c0bf56d9b9e4732f9683',product,CONFIG['baseCommit']]
+    trees=['1a24347bbe70d75102ea869024f58eff666ac266','bc641d82ae247c8facc57b08d0dc3b6d5256a671','17f98e1c509bddccb5a577126e4c3cd7680bcfc4','8589b8445b6b3720a1b6758a8b83780347ee5750','1bd445993b1d7f2ab9d811f9df5fecb8273d370e','7fa1ce01e52527e59684be9d9931af283fc942d1','a8c6200c452ebd611daa8c24aaa0bbf0a36a0ffe',CONFIG['productTree']]
     for child,parent in zip(chain,chain[1:]):check(git('rev-list','--parents','-n','1',child).split()==[child,parent],'EXACT_ANCESTRY:'+child)
     for commit,tree in zip(chain[1:-1],trees):check(git('rev-parse',commit+'^{tree}')==tree,'EXACT_ANCESTOR_TREE:'+commit)
 
@@ -101,7 +101,7 @@ def prepare(root):
     check(os.environ['GITHUB_SHA'] == ci, 'DISPATCH_SHA_MISMATCH')
     check(os.environ['PRODUCT_TREE'] == CONFIG['productTree'], 'PRODUCT_TREE_INPUT')
     check(os.environ['PACKAGE_MANIFEST_SHA256'] == CONFIG['packageManifestSHA256'], 'PACKAGE_MANIFEST_INPUT')
-    check(os.environ['OPERATION'] == 'img1-metadata-linux-preflight', 'FULL_TECHNICAL_ONLY')
+    check(os.environ['OPERATION'] == 'img1-reuse-linux-preflight', 'ADDRESSED_REUSE_ONLY')
     def git(*args):
         return call(['git', *args], root, 'git-' + hashlib.sha256(repr(args).encode()).hexdigest()[:12])
     ancestry(git, ci, ci_tree, product)
@@ -139,7 +139,6 @@ def prepare(root):
     call(['findmnt', '--json', '--target', str(HERE)], root, 'input-filesystem')
     call(['df', '-h', str(root), str(HERE), docker['DockerRootDir']], root, 'disk-before')
     resource_limits(cpu, mem_total, free)
-    call(['docker', 'buildx', 'version'], root, 'buildx-version')
     call(['/usr/bin/python3.12', '-B', str(HERE / 'package/candidate/validation/v330_gate_prepare.py'),
           '--package', str(HERE / 'package'), '--output', str(root / 'source'),
           '--expected-tree', CONFIG['productTree'], '--expected-manifest-sha256', CONFIG['packageManifestSHA256']], root, 'materialize', timeout=240)
@@ -212,17 +211,20 @@ def provenance_identity(slsa, kind, origin, input_image=None):
     if 'buildDefinition' in slsa:  # SLSA v1, BuildKit documented layout.
         definition = slsa['buildDefinition']
         check(definition['buildType'] == 'https://github.com/moby/buildkit/blob/master/docs/attestations/slsa-definitions.md', 'SLSA_BUILD_TYPE')
-        external = definition['externalParameters']; args = external['request']['args']
+        external = definition['externalParameters']; request = external['request']
+        args = derived_request_args(request) if kind=='derived' else request['args']
         path = external['configSource']['path']
         graph = definition.get('internalParameters', {}).get('buildConfig', {}).get('llbDefinition')
     else:  # SLSA v0.2.
         check(slsa.get('buildType') == 'https://mobyproject.org/buildkit@v1', 'SLSA_BUILD_TYPE')
+        check(kind!='derived','DERIVED_SLSA_V1_REQUIRED')
         args = slsa['invocation']['parameters']['args']; path = slsa['invocation']['configSource']['entryPoint']
         graph = slsa.get('buildConfig', {}).get('llbDefinition')
     check(isinstance(graph, list) and bool(graph), 'PROVENANCE_MODE_MAX_REQUIRED')
     expected_path = ('Dockerfile.img1-permissions' if kind=='derived' else 'delta/validation/Dockerfile.v330-gate-v4' if kind == 'composite' else 'Dockerfile' if kind == 'input' else 'validation/Dockerfile.v330-gate-v3')
     check(path in (expected_path, Path(expected_path).name), 'PROVENANCE_DOCKERFILE')
     if kind=='derived':
+        check(slsa['runDetails']['metadata']['buildkit_completeness'].get('request')is True,'DERIVED_COMPLETE_NO_ARGS_REQUEST')
         check(not any(k.startswith(('build-arg:','label:','secret:','ssh:'))for k in args),'NO_UNAPPROVED_DERIVED_BUILD_ARGUMENTS')
         dependencies=(definition.get('resolvedDependencies',[])if 'buildDefinition'in slsa else slsa.get('materials',[]))
         packaging_graph(graph,dependencies)
@@ -274,80 +276,6 @@ def metadata_contract(metadata, index_digest, media_type, config_digest, index_b
         check(metadata['containerimage.config.digest'] == config_digest, 'METADATA_CONFIG_DIGEST_CONTRADICTION')
 
 
-def registry_image(root, env, builder, kind, destination, metadata, origin, expected=None, input_image=None):
-    d = metadata['containerimage.digest']
-    check(isinstance(d, str) and bool(re.fullmatch('sha256:[0-9a-f]{64}', d)), 'REGISTRY_DIGEST')
-    image = destination + '@' + d
-    sizes = {}
-    def document(value, label):
-        check(isinstance(value, str) and bool(re.fullmatch('sha256:[0-9a-f]{64}', value)), 'REGISTRY_DESCRIPTOR_DIGEST:' + label)
-        stem = kind + '-registry-' + label
-        call(['docker', 'buildx', '--builder', builder, 'imagetools', 'inspect', '--raw',
-              destination + '@' + value], root, stem, env=env, timeout=60)
-        # Preserve original stdout, including whitespace, for the registry digest check.
-        raw = json.loads((root / 'evidence/host' / (stem + '.json')).read_bytes())['stdout'].encode('utf-8')
-        check('sha256:' + hashlib.sha256(raw).hexdigest() == value, 'REGISTRY_DOCUMENT_DIGEST:' + label)
-        sizes[label] = len(raw)
-        document = json.loads(raw)
-        check(isinstance(document, dict), 'REGISTRY_DOCUMENT_OBJECT:' + label)
-        return document
-    index = document(d, 'index')
-    check(index.get('schemaVersion') == 2 and index.get('mediaType') in (
-        'application/vnd.oci.image.index.v1+json',
-        'application/vnd.docker.distribution.manifest.list.v2+json'), 'ATTESTED_IMAGE_INDEX_REQUIRED')
-    runtime = []; attestations = []
-    for row in index['manifests']:
-        a = row.get('annotations', {})
-        if a.get('vnd.docker.reference.type') == 'attestation-manifest':
-            attestations.append(row)
-        else:
-            runtime.append(row)
-    check(len(runtime) == 1 and runtime[0].get('platform', {}).get('os') == 'linux'
-          and runtime[0]['platform'].get('architecture') == 'amd64', 'SINGLE_AMD64_MANIFEST_REQUIRED')
-    child = runtime[0]['digest']
-    manifest = document(child, 'runtime')
-    check(manifest.get('schemaVersion') == 2 and manifest.get('mediaType') in (
-        'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'), 'RUNTIME_MANIFEST_REQUIRED')
-    config = manifest['config']['digest']
-    check(isinstance(config, str) and bool(re.fullmatch('sha256:[0-9a-f]{64}', config)), 'RUNTIME_CONFIG_DIGEST')
-    metadata_contract(metadata, d, index['mediaType'], config, sizes['index'])
-    check(bool(attestations), 'PROVENANCE_ATTESTATION_MISSING')
-    for n, row in enumerate(attestations):
-        check(row.get('platform') == {'architecture': 'unknown', 'os': 'unknown'}, 'ATTESTATION_IS_NOT_RUNTIME')
-        check(row['annotations'].get('vnd.docker.reference.digest') == child, 'ATTESTATION_TARGET')
-        attestation = document(row['digest'], 'attestation-' + str(n))
-        check(attestation.get('schemaVersion') == 2 and attestation.get('mediaType') in (
-            'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'), 'ATTESTATION_MANIFEST_REQUIRED')
-        if 'artifactType' in attestation:
-            check(attestation['artifactType'] == 'application/vnd.docker.attestation.manifest.v1+json'
-                  and attestation.get('subject', {}).get('digest') == child, 'OCI_ATTESTATION_SUBJECT')
-        if 'subject' in attestation: check(attestation['subject']['digest'] == child, 'ATTESTATION_SUBJECT')
-        check(any(layer.get('mediaType') == 'application/vnd.in-toto+json' and
-                  layer.get('annotations', {}).get('in-toto.io/predicate-type') in
-                  ('https://slsa.dev/provenance/v0.2', 'https://slsa.dev/provenance/v1')
-                  for layer in attestation.get('layers', [])), 'SLSA_LAYER_MISSING')
-    if expected is not None:
-        check(image == expected['image'] and child == expected['runtimeManifestDigest'] and config == expected['configDigest'], 'EXACT_REUSE_IMAGE_PINS')
-        check([a['digest'] for a in attestations] == [expected['attestationManifestDigest']], 'EXACT_REUSE_ATTESTATION_PIN')
-    image_config = json.loads(call(['docker', 'buildx', '--builder', builder, 'imagetools', 'inspect',
-        '--format', '{{json .Image}}', image], root, kind + '-registry-config', env=env, timeout=60))
-    if 'linux/amd64' in image_config: image_config = image_config['linux/amd64']
-    check(image_config['os'] == 'linux' and image_config['architecture'] == 'amd64', 'REGISTRY_CONFIG_PLATFORM')
-    for key,value in image_labels(kind).items():
-        check(image_config['config']['Labels'].get(key)==value,'REGISTRY_CONFIG_SOURCE_LABEL:'+key)
-    provenance = json.loads(call(['docker', 'buildx', '--builder', builder, 'imagetools', 'inspect',
-        '--format', '{{json .Provenance}}', image], root, kind + '-registry-provenance', env=env, timeout=60))
-    # Buildx emits a bare object for one platform and a platform map for multiple platforms.
-    slsa = provenance.get('SLSA') or provenance.get('linux/amd64', {}).get('SLSA')
-    provenance_proof = provenance_identity(slsa, kind, origin, input_image)
-    result = {'image': image, 'indexDigest': d, 'platformManifestDigest': child,
-              'configDigest': config, 'attestationDigests': [a['digest'] for a in attestations],
-              'provenanceRequested': 'mode=max', 'publishedSLSAVerified': True,
-              'metadataConfigDigestPresent': 'containerimage.config.digest' in metadata,
-              'registryConfigVerifiedBy': 'Buildx descriptor-addressed content loader; platform/source checks here',
-              'provenanceIdentity': provenance_proof}
-    save(root / ('evidence/host/IMAGE-' + kind + '.json'), result)
-    return result
 
 
 def manifest_data():
@@ -433,12 +361,6 @@ def builder_ready(output,name):
     check(any('linux/amd64' in p for p in fields.get('Platforms',[])),'BUILDER_AMD64_REQUIRED')
 
 
-def require_tag_absent(root,env,builder,tag):
-    args=['docker','buildx','--builder',builder,'imagetools','inspect',tag]
-    p=subprocess.run(args,env=env,capture_output=True,text=True,timeout=60)
-    save(root/'evidence/host/TAG-ABSENCE.json',{'argv':args,'exitCode':p.returncode,'stdout':redacted(p.stdout),'stderr':redacted(p.stderr)})
-    text=(p.stdout+' '+p.stderr).lower()
-    check(p.returncode!=0 and ('not found' in text or 'manifest unknown' in text) and not any(x in text for x in ('unauthorized','denied','forbidden','timeout','timed out')),'TAG_EXISTING_OR_ABSENCE_UNPROVEN')
 
 
 def packaging_contract():
@@ -579,7 +501,7 @@ class RegistryRead:
         response=self.request(path,65536,auth=False,secret=True);data=json.loads(response);self.token=data.get('token')or data.get('access_token');check(bool(self.token),'ANONYMOUS_REGISTRY_PULL_UNAVAILABLE')
     def request(self,path,maximum,auth=True,secret=False):
         import urllib.request,urllib.error
-        headers={'User-Agent':'PQM-IMG1-v1-read-only-proof','Accept':'application/vnd.oci.image.manifest.v1+json, application/octet-stream'}
+        headers={'User-Agent':'PQM-IMG1-v1-read-only-proof','Accept':'application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/octet-stream'}
         if auth:headers['Authorization']='Bearer '+self.token
         receipt={'Method':'GET','path':path,'authorizationSaved':False}
         try:
@@ -596,93 +518,12 @@ class RegistryRead:
         return raw
 
 
-def verify_derived_delta(root,base_proof,derived_proof,c):
-    def runtime(kind):return json.loads(json.loads((root/('evidence/host/'+kind+'-registry-runtime.json')).read_bytes())['stdout'])
-    base_runtime=runtime('composite');derived_runtime=runtime('derived')
-    check(base_proof['platformManifestDigest']==c['base']['runtimeManifestDigest']and base_proof['configDigest']==c['base']['configDigest'],'BASE_FULL_CONFIG_DESCRIPTOR')
-    reader=RegistryRead(root)
-    try:
-        old_raw=(root/'evidence/host/base-full-config.json').read_bytes();check('sha256:'+hashlib.sha256(old_raw).hexdigest()==c['base']['configDigest'],'REUSE_VERIFIED_BASE_RAW_CONFIG')
-        new_raw=reader.blob(derived_runtime['config'])
-        old=json.loads(old_raw);new=json.loads(new_raw)
-        check(base_runtime['layers']==c['registry']['baseLayers']and len(derived_runtime['layers'])==38 and derived_runtime['layers'][:37]==base_runtime['layers'],'PREFIX_BEFORE_LAYER_DOWNLOAD')
-        layer=derived_runtime['layers'][-1];check(layer['size']<=c['registry']['newCompressedLayerMaximumBytes'],'METADATA_ONLY_LAYER_BOUND')
-        compressed=reader.blob(layer);proof=derived_filesystem(base_runtime,old,derived_runtime,new,compressed,c)
-        (root/'evidence/host/base-full-config.json').write_bytes(old_raw);(root/'evidence/host/derived-full-config.json').write_bytes(new_raw);(root/'evidence/host/derived-metadata-layer.tar.gz').write_bytes(compressed)
-        proof.update(contractSHA256=CONFIG['packaging']['contractSHA256'],recipeSHA256=c['recipe']['sha256'],baseImage=c['base']['image'],derivedImage=derived_proof['image'],prefixLayers=37)
-        save(root/'evidence/host/DERIVED-METADATA-DELTA.json',proof);return proof
-    finally:reader.token=None
 
 
-def verify_packaging_base(root,proof,c):
-    runtime=json.loads(json.loads((root/'evidence/host/composite-registry-runtime.json').read_bytes())['stdout'])
-    check(proof['image']==c['base']['image']and runtime['layers']==c['registry']['baseLayers'],'ACTUAL_BASE37_PREFIX')
-    reader=RegistryRead(root)
-    try:
-        raw=reader.blob(runtime['config']);config=json.loads(raw)
-        check('sha256:'+hashlib.sha256(raw).hexdigest()==c['base']['configDigest']and config['rootfs']['diff_ids']==c['registry']['baseDiffIDs'],'ACTUAL_BASE_FULL_CONFIG')
-        check(hashlib.sha256(json.dumps(config['config']['Env'],separators=(',',':')).encode()).hexdigest()==c['recipe']['baseEnvSHA256'],'ACTUAL_BASE_ENV_PIN')
-        index=c['filesystem']['baseLayerIndex'];check(index==35,'BASE_METADATA_LAYER35')
-        compressed=reader.blob(runtime['layers'][index]);permissions=base_permission_evidence(compressed,runtime['layers'][index],config['rootfs']['diff_ids'][index],c)
-        (root/'evidence/host/base-full-config.json').write_bytes(raw);(root/'evidence/host/base-permission-layer.tar.gz').write_bytes(compressed)
-        save(root/'evidence/host/BASE-PACKAGING-METADATA.json',permissions);return permissions
-    finally:reader.token=None
 
 
-def build_context(root):
-    c=packaging_contract();context=root/'build-context';context.mkdir(exist_ok=False)
-    shutil.copyfile(HERE/CONFIG['packaging']['recipe'],context/'Dockerfile.img1-permissions')
-    check({p.name for p in context.iterdir()}=={'Dockerfile.img1-permissions'},'PACKAGING_RECIPE_ONLY_CONTEXT')
-    save(root/'evidence/host/BUILD-CONTEXT.json',{'files':1,'sourceFilesCopied':0,'manifestCopied':False,'recipeSHA256':c['recipe']['sha256'],'contractSHA256':CONFIG['packaging']['contractSHA256']})
-    return context
 
 
-def build(root):
-    c=packaging_contract();manifest_data();token=os.environ.get('GHCR_TOKEN');check(bool(token),'EPHEMERAL_BUILD_TOKEN_REQUIRED')
-    with(root/'evidence/host/BUILD-INTENT.json').open('x')as f:json.dump({'maximumDerivedBuilds':1,'compositeBuilds':0,'inputBuilds':0,'retry':False,'contractSHA256':CONFIG['packaging']['contractSHA256']},f)
-    gate_origin=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse'])
-    composite=composite_origin(HERE/c['base']['evidenceFile'],c)
-    save(root/'evidence/host/PRIMARY-GATE-ORIGIN.json',gate_origin);save(root/'evidence/host/PRIMARY-COMPOSITE-ORIGIN.json',composite)
-    new={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}
-    check(new['attempt']=='1'and new['runId']not in(gate_origin['runId'],composite['runId']),'NEW_RUN_ATTEMPT1_REQUIRED')
-    auth=root/'docker-auth';auth.mkdir(mode=0o700);builder='pqm-v330-'+new['runId']+'-'+new['attempt'];check(re.fullmatch(r'pqm-v330-[0-9]+-[0-9]+',builder),'UNIQUE_BUILDER_NAME')
-    env=dict(os.environ,DOCKER_CONFIG=str(auth),BUILDX_CONFIG=str(auth/'buildx'),BUILDX_BUILDER=builder);env.pop('GHCR_TOKEN',None);created=False
-    try:
-        names=call(['docker','buildx','ls','--format','{{.Name}}'],root,'builder-list',env=env,timeout=60)
-        check(builder not in[n.strip().rstrip('*')for n in names.splitlines()],'BUILDER_NAME_CONFLICT')
-        call(['docker','buildx','create','--name',builder,'--driver','docker-container'],root,'builder-create',env=env,timeout=60);created=True
-        builder_ready(call(['docker','buildx','inspect',builder,'--bootstrap','--timeout','120s'],root,'builder-bootstrap',env=env,timeout=150),builder)
-        call(['docker','login','ghcr.io','--username',os.environ['GITHUB_ACTOR'],'--password-stdin'],root,'registry-login',env=env,stdin=token,timeout=60)
-        old=registry_image(root,env,builder,'base',CONFIG['registry']['gate'],gate_origin['originalMetadata'],{k:gate_origin[k]for k in('runId','attempt','ciSHA')},expected=CONFIG['gateReuse'],input_image=CONFIG['inputReuse']['image'])
-        base=registry_image(root,env,builder,'composite',CONFIG['registry']['gate'],composite['originalMetadata'],{k:composite[k]for k in('runId','attempt','ciSHA')},expected=c['base'])
-        verify_packaging_base(root,base,c)
-        save(root/'evidence/host/BASE-VERIFICATION.json',{'status':'PASS','gateBase':old,'compositeBase':base,'originalCompositeBuild':'PASS','originalCompositeRuntime':'FAIL','verificationRun':new})
-        context=build_context(root);tag=CONFIG['registry']['gate']+':img1-v1-'+CONFIG['packaging']['contractSHA256'][:12]+'-'+new['runId']+'-'+new['attempt']
-        require_tag_absent(root,env,builder,tag);metadata=root/'evidence/host/build-derived.json'
-        args=['docker','buildx','build','--builder',builder,'--platform','linux/amd64','--progress','plain','--provenance=mode=max','--push','--metadata-file',str(metadata),'-t',tag,'-f',str(context/'Dockerfile.img1-permissions'),str(context)]
-        call(args,root,'build-derived-logs',env=env,timeout=900)
-        proof=registry_image(root,env,builder,'derived',CONFIG['registry']['gate'],json.loads(metadata.read_bytes()),new)
-        delta=verify_derived_delta(root,base,proof,c)
-        image=proof['image'];call(['docker','pull','--platform','linux/amd64',image],root,'pull-derived',env=env,timeout=600)
-        info=json.loads(call(['docker','image','inspect',image],root,'image-inspect',env=env))[0]
-        check(info['Id']==proof['configDigest']and image in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','DERIVED_PULL_IDENTITY')
-        check(info['Config']['User']=='10001:10001'and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py']and info['Config']['WorkingDir']=='/app','RUNTIME_EXECUTION_IDENTITY')
-        for key,value in image_labels('derived').items():check(info['Config']['Labels'].get(key)==value,'PULLED_LABEL:'+key)
-        actual_env=dict(v.split('=',1)for v in info['Config']['Env']if'='in v)
-        check(actual_env.get('PQM_V330_VALIDATION_MANIFEST')=='/gate-provenance/VALIDATION-MANIFEST.json'and actual_env.get('PQM_V330_VALIDATION_MANIFEST_SHA256')==CONFIG['composite']['manifestSHA256'],'INHERITED_MANIFEST_ENV')
-        save(root/'evidence/host/IMAGES.json',{'gate':image,'base':c['base']['image'],'originalGateBase':CONFIG['gateReuse']['image']})
-        save(root/'evidence/host/DERIVED-BUILD-RECEIPT.json',{'status':'PASS','contract':'IMG1-v1','contractSHA256':CONFIG['packaging']['contractSHA256'],'buildRun':new,'primaryGateOrigin':{k:gate_origin[k]for k in('runId','attempt','ciSHA')},'primaryCompositeOrigin':{k:composite[k]for k in('runId','attempt','ciSHA')},'originalCompositeRuntime':'FAIL','tag':tag,'digest':image,'proof':proof,'filesystemDelta':delta,'imageBytes':info['Size'],'derivedBuilds':1,'compositeBuilds':0,'inputBuilds':0,'dependencyReinstalls':0})
-        save(root/'evidence/host/SOURCE-AFTER-BUILD.json',source_identity(root/'source'));check(shutil.disk_usage(root).free>=30*1024**3,'POST_BUILD_DISK_RESERVE_30G')
-    finally:
-        primary=sys.exc_info()[1]
-        try:
-            if created:
-                try:call(['docker','buildx','rm',builder],root,'builder-cleanup',env=env,timeout=60)
-                except BaseException as cleanup:
-                    save(root/'evidence/host/BUILDER-CLEANUP-FAIL.json',{'error':redacted(repr(cleanup)),'primaryPreserved':primary is not None})
-                    if primary is None:raise
-        finally:
-            if auth.is_dir()and auth.parent==root:shutil.rmtree(auth)
 
 
 def current(root):
@@ -702,7 +543,7 @@ def current(root):
 
 
 def probe(root,mode):
-    check(mode in ('selfcheck','collect') and os.getuid()==0,'ROOT_HOST_CONTROLLER_REQUIRED')
+    check(mode=='selfcheck' and os.getuid()==0,'ROOT_HOST_SELFCHECK_CONTROLLER_REQUIRED')
     if mode=='selfcheck':require_phases(root,['layout','image-source'])
     image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];args=driver_argv(mode,image,root)
     timed_out=False
@@ -728,12 +569,6 @@ def require_phases(root,names):
         check(path.is_file()and json.loads(path.read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+name)
 
 
-def collect_postidentity(root):
-    statuses=[]
-    for name in('layout','image-source'):
-        path=root/('evidence/host/PHASE-'+name+'.json');statuses.append(path.is_file()and json.loads(path.read_bytes()).get('status')=='PASS')
-    if all(statuses):addressed(root,'postidentity')
-    else:save(root/'evidence/host/POSTIDENTITY-NOT-RUN.json',{'status':'NOT_RUN','reason':'Layout/source not PASS; failed accepted source guard is not retried during collection','primaryPreserved':True})
 
 
 LAYOUT_CODE='''import hashlib,json,os,pathlib,re,stat,sys,traceback
@@ -913,7 +748,7 @@ def addressed_collect(root,phase,primary):
 def addressed(root,phase):
     image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
     if phase in ('preflight','restart','r1'):current(root)
-    predecessors={'layout':['build'],'image-source':['layout'],'preflight':['layout','image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
+    predecessors={'layout':['verify-image'],'image-source':['layout'],'preflight':['layout','image-source','selfcheck'],'restart':['preflight'],'r1':['preflight','restart']}.get(phase,[])
     for p in predecessors:check(json.loads((root/('evidence/host/PHASE-'+p+'.json')).read_bytes())['status']=='PASS','MANDATORY_PREDECESSOR:'+p)
     folder=root/'evidence/addressed'/phase;folder.mkdir(parents=True,exist_ok=False);os.chown(folder,10001,10001)
     name='pqm-v330-addressed-'+uuid.uuid4().hex[:16];state={'status':'FAIL','phase':phase,'image':image,'container':name};commands=[]
@@ -958,24 +793,6 @@ def stop_owned(root,folder,image):
         after=json.loads(call(['docker','inspect',id],root,'stopped-'+name,timeout=30))[0];check(after['State']['Running'] is False,'STABLE_EVIDENCE_BEFORE_EXPORT')
 
 
-def collect(root):
-    errors=[];rows=[]
-    try:
-        image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate']
-        for folder in [*(root/'evidence/containers').glob('*'),*(root/'evidence/addressed').glob('*')]:
-            try:stop_owned(root,folder,image)
-            except BaseException as e:errors.append('quiesce '+folder.name+': '+repr(e))
-        for label,operation in [('driver',lambda:probe(root,'collect')),('retention',lambda:current(root)),('postidentity',lambda:collect_postidentity(root))]:
-            try:operation()
-            except BaseException as e:errors.append(label+': '+repr(e))
-        for p in (root/'evidence/addressed').glob('*/EXTERNAL-ADDRESSED.json'):
-            try:rows.append(addressed_collect(root,p.parent.name,json.loads(p.read_bytes())))
-            except BaseException as e:errors.append(p.parent.name+': '+repr(e))
-    except BaseException as e:errors.append('image not ready: '+repr(e))
-    try:save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source'))
-    except BaseException as e:errors.append('host source: '+repr(e))
-    save(root/'evidence/host/EXTERNAL-COLLECTION.json',{'status':'FAIL' if errors else 'PASS','errors':errors,'availableAddressed':rows,'primaryStatusesNeverRewritten':True})
-    check(not errors,'EXTERNAL_COLLECTION_INCOMPLETE')
 
 
 def export(root):
@@ -999,15 +816,208 @@ def export(root):
 
 
 
+
+def derived_request_args(request):
+    check(isinstance(request,dict),'DERIVED_REQUEST_OBJECT_REQUIRED')
+    check(request.get('frontend')=='dockerfile.v0','DERIVED_DOCKERFILE_FRONTEND')
+    check(request.get('locals')==[{'name':'context'},{'name':'dockerfile'}],'DERIVED_EXACT_LOCAL_INPUTS')
+    check(set(request)<={'compatibilityVersion','frontend','locals','args','secrets','ssh'},'UNAPPROVED_DERIVED_REQUEST_INPUT')
+    for name in ('secrets','ssh'):
+        if name in request:check(request[name]==[],'NO_DERIVED_SECRETS_OR_SSH')
+    args=request['args'] if 'args'in request else {}
+    check(isinstance(args,dict)and all(isinstance(k,str)and isinstance(v,str)for k,v in args.items()),'DERIVED_ARGS_STRING_MAP_REQUIRED')
+    check(not args,'DERIVED_EXACT_NO_ARGS_CONTRACT')
+    packaging_contract()
+    return args
+
+
+def reuse_spec():
+    s=CONFIG['derivedReuse']
+    pins={'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:e415aa382e15ccc348030feaaff6985241b123e9d862c366919b14aaf7286ab0',
+          'runtimeManifestDigest':'sha256:5bf4e7f3966ddd76ec19b2a4cc5270d6ba2a56826d9420ba160e612db7bc7c39',
+          'configDigest':'sha256:33d4f53e613ca1163c2525d57232ccad7258be7ed47852440c2790f40a800ee6',
+          'attestationManifestDigest':'sha256:40d74741bf10c6fb5a316ae714586613914c0deedf49e5ef9ae1f0050162856e',
+          'metadataLayerDigest':'sha256:b8af8e21120046a6ff3c1c99a518305efd3d0c7471dc115a6d54bcda5252c0ab',
+          'metadataDiffID':'sha256:e4cd3c87bd37666c48533cecbead8680474678964f93cb5ca1a13096e9b536be',
+          'originCICommit':'1d4678784284671af6630a556a5bd771df8a34d6','originCITree':'1a24347bbe70d75102ea869024f58eff666ac266',
+          'originRunId':'50535203348','originAttempt':'1','originArtifactId':'17328777734',
+          'archiveSHA256':'a511f675312c34ac94cd5b71d0912d2901c8def9886fb5af0030cd26148403fe',
+          'manifestSEAL':'dcada771a985875624679c530c5fee373ce0f0a0b55ef6577f69e4ea30ab4ab6'}
+    check(all(s[k]==v for k,v in pins.items())and s['rebuildAllowed']is False,'EXACT_ACCEPTED_REUSE_PINS_NO_REBUILD')
+    check(s['originBuildCommandExit']==0 and s['originVerificationStatus']=='FAIL'and s['evidenceFile']=='derived-origin.zip','PRIMARY_B6_FAIL_RETAINED')
+    return s
+
+
+def derived_origin(archive):
+    s=reuse_spec();check(digest(archive)==s['archiveSHA256'],'DERIVED_ORIGIN_ARCHIVE_SHA')
+    files={};selected={};wanted={'MANIFEST.json','SEAL.sha256','host/IDENTITY.json','host/SOURCE-BEFORE.json','host/PHASE-prepare.json','host/PHASE-build.json','host/build-derived.json','host/build-derived-logs.json','host/BASE-VERIFICATION.json','host/BASE-PACKAGING-METADATA.json','host/derived-registry-provenance.json'}
+    with zipfile.ZipFile(archive)as z:
+        check(set(z.namelist())=={'evidence.tar.gz','evidence.tar.gz.sha256'}and len(z.namelist())==2,'DERIVED_ORIGIN_ZIP_SET')
+        with z.open('evidence.tar.gz')as f:
+            h=hashlib.sha256()
+            for block in iter(lambda:f.read(1024**2),b''):h.update(block)
+        check(z.read('evidence.tar.gz.sha256').decode().split()==[h.hexdigest(),'evidence.tar.gz'],'DERIVED_ORIGIN_TAR_SHA')
+        with z.open('evidence.tar.gz')as f,tarfile.open(fileobj=f,mode='r|gz')as t:
+            for m in t:
+                path=PurePosixPath(m.name);check(path.as_posix()==m.name and not path.is_absolute()and'..'not in path.parts and path.parts[0]=='evidence','DERIVED_ORIGIN_SAFE_PATH')
+                if m.isdir():continue
+                name=path.relative_to('evidence').as_posix();check(m.isfile()and name not in files,'DERIVED_ORIGIN_UNIQUE_REGULAR')
+                raw=t.extractfile(m).read();files[name]={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+                if name in wanted:selected[name]=raw
+    check(wanted<=set(selected),'DERIVED_ORIGIN_REQUIRED_RECEIPTS')
+    manifest=json.loads(selected['MANIFEST.json']);check(files['MANIFEST.json']['sha256']==s['manifestSEAL']and selected['SEAL.sha256'].decode().split()==[s['manifestSEAL'],'MANIFEST.json'],'DERIVED_ORIGIN_SEAL')
+    expected={r['path']:{'bytes':r['bytes'],'sha256':r['sha256']}for r in manifest['members']}
+    check(len(expected)==len(manifest['members'])==71 and expected=={k:v for k,v in files.items()if k not in('MANIFEST.json','SEAL.sha256')},'DERIVED_ORIGIN_COMPLETE_71')
+    check(str(manifest['runId'])==s['originRunId']and str(manifest['attempt'])==s['originAttempt'],'DERIVED_ORIGIN_RUN')
+    def item(name):return json.loads(selected['host/'+name+'.json'])
+    i=item('IDENTITY');check(i['ciSHA']==s['originCICommit']and i['ciTree']==s['originCITree']and i['productSHA']=='2a81abdde120149860c1809b115428922a703fe9'and i['productTree']==CONFIG['productTree'],'DERIVED_ORIGIN_SOURCE_BINDING')
+    source=item('SOURCE-BEFORE');check(source['productFiles']==1452 and source['validationFiles']==19 and source['effectiveFiles']==1471 and source['effectiveTree']==CONFIG['composite']['effectiveTree']and source['manifestSha256']==CONFIG['composite']['manifestSHA256'],'DERIVED_ORIGIN_EFFECTIVE1471')
+    failed=item('PHASE-build');check(item('PHASE-prepare')['status']=='PASS'and failed['status']=='FAIL'and failed['error']=="KeyError: 'args'",'PRIMARY_VERIFICATION_FAIL_NOT_RECLASSIFIED')
+    log=item('build-derived-logs');args=log['argv'];check(log['exitCode']==0 and args[:3]==['docker','buildx','build']and'--push'in args and'--provenance=mode=max'in args,'PRIMARY_DERIVED_BUILD_EXIT0')
+    check(args[args.index('--builder')+1]=='pqm-v330-50535203348-1'and args[args.index('--platform')+1]=='linux/amd64','PRIMARY_EXPLICIT_BUILDER_PLATFORM')
+    check(not any(a.startswith(('--build-arg','--label','--secret','--ssh'))for a in args),'PRIMARY_DERIVED_NO_ARGUMENTS')
+    metadata=item('build-derived');tag=CONFIG['registry']['gate']+':img1-v1-'+CONFIG['packaging']['contractSHA256'][:12]+'-50535203348-1'
+    check(metadata['image.name']==tag and args[args.index('-t')+1]==tag and metadata['containerimage.digest']==s['image'].split('@')[1],'PRIMARY_DERIVED_TAG_DIGEST')
+    env=metadata['buildx.build.provenance']['invocation']['environment'];origin={'runId':s['originRunId'],'attempt':s['originAttempt'],'ciSHA':s['originCICommit']}
+    check(all(env[k]==origin[v]for k,v in {'github_run_id':'runId','github_run_attempt':'attempt','github_workflow_sha':'ciSHA'}.items()),'PRIMARY_BUILD_ORIGIN_FIELDS')
+    base=item('BASE-VERIFICATION');check(base['status']=='PASS'and base['gateBase']['image']==CONFIG['gateReuse']['image']and base['compositeBase']['image']==packaging_contract()['base']['image']and base['originalCompositeRuntime']=='FAIL','ORIGIN_CHAIN_428_33_DERIVED')
+    check(item('BASE-PACKAGING-METADATA')['manifestSHA256']==CONFIG['composite']['manifestSHA256'],'PRIMARY_MANIFEST_PIN')
+    return {'role':'PRIMARY_B6_BUILD_WITH_VERIFICATION_FAIL','runId':origin['runId'],'attempt':origin['attempt'],'ciSHA':origin['ciSHA'],'ciTree':s['originCITree'],'artifactId':s['originArtifactId'],'archiveSHA256':s['archiveSHA256'],'manifestSEAL':s['manifestSEAL'],'sealedMembers':71,'buildCommandExit':0,'originalVerification':'FAIL','originalPhase':failed,'originalMetadata':metadata,'originalSLSAProjection':json.loads(item('derived-registry-provenance')['stdout'])}
+
+
+def registry_identity(root,reader,kind,spec,metadata,origin,input_image=None):
+    destination=spec['image'].split('@')[0];d=spec['image'].split('@')[1]
+    check(destination==CONFIG['registry']['gate']and re.fullmatch('sha256:[0-9a-f]{64}',d),'EXACT_REGISTRY_REPOSITORY_DIGEST')
+    def document(value,label,expected_size=None):
+        check(bool(re.fullmatch('sha256:[0-9a-f]{64}',value)),'REGISTRY_DESCRIPTOR_DIGEST')
+        raw=reader.request('v2/dsolovei-profzakupivli/pqm-v330-gate-ci/manifests/'+value,2*1024**2)
+        check('sha256:'+hashlib.sha256(raw).hexdigest()==value and(expected_size is None or len(raw)==expected_size),'REGISTRY_DOCUMENT_DIGEST_SIZE:'+label)
+        save(root/('evidence/host/'+kind+'-registry-'+label+'.json'),{'Method':'GET','digest':value,'bytes':len(raw),'stdout':raw.decode(),'exitCode':0})
+        result=json.loads(raw);check(isinstance(result,dict),'REGISTRY_DOCUMENT_OBJECT');return result,len(raw)
+    index,index_size=document(d,'index');check(index.get('schemaVersion')==2 and index.get('mediaType')in('application/vnd.oci.image.index.v1+json','application/vnd.docker.distribution.manifest.list.v2+json'),'ATTESTED_IMAGE_INDEX_REQUIRED')
+    runtime=[];attestations=[]
+    for row in index['manifests']:
+        (attestations if row.get('annotations',{}).get('vnd.docker.reference.type')=='attestation-manifest'else runtime).append(row)
+    check(len(runtime)==1 and runtime[0].get('platform')=={'architecture':'amd64','os':'linux'},'SINGLE_EXACT_AMD64_RUNTIME')
+    child=runtime[0];manifest,_=document(child['digest'],'runtime',child['size'])
+    check(manifest.get('schemaVersion')==2 and manifest.get('mediaType')in('application/vnd.oci.image.manifest.v1+json','application/vnd.docker.distribution.manifest.v2+json'),'RUNTIME_MANIFEST_REQUIRED')
+    config_raw=reader.blob(manifest['config']);config=json.loads(config_raw)
+    check(config['os']=='linux'and config['architecture']=='amd64','REGISTRY_CONFIG_PLATFORM')
+    for key,value in image_labels(kind).items():check(config['config']['Labels'].get(key)==value,'REGISTRY_SOURCE_LABEL:'+key)
+    (root/('evidence/host/'+kind+'-full-config.json')).write_bytes(config_raw)
+    metadata_contract(metadata,d,index['mediaType'],manifest['config']['digest'],index_size)
+    check(child['digest']==spec['runtimeManifestDigest']and manifest['config']['digest']==spec['configDigest'],'EXACT_RUNTIME_CONFIG_PINS')
+    check([x['digest']for x in attestations]==[spec['attestationManifestDigest']],'EXACT_ATTESTATION_PIN')
+    statements=[]
+    for i,row in enumerate(attestations):
+        check(row.get('platform')=={'architecture':'unknown','os':'unknown'}and row['annotations'].get('vnd.docker.reference.digest')==child['digest'],'ATTESTATION_TARGET_PLATFORM')
+        att,_=document(row['digest'],'attestation-'+str(i),row['size'])
+        check(att.get('schemaVersion')==2 and att.get('mediaType')in('application/vnd.oci.image.manifest.v1+json','application/vnd.docker.distribution.manifest.v2+json'),'ATTESTATION_MANIFEST_REQUIRED')
+        if'artifactType'in att:check(att['artifactType']=='application/vnd.docker.attestation.manifest.v1+json'and att.get('subject',{}).get('digest')==child['digest'],'ATTESTATION_ARTIFACT_SUBJECT')
+        if'subject'in att:check(att['subject']['digest']==child['digest'],'ATTESTATION_SUBJECT')
+        slsa_layers=[b for b in att['layers']if b.get('mediaType')=='application/vnd.in-toto+json'and b.get('annotations',{}).get('in-toto.io/predicate-type')in('https://slsa.dev/provenance/v1','https://slsa.dev/provenance/v0.2')]
+        check(len(slsa_layers)==1,'ONE_SLSA_PREDICATE_REQUIRED')
+        raw=reader.blob(slsa_layers[0]);statement=json.loads(raw);check(statement.get('_type')in('https://in-toto.io/Statement/v0.1','https://in-toto.io/Statement/v1'),'IN_TOTO_STATEMENT')
+        check(statement.get('predicateType')==slsa_layers[0]['annotations']['in-toto.io/predicate-type'],'PREDICATE_TYPE_BINDING')
+        check(len(statement['subject'])==1 and statement['subject'][0]['digest'].get('sha256')==child['digest'].split(':')[1],'SLSA_SUBJECT_RUNTIME')
+        (root/('evidence/host/'+kind+'-statement-'+str(i)+'.json')).write_bytes(raw);statements.append(statement)
+    slsa=statements[0]['predicate'];identity=provenance_identity(slsa,kind,origin,input_image)
+    if kind=='derived':
+        completeness=slsa['runDetails']['metadata']['buildkit_completeness'];check(completeness.get('request')is True,'DERIVED_COMPLETE_NO_ARGS_REQUEST')
+        import base64
+        infos=slsa['runDetails']['metadata']['buildkit_metadata']['source']['infos'];check(len(infos)==1 and infos[0]['filename']=='Dockerfile.img1-permissions','EXACT_EMBEDDED_RECIPE_SOURCE')
+        raw=base64.b64decode(infos[0]['data'],validate=True);check(raw==(HERE/CONFIG['packaging']['recipe']).read_bytes()and hashlib.sha256(raw).hexdigest()==CONFIG['packaging']['recipeSHA256'],'EXACT_EMBEDDED_RECIPE_BYTES')
+    save(root/('evidence/host/'+kind+'-registry-provenance.json'),{'Method':'GET','stdout':json.dumps({'SLSA':slsa}),'exitCode':0})
+    result={'image':spec['image'],'indexDigest':d,'platformManifestDigest':child['digest'],'configDigest':manifest['config']['digest'],'attestationDigests':[x['digest']for x in attestations],'provenanceRequested':'mode=max','publishedSLSAVerified':True,'provenanceIdentity':identity,'metadataConfigDigestPresent':'containerimage.config.digest'in metadata}
+    save(root/('evidence/host/IMAGE-'+kind+'.json'),result)
+    return result,manifest,config,slsa
+
+
+def verify_image(root):
+    require_phases(root,['prepare']);s=reuse_spec();c=packaging_contract();manifest_data()
+    current_run={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}
+    check(current_run['attempt']=='1'and current_run['runId']not in('50485894639','50526807611','50535203348')and current_run['ciSHA']!=s['originCICommit'],'NEW_VERIFICATION_RUN_NOT_NEW_BUILD')
+    with(root/'evidence/host/VERIFICATION-INTENT.json').open('x')as f:json.dump({'image':s['image'],'verificationRun':current_run,'builds':0,'registryWrites':0,'rebuildAllowed':False},f)
+    gate=primary_origin(HERE/CONFIG['gateReuse']['evidenceFile'],CONFIG['gateReuse']);base=composite_origin(HERE/c['base']['evidenceFile'],c);derived=derived_origin(HERE/s['evidenceFile'])
+    save(root/'evidence/host/PRIMARY-GATE-ORIGIN.json',gate);save(root/'evidence/host/PRIMARY-COMPOSITE-ORIGIN.json',base);save(root/'evidence/host/PRIMARY-DERIVED-ORIGIN.json',derived)
+    def origin(x):return{k:x[k]for k in('runId','attempt','ciSHA')}
+    reader=RegistryRead(root)
+    try:
+        old_proof,old_runtime,old_config,_=registry_identity(root,reader,'base',CONFIG['gateReuse'],gate['originalMetadata'],origin(gate),CONFIG['inputReuse']['image'])
+        base_proof,base_runtime,base_config,_=registry_identity(root,reader,'composite',c['base'],base['originalMetadata'],origin(base))
+        proof,runtime,config,slsa=registry_identity(root,reader,'derived',s,derived['originalMetadata'],origin(derived))
+        check(base_runtime['layers'][:len(old_runtime['layers'])]==old_runtime['layers']and base_config['rootfs']['diff_ids'][:len(old_config['rootfs']['diff_ids'])]==old_config['rootfs']['diff_ids'],'ORIGINAL_GATE_PREFIX_CHAIN')
+        old_layer=reader.blob(base_runtime['layers'][35]);before=base_permission_evidence(old_layer,base_runtime['layers'][35],base_config['rootfs']['diff_ids'][35],c)
+        check(runtime['layers'][-1]['digest']==s['metadataLayerDigest']and config['rootfs']['diff_ids'][-1]==s['metadataDiffID'],'EXACT_DERIVED_METADATA_LAYER_DIFFID')
+        new_layer=reader.blob(runtime['layers'][-1]);delta=derived_filesystem(base_runtime,base_config,runtime,config,new_layer,c)
+        projection=derived['originalSLSAProjection'];check(slsa==(projection.get('SLSA')or projection.get('linux/amd64',{}).get('SLSA')),'PRIMARY_RAW_PREDICATE_BINDING')
+        (root/'evidence/host/base-permission-layer.tar.gz').write_bytes(old_layer);(root/'evidence/host/derived-metadata-layer.tar.gz').write_bytes(new_layer)
+        save(root/'evidence/host/BASE-PACKAGING-METADATA.json',before);save(root/'evidence/host/DERIVED-METADATA-DELTA.json',delta)
+    finally:reader.token=None
+    call(['docker','pull','--platform','linux/amd64',s['image']],root,'pull-derived',timeout=600)
+    info=json.loads(call(['docker','image','inspect',s['image']],root,'image-inspect'))[0]
+    check(info['Id']==s['configDigest']and s['image']in info['RepoDigests']and info['Os']=='linux'and info['Architecture']=='amd64','ACTUAL_PULL_IDENTITY')
+    check(info['Config']['User']=='10001:10001'and info['Config']['Entrypoint']==['python','-B','validation/docker_release_gate_v330_v4.py']and info['Config']['Cmd']==config['config']['Cmd']and info['Config']['WorkingDir']=='/app','ACTUAL_PULL_RUNTIME_CONFIGURATION')
+    for key,value in image_labels('derived').items():check(info['Config']['Labels'].get(key)==value,'PULLED_SOURCE_LABEL:'+key)
+    check(info['Config']['Env']==config['config']['Env']and info['Config'].get('Healthcheck')==config['config'].get('Healthcheck'),'PULLED_ENV_HEALTHCHECK')
+    save(root/'evidence/host/SOURCE-AFTER-VERIFY.json',source_identity(root/'source'));check(shutil.disk_usage(root).free>=30*1024**3,'POST_VERIFY_DISK_RESERVE_30G')
+    save(root/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json',{'status':'PASS','image':s['image'],'contract':'IMG1-v1','contractSHA256':CONFIG['packaging']['contractSHA256'],'recipeSHA256':CONFIG['packaging']['recipeSHA256'],'primaryBuildOrigin':origin(derived),'primaryGateOrigin':origin(gate),'primaryCompositeOrigin':origin(base),'originalB6Verification':'FAIL','originalCompositeRuntime':'FAIL','verificationRun':current_run,'proof':proof,'filesystemDelta':delta,'builds':0,'registryWrites':0,'actualPull':'PASS'})
+    save(root/'evidence/host/IMAGES.json',{'gate':s['image'],'base':c['base']['image'],'originalGateBase':CONFIG['gateReuse']['image']})
+
+
+def r1_with_postidentity(root):
+    addressed(root,'r1')
+    # Existing end-of-run source guards run as primary checks, never as collection retries.
+    save(root/'evidence/host/SOURCE-POSTIDENTITY.json',source_identity(root/'source'))
+    addressed(root,'postidentity')
+
+
+def collect(root):
+    errors=[];rows=[];phases={}
+    for name in ('prepare','verify-image','layout','image-source','selfcheck','preflight','restart','r1'):
+        path=root/('evidence/host/PHASE-'+name+'.json')
+        try:phases[name]=json.loads(path.read_bytes())if path.is_file()else{'status':'NOT_RUN'}
+        except Exception as e:errors.append('phase receipt '+name+': '+repr(e));phases[name]={'status':'UNREADABLE'}
+    image=None
+    if phases['verify-image'].get('status')=='PASS':
+        try:
+            image=json.loads((root/'evidence/host/IMAGES.json').read_bytes())['gate'];receipt=json.loads((root/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json').read_bytes())
+            check(image==reuse_spec()['image']and receipt['status']=='PASS'and receipt['image']==image,'VERIFIED_IMAGE_FOR_COLLECTION')
+        except Exception as e:errors.append('verified image receipt: '+repr(e));image=None
+    if image:
+        for area in ('containers','addressed'):
+            for folder in sorted((root/'evidence'/area).glob('*')):
+                if not folder.is_dir():continue
+                try:
+                    ledger=folder/'host-commands.json'
+                    if not ledger.is_file():continue
+                    made=[x for x in json.loads(ledger.read_bytes())if x.get('args',[])[:2]==['docker','create']and x.get('exitCode')==0]
+                    check(len(made)<=1,'ONE_OWNED_CREATE_FOR_COLLECTION')
+                    if not made:continue
+                    target=made[0]['stdout'].strip();stop_owned(root,folder,image)
+                    before=json.loads(call(['docker','inspect',target],root,'collect-'+area+'-'+folder.name+'-before'))[0]
+                    check(before['Id']==target and before['Config']['Image']==image and before['State']['Running']is False,'OWNED_STOPPED_CONTAINER_COLLECTION')
+                    # Raw retrieval only: no semantic_proof, source verifier or driver assess.
+                    proc=subprocess.run(['docker','logs','--timestamps',target],capture_output=True,text=True,timeout=60)
+                    raw=proc.stdout+proc.stderr;log=folder/'collection-only.log';log.write_text(raw,encoding='utf-8')
+                    check(proc.returncode==0,'COLLECTION_LOGS_FAILED')
+                    after=json.loads(call(['docker','inspect',target],root,'collect-'+area+'-'+folder.name+'-after'))[0]
+                    check(after['Id']==target and before['State']==after['State'],'COLLECTION_RUN_IDENTITY_STABLE')
+                    row={'area':area,'folder':folder.name,'containerId':target,'image':image,'status':'PASS','log':log.name,'bytes':log.stat().st_size,'sha256':digest(log),'assertionsExecuted':0};save(folder/'COLLECTION-ONLY.json',row);rows.append(row)
+                except BaseException as e:errors.append(area+'/'+folder.name+': '+repr(e))
+    save(root/'evidence/host/EXTERNAL-COLLECTION.json',{'status':'FAIL'if errors else'PASS','primaryPhases':phases,'errors':errors,'availableRuntime':rows,'imageReady':image is not None,'runtimeCollection':'performed for owned created containers'if image else'NOT_RUN; image verification not PASS','assertionsExecuted':0,'primaryStatusesNeverRewritten':True,'overallAcceptance':'NOT decided by collector; mandatory phase receipts required'})
+    check(not errors,'EXTERNAL_COLLECTION_INCOMPLETE')
+
+
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','build','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export']); p.add_argument('--root', required=True)
+    p = argparse.ArgumentParser(); p.add_argument('phase', choices=['prepare','verify-image','layout','image-source','selfcheck','preflight','restart','r1','collect','verify-current','export']); p.add_argument('--root', required=True)
     a = p.parse_args(); root = Path(a.root).resolve()
     check(root.is_dir() and (root / 'OWNER.json').is_file(), 'OWNED_CURRENT_RUN_ROOT_REQUIRED')
     if a.phase == 'verify-current': current(root); return
     if a.phase == 'export': export(root); return
     record = {'phase': a.phase, 'status': 'FAIL', 'startedAt': time.time()}
     try:
-        {'prepare':prepare,'build':build,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':lambda r:addressed(r,'r1'),'collect':collect}[a.phase](root)
+        {'prepare':prepare,'verify-image':verify_image,'layout':lambda r:addressed(r,'layout'),'image-source':lambda r:addressed(r,'image-source'),'selfcheck':lambda r:probe(r,'selfcheck'),'preflight':lambda r:addressed(r,'preflight'),'restart':lambda r:addressed(r,'restart'),'r1':r1_with_postidentity,'collect':collect}[a.phase](root)
         record['status'] = 'PASS'
     except BaseException as e:
         record['error'] = redacted(type(e).__name__ + ': ' + str(e)); raise

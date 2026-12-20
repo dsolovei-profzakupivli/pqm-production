@@ -1,5 +1,5 @@
 {
-  "name": "PQM V33.0 IMG1-v1 metadata packaging and Linux preflight",
+  "name": "PQM V33.0 IMG1 exact image reuse and Linux preflight",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "One metadata-only derived build; layout/source1471 then retention/LNX/restart/R1",
+          "description": "Exact immutable image reuse without build; layout/source1471 then retention/LNX/restart/R1",
           "type": "choice",
           "options": [
-            "img1-metadata-linux-preflight"
+            "img1-reuse-linux-preflight"
           ],
-          "default": "img1-metadata-linux-preflight",
+          "default": "img1-reuse-linux-preflight",
           "required": true
         }
       }
@@ -46,7 +46,7 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-img1-metadata-linux-preflight",
+    "group": "pqm-v330-img1-reuse-linux-preflight",
     "cancel-in-progress": false
   },
   "jobs": {
@@ -55,7 +55,7 @@
       "timeout-minutes": 150,
       "permissions": {
         "contents": "read",
-        "packages": "write"
+        "packages": "read"
       },
       "env": {
         "CI_HOME": "${{ github.workspace }}/ci/v330-e1-r1",
@@ -87,7 +87,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 9,
+            "fetch-depth": 10,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -102,13 +102,10 @@
           "timeout-minutes": 10
         },
         {
-          "id": "build",
-          "name": "Verify immutable origin chain and build one metadata-only derived image",
-          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" build --root \"$RUN_ROOT\"",
-          "timeout-minutes": 30,
-          "env": {
-            "GHCR_TOKEN": "${{ github.token }}"
-          }
+          "id": "verify_image",
+          "name": "Verify primary B6 origin and exact immutable image, then pull",
+          "run": "python3.12 -B \"$CI_HOME/tools/ci_host.py\" verify-image --root \"$RUN_ROOT\"",
+          "timeout-minutes": 30
         },
         {
           "id": "layout",
@@ -142,7 +139,7 @@
         },
         {
           "id": "r1",
-          "name": "Phase C BLOCKING: exact LNX-3-R1 ten outcomes",
+          "name": "Phase C BLOCKING: exact R1 ten outcomes and existing postidentity",
           "run": "sudo -n /usr/bin/python3.12 -B \"$CI_HOME/tools/ci_host.py\" r1 --root \"$RUN_ROOT\"",
           "timeout-minutes": 10
         },
@@ -166,7 +163,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-img1-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-img1-reuse-preflight-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
@@ -175,9 +172,9 @@
           "timeout-minutes": 15
         },
         {
-          "name": "Require IMG1 layout source retention LNX restart R1 and sealed evidence",
+          "name": "Require verified reuse, all runtime phases, postidentity and sealed evidence",
           "if": "${{ always() }}",
-          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','build','layout','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nprint('IMG1_METADATA_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
+          "run": "python3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nif os.environ['SEAL_OUTCOME']!='success' or os.environ['UPLOAD_OUTCOME']!='success':\n raise SystemExit('Evidence seal or upload FAIL/NOT_RUN')\nif not os.environ['ARTIFACT_ID'].isdigit() or len(os.environ['ARTIFACT_DIGEST'])!=64:\n raise SystemExit('Artifact identity missing')\nfor phase in ('prepare','verify-image','layout','image-source','selfcheck','preflight','restart','r1','collect'):\n p=r/'evidence/host'/('PHASE-'+phase+'.json')\n if not p.is_file() or json.loads(p.read_bytes()).get('status')!='PASS':\n  raise SystemExit('FAIL or NOT_RUN: '+phase)\nv=json.loads((r/'evidence/host/IMAGE-VERIFICATION-RECEIPT.json').read_bytes())\nc=json.loads((pathlib.Path(os.environ['CI_HOME'])/'config.json').read_bytes())['derivedReuse']\nassert v['status']=='PASS' and v['image']==c['image'] and v['primaryBuildOrigin']=={'runId':c['originRunId'],'attempt':c['originAttempt'],'ciSHA':c['originCICommit']}\nassert v['verificationRun']=={'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['EXPECTED_CI_SHA']}\nassert v['originalB6Verification']=='FAIL' and v['builds']==v['registryWrites']==0\nassert json.loads((r/'evidence/addressed/postidentity/EXTERNAL-ADDRESSED.json').read_bytes())['status']=='PASS'\nassert json.loads((r/'evidence/host/SOURCE-POSTIDENTITY.json').read_bytes())['effectiveTree']==c.get('effectiveTree',json.loads((pathlib.Path(os.environ['CI_HOME'])/'config.json').read_bytes())['composite']['effectiveTree'])\nprint('IMG1_REUSE_LINUX_PREFLIGHT_PASS; full Gate57 and target resources NOT_RUN')\nPY",
           "env": {
             "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",

@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "one metadata-only derived build; actual layout then unchanged source1471, retention4, Linux preflight, restart, R1; full Gate57/target resources NOT_RUN"
+    "execution": "immutable e415aa reuse verification; actual layout/source1471, retention4, Linux preflight7, restart, R1; no build/write/fallback or full Gate57/target resources"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -93,5 +93,24 @@
     "contractSHA256": "9df9e1267242e3d354080a897531b9fb0d6817c14b4a07a9330c01ce01290e7a",
     "recipe": "composite/Dockerfile.img1-permissions",
     "recipeSHA256": "e32e26482b2305c235c011c3dbebe95a98763f7205b5e49c3dbfbe0d042303f2"
+  },
+  "derivedReuse": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:e415aa382e15ccc348030feaaff6985241b123e9d862c366919b14aaf7286ab0",
+    "runtimeManifestDigest": "sha256:5bf4e7f3966ddd76ec19b2a4cc5270d6ba2a56826d9420ba160e612db7bc7c39",
+    "configDigest": "sha256:33d4f53e613ca1163c2525d57232ccad7258be7ed47852440c2790f40a800ee6",
+    "attestationManifestDigest": "sha256:40d74741bf10c6fb5a316ae714586613914c0deedf49e5ef9ae1f0050162856e",
+    "metadataLayerDigest": "sha256:b8af8e21120046a6ff3c1c99a518305efd3d0c7471dc115a6d54bcda5252c0ab",
+    "metadataDiffID": "sha256:e4cd3c87bd37666c48533cecbead8680474678964f93cb5ca1a13096e9b536be",
+    "originRunId": "50535203348",
+    "originAttempt": "1",
+    "originCICommit": "1d4678784284671af6630a556a5bd771df8a34d6",
+    "originCITree": "1a24347bbe70d75102ea869024f58eff666ac266",
+    "originArtifactId": "17328777734",
+    "evidenceFile": "derived-origin.zip",
+    "archiveSHA256": "a511f675312c34ac94cd5b71d0912d2901c8def9886fb5af0030cd26148403fe",
+    "manifestSEAL": "dcada771a985875624679c530c5fee373ce0f0a0b55ef6577f69e4ea30ab4ab6",
+    "originBuildCommandExit": 0,
+    "originVerificationStatus": "FAIL",
+    "rebuildAllowed": false
   }
 }
