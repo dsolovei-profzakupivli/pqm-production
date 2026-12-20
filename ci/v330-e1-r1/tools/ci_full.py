@@ -230,10 +230,30 @@ def execute(root,phase,h):
     check(not timed_out and code==0,'FULL_GATE_FAIL_OR_TIMEOUT')
     verify_full(root,required);home_proof(root/'evidence/containers/full-gate',h)
 
+def _verified_final_imports(root,h):
+    """Use the exact manifest-verified source in this fresh final interpreter."""
+    import importlib
+    source=(root/'source').resolve();manifest=h['HERE']/h['CONFIG']['composite']['manifest']
+    check(digest(manifest)==h['CONFIG']['composite']['manifestSHA256'],'FINAL_IMPORT_MANIFEST_SHA')
+    data=load(manifest);rows={r['path']:r for r in data['product']['files']+data['validation']['files']}
+    guard=source/'validation/v330_gate_source_v4.py'
+    check(not guard.is_symlink()and guard.resolve().is_relative_to(source)and digest(guard)==rows['validation/v330_gate_source_v4.py']['sha256'],'FINAL_IMPORT_VERIFIER_EXACT')
+    check(h['source_identity'](source)==load(root/'evidence/host/SOURCE-TWO-BEFORE.json'),'FINAL_IMPORT_SOURCE_IDENTITY')
+    sys.path.insert(0,str(source));importlib.invalidate_caches()
+    imported=importlib.import_module('validation.v330_ci_driver_v4')
+    namespace=sys.modules['validation']
+    check(list(namespace.__path__)==[str(source/'validation')],'FINAL_IMPORT_NAMESPACE_ORIGIN')
+    for name in('validation.v330_ci_driver_v4','validation.v330_gate_artifacts_v3'):
+        module=sys.modules[name];relative=name.replace('.','/')+'.py';path=Path(module.__file__).resolve()
+        check(path==(source/relative).resolve()and not(source/relative).is_symlink()and digest(path)==rows[relative]['sha256'],'FINAL_IMPORT_MODULE_EXACT:'+name)
+    check(digest(Path(imported.__file__))==h['CONFIG']['frozenFiles']['validation/v330_ci_driver_v4.py'],'FINAL_IMPORT_FROZEN_DRIVER')
+
+
 def runtime_proofs(root,h,im):
     host=root/'evidence/host';phases={n:load(host/('PHASE-'+n+'.json'))for n in PHASES}
     check(all(r['phase']==n and r['status']=='PASS'for n,r in phases.items()),'FULL_REQUIRED_CURRENT_PHASES')
     check(all(a['finishedAt']<=b['startedAt']for a,b in zip(list(phases.values()),list(phases.values())[1:])),'FULL_PHASE_EXECUTION_ORDER')
+    _verified_final_imports(root,h)
     from validation.v330_ci_driver_v4 import identity,assess,validate_selfcheck
     config=im['configDigest'];image_ref=im['image'];seen=set()
     # Same-run four actual proofs use the original frozen driver.

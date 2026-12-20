@@ -424,5 +424,107 @@
     "inputBuilds": 0,
     "dependencyBuilds": 0,
     "fallbackBuilds": 0
+  },
+  "targetResources": {
+    "operation": "target-resource-1cpu2g",
+    "ids": [
+      "target-resource-10000-31069-False",
+      "target-resource-10000-31069-True",
+      "target-resource-10000-50000-False",
+      "target-resource-10000-50000-True",
+      "target-large-first-preview-10000-reg50000"
+    ],
+    "source": {
+      "productAS": "2a81abdde120149860c1809b115428922a703fe9",
+      "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+      "productFiles": 1452,
+      "validationTree": "6b9f88be012650c259bf81e7a3475868b923e283",
+      "effectiveTree": "f52cedc4a33688643c38c32ce2c4ecb0f10978ce",
+      "validationFiles": 20,
+      "effectiveFiles": 1472,
+      "manifestSHA256": "d040a17024c804d0b6ec3d5e2e2ab6b8b31ded947fa053133b0f33af44ce355c",
+      "modifiedFromBase": [
+        "validation/docker_release_gate_v330_v4.py"
+      ]
+    },
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "backend": {
+      "cpus": 1,
+      "memory": 2147483648,
+      "memorySwap": 2147483648,
+      "swapMax": 0,
+      "shm": 67108864,
+      "tmp": "disk-bind",
+      "binds": [
+        "/evidence",
+        "/gate-inputs/closure",
+        "/tmp"
+      ]
+    },
+    "browser": {
+      "cpus": 2,
+      "memory": 4294967296,
+      "memorySwap": 4294967296,
+      "swapMax": 0,
+      "shm": 1073741824,
+      "tmpfs": {
+        "/tmp": "rw,nosuid,nodev,size=2g"
+      },
+      "binds": [
+        "/evidence",
+        "/gate-inputs/closure"
+      ]
+    },
+    "cases": [
+      {
+        "id": "target-resource-10000-31069-False",
+        "registry": 31069,
+        "tasks": false,
+        "rows": 10000,
+        "population": 10000,
+        "kind": "resource"
+      },
+      {
+        "id": "target-resource-10000-31069-True",
+        "registry": 31069,
+        "tasks": true,
+        "rows": 10000,
+        "population": 10000,
+        "kind": "resource"
+      },
+      {
+        "id": "target-resource-10000-50000-False",
+        "registry": 50000,
+        "tasks": false,
+        "rows": 10000,
+        "population": 10000,
+        "kind": "resource"
+      },
+      {
+        "id": "target-resource-10000-50000-True",
+        "registry": 50000,
+        "tasks": true,
+        "rows": 10000,
+        "population": 10000,
+        "kind": "resource"
+      },
+      {
+        "id": "target-large-first-preview-10000-reg50000",
+        "registry": 50000,
+        "rows": 10000,
+        "population": 10000,
+        "tasks": false,
+        "kind": "browser"
+      }
+    ],
+    "artifactMembers": [
+      "evidence.tar.gz",
+      "evidence.tar.gz.sha256",
+      "export-receipt.json"
+    ],
+    "maximumBuilds": 0,
+    "registryWrites": 0,
+    "fallback": false,
+    "ownerExecutionAuthorization": "D:/AI/Codex/Home/attachments/d205e33e-8c62-4111-92f6-608e6ec26133/Вставлений текст.txt"
   }
 }

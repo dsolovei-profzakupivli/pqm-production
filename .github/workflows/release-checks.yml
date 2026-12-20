@@ -1,5 +1,5 @@
 {
-  "name": "PQM resource50000 strict immutable reuse full technical Gate57",
+  "name": "PQM exact immutable target resource acceptance1CPU2GiB",
   "on": {
     "workflow_dispatch": {
       "inputs": {
@@ -31,12 +31,12 @@
           "required": true
         },
         "operation": {
-          "description": "One b111-derived source-only image and mandatory Gate57 registry31069/50000",
+          "description": "Only exact four target resource cases plus separate first Preview",
           "type": "choice",
           "options": [
-            "full-technical-gate-resource50000"
+            "target-resource-1cpu2g"
           ],
-          "default": "full-technical-gate-resource50000",
+          "default": "target-resource-1cpu2g",
           "required": true
         }
       }
@@ -46,13 +46,13 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v330-full-technical-gate",
+    "group": "pqm-v330-target-resource-acceptance",
     "cancel-in-progress": false
   },
   "jobs": {
-    "full_technical_gate": {
+    "target_resources": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 350,
+      "timeout-minutes": 210,
       "permissions": {
         "contents": "read",
         "actions": "read",
@@ -88,7 +88,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 21,
+            "fetch-depth": 22,
             "filter": "blob:none",
             "sparse-checkout": "ci/v330-e1-r1",
             "sparse-checkout-cone-mode": false,
@@ -97,95 +97,97 @@
           "timeout-minutes": 5
         },
         {
-          "name": "Verify exact ancestry, full source, sealed closure and runner",
+          "name": "Verify exact source ancestry closure and runner",
           "id": "prepare",
-          "run": "python3.12 -B \"$CI_HOME/tools/two_full_host.py\" prepare --root \"$RUN_ROOT\"",
+          "run": "python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" prepare --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
+          "name": "Fresh strict exact5e immutable verification and actual pull; builds0",
           "id": "verify_reuse",
-          "name": "Fresh strict exact5e983a20 immutable verification and actual pull; builds0",
-          "run": "python3.12 -B \"$CI_HOME/tools/two_full_host.py\" verify-reuse --root \"$RUN_ROOT\"",
+          "run": "python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" verify-reuse --root \"$RUN_ROOT\"",
           "timeout-minutes": 10,
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
           }
         },
         {
-          "id": "layout",
-          "name": "BLOCKING actual UID10001 layout before source guard",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" layout --root \"$RUN_ROOT\"",
+          "name": "BLOCKING target profile and fresh final import context",
+          "id": "imports",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" imports --root \"$RUN_ROOT\"",
           "timeout-minutes": 5
         },
         {
-          "id": "image_source",
-          "name": "Actual image product validation effective inventory",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" image-source --root \"$RUN_ROOT\"",
-          "timeout-minutes": 5
+          "name": "target-resource-10000-31069-False",
+          "id": "resource_0",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" resource-0 --root \"$RUN_ROOT\"",
+          "timeout-minutes": 35
         },
         {
-          "id": "selfcheck",
-          "name": "Phase A: four actual retention scenarios",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" selfcheck --root \"$RUN_ROOT\"",
-          "timeout-minutes": 5
+          "name": "target-resource-10000-31069-True",
+          "id": "resource_1",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" resource-1 --root \"$RUN_ROOT\"",
+          "timeout-minutes": 35
         },
         {
-          "id": "gate",
-          "name": "Full strict Linux Gate57 scope=all with explicit private HOME transport",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" gate --root \"$RUN_ROOT\"",
-          "timeout-minutes": 245
+          "name": "target-resource-10000-50000-False",
+          "id": "resource_2",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" resource-2 --root \"$RUN_ROOT\"",
+          "timeout-minutes": 35
         },
         {
-          "id": "supplement",
-          "name": "Separate exact CI-E1-R1 v4 mandatory18",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" supplement --root \"$RUN_ROOT\"",
-          "timeout-minutes": 8
+          "name": "target-resource-10000-50000-True",
+          "id": "resource_3",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" resource-3 --root \"$RUN_ROOT\"",
+          "timeout-minutes": 35
         },
         {
-          "id": "postidentity",
-          "name": "Runtime and materialized host source postidentity",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" postidentity --root \"$RUN_ROOT\"",
-          "timeout-minutes": 5
+          "name": "target-large-first-preview-10000-reg50000",
+          "id": "browser",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" browser --root \"$RUN_ROOT\"",
+          "timeout-minutes": 15
         },
         {
-          "name": "Always collect actual current inspect, wait receipts and logs",
+          "name": "Always collect owned target runtime source alias and cleanup proofs",
           "id": "collect",
-          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" collect --root \"$RUN_ROOT\"",
-          "timeout-minutes": 10
+          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/target_resource_host.py\" ]]; then\n  sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" collect --root \"$RUN_ROOT\"\nelse\n  printf 'Target helper unavailable; bootstrap retained for diagnostic export\\n'\nfi",
+          "timeout-minutes": 8,
+          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}"
         },
         {
-          "name": "Always seal retained evidence and export readable archive",
-          "id": "seal",
-          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
-          "run": "set -euo pipefail\nif [[ -f \"$CI_HOME/tools/two_full_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" export --root \"$RUN_ROOT\" > \"$RUN_ROOT/export-receipt.json\"\nelse\n  # Checkout failure: retain only current bootstrap diagnostics, never a fabricated PASS.\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence'\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\n(e/'SEAL.sha256').write_text(hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest()+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\n(r/'upload/evidence.tar.gz.sha256').write_text(hashlib.sha256(a.read_bytes()).hexdigest()+'  evidence.tar.gz\\n')\nPY\nfi",
-          "timeout-minutes": 10
+          "name": "Always validate current evidence and seal export original receipt",
+          "id": "export",
+          "run": "set -euo pipefail\nstatus=0\nif [[ -f \"$CI_HOME/tools/target_resource_host.py\" ]]; then\n  sudo -n env UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" export --root \"$RUN_ROOT\" || status=$?\nelse\n  status=1\nfi\nif [[ ! -d \"$RUN_ROOT/upload\" ]]; then\n  mkdir -m 700 \"$RUN_ROOT/upload\"\n  python3 - <<'PY'\nimport hashlib,json,os,pathlib,shutil,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence';dest=e/'host/original-run-root';dest.mkdir(exist_ok=True);shutil.copyfile(r/'OWNER.json',dest/'OWNER.json')\n(e/'host/CHECKOUT-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'Target CI helper unavailable after checkout'}))\nmembers=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in sorted(e.rglob('*'))if p.is_file()]\n(e/'MANIFEST.json').write_text(json.dumps({'members':members,'runId':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT']}))\nseal=hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest();(e/'SEAL.sha256').write_text(seal+'  MANIFEST.json\\n')\na=r/'upload/evidence.tar.gz'\nwith tarfile.open(a,'w:gz')as t:t.add(e,arcname='evidence')\nsha=hashlib.sha256(a.read_bytes()).hexdigest();(r/'upload/evidence.tar.gz.sha256').write_text(sha+'  evidence.tar.gz\\n')\nreceipt=(json.dumps({'archiveSHA256':sha,'manifestSHA256':seal,'members':len(members)})+'\\n').encode();(r/'export-receipt.json').write_bytes(receipt);(r/'upload/export-receipt.json').write_bytes(receipt)\nPY\n  status=1\nfi\nexit \"$status\"",
+          "timeout-minutes": 5,
+          "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}"
         },
         {
-          "name": "Always upload current run evidence including FAIL",
+          "name": "Always upload canonical three-member target evidence",
           "id": "upload",
           "if": "${{ always() && steps.bootstrap.outputs.evidence_ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v330-full-technical-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
+            "name": "pqm-v330-target-resources-${{ github.run_id }}-attempt-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/",
             "if-no-files-found": "error",
             "retention-days": 90,
             "compression-level": 0
           },
-          "timeout-minutes": 15
+          "timeout-minutes": 10
         },
         {
-          "name": "Require current full Gate57 accounting, identities and uploaded seal",
+          "name": "Require all five target outcomes original receipts and actual final PASS",
+          "id": "final",
+          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$CI_HOME/tools/target_resource_host.py\" final --root \"$RUN_ROOT\"",
+          "timeout-minutes": 1,
           "if": "${{ always() }}",
-          "run": "sudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$CI_HOME/tools/two_full_host.py\" final --root \"$RUN_ROOT\"",
           "env": {
-            "SEAL_OUTCOME": "${{ steps.seal.outcome }}",
+            "SEAL_OUTCOME": "${{ steps.export.outcome }}",
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
             "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}"
-          },
-          "timeout-minutes": 1
+            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
+            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          }
         }
       ]
     }
