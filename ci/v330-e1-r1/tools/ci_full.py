@@ -193,12 +193,12 @@ def home_proof(folder,h):
     return {'status':'PASS','home':home['path'],'effectiveInheritance':observed,'currentRun':run}
 
 
-PHASES=('prepare','verify-reuse','layout','image-source','selfcheck','gate','supplement','postidentity','collect')
+PHASES=('prepare','verify-reuse','build-derived','layout','image-source','selfcheck','gate','supplement','postidentity','collect')
 def execute(root,phase,h):
     bind(root,h)
     if phase=='postidentity':
         h['require_phases'](root,['gate','supplement'])
-        save(root/'evidence/host/SOURCE-THREE-POSTIDENTITY.json',source_identity(root/'source'))
+        save(root/'evidence/host/SOURCE-TWO-POSTIDENTITY.json',source_identity(root/'source'))
         h['addressed'](root,'postidentity');return
     if phase=='supplement':
         h['require_phases'](root,['gate']);supplement(root);return
@@ -245,7 +245,7 @@ def runtime_proofs(root,h,im):
         check(assess(folder,receipt,before,after,load(folder/'container-retrieval.json'),prior=True)['status']=='PASS','RETENTION_RECEIPTS')
         window(after,phases['selfcheck']);ledger(folder,after['Id'],image_ref,receipt['container'])
     # Runtime layout, source before/after: current container/command/exit/log/semantic proofs.
-    expected=load(host/'SOURCE-THREE-BEFORE.json')
+    expected=load(host/'SOURCE-TWO-BEFORE.json')
     for phase in('layout','image-source','postidentity'):
         folder=root/'evidence/addressed'/phase;receipt=load(folder/'EXTERNAL-ADDRESSED.json');always=load(folder/'ALWAYS-ADDRESSED.json')
         before=load(folder/'inspect-always.json')[0];after=load(folder/'inspect-always-after-logs.json')[0]
@@ -276,7 +276,7 @@ def runtime_proofs(root,h,im):
     check(extra['Config']['Entrypoint']==['python']and extra['Config']['Cmd']==['-B','-c',SUPPLEMENT_CODE,json.dumps(required_inventory()['targeted'])],'TARGETED_EXACT_COMMAND')
     logs=load(target/'container-always-retrieval.json');check(logs==proof['logs']==primary['logs']and logs['status']=='PASS'and logs['exitCode']==0 and digest(target/logs['logFile'])==logs['sha256']and(target/logs['logFile']).stat().st_size==logs['bytes'],'TARGETED_LOG_BYTES')
     window(extra,phases['supplement']);ledger(target,extra['Id'],image_ref,primary['container'])
-    check(load(host/'SOURCE-THREE-AFTER-VERIFY.json')==load(host/'SOURCE-THREE-POSTIDENTITY.json')==expected==source_identity(root/'source'),'FULL_HOST_SOURCE_POSTIDENTITY')
+    check(load(host/'SOURCE-TWO-AFTER-VERIFY.json')==load(host/'SOURCE-TWO-POSTIDENTITY.json')==expected==source_identity(root/'source'),'FULL_HOST_SOURCE_POSTIDENTITY')
     collection=load(host/'EXTERNAL-COLLECTION.json');check(collection['status']=='PASS'and collection['errors']==[]and collection['assertionsExecuted']==0 and collection['primaryStatusesNeverRewritten']is True,'FULL_STAGE_AWARE_COLLECTION')
     check(collection['primaryPhases']=={k:v for k,v in phases.items()if k!='collect'},'COLLECT_PRIMARY_STATUSES_UNCHANGED')
     check({r['containerId']for r in collection['availableRuntime']}==seen,'COLLECT_ALL_CURRENT_RUNTIME')

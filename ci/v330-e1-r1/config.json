@@ -47,7 +47,7 @@
       "cpu": 2,
       "memory": "4g"
     },
-    "execution": "One BRW1-v1 derived build only; new digest layout/source1471/retention4/preflight7/restart/R1/postidentity; full Gate57 and target resources excluded"
+    "execution": "One source-only ba92-derived image; source20/effective1472, retention4, embedded blocking Linux preflight, full Gate57, separate18 and postidentity; target resource acceptance excluded"
   },
   "inputReuse": {
     "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-input-ci@sha256:d47eff6f650747464c64f1720243e3a5c3265dbec14eb05e5b4f63548fc60ceb",
@@ -283,7 +283,7 @@
     "fallbackBuilds": 0
   },
   "threeFixes": {
-    "operation": "full-technical-gate-ba92",
+    "operation": "full-technical-gate-two-fixes",
     "contract": "three-fixes/PACKAGING-CONTRACT.json",
     "contractSHA256": "238f415ffccf8c89fbb7fbe6e49e8a732b9915f58af26cfffef72a7aa0bf954b",
     "recipe": "three-fixes/Dockerfile",
@@ -328,5 +328,34 @@
       "archiveSHA256": "e172844e0fa068a7530b8572b0fc2b9297f2bcc36c71655ef3f983bb16799d39",
       "seal": "6874c11e7dbd2383d0f9eb795ce683b067186a68b7e8a72cc335c5a615eb330e"
     }
+  },
+  "twoFixes": {
+    "operation": "full-technical-gate-two-fixes",
+    "parent": "663a314282917105cedb3c5277738e00e45215b5",
+    "parentTree": "1d49c1a140efd57fd896f391c8223996badb13e4",
+    "contract": "two-fixes/PACKAGING-CONTRACT.json",
+    "contractSHA256": "a98788d732e6542f478a8f54c97c7f2c6a5c5179300a81c113d324b3bec8b359",
+    "recipe": "two-fixes/Dockerfile",
+    "recipeSHA256": "e75fd761b1d19ffc0287b3d1a452cdf7aee19a6d0bf848e94aaeef41d05f9737",
+    "manifest": "two-fixes/VALIDATION-MANIFEST.json",
+    "source": {
+      "productAS": "2a81abdde120149860c1809b115428922a703fe9",
+      "productTree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+      "productFiles": 1452,
+      "validationTree": "5d810771649bb484f1e3e118d58896e7e303d42c",
+      "effectiveTree": "e9396b50f7d38d26bee469b4c181538f214a6780",
+      "validationFiles": 20,
+      "effectiveFiles": 1472,
+      "manifestSHA256": "d59f6aa434ff24c216216afa70961a720e42611cc9c377d6f6a66d3e5709c5ac",
+      "modifiedFromBase": [
+        "validation/v330_private_staging_v4.py",
+        "validation/docker_release_gate_v330_v4.py",
+        "validation/v330_gate_resources_v4.py"
+      ]
+    },
+    "maximumDerivedBuilds": 1,
+    "inputBuilds": 0,
+    "dependencyBuilds": 0,
+    "fallbackBuilds": 0
   }
 }
