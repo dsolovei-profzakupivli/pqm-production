@@ -10,7 +10,9 @@ ROOT = Path('/candidate')
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'validation'))
 from validation.v330_gate_env import clean
-clean()
+from r2_job_context import require_context
+require_context() # install() already cleaned/configured the owned fixture; do not clear it again.
+assert 'v330_fixture' in sys.modules, 'OWNED_PREVIEW_FIXTURE_NOT_INSTALLED'
 import v330_fixture as fixture
 from validation.v330_gate_memory import process_memory
 

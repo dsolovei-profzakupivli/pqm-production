@@ -1,0 +1,69 @@
+"""Explicit, per-case owned contexts. No implicit/global writable fallback."""
+from pathlib import Path
+import hashlib,json,os,tempfile
+EVIDENCE=Path('/evidence');WORK=Path('/work');SYSTEM_TMP=Path('/tmp')
+
+def read(p):return json.loads(Path(p).read_bytes())
+def save(p,d):
+ p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(d,sort_keys=True,indent=2)+'\n',encoding='utf8')
+def root_owner():
+ owner=read(WORK/'OWNER.json');context=read(EVIDENCE/'CONTEXT.json')
+ assert owner==context['owner']and owner['source']==read(Path(__file__).parent/'contract.json')['frozenSource'],'CURRENT_OWNER_CONTEXT'
+ return owner,context
+def paths(base,role):
+ raw=Path(base);assert raw.is_absolute()and not raw.is_symlink()and raw==raw.resolve(),'JOB_BASE_ALIAS'
+ base=raw.resolve();allowed=(EVIDENCE/'gate').resolve()
+ assert base==allowed or base.is_relative_to(allowed),'JOB_OUTSIDE_OWN_EVIDENCE'
+ assert role in('worker','readback','resource-flow','resource-category','preview-backend','resource-browser')
+ job=base/'job'/role;tmp=base/'tmp'/role
+ for p in(base,base/'job',base/'tmp',job,tmp,job/'owner-evidence'):
+  assert not p.is_symlink()and p.resolve().is_relative_to(allowed),'JOB_PATH_ALIAS'
+  p.mkdir(parents=True,exist_ok=True)
+ return base,job,tmp
+def environment(base,role):
+ owner,parent=root_owner();base,job,tmp=paths(base,role)
+ case=read(base/'context.json');assert case['owner']==owner and Path(case['directory']).resolve()==base
+ assert case['mode']in('production','sandbox')and case['kind']in('refresh','reconciliation','reader')
+ assert base.name==case['mode']+'-'+case['kind'],'WRONG_CASE_DIRECTORY'
+ assert parent['phase']=='interruption','WRONG_PARENT_PHASE'
+ env=os.environ.copy();env.pop('PQM_V330_R2_UPGRADE_DATABASE',None)
+ env.update(PQM_V330_JOB_HOME=str(job),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'),TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp))
+ return env
+def bind(base,role):
+ owner,parent=root_owner();base,job,tmp=paths(base,role)
+ if role in('worker','readback'):
+  expected=environment(base,role)
+  for key in('PQM_V330_JOB_HOME','PQM_V330_R2_OWNER_EVIDENCE','TMP','TEMP','TMPDIR'):
+   assert os.environ.get(key)==expected[key],('MISSING_OR_FOREIGN_JOB_BINDING',role,key)
+ else:
+  expected_phase='resource-preview-backend'if role=='preview-backend'else role
+  assert parent['phase']==expected_phase,'WRONG_RESOURCE_PARENT_PHASE'
+  os.environ.update(PQM_V330_JOB_HOME=str(job),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'))
+  if role=='resource-browser':
+   home=Path(os.environ['HOME']).resolve(strict=True);tmp=Path(os.environ['TMPDIR']).resolve(strict=True)
+   assert home.parent==SYSTEM_TMP and home.name.startswith('pqm-v330-home-')and tmp.is_relative_to(home),'BROWSER_PRIVATE_TMP'
+   assert all(Path(os.environ[k]).resolve()==tmp for k in('TMP','TEMP')),'BROWSER_TMP_ENVIRONMENT'
+   if os.name=='posix':assert home.stat().st_uid==10001 and home.stat().st_mode&0o777==0o700
+  else:os.environ.update(TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp))
+ tempfile.tempdir=None
+ proof={'owner':owner,'phase':parent['phase'],'role':role,'base':str(base),'jobHome':str(job),'tmp':str(tmp),'ownerEvidence':str(job/'owner-evidence'),'pid':os.getpid(),'syntheticOnly':True}
+ receipt=job/'CONTEXT.json'
+ if receipt.exists():assert read(receipt)==proof,'JOB_CONTEXT_REUSE'
+ else:save(receipt,proof)
+ return proof
+def readback(base):
+ proof=bind(base,'readback');base=Path(base).resolve();ready=read(base/'READY.json');killed=read(base/'KILLED.json')
+ assert ready['ownerContext']['owner']==proof['owner']and ready['ownerContext']['role']=='worker'
+ assert ready['ownerContext']['jobHome']==str(base/'job/worker')
+ case=read(base/'context.json');assert (ready['mode'],ready['kind'])==(case['mode'],case['kind'])and ready['pid']==ready['ownerContext']['pid'],'WRONG_READY_CASE_OR_PID'
+ assert killed['pid']==ready['pid']and type(killed['exitCode'])is int and killed['exitCode']==-9
+ assert killed['readySHA256']==hashlib.sha256((base/'READY.json').read_bytes()).hexdigest()
+ assert proof['pid']!=ready['pid'],'READBACK_MUST_BE_FRESH_PROCESS'
+ database=Path(ready['database']).resolve(strict=True)
+ assert not Path(ready['database']).is_symlink()and database.is_relative_to(base/'tmp/worker'),'FOREIGN_WORKER_DATABASE'
+ return proof
+def require_context():
+ home=Path(os.environ['PQM_V330_JOB_HOME']).resolve(strict=True);proof=read(home/'CONTEXT.json');owner,parent=root_owner()
+ assert proof['owner']==owner and proof['phase']==parent['phase']and proof['jobHome']==str(home)and proof['pid']==os.getpid()
+ assert home.is_relative_to((EVIDENCE/'gate').resolve())and not home.is_symlink()
+ return proof

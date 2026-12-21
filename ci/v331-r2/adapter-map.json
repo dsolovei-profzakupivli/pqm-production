@@ -190,7 +190,8 @@
         "before": "ROOT = Path(__file__).resolve().parents[1]",
         "after": "ROOT = Path('/candidate')"
       }
-    ]
+    ],
+    "completionDelta": "Require the explicit owned context; retain the already-cleaned/configured cached fixture instead of a second clean() after install."
   },
   {
     "path": "adapters/preview_client.py",

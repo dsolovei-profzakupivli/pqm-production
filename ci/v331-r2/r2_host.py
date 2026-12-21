@@ -1,6 +1,7 @@
 """Addressed dispatcher using unchanged CI-E1-R1 driver4 primary/always assessment."""
 from pathlib import Path
 from collections import Counter
+import r2_prior
 import argparse,base64,hashlib,importlib,json,os,re,shutil,subprocess,sys,tarfile,threading,time,urllib.request,urllib.error,uuid
 HERE=Path(__file__).resolve().parent;CFG=json.loads((HERE/'contract.json').read_bytes());sys.dont_write_bytecode=True
 from r2_runtime import source,load,save,sha
@@ -113,7 +114,7 @@ def semantic(folder,phase=None):
  if phase=='interruption':
   for mode in ('production','sandbox'):
    for kind in ('refresh','reconciliation','reader'):
-    p=folder/(mode+'-'+kind);assert load(p/'KILLED.json')['exitCode']==-9;d=load(p/'READBACK.json');assert d['status']=='PASS'and all(d[n]is True for n in ('previousLastSuccessPreserved','noticeRevisionsPreserved','readerNoReplay','foreignOwnerRejected'))
+    p=folder/(mode+'-'+kind);assert load(p/'KILLED.json')['exitCode']==-9;ready=load(p/'READY.json');assert load(p/'KILLED.json')['readySHA256']==sha(p/'READY.json');assert ready['ownerContext']['owner']==current(ROOT)and ready['ownerContext']['role']=='worker';d=load(p/'READBACK.json');assert d['ownerContext']['owner']==current(ROOT)and d['ownerContext']['role']=='readback'and d['freshPID']!=ready['pid']and d['killedPID']==ready['pid']and d['committedBusinessPreserved']is True;assert d['status']=='PASS'and all(d[n]is True for n in ('previousLastSuccessPreserved','noticeRevisionsPreserved','readerNoReplay','foreignOwnerRejected'))
  if phase=='resource-browser':assert load(ROOT/'evidence/host/PREVIEW-BACKEND.json')['owner']==current(ROOT)
  if phase in ('resource-flow','resource-category','resource-browser'):
   scenario=load(folder/'scenario.json');assert scenario['status']=='PASS'and scenario['id']==phase
@@ -173,7 +174,7 @@ def docker_bound(args,*a,**kw):
     while True:
      raw=NATIVE_RUN(['docker','inspect',id],capture_output=True,text=True,check=True);info=json.loads(raw.stdout)[0]
      if not info['State']['Running']:break
-     server=folder/'gate/job/SERVER-PROFILE.json'
+     server=folder/'gate/job'/('resource-flow'if phase=='resource-flow'else'preview-backend')/'SERVER-PROFILE.json'
      if phase in ('resource-flow','resource-preview-backend')and not listen_captured and server.is_file():
       s=load(server);pid=info['State']['Pid'];p=NATIVE_RUN(['nsenter','-t',str(pid),'-n','ss','-lnt'],capture_output=True,text=True,timeout=20);save(folder/'LISTEN.json',{'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr,'profile':s,'containerId':id});assert p.returncode==0 and s['requestQueueSize']==128 and any(':'+str(s['socket'][1])in row and row.split()[2]=='128'for row in p.stdout.splitlines()[1:]),'ACTUAL_KERNEL_BACKLOG128';listen_captured=True
      done=(folder/'TRANSPORT-RESULT.json').is_file()if phase in ('browser','resource-browser')else(folder/'gate/ARTIFACTS.json').is_file()
@@ -229,8 +230,23 @@ def collect(root):
   save(root/'evidence/host/FAILED-WORK-INDEX.json',{'syntheticOwnedOnly':True,'files':links,'primaryStatusesUnchanged':True})
  save(root/'evidence/host/CLEANUP.json',{'status':'FAIL'if errors else'PASS','errors':errors,'primaryStatusesUnchanged':True,'source':source(root/'source',posix=False)})
  assert report['status']=='PASS'and not errors
+def prior_metadata(root):
+ pin=CFG['priorEvidence'];folder=root/'prior'
+ def get(route):
+  p=NATIVE_RUN(['gh','api','--method','GET','repos/'+CFG['repository']+route],capture_output=True,text=True,check=True);return json.loads(p.stdout)
+ return get('/actions/artifacts/'+str(pin['artifact'])),get('/actions/runs/'+str(pin['run']))
+
+def import_prior(root):
+ owned(root);folder=root/'prior';folder.mkdir(mode=0o700)
+ metadata,run=prior_metadata(root);pin=CFG['priorEvidence']
+ with(folder/'primary.zip').open('xb')as output:
+  NATIVE_RUN(['gh','api','--method','GET','repos/'+CFG['repository']+'/actions/artifacts/'+str(pin['artifact'])+'/zip'],stdout=output,stderr=subprocess.PIPE,check=True)
+ (folder/'primary.zip').chmod(0o444);save(folder/'metadata.json',metadata);save(folder/'run.json',run)
+ proof=r2_prior.verify(folder/'primary.zip',root/'source',metadata,run)
+ save(root/'evidence/PRIOR-EVIDENCE.json',{'status':'PASS','currentOwner':current(root),'prior':proof,'priorZIPRetainedUntilActualFinal':True})
+
 def validate(root):
- owned(root);assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
+ owned(root);prior=r2_prior.verify(root/'prior/primary.zip',root/'source',load(root/'prior/metadata.json'),load(root/'prior/run.json'));record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['prior']==prior,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
  for p in ['prepare','retention']+CFG['mandatoryPhases']:
   row=load(root/'evidence'/('PHASE-'+p+'.json'));assert row['status']=='PASS'and row['owner']==current(root),p
  assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'and load(root/'evidence/host/ALWAYS.json')['status']=='PASS'and load(root/'evidence/host/CLEANUP.json')['status']=='PASS'
@@ -242,7 +258,7 @@ def validate(root):
    assert load(root/'evidence'/('PHASE-'+name+'.json'))['external']==state
    cgroup=load(folder/'CGROUP-COMPLETION.json');assert cgroup['containerId']==state['containerId']and cgroup['raw']['memory.peak'].strip().isdigit()
  assert source(root/'source',posix=False)==load(root/'evidence/SOURCE-PRE.json')
- return {'status':'PASS','owner':current(root),'methodInstances':301,'uniqueExecutableIDs':151,'browserChecks':88,'positiveBrowserChecks':18,'negativeControls':10,'phases':CFG['mandatoryPhases'],'Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_PRIMARY_PHASES'}
+ return {'status':'PASS','owner':current(root),'priorActualEvidence':prior,'currentPhases':CFG['mandatoryPhases'],'coverage':'TWO_DISTINCT_ACTUAL_EXECUTIONS_SAME_FROZEN_SOURCE','oldOverallCI':'FAILURE_UNCHANGED','Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
 def export(root):
  owned(root);error=None
  try:verdict=validate(root)
@@ -253,6 +269,8 @@ def export(root):
  for p in [upload,*upload.iterdir()]:os.chown(p,int(os.environ['UPLOAD_UID']),int(os.environ['UPLOAD_GID']))
  assert error is None,error
 def final(root):
+ assert all(os.environ.get(k)=='success'for k in ('COLLECT_OUTCOME','SEAL_OUTCOME','UPLOAD_OUTCOME')),'CURRENT_COLLECTION_EXPORT_UPLOAD_OUTCOMES'
+ metadata_old,run_old=prior_metadata(root);fresh_prior=r2_prior.verify(root/'prior/primary.zip',root/'source',metadata_old,run_old);assert fresh_prior==load(root/'evidence/PRIOR-EVIDENCE.json')['prior'],'FRESH_PRIMARY_PROOF_UNAVAILABLE_OR_CHANGED'
  verdict=validate(root);receipt=load(root/'export-receipt.json');assert receipt['owner']==current(root)and receipt['status']=='PASS'and receipt['archiveSHA256']==sha(root/'upload/evidence.tar.gz')and receipt['manifestSHA256']==sha(root/'evidence/MANIFEST.json')
  assert(root/'export-receipt.json').read_bytes()==(root/'upload/export-receipt.json').read_bytes()and{p.name for p in(root/'upload').iterdir()}=={'evidence.tar.gz','evidence.tar.gz.sha256','export-receipt.json'},'ORIGINAL_EXPORT_RECEIPT_OR_UPLOAD_INVENTORY'
  assert os.environ.get('ARTIFACT_ID','').isdigit(),'CURRENT_UPLOAD_PROOF';digest=os.environ.get('ARTIFACT_DIGEST','');digest=digest if digest.startswith('sha256:')else'sha256:'+digest;assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
@@ -262,8 +280,9 @@ def final(root):
   for e in manifest['files']:assert hashlib.sha256(t.extractfile(names['evidence/'+e['path']]).read()).hexdigest()==e['sha256']
  print(json.dumps({'status':'PASS_ACTUAL_POSTUPLOAD_FINAL','verdict':verdict,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
 def main():
- p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
+ p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final','import-prior']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
  if a.phase=='prepare':materialize(root)
+ elif a.phase=='import-prior':import_prior(root)
  elif a.phase=='verify-image':image(root)
  elif a.phase=='retention':selfcheck(root)
  elif a.phase=='collect':collect(root)

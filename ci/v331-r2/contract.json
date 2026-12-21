@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v331-r2-addressed-linux",
-  "futureCIParent": "9b66dbcd2b85043af4328fb5f708f929d909b62d",
+  "operation": "v331-r2-completion-linux",
+  "futureCIParent": "a79e743ac314a6d707d899b724ec65d9e67d4770",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v331-r2-addressed-linux-20261221",
+  "branch": "codex/v331-r2-completion-linux-20261221",
   "frozenSource": {
     "productTree": "8ab87c0848697f487b654cd3fe7f919ca4800a4e",
     "validationTree": "4b096abb6918f29e556b63fe36500c02d02dda45",
@@ -292,10 +292,6 @@
   "negativeControls": 10,
   "mandatoryPhases": [
     "compatibility",
-    "upgrade",
-    "methods",
-    "browser",
-    "rollback",
     "interruption",
     "resource-flow",
     "resource-category",
@@ -375,5 +371,50 @@
   "actualLinux": "NOT_RUN",
   "buildsAllowed": 0,
   "registryWritesAllowed": 0,
-  "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727"
+  "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+  "priorEvidence": {
+    "run": 50849966949,
+    "artifact": 17459616406,
+    "ciSHA": "a79e743ac314a6d707d899b724ec65d9e67d4770",
+    "ciTree": "0b44b431d86436507fbc5eca1ceca2d11943da52",
+    "zipSHA256": "a11a1ce89839a286555cfd5e9c38477012fe64c782f9cd83269a38675e52fa4b",
+    "tarSHA256": "093bbd61cd73aafac83b28f0613ba14bc58f58d874f1199c9c3d50951b5eebe6",
+    "manifestSHA256": "ea2b798c74dedaca319557a521cc48d75d1bfb2d45d59a1b3f85913f60c5a10c",
+    "executionManifestSHA256": "e851b0fc88d44aa288dc193ec56c6c08b0171071b22d1afd299718412b15afc1",
+    "oldCIRequired": "failure",
+    "oldExportRequired": "FAIL"
+  },
+  "applicabilityPins": {
+    "runtimeFunctions": {
+      "source": "9cf575f5eccfe1214147474946f0f54284ea1ecde64a091182eac9d766dda21e",
+      "report": "f8f647312f0594f97f1684c30221ef6b8e16c1912e46b4a920a6e806150b1268",
+      "prepare_home": "a09a539542c58a6cdab51b32ec5b5de439acf47cdf6255d783bfd59278489f63",
+      "fixture": "fae9d304380cd977151f121d8d5e872af10efe649308ad4ede1dbc0838bdc47c",
+      "compatibility": "cc2159614b6f8bc99e0c94eeaa9521f9320c9cd5671be8ba8ceadad75cf0d71d",
+      "upgrade": "18ca748dbe1f70772aa7de17fec243aec1afea45fcb93f344bce5e3b6fbecd9f",
+      "methods": "d5227739c9527d8c9464f293694c65d6d8e6cd86b47922646540f857e177a82c",
+      "browser": "1d5149e14c5026bddae11324d70551e0c5168db08264012ed3a39ed26fe8a421",
+      "rollback": "a221d6b09c982a3121b23a9044216175e2b1dd48ec982973ea0c254b7d8a42c0"
+    },
+    "unchangedFiles": {
+      "closure.json": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130",
+      "image-evidence.json": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c",
+      "source-delta.json": "0b08f4631a7f94a6a84a46aadb7cd7dea6ca8b179233d8b238845267bf8469aa",
+      "source-identity.json": "2d411d9194589b8d5d9c0ac65f9827d6cd22263acd8b946a0e023e2183758edf",
+      "source.patch.b64": "d41850539edba0049b1d4763d72df776ea0bd9dfb93694af3fa3469b9e40cb0f",
+      "adapters/browser_check.py": "5c4d2eb8afff25ae6db772694e570fdd4f669631ee3dbbc1966501aac5ef6d14",
+      "adapters/browser_home.py": "500c0b7bc156dc5268b7651aa40adade9e1b33e12522ab67bc413360d64742f2",
+      "adapters/child.py": "1e0b89b01c890e5a7153a8ea2e474207eaf17784b9b12d79ea7aa8dc3c771f4c",
+      "adapters/positive_backend.py": "06d9f84a53066c3ae717063abab23588c181679f708da9ae1d623988f7a5aaab",
+      "adapters/positive_browser.py": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3",
+      "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
+      "adapters/reader_exact.py": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525",
+      "adapters/resource_browser_home.py": "e30de0786dbce5da091b92b982aca6730dc7c898613ec0b2cfea4f960ea7282d",
+      "adapters/resource_v4.py": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1",
+      "adapters/run_checks.py": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0",
+      "adapters/upgrade_phase.py": "b9d0e22863158bd07bddebf455d92273aec91f58090b22865830614ce57baabf",
+      "adapters/v331r2_fixture.py": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b",
+      "adapters/validate_contracts.py": "462db5f7dc1ea41980bcad011e323bf27f6b0d0ec332a29dcfd77e046fe0acc5"
+    }
+  }
 }

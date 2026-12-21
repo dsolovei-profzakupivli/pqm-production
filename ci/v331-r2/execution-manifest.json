@@ -1,9 +1,11 @@
 {
+  "schema": 1,
+  "scope": "Local completion successor; actual Linux NOT_RUN",
   "files": [
     {
       "path": "adapter-map.json",
-      "bytes": 8143,
-      "sha256": "bc37a3ad0c7f5348519d93676b7315f142951f3443fd85c09ac28d50cdf81c11"
+      "bytes": 8520,
+      "sha256": "831f5edf5d3e97524f6637a8250680d22e6ae8f8a431836c0f535a633894851b"
     },
     {
       "path": "adapters/browser_check.py",
@@ -32,8 +34,8 @@
     },
     {
       "path": "adapters/preview_backend.py",
-      "bytes": 1860,
-      "sha256": "d122de7e9ab91456d213f2aa07811a93bc70859cd5555673aaac5b11509b6874"
+      "bytes": 2070,
+      "sha256": "9a124a4614fba016641c7ab98704d8179020653d73b041e73d99691817d4477e"
     },
     {
       "path": "adapters/preview_client.py",
@@ -82,8 +84,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 18598,
-      "sha256": "17747f17d4f2942f2bb785d713b11557b27fe005ddce06e484f62242d768f80e"
+      "bytes": 22261,
+      "sha256": "18423ca57e3e3e16c3103c4529801c8ff725f6e7f08ff692614e5ed0bf262fd0"
     },
     {
       "path": "image-evidence.json",
@@ -92,18 +94,28 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 30793,
-      "sha256": "592bb003ae73465cc21e1200e510bc8e5c9446b0962ac7aa0043445e752dd85a"
+      "bytes": 33339,
+      "sha256": "a79755248ce68c7f9e9c72a4bb6de6061ca6a4520799f72d84400e96b7b1309d"
+    },
+    {
+      "path": "r2_job_context.py",
+      "bytes": 4651,
+      "sha256": "7444d52d26a6bc1f71dbfe261925dd265d4b0c6bd0aac2857cbcf4f7599ad3d3"
+    },
+    {
+      "path": "r2_prior.py",
+      "bytes": 10032,
+      "sha256": "23c92516dc1b6ede10284acf7e7d853ef68f0eeb55b2e263a13fd7c315c87853"
     },
     {
       "path": "r2_runtime.py",
-      "bytes": 17481,
-      "sha256": "2ba27193c72a40c5744f30dd8449edfc2e8192438cd589346a6b39f8ae4c8e37"
+      "bytes": 17656,
+      "sha256": "4006b173bb25bb15f9b21a649a1799c119ddea00585ff96f40036d6fca9e2c3a"
     },
     {
       "path": "r2_scenarios.py",
-      "bytes": 13426,
-      "sha256": "01034685a274527ac8a5138394d98c9dfd95205cf1d75e5ae2df482db1fd25b4"
+      "bytes": 14656,
+      "sha256": "095f049323033996811f5ed35217e9ee51be146fde54ab705fa08a895f19407e"
     },
     {
       "path": "source-delta.json",
@@ -120,6 +132,5 @@
       "bytes": 589233,
       "sha256": "d41850539edba0049b1d4763d72df776ea0bd9dfb93694af3fa3469b9e40cb0f"
     }
-  ],
-  "count": 24
+  ]
 }

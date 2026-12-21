@@ -36,10 +36,10 @@ def prepare_home():
  home=Path('/work');(home/'evidence').mkdir(parents=True,exist_ok=True)
  os.environ.update(PQM_V330_R2_RUN_HOME=str(home),PQM_V330_R2_OWNER_EVIDENCE=str(home/'evidence'),PQM_V330_CHROMIUM='/usr/bin/chromium',PYTHONDONTWRITEBYTECODE='1')
  return home
-def command(args,folder,timeout,*,cwd=None):
+def command(args,folder,timeout,*,cwd=None,env=None):
  folder=Path(folder);folder.mkdir(parents=True,exist_ok=False)
  with(folder/'stdout.log').open('xb')as stdout,(folder/'stderr.log').open('xb')as stderr:
-  p=subprocess.run([sys.executable,'-B',*map(str,args)],cwd=cwd or C,stdout=stdout,stderr=stderr,env=os.environ.copy(),timeout=timeout)
+  p=subprocess.run([sys.executable,'-B',*map(str,args)],cwd=cwd or C,stdout=stdout,stderr=stderr,env=os.environ.copy()if env is None else env,timeout=timeout)
  save(folder/'PROCESS.json',{'argv':list(map(str,args)),'exitCode':p.returncode,'source':CFG['frozenSource']});assert p.returncode==0,('CHILD_EXIT',args,p.returncode)
  return p.returncode
 def fixture(mode='sandbox'):
@@ -148,16 +148,17 @@ def rollback(out):
 def interruption(out):
  # Existing business operations execute in an owned child; parent kills the actual
  # process at a deterministic boundary, then a fresh process reads persisted state.
+ from r2_job_context import environment
  home=prepare_home();ids=[]
  for mode in ('production','sandbox'):
   for kind in ('refresh','reconciliation','reader'):
-   d=out/(mode+'-'+kind);d.mkdir();context={'mode':mode,'kind':kind,'directory':str(d)};save(d/'context.json',context)
-   p=subprocess.Popen([sys.executable,'-B',str(HERE/'r2_scenarios.py'),'interrupt-worker',str(d)],cwd=C,env=os.environ.copy(),stdout=(d/'stdout.log').open('wb'),stderr=(d/'stderr.log').open('wb'))
+   d=out/(mode+'-'+kind);d.mkdir();context={'mode':mode,'kind':kind,'directory':str(d),'owner':load('/work/OWNER.json')};save(d/'context.json',context)
+   p=subprocess.Popen([sys.executable,'-B',str(HERE/'r2_scenarios.py'),'interrupt-worker',str(d)],cwd=C,env=environment(d,'worker'),stdout=(d/'stdout.log').open('wb'),stderr=(d/'stderr.log').open('wb'))
    end=time.monotonic()+120
    while not(d/'READY.json').exists():
     assert p.poll()is None,'INTERRUPTION_CHILD_EXITED';assert time.monotonic()<end,'INTERRUPTION_READY_TIMEOUT';time.sleep(.02)
-   before=load(d/'READY.json');p.kill();code=p.wait(timeout=10);assert code==-9;save(d/'KILLED.json',{'pid':p.pid,'exitCode':code,'ready':before})
-   command([HERE/'r2_scenarios.py','interrupt-readback',d],d/'readback',120);assert load(d/'READBACK.json')['status']=='PASS';ids.append(mode+'-'+kind+'-SIGKILL-recovery')
+   before=load(d/'READY.json');p.kill();code=p.wait(timeout=10);assert code==-9;save(d/'KILLED.json',{'pid':p.pid,'exitCode':code,'ready':before,'readySHA256':sha(d/'READY.json')})
+   command([HERE/'r2_scenarios.py','interrupt-readback',d],d/'readback',120,env=environment(d,'readback'));assert load(d/'READBACK.json')['status']=='PASS';ids.append(mode+'-'+kind+'-SIGKILL-recovery')
  return ids
 def main():
  p=argparse.ArgumentParser();p.add_argument('--phase',choices=CFG['mandatoryPhases']+['resource-preview-backend'],required=True);p.add_argument('--output',required=True);a=p.parse_args();out=Path(a.output);out.mkdir(parents=True,exist_ok=False);sys.path[:0]=[str(C),str(C/'validation'),str(HERE),str(HERE/'adapters')]
