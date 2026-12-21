@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v331-r2-completion-linux",
-  "futureCIParent": "a79e743ac314a6d707d899b724ec65d9e67d4770",
+  "operation": "v331-r2-browser-completion-linux",
+  "futureCIParent": "df0b756c1c2e90aa1f600761c2f05dd8d0e0e0ad",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v331-r2-completion-linux-20261221",
+  "branch": "codex/v331-r2-browser-completion-linux-20261221",
   "frozenSource": {
     "productTree": "8ab87c0848697f487b654cd3fe7f919ca4800a4e",
     "validationTree": "4b096abb6918f29e556b63fe36500c02d02dda45",
@@ -292,9 +292,6 @@
   "negativeControls": 10,
   "mandatoryPhases": [
     "compatibility",
-    "interruption",
-    "resource-flow",
-    "resource-category",
     "resource-browser",
     "postidentity"
   ],
@@ -409,12 +406,139 @@
       "adapters/positive_browser.py": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3",
       "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
       "adapters/reader_exact.py": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525",
-      "adapters/resource_browser_home.py": "e30de0786dbce5da091b92b982aca6730dc7c898613ec0b2cfea4f960ea7282d",
       "adapters/resource_v4.py": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1",
       "adapters/run_checks.py": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0",
       "adapters/upgrade_phase.py": "b9d0e22863158bd07bddebf455d92273aec91f58090b22865830614ce57baabf",
       "adapters/v331r2_fixture.py": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b",
       "adapters/validate_contracts.py": "462db5f7dc1ea41980bcad011e323bf27f6b0d0ec332a29dcfd77e046fe0acc5"
+    }
+  },
+  "completionEvidence": {
+    "run": 50886495752,
+    "artifact": 17474908105,
+    "ciSHA": "df0b756c1c2e90aa1f600761c2f05dd8d0e0e0ad",
+    "ciTree": "c89606474af136ea135630458bb701d3f256cbca",
+    "branch": "codex/v331-r2-completion-linux-20261221",
+    "zipSHA256": "e3056d020c27a2271ca8026702345be9d19ab713dc30efb00b647f2fdb659221",
+    "tarSHA256": "31878c7f9c50e4e8b92dedd8ec910d37747d6f00877b0c7b1ac0239454095f8a",
+    "manifestSHA256": "55d383173b7531226256cd305cc821ae347944b432aac2ebc90e25792468f177",
+    "executionManifestSHA256": "9d71de4cca7a3651d9032dc66c5e34f7587bdc6ac0d186449e8769720bf9e407",
+    "members": 394
+  },
+  "completionApplicabilityPins": {
+    "functions": {
+      "r2_runtime.py": {
+        "source": "9cf575f5eccfe1214147474946f0f54284ea1ecde64a091182eac9d766dda21e",
+        "report": "f8f647312f0594f97f1684c30221ef6b8e16c1912e46b4a920a6e806150b1268",
+        "prepare_home": "a09a539542c58a6cdab51b32ec5b5de439acf47cdf6255d783bfd59278489f63",
+        "command": "75225e7642709be6a26de1a0c76181bc5cd9adfcc1934a4e3679f1ad567bcb8f",
+        "fixture": "fae9d304380cd977151f121d8d5e872af10efe649308ad4ede1dbc0838bdc47c",
+        "interruption": "f8a534959d13d3aff2ffb5fbd339575e757e3f7d8050229f234c35c25ef24b21"
+      },
+      "r2_job_context.py": {
+        "root_owner": "a116b89a6b5a01aa84d1dc563ccbc54d57ee4cb37f665f782cfcd5cf7502dd8a",
+        "paths": "d58a32604dcd50506be497c9f9bdf8934ceb8fa285910225a95b6366b90d7111",
+        "environment": "f6e5b5a8c40baf22e092db6e7db0a606561095c721ec537ef488c98d7c5dfaa3",
+        "readback": "0d7313a0509b454227c3005de6fe76cd15a1c41419a256815fba4bb8c14bf136",
+        "require_context": "ea7a2c33a03db1693e47faef9016df23036f76f343003228ba1adf38e8137996"
+      },
+      "r2_scenarios.py": {
+        "install": "5c4587d32e97f9df5b8f769103ed00acfa58ee50a92f5caa4c5218ab050795f5",
+        "helper": "a5cca6a887edd85f04e9c7115bda1bea838c457f64d851a121b373d41966b3ce",
+        "committed_business": "183dbf8c3124ddfd8d7678ff38a6b297ddac98d320fed42be171a9700a8c623b",
+        "interrupt_worker": "41381e97369560c50ccb7409150973406272f74e36861cc9f3a9ef8a44dcf222",
+        "interrupt_readback": "ec9682556329716a65db680bbf2e39347a5053dc01a7f909f8ed96d3bc5d7d6e",
+        "resource_flow": "d235d34a8d7b0685a8c1b4fd19beb5109bc9019e4129fbafe1de1fb4d9eb2b7e",
+        "category": "eadcc878702877b2c27f48412f03e3f78302c0a2e80ca9c2e87b937fb88fc72a"
+      }
+    },
+    "nonBrowserBindSHA256": "cf1391ed3fcebb3a38c5b4eecd75d554392996d533cafe56b729bab5e9fa4a64",
+    "unchangedFiles": {
+      "adapters/v331r2_fixture.py": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b",
+      "adapters/resource_v4.py": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1",
+      "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
+      "source-identity.json": "2d411d9194589b8d5d9c0ac65f9827d6cd22263acd8b946a0e023e2183758edf",
+      "source-delta.json": "0b08f4631a7f94a6a84a46aadb7cd7dea6ca8b179233d8b238845267bf8469aa",
+      "source.patch.b64": "d41850539edba0049b1d4763d72df776ea0bd9dfb93694af3fa3469b9e40cb0f",
+      "closure.json": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130",
+      "image-evidence.json": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c"
+    },
+    "contractInputs": {
+      "frozenSource": {
+        "productTree": "8ab87c0848697f487b654cd3fe7f919ca4800a4e",
+        "validationTree": "4b096abb6918f29e556b63fe36500c02d02dda45",
+        "compositeTree": "0a42d52b2e12a638be69294584893e18de90fdd7"
+      },
+      "sourceIdentitySHA256": "2d411d9194589b8d5d9c0ac65f9827d6cd22263acd8b946a0e023e2183758edf",
+      "image": {
+        "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+        "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+        "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+        "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+        "layers": 51
+      },
+      "profiles": {
+        "technical": {
+          "cpus": "3",
+          "memory": "12g",
+          "tmpfs": "8g",
+          "shm": "1g",
+          "swap": "12g"
+        },
+        "target": {
+          "cpus": "1",
+          "memory": "2g",
+          "swap": "2g",
+          "tmp": "disk-bind",
+          "shm": "64m"
+        },
+        "browser": {
+          "cpus": "2",
+          "memory": "4g",
+          "swap": "4g",
+          "tmpfs": "2g",
+          "shm": "1g"
+        }
+      },
+      "resources": [
+        {
+          "id": "resource-flow",
+          "rows": 10000,
+          "population": 10000,
+          "registry": 50000,
+          "tasks": true,
+          "deadlineSeconds": 2040,
+          "why": "Largest accepted bounded REG and tasks; first Preview/Apply, refresh receipts and actual concurrent stored-value HTTP/SQL."
+        },
+        {
+          "id": "resource-category",
+          "rows": 10000,
+          "nonexistent": 1000,
+          "registry": 50000,
+          "coverageFacts": 1,
+          "deadlineSeconds": 600,
+          "why": "Only new effective-type filter/KPI/XLSX and changed proof call graph; primary/old task/history rows retained.",
+          "coverageOriginalMethod": "test_v331r2_current.Current.test_H02_confirmed_historical_identity_cross_supplier",
+          "coverageVolume": "Replace one foreign synthetic registry row with one original-method fact; total remains50000"
+        },
+        {
+          "id": "resource-browser",
+          "caseID": "r2-first-preview-10000-reg50000",
+          "rows": 10000,
+          "registry": 50000,
+          "visibleRows": 20,
+          "deadlineSeconds": 720,
+          "why": "Actual first large Preview; backend1CPU/2GiB, browser2CPU/4GiB separate."
+        }
+      ],
+      "deadlines": {
+        "methodJob": 180,
+        "upgradePhase": 120,
+        "browser": 360,
+        "positiveBrowser": 180,
+        "interruption": 120
+      },
+      "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727"
     }
   }
 }

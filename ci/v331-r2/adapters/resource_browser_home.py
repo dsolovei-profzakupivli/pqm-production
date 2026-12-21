@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib,json,os,re,shutil,stat,subprocess,sys,tempfile,threading,time,traceback
 from r2_runtime import source,snapshot_source,hold
+from r2_job_context import browser_environment
 OUT=Path('/evidence');PREFIX='pqm-v330-home-'
 KEYS=('HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME','XDG_RUNTIME_DIR','TMPDIR','TMP','TEMP','CHROME_CONFIG_HOME','CHROME_USER_DATA_DIR','BREAKPAD_DUMP_LOCATION','PQM_V330_CHROMIUM')
 EXPECTED=['/execution/r2_runtime.py','--phase','resource-browser','--output','/evidence/gate']
@@ -100,8 +101,10 @@ def main():
         mounts=[l.split()for l in Path('/proc/self/mountinfo').read_text().splitlines()if l.split()[4]=='/tmp'];check(len(mounts)==1 and mounts[0][mounts[0].index('-')+1]=='tmpfs'and{'rw','nosuid','nodev'}<=set(mounts[0][5].split(',')),'HOME_TMPFS_IDENTITY');record['tmpMount']=mounts[0]
         root=Path(tempfile.mkdtemp(prefix=PREFIX,dir='/tmp'));home=root/'home';home.mkdir(mode=0o700)
         for d in(home/'.config',home/'.cache',home/'.local',home/'.local/share'):d.mkdir(mode=0o700)
-        record.update(root=state(root),home=state(home),writeProofs=[write_probe(p,root)for p in(root,home,home/'.config',home/'.cache',home/'.local/share')]);os.environ['HOME']=str(home)
-        check(sorted(k for k in set(before)|set(os.environ)if before.get(k)!=os.environ.get(k))==['HOME']and nonhome(os.environ)==nonhome(before),'HOME_ONLY_ENVIRONMENT_DELTA');record.update(changedKeys=['HOME'],environment={k:os.environ.get(k)for k in KEYS},expanduser=os.path.expanduser('~'))
+        private=browser_environment(before,home);os.environ.clear();os.environ.update(private)
+        record.update(root=state(root),home=state(home),writeProofs=[write_probe(p,root)for p in(root,home,home/'.config',home/'.cache',home/'.local/share',home/'tmp')])
+        changed=sorted(k for k in set(before)|set(os.environ)if before.get(k)!=os.environ.get(k))
+        check(changed==['HOME','TEMP','TMP','TMPDIR']and dict(os.environ)==private and nonhome({k:v for k,v in os.environ.items()if k not in('TEMP','TMP','TMPDIR')})==nonhome({k:v for k,v in before.items()if k not in('TEMP','TMP','TMPDIR')}),'HOME_PRIVATE_ENVIRONMENT_DELTA');record.update(changedKeys=changed,environment={k:os.environ.get(k)for k in KEYS},expanduser=os.path.expanduser('~'))
         thread=threading.Thread(target=observe,args=(stop,observed,errors),daemon=True);thread.start()
         with(OUT/'client.stdout.log').open('wb')as out,(OUT/'client.stderr.log').open('wb')as err:
             proc=subprocess.Popen([sys.executable,'-B',*EXPECTED],cwd='/candidate',stdout=out,stderr=err);record['controllerPID']=proc.pid;exitcode=proc.wait(timeout=600)

@@ -123,19 +123,19 @@ def category(out):
  try:h.setUp();getattr(h,h._testMethodName)()
  finally:h.service.shutdown();h.service.server_close();h.thread.join(10);h.base.close()
  sqlite3.connect=native_connect;R.save(out/'scenario.json',{'status':'PASS','id':'resource-category','rows':10000,'nonexistent':1000,'registry':50000,'measurements':measure,'xlsxBytes':len(blob),'xlsxRows':len(rows)-1,'historicalCoverageOriginalMethod':h._testMethodName,'primaryRowsPreserved':True});f.cleanup()
-def preview_backend(out):
+def preview_backend(out,*,rows=10000,registry_rows=50000,port=8787,stdin_stop=False):
  before=R.source();R.save(out/'SOURCE-PRE.json',before)
  J.bind(out,'preview-backend');f=install()
  with f.server.db()as con:
-  for i in range(50000):con.execute("INSERT INTO nazk_registry(source_id,full_name,sentence_date,raw_json)VALUES(?,?,'2025-01-01','{}')",('r-'+str(i),'Стороння особа '+str(i)))
- sys.argv=[str(H/'adapters/preview_backend.py'),'--rows','10000','--port','8787']
+  for i in range(registry_rows):con.execute("INSERT INTO nazk_registry(source_id,full_name,sentence_date,raw_json)VALUES(?,?,'2025-01-01','{}')",('r-'+str(i),'Стороння особа '+str(i)))
+ sys.argv=[str(H/'adapters/preview_backend.py'),'--rows',str(rows),'--port',str(port)]+(['--stdin-stop']if stdin_stop else[])
  runpy.run_path(str(H/'adapters/preview_backend.py'),run_name='__main__')
- f.cleanup()
+ # preview_backend.py owns startup, TERM/stdin shutdown and fixture cleanup.
  from validation.v330_gate_artifacts_v3 import persist
  after=R.source();assert before==after;R.save(out/'SOURCE-POST.json',after);R.save(out/'BINDING.json',{'phase':'resource-preview-backend','source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':R.sha(H/'execution-manifest.json')});R.save(out/'phase-outcomes.json',R.report(['resource-preview-backend']));j={'name':'r2-resource-preview-backend','kind':'unittest','expected':['resource-preview-backend'],'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0};R.save(out/'PLAN.json',{'phase':'resource-preview-backend','strictLinux':True,'jobs':[{k:v for k,v in j.items()if k not in ('status','exitCode')}]});(out/'r2-resource-preview-backend.log').write_text('Native preview backend stopped via TERM; stdout/actual kernel profile retained.\n');persist(out,{'status':'PASS','sourceUnchanged':True,'jobs':[j]});raise SystemExit(R.hold(0))
-def resource_browser(out):
+def resource_browser(out,*,rows=10000,port=8787):
  J.bind(out,'resource-browser')
- sys.argv=[str(H/'adapters/preview_client.py'),'--url','http://127.0.0.1:8787','--rows','10000','--backend-limit-bytes','2147483648','--backend-cpus','1','--output',str(out/'first-preview')]
+ sys.argv=[str(H/'adapters/preview_client.py'),'--url','http://127.0.0.1:'+str(port),'--rows',str(rows),'--backend-limit-bytes','2147483648','--backend-cpus','1','--output',str(out/'first-preview')]
  try:runpy.run_path(str(H/'adapters/preview_client.py'),run_name='__main__')
  except SystemExit as e:assert e.code in(0,None)
  d=R.load(out/'first-preview/result.json');assert d['status']=='PASS'and d['rows']==10000 and not d['pageErrors']and not d['metricErrors'];R.save(out/'scenario.json',{'status':'PASS','id':'resource-browser','native':d})

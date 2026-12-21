@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "scope": "Local completion successor; actual Linux NOT_RUN",
+  "scope": "Local browser completion successor; actual Linux NOT_RUN",
   "files": [
     {
       "path": "adapter-map.json",
-      "bytes": 8520,
-      "sha256": "831f5edf5d3e97524f6637a8250680d22e6ae8f8a431836c0f535a633894851b"
+      "bytes": 8732,
+      "sha256": "060971f7dbabeeeff107f6a8f32cd955c2a07e253a56dd286902748e79721fd0"
     },
     {
       "path": "adapters/browser_check.py",
@@ -49,8 +49,8 @@
     },
     {
       "path": "adapters/resource_browser_home.py",
-      "bytes": 9924,
-      "sha256": "e30de0786dbce5da091b92b982aca6730dc7c898613ec0b2cfea4f960ea7282d"
+      "bytes": 10244,
+      "sha256": "5d723b27fe414e204ca039dcd676950630a3a9eeac74d9693c0fd6056acc5e12"
     },
     {
       "path": "adapters/resource_v4.py",
@@ -84,8 +84,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 22261,
-      "sha256": "18423ca57e3e3e16c3103c4529801c8ff725f6e7f08ff692614e5ed0bf262fd0"
+      "bytes": 28457,
+      "sha256": "33a8fa083b6e5ad0d9dfd73b27ead4be9471742bb01f3d29b6570cb132a8b920"
     },
     {
       "path": "image-evidence.json",
@@ -94,18 +94,18 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 33339,
-      "sha256": "a79755248ce68c7f9e9c72a4bb6de6061ca6a4520799f72d84400e96b7b1309d"
+      "bytes": 35084,
+      "sha256": "33da5d3b25a85c6f6ed58f65042292ddf9e1e4f99cae68a00c4a88ea1dcad488"
     },
     {
       "path": "r2_job_context.py",
-      "bytes": 4651,
-      "sha256": "7444d52d26a6bc1f71dbfe261925dd265d4b0c6bd0aac2857cbcf4f7599ad3d3"
+      "bytes": 5900,
+      "sha256": "08cae789f1767db0e79a9c9de2700c0fd1a8c7e96e49f9181ade8ffb16a85417"
     },
     {
       "path": "r2_prior.py",
-      "bytes": 10032,
-      "sha256": "23c92516dc1b6ede10284acf7e7d853ef68f0eeb55b2e263a13fd7c315c87853"
+      "bytes": 19745,
+      "sha256": "863e8a03e5477e89f194dbaa5af6a0906cfb73cff1daa2d09e9f793d5453a45c"
     },
     {
       "path": "r2_runtime.py",
@@ -114,8 +114,8 @@
     },
     {
       "path": "r2_scenarios.py",
-      "bytes": 14656,
-      "sha256": "095f049323033996811f5ed35217e9ee51be146fde54ab705fa08a895f19407e"
+      "bytes": 14863,
+      "sha256": "1d59f2ec09cf261e65572133a904e4166e05e745d7e165edcd4e6319544449d2"
     },
     {
       "path": "source-delta.json",

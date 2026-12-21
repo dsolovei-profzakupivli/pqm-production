@@ -29,6 +29,28 @@ def environment(base,role):
  env=os.environ.copy();env.pop('PQM_V330_R2_UPGRADE_DATABASE',None)
  env.update(PQM_V330_JOB_HOME=str(job),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'),TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp))
  return env
+
+def browser_private_paths(home,*,create=False):
+ raw=Path(home);home=raw.resolve(strict=True);system=SYSTEM_TMP.resolve(strict=True)
+ assert raw.is_absolute()and raw==home and not raw.is_symlink(),'BROWSER_HOME_ALIAS'
+ root=home.parent
+ assert home.name=='home'and root.parent==system and root.name.startswith('pqm-v330-home-')and not root.is_symlink(),'BROWSER_OWN_PRIVATE_HOME'
+ tmp=home/'tmp'
+ for p in(root,home):
+  assert p.is_dir()and not p.is_symlink()and p.resolve()==p,'BROWSER_PRIVATE_DIRECTORY'
+  if os.name=='posix':assert p.stat().st_uid==p.stat().st_gid==10001 and p.stat().st_mode&0o777==0o700,'BROWSER_PRIVATE_OWNERSHIP'
+ assert not tmp.is_symlink(),'BROWSER_PRIVATE_TMP_ALIAS'
+ if create:tmp.mkdir(mode=0o700,exist_ok=True)
+ assert tmp.is_dir()and tmp.resolve()==tmp,'BROWSER_PRIVATE_TMP'
+ if os.name=='posix':assert tmp.stat().st_uid==tmp.stat().st_gid==10001 and tmp.stat().st_mode&0o777==0o700,'BROWSER_PRIVATE_TMP_OWNERSHIP'
+ return home,tmp
+
+def browser_environment(before,home):
+ owner,parent=root_owner();assert parent['phase']=='resource-browser'and parent['role']=='browser'and parent['case']['id']=='r2-first-preview-10000-reg50000','BROWSER_PARENT_CONTEXT'
+ home,tmp=browser_private_paths(home,create=True)
+ env=dict(before);env.update(HOME=str(home),TMPDIR=str(tmp),TMP=str(tmp),TEMP=str(tmp))
+ assert {k:v for k,v in env.items()if k not in('HOME','TMPDIR','TMP','TEMP')}=={k:v for k,v in before.items()if k not in('HOME','TMPDIR','TMP','TEMP')},'BROWSER_UNRELATED_ENVIRONMENT'
+ return env
 def bind(base,role):
  owner,parent=root_owner();base,job,tmp=paths(base,role)
  if role in('worker','readback'):
@@ -40,10 +62,8 @@ def bind(base,role):
   assert parent['phase']==expected_phase,'WRONG_RESOURCE_PARENT_PHASE'
   os.environ.update(PQM_V330_JOB_HOME=str(job),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'))
   if role=='resource-browser':
-   home=Path(os.environ['HOME']).resolve(strict=True);tmp=Path(os.environ['TMPDIR']).resolve(strict=True)
-   assert home.parent==SYSTEM_TMP and home.name.startswith('pqm-v330-home-')and tmp.is_relative_to(home),'BROWSER_PRIVATE_TMP'
-   assert all(Path(os.environ[k]).resolve()==tmp for k in('TMP','TEMP')),'BROWSER_TMP_ENVIRONMENT'
-   if os.name=='posix':assert home.stat().st_uid==10001 and home.stat().st_mode&0o777==0o700
+   home,tmp=browser_private_paths(os.environ['HOME'])
+   assert all(os.environ.get(k)==str(tmp)for k in('TMPDIR','TMP','TEMP')),'BROWSER_TMP_ENVIRONMENT'
   else:os.environ.update(TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp))
  tempfile.tempdir=None
  proof={'owner':owner,'phase':parent['phase'],'role':role,'base':str(base),'jobHome':str(job),'tmp':str(tmp),'ownerEvidence':str(job/'owner-evidence'),'pid':os.getpid(),'syntheticOnly':True}

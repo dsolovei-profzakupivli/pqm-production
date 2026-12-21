@@ -214,6 +214,7 @@
     "path": "adapters/resource_browser_home.py",
     "source": "D:\\AI\\Codex\\Projects\\pqm-v330-target-resource-local-20261220\\payload\\tools\\target_resource_home.py",
     "sourceSHA256": "d51aea85100adfc23b3b225b76a6f853ee4f0867c08e9d69f9f63159092490be",
-    "changes": "Only exact R2 source/command/phase/controller/result locator bindings; original HOME/UID/time/environment/process/cleanup checks retained."
+    "changes": "Only exact R2 source/command/phase/controller/result locator bindings; original HOME/UID/time/environment/process/cleanup checks retained.",
+    "browserCompletionDelta": "Shared owned HOME/home/tmp builder; exactly HOME/TMPDIR/TMP/TEMP bindings; unchanged UID10001, readonly, process/time/lineage, runtime environment comparison and cleanup guards."
   }
 ]
