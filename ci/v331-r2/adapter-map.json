@@ -1,0 +1,218 @@
+[
+  {
+    "path": "adapters/child.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\candidate\\validation\\v330_gate_child_v4.py",
+    "sourceSHA256": "ac8b0879ca3bdf6ea1b2087fa973f3495f70231696a3e20228d4dbef52de3e3b",
+    "changes": [
+      {
+        "before": "ROOT=Path(__file__).resolve().parents[1]",
+        "after": "ROOT=Path('/candidate')"
+      },
+      {
+        "before": "sys.path[:0]=[str(ROOT),str(ROOT/'validation')]",
+        "after": "sys.path[:0]=[str(Path(__file__).resolve().parent),str(ROOT),str(ROOT/'validation')]"
+      }
+    ]
+  },
+  {
+    "path": "adapters/v331r2_fixture.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\candidate\\validation\\v331r2_fixture.py",
+    "sourceSHA256": "3b61cd7ffaa536bdbe1697298abd5e47fdf477db85f4c7f7c7f2c8ea5ac42564",
+    "changes": [
+      {
+        "before": "ROOT=Path(__file__).resolve().parents[1]",
+        "after": "ROOT=Path('/candidate')"
+      },
+      {
+        "before": "owners=ROOT.parent/'evidence'",
+        "after": "owners=Path(os.environ['PQM_V330_R2_OWNER_EVIDENCE'])"
+      }
+    ]
+  },
+  {
+    "path": "adapters/run_checks.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\run_checks.py",
+    "sourceSHA256": "4473a8acf600013dfc1a6cb10f72c2488d78b67169194afcfb62967bafc83b50",
+    "changes": [
+      {
+        "before": "C=R/'candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "python='D:/AI/Codex/Projects/.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "python=sys.executable"
+      },
+      {
+        "before": "str(C/'validation/v330_gate_child_v4.py')",
+        "after": "'/execution/adapters/child.py'"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent;C=Path('/candidate')",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      }
+    ]
+  },
+  {
+    "path": "adapters/reader_exact.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\reader_exact.py",
+    "sourceSHA256": "4cf6169bfb4d5a95e398bb4a1a577a691877d6f594d914e20dac522f67024ff8",
+    "changes": [
+      {
+        "before": "C=R/'candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent;C=Path('/candidate')",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      },
+      {
+        "before": "import v331r2_fixture as f",
+        "after": "sys.path.insert(0,'/execution/adapters')\nimport v331r2_fixture as f"
+      }
+    ]
+  },
+  {
+    "path": "adapters/upgrade_phase.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\upgrade_phase.py",
+    "sourceSHA256": "31cc08f4a2a1635b9245aef92cbed626261d6e667ae8e2df2cf6ab896d72a33a",
+    "changes": [
+      {
+        "before": "R=Path(__file__).parent.resolve()",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME']).resolve()"
+      }
+    ]
+  },
+  {
+    "path": "adapters/validate_contracts.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\validate_contracts.py",
+    "sourceSHA256": "ceba5bdd2f79ca80a4e87a9cbf35bc82342726bbd88b5959b5b5816a28242f9d",
+    "changes": [
+      {
+        "before": "C=R/'candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent;C=Path('/candidate')",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      },
+      {
+        "before": "import copy,hashlib,json,sys",
+        "after": "import copy,hashlib,json,sys,os"
+      }
+    ]
+  },
+  {
+    "path": "adapters/browser_check.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\browser_check.py",
+    "sourceSHA256": "fea91ad5cfca89fe1ddee451724e7ead8739fd1f6f1e836b7104ff6e3fa9cc9b",
+    "changes": [
+      {
+        "before": "C=R/'candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent;C=Path('/candidate')",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      },
+      {
+        "before": "'-r6.json'",
+        "after": "'-linux.json'"
+      },
+      {
+        "before": "python='D:/AI/Codex/Projects/.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "python=sys.executable"
+      },
+      {
+        "before": "str(C/'validation/v330_gate_child_v4.py')",
+        "after": "'/execution/adapters/child.py'"
+      },
+      {
+        "before": "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "after": "os.environ['PQM_V330_CHROMIUM']"
+      }
+    ]
+  },
+  {
+    "path": "adapters/positive_backend.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-independent-20261221\\positive_backend.py",
+    "sourceSHA256": "b7c01afed734cc3e02670e6d717ec47587a96c54007a30b178d63d5ea6a10109",
+    "changes": [
+      {
+        "before": "O=Path(__file__).resolve().parent;C=O.parent/'pqm-v331-r2-local-20261221/candidate'",
+        "after": "O=Path('/execution/adapters');C=Path('/candidate')"
+      }
+    ]
+  },
+  {
+    "path": "adapters/positive_browser.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-independent-20261221\\positive_browser.py",
+    "sourceSHA256": "e2ca489c97502cb2c90e9a753c45bc77856f6d02e697ea054c2aa542f77e3c63",
+    "changes": [
+      {
+        "before": "O=Path(__file__).resolve().parent;C=O.parent/'pqm-v331-r2-local-20261221/candidate'",
+        "after": "O=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      },
+      {
+        "before": "O/'positive_backend.py'",
+        "after": "Path('/execution/adapters/positive_backend.py')"
+      },
+      {
+        "before": "'D:/AI/Codex/Projects/.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "sys.executable"
+      },
+      {
+        "before": "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "after": "os.environ['PQM_V330_CHROMIUM']"
+      },
+      {
+        "before": "'-independent.json'",
+        "after": "'-linux.json'"
+      }
+    ]
+  },
+  {
+    "path": "adapters/resource_v4.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v330-clarity-resource-fix-local-20261220\\adapters\\v330_gate_resources_v4.py",
+    "sourceSHA256": "742ca20ac5c3eda970ea8d0236b5d5e24c9acfe1f98b15523ef6ab16111b8496",
+    "changes": [
+      {
+        "before": "root=Path(__file__).resolve().parents[1]",
+        "after": "root=Path('/candidate')"
+      }
+    ]
+  },
+  {
+    "path": "adapters/preview_backend.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\candidate\\validation\\v330_gate_linux_backend.py",
+    "sourceSHA256": "5a00538d6483f1e44822ad32e6fa46d90f27bd5bdcf94a95501f16939c5dad19",
+    "changes": [
+      {
+        "before": "ROOT = Path(__file__).resolve().parents[1]",
+        "after": "ROOT = Path('/candidate')"
+      }
+    ]
+  },
+  {
+    "path": "adapters/preview_client.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-local-20261221\\candidate\\validation\\v330_gate_linux_preview_client.py",
+    "sourceSHA256": "f31af61ed16d0354f2f6a7a98e630652ad9138f5fe50243e1ed0bf754f8bebc0",
+    "changes": [
+      {
+        "before": "ROOT = Path(__file__).resolve().parents[1]",
+        "after": "ROOT = Path('/candidate')"
+      }
+    ]
+  },
+  {
+    "path": "adapters/browser_home.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v330-target-resource-local-20261220\\payload\\tools\\target_resource_home.py",
+    "sourceSHA256": "d51aea85100adfc23b3b225b76a6f853ee4f0867c08e9d69f9f63159092490be",
+    "changes": "Only exact R2 source/command/phase/controller/result locator bindings; original HOME/UID/time/environment/process/cleanup checks retained."
+  },
+  {
+    "path": "adapters/resource_browser_home.py",
+    "source": "D:\\AI\\Codex\\Projects\\pqm-v330-target-resource-local-20261220\\payload\\tools\\target_resource_home.py",
+    "sourceSHA256": "d51aea85100adfc23b3b225b76a6f853ee4f0867c08e9d69f9f63159092490be",
+    "changes": "Only exact R2 source/command/phase/controller/result locator bindings; original HOME/UID/time/environment/process/cleanup checks retained."
+  }
+]

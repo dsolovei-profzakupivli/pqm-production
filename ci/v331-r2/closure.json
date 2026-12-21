@@ -1,0 +1,2319 @@
+{
+  "production": {
+    "ref": "00e64194429629c9730b9fc48f3e0744a5555c1e",
+    "tree": "38afe506360b2af311c49c824c12129a4c9edc91",
+    "files": [
+      {
+        "path": "SHA256SUMS.txt",
+        "mode": "100644",
+        "oid": "504b0fa48060162b755519e99c960687306c90be"
+      },
+      {
+        "path": "admission_evidence_time.py",
+        "mode": "100644",
+        "oid": "f44c3ec17cb212f1b2bac45e5abe517e4ae891cf"
+      },
+      {
+        "path": "admission_resolver.py",
+        "mode": "100644",
+        "oid": "7e22b55f2556126a1acbfb4d58d3d75bc50b22bf"
+      },
+      {
+        "path": "application_officers.py",
+        "mode": "100644",
+        "oid": "4b9626f56bef3506849ff386b138f2d0c9949d08"
+      },
+      {
+        "path": "audit_reader.py",
+        "mode": "100644",
+        "oid": "dd682d1219139313b667d448258475843fab2318"
+      },
+      {
+        "path": "auth_access.py",
+        "mode": "100644",
+        "oid": "c25373fc513638a4da656e6b765d2068d811fccc"
+      },
+      {
+        "path": "chat_annotations.py",
+        "mode": "100644",
+        "oid": "f73d9a5bffeaf4baabf8392020254b2e924c09f9"
+      },
+      {
+        "path": "ci/pqm-v328/adapt-container-gate.py",
+        "mode": "100644",
+        "oid": "fdc470ba37216fe54f7f5eb13d56cd9daf0cfaf8"
+      },
+      {
+        "path": "config/declension_overrides.csv",
+        "mode": "100644",
+        "oid": "d8e8bb52750abc2d37358b342867dacccb208a6a"
+      },
+      {
+        "path": "config/navigation.release.json",
+        "mode": "100644",
+        "oid": "6952293a00e19626f59e6ef374002ae0ea88fd15"
+      },
+      {
+        "path": "declension.py",
+        "mode": "100644",
+        "oid": "6e2b53b4d7df5244d0e9bb8b1105f6ac6c502054"
+      },
+      {
+        "path": "declension_overrides.py",
+        "mode": "100644",
+        "oid": "4efff0af73526614e0f3c680e13aa16f75302dac"
+      },
+      {
+        "path": "deploy_release.py",
+        "mode": "100644",
+        "oid": "cf6f759ee1563159365a19aff975be084dcb70be"
+      },
+      {
+        "path": "derived_fields.py",
+        "mode": "100644",
+        "oid": "fdaf77f8a72481dab925a27006118ee4f764624a"
+      },
+      {
+        "path": "document_bindings.py",
+        "mode": "100644",
+        "oid": "92ffad6876024edf55063758543f10b563e218c4"
+      },
+      {
+        "path": "document_metadata.py",
+        "mode": "100644",
+        "oid": "ff552cd8e060918888bfdc7d349dbc8b8b4be0b7"
+      },
+      {
+        "path": "document_semantics.py",
+        "mode": "100644",
+        "oid": "1dfb71a39b6562a219ac319f16fcac9508860e41"
+      },
+      {
+        "path": "docx_conditionals.py",
+        "mode": "100644",
+        "oid": "2d1e24553344144d25d1a1e1ebebafb26d393020"
+      },
+      {
+        "path": "edr_sync_review.py",
+        "mode": "100644",
+        "oid": "9b353fcf84b5a5d79509fc304a070d9298ccbd61"
+      },
+      {
+        "path": "edr_sync_v2.py",
+        "mode": "100644",
+        "oid": "4739943e84fd4efee23d4d3d819e64980c311bdd"
+      },
+      {
+        "path": "formed_protocols.py",
+        "mode": "100644",
+        "oid": "43f6c43a946e83c59f5cced6160b693777c662ab"
+      },
+      {
+        "path": "google_verification_contract.py",
+        "mode": "100644",
+        "oid": "bd42b0ab50d8acd5f7de576defd8cbee9927486d"
+      },
+      {
+        "path": "historical_applications.py",
+        "mode": "100644",
+        "oid": "41a680b6e5823cee6b89a1fe9a0c2bfef01b4b9e"
+      },
+      {
+        "path": "integration/safe_startup.py",
+        "mode": "100644",
+        "oid": "505c9cc5089535dead024799a391b2d40cfb6d19"
+      },
+      {
+        "path": "legacy_google_factual_edr_audit.py",
+        "mode": "100644",
+        "oid": "0b5f276e2781d35c86d908e536ea5d00e78409b7"
+      },
+      {
+        "path": "legacy_google_factual_edr_preview.py",
+        "mode": "100644",
+        "oid": "ed5b0a6a382de5dd74ec7613ff646f225f27307c"
+      },
+      {
+        "path": "legacy_google_termination_audit.py",
+        "mode": "100644",
+        "oid": "9978d580be58cf53de50efadf9f3d04d12e7e53d"
+      },
+      {
+        "path": "legacy_google_termination_import.py",
+        "mode": "100644",
+        "oid": "7c0a743672d7a0ea64789ec4a5b4d9df76945b4e"
+      },
+      {
+        "path": "legacy_google_verification_overlap_audit.py",
+        "mode": "100644",
+        "oid": "89896f9457e8756b3505520723f989752cacd208"
+      },
+      {
+        "path": "legacy_google_verification_preview.py",
+        "mode": "100644",
+        "oid": "2ecbb0e7c739f0a69ec010cd80de99650a65ebf1"
+      },
+      {
+        "path": "marketplace_sync.py",
+        "mode": "100644",
+        "oid": "55ae4c7de31ce069e80b790655981e86c4265909"
+      },
+      {
+        "path": "migrate_nazk_legacy.py",
+        "mode": "100644",
+        "oid": "a485ab134dcf2064819d95bc8e4280f69a5804c0"
+      },
+      {
+        "path": "migrations/additive.py",
+        "mode": "100644",
+        "oid": "409204e7d0c1c284b921c20b9e67c3058b81ca49"
+      },
+      {
+        "path": "migrations/web_nazk_history.py",
+        "mode": "100644",
+        "oid": "f6a16615be8957940df6527545e5042f92a547cc"
+      },
+      {
+        "path": "navigation_settings.py",
+        "mode": "100644",
+        "oid": "08cd8f70b4ded07fb6a4b09aba1fe4db5d7bfa20"
+      },
+      {
+        "path": "nazk_evidence.py",
+        "mode": "100644",
+        "oid": "28ae41ab89f53c3be9f1e6ad4b77c25723917cda"
+      },
+      {
+        "path": "nazk_registry_evidence.py",
+        "mode": "100644",
+        "oid": "958fb1ba3d41b0f114cea4c2988e372925d90b2a"
+      },
+      {
+        "path": "nazk_workflow.py",
+        "mode": "100644",
+        "oid": "576f8021221d002df5b0a7966c05f3a33aa2f9e1"
+      },
+      {
+        "path": "operational_tasks.py",
+        "mode": "100644",
+        "oid": "75923e7e696942c54aed6360717e6e8ebb7e7a9f"
+      },
+      {
+        "path": "pdf_document_form.py",
+        "mode": "100644",
+        "oid": "74094cda503092a962a14aa0dd3297bddd97fe12"
+      },
+      {
+        "path": "pqm-public-assets.json",
+        "mode": "100644",
+        "oid": "dabce424042e09a80aa73c778ebe6599e9bf44c7"
+      },
+      {
+        "path": "pqm_http_diagnostics.py",
+        "mode": "100644",
+        "oid": "4f73e394e28e6122b652e4a7427eae1ff8bd9558"
+      },
+      {
+        "path": "pqm_startup.py",
+        "mode": "100644",
+        "oid": "12a6885a96e8f12c6b2ea1575acfa0a652347399"
+      },
+      {
+        "path": "pqm_static.py",
+        "mode": "100644",
+        "oid": "da86c048aa67b85fcb81d765214afd040832bad9"
+      },
+      {
+        "path": "prod_google_baseline.py",
+        "mode": "100644",
+        "oid": "9c11bb39fbc8d68fed38d29252b4ebbd597aec15"
+      },
+      {
+        "path": "production_integrity_overlay.py",
+        "mode": "100644",
+        "oid": "fd911c397ded632fe9e53030a3be27b4264b02a4"
+      },
+      {
+        "path": "protocol_docx.py",
+        "mode": "100644",
+        "oid": "975d2498ac7f594d7e63b98f5b3b603c49d1f4a8"
+      },
+      {
+        "path": "protocol_supplier_names.py",
+        "mode": "100644",
+        "oid": "2f0c69ef5f4c34c3ffb49a0368176da4f9c751dd"
+      },
+      {
+        "path": "protocol_template.py",
+        "mode": "100644",
+        "oid": "074852a82875b6f09ec57cba63fe4392503efce8"
+      },
+      {
+        "path": "reference_directories.py",
+        "mode": "100644",
+        "oid": "8c8914f64634349e378dfcee8dda90f270bae9ae"
+      },
+      {
+        "path": "requirements.txt",
+        "mode": "100644",
+        "oid": "5fea1da05c8ab18dbed4d27d2367b483d64a0ef0"
+      },
+      {
+        "path": "runtime_experience.py",
+        "mode": "100644",
+        "oid": "c5d87d9668f3e51682b8efa94072b0ffc5e54c59"
+      },
+      {
+        "path": "runtime_memory.py",
+        "mode": "100644",
+        "oid": "9c62ddda0ab187531c1a354cea7a819d0a2bdb86"
+      },
+      {
+        "path": "sandbox_amcu.py",
+        "mode": "100644",
+        "oid": "4ea587e7b37193e18535f1fcc2b81ce774fbbb36"
+      },
+      {
+        "path": "sandbox_documents.py",
+        "mode": "100644",
+        "oid": "ba9b1ea7dc6b24df0acdb0aa85046abb248b011b"
+      },
+      {
+        "path": "sandbox_edr_review.py",
+        "mode": "100644",
+        "oid": "764daec57ab84732468b9c2a8fb67175aff9e04f"
+      },
+      {
+        "path": "sandbox_runtime.py",
+        "mode": "100644",
+        "oid": "e5169e98b7a5832db43ce44cf2d677314ffa6b57"
+      },
+      {
+        "path": "scheduler_runtime.py",
+        "mode": "100644",
+        "oid": "99babfc20382d2baee37b821a220fa142d01a161"
+      },
+      {
+        "path": "schema_catalog.py",
+        "mode": "100644",
+        "oid": "c51b284b1dfeca5714289a260c748ef3ba937259"
+      },
+      {
+        "path": "scripts/controlled_legacy_verification_import.py",
+        "mode": "100644",
+        "oid": "125ca98e47fcfc9258b98485e82be1c9026c7d49"
+      },
+      {
+        "path": "server.py",
+        "mode": "100644",
+        "oid": "94f9c9074738ccad2994b42932386988198731b6"
+      },
+      {
+        "path": "stored_pdf.py",
+        "mode": "100644",
+        "oid": "6a55fe70f1dfc6b3a42fbb5bb503c406f54c6b97"
+      },
+      {
+        "path": "supplier_activity.py",
+        "mode": "100644",
+        "oid": "49a476f408760bad93dff0f9703c7bbfb0243697"
+      },
+      {
+        "path": "supplier_classification.py",
+        "mode": "100644",
+        "oid": "40b4c73d81147bb89fb24274ea093e5613451b1d"
+      },
+      {
+        "path": "supplier_contacts.py",
+        "mode": "100644",
+        "oid": "ff0560f5b63b68635cfa5f93e7613ccf993c8d2d"
+      },
+      {
+        "path": "supplier_country_catalog.json",
+        "mode": "100644",
+        "oid": "e75b686b69533fa766c85a866055addc0326ecd9"
+      },
+      {
+        "path": "supplier_identity.py",
+        "mode": "100644",
+        "oid": "e39283509aacf0e776c088e74c58aa621a8fb0ba"
+      },
+      {
+        "path": "supplier_list_scope.py",
+        "mode": "100644",
+        "oid": "d456126af336039976eab66da934c83a1bb36a67"
+      },
+      {
+        "path": "supplier_manual_classification.py",
+        "mode": "100644",
+        "oid": "d2406525f55be463c505163daf5cf57ae434973a"
+      },
+      {
+        "path": "supplier_registry_integration.py",
+        "mode": "100644",
+        "oid": "d50e2b48b0a93b8347f836f2afbd40f499b6bef9"
+      },
+      {
+        "path": "supplier_selection.py",
+        "mode": "100644",
+        "oid": "a04cd2f5ce3c20046a20a4fd4b9f00b272a49c8d"
+      },
+      {
+        "path": "supplier_xlsx.py",
+        "mode": "100644",
+        "oid": "4380761d83c0b825e242dbc1dc8ad9509e3c8546"
+      },
+      {
+        "path": "table_widths.py",
+        "mode": "100644",
+        "oid": "ba687be31da4b84a2a393630fdd0b4f43a408ea2"
+      },
+      {
+        "path": "task_documents.py",
+        "mode": "100644",
+        "oid": "db9e08ae21abe2605180d876b727960e5d16e182"
+      },
+      {
+        "path": "template_catalog.py",
+        "mode": "100644",
+        "oid": "54bc10b2afacaf6ad1f862611e25e8265d6eef2d"
+      },
+      {
+        "path": "template_conditions.py",
+        "mode": "100644",
+        "oid": "e39e4887807bca8463d2b038d3f7ccf772c6c110"
+      },
+      {
+        "path": "template_runtime.py",
+        "mode": "100644",
+        "oid": "95890da98bbfc25b7338fae80eaa9e72538bf538"
+      },
+      {
+        "path": "test_admission_resolver.py",
+        "mode": "100644",
+        "oid": "9860d2dc400837c2aa17644b4d179d1207134815"
+      },
+      {
+        "path": "test_amcu_current_protocol.py",
+        "mode": "100644",
+        "oid": "5dd34ba18ec10681b15041176af5c41de43c5621"
+      },
+      {
+        "path": "test_application_header.py",
+        "mode": "100644",
+        "oid": "f40b027d7a4d0f282b08f72a2f0f9f7a20f3e290"
+      },
+      {
+        "path": "test_application_officer_scope.py",
+        "mode": "100644",
+        "oid": "89f1aadfdc4187fa945c4dd238914e0a9e1362c4"
+      },
+      {
+        "path": "test_audit_reader.py",
+        "mode": "100644",
+        "oid": "9f918b490eca0b1f91880cd814951d1d85eead13"
+      },
+      {
+        "path": "test_bulk_protocol_save.py",
+        "mode": "100644",
+        "oid": "a27a2cbb54d387a3068b8d00a91a7450c6b43d22"
+      },
+      {
+        "path": "test_consolidated_ui_contract.py",
+        "mode": "100644",
+        "oid": "acd2169a2a1aa19803f7cf60dc79e3b77aa2742d"
+      },
+      {
+        "path": "test_cross_page_bulk.py",
+        "mode": "100644",
+        "oid": "b6db7c8362db4f169f607908eb555736f4321622"
+      },
+      {
+        "path": "test_expired_owned_scope.py",
+        "mode": "100644",
+        "oid": "27a58812d3f586d38523f23f4c35fc4dd7933916"
+      },
+      {
+        "path": "test_external_kpi_filters.py",
+        "mode": "100644",
+        "oid": "f31b8a5538a2193b7864d981ce424f9bb1d43d77"
+      },
+      {
+        "path": "test_google_oauth_hotfix.py",
+        "mode": "100644",
+        "oid": "58e93ecfa1ead56726089ce0c4dd42f45a16a1e8"
+      },
+      {
+        "path": "test_personal_theme.py",
+        "mode": "100644",
+        "oid": "b5d781d1623a8cada78489a913ded6e960215e8e"
+      },
+      {
+        "path": "test_prod_framework_registry.py",
+        "mode": "100644",
+        "oid": "2a960be9d14781369b19d84b7dfb864db1c737f1"
+      },
+      {
+        "path": "test_production_declension_preview_integrity.py",
+        "mode": "100644",
+        "oid": "061db32060eb44ebac2c6a2469171454c062905f"
+      },
+      {
+        "path": "test_production_dst_hotfix_integrity.py",
+        "mode": "100644",
+        "oid": "93c5e9c2df153c234d99e466c32662c3b2745722"
+      },
+      {
+        "path": "test_production_nazk_recovery_followup_integrity.py",
+        "mode": "100644",
+        "oid": "5309c9bada72a5076780c7ae15eb215fe135454a"
+      },
+      {
+        "path": "test_production_nazk_recovery_integrity.py",
+        "mode": "100644",
+        "oid": "cb61dfe9d99763e2c1ae6cb721a4b93b82c47c86"
+      },
+      {
+        "path": "test_production_scenario_projection_integrity.py",
+        "mode": "100644",
+        "oid": "ebd0d81dde668ea0601380239d23d53b1ef3d9fa"
+      },
+      {
+        "path": "test_production_ui_release_integrity.py",
+        "mode": "100644",
+        "oid": "f2ae12c89ce71a5bd68320ca8ebb0cbc0016d58b"
+      },
+      {
+        "path": "test_protocol_supplier_names.py",
+        "mode": "100644",
+        "oid": "aebf0319f1ef89d2497b91cc710197d651a01923"
+      },
+      {
+        "path": "test_supplier_excel_endpoint.py",
+        "mode": "100644",
+        "oid": "a974b174b98b9e168ca5d175c7ad327170c44621"
+      },
+      {
+        "path": "test_supplier_xlsx_formatting.py",
+        "mode": "100644",
+        "oid": "f0874f730e41ea90587b2f599b0f69348ea99bae"
+      },
+      {
+        "path": "test_task_type_filters.py",
+        "mode": "100644",
+        "oid": "d639226e0ce2dd1a6aed298992b4f4cd363df5a2"
+      },
+      {
+        "path": "test_ui_final.py",
+        "mode": "100644",
+        "oid": "8b9954134876213bedfb7beb5e38a20970f6a339"
+      },
+      {
+        "path": "test_ui_improvements.py",
+        "mode": "100644",
+        "oid": "aaae3995951729b84ca6098d2f70ea31f4ce6303"
+      },
+      {
+        "path": "test_ui_tz2.py",
+        "mode": "100644",
+        "oid": "d745a08d3d77107d2accd3f4c08e8e617959ac32"
+      },
+      {
+        "path": "test_ui_tz3.py",
+        "mode": "100644",
+        "oid": "2e1756f3cd4aade4262aa0f08e45b763e5287549"
+      },
+      {
+        "path": "test_violation_report_kpi_facets.py",
+        "mode": "100644",
+        "oid": "7642e1a1d36bef18e8019f05767ac1d69aa2815e"
+      },
+      {
+        "path": "tools/audit_nazk_strict_coverage_after_backfill.py",
+        "mode": "100644",
+        "oid": "3b55d65b57e30d0bc72198bae0753473f1651c64"
+      },
+      {
+        "path": "tools/backfill_nazk_safe_legacy_relations.py",
+        "mode": "100644",
+        "oid": "d62879913c679b0c5505b553a909006fa8cb9583"
+      },
+      {
+        "path": "tools/build_meddata_historical_manifest.py",
+        "mode": "100644",
+        "oid": "69678886e6035f7789e0d08d58c9641ac69b8d57"
+      },
+      {
+        "path": "tools/edr_preview_readonly.py",
+        "mode": "100644",
+        "oid": "beff2be1387f19170be45102964b801000151f00"
+      },
+      {
+        "path": "tools/make_pqm_q_favicon.py",
+        "mode": "100644",
+        "oid": "88e8f1aa684e56a5da49d6e62709d61f09ca44c3"
+      },
+      {
+        "path": "tools/meddata_historical_migration.py",
+        "mode": "100644",
+        "oid": "71689d2e743ded51982d5f9d06824bdee3539104"
+      },
+      {
+        "path": "tools/patch_amcu_protocol_template.py",
+        "mode": "100644",
+        "oid": "533e1c9a060a986211daf24aafbc95b142049c12"
+      },
+      {
+        "path": "tools/patch_amcu_short_accusative.py",
+        "mode": "100644",
+        "oid": "5f0ef2d402bab8383746f656b69b679ddc289721"
+      },
+      {
+        "path": "tools/reconcile_nazk_duplicate_cycles.py",
+        "mode": "100644",
+        "oid": "02b36353ddabb4f6414e1ccadde67cc4bd5678c2"
+      },
+      {
+        "path": "tools/review_officer_login_audit.py",
+        "mode": "100644",
+        "oid": "a77017da59a7c046d0036090e5a670ae26216257"
+      },
+      {
+        "path": "tools/run_ui_only_safe.py",
+        "mode": "100644",
+        "oid": "1738420592830f036be016736960c49c0226c58f"
+      },
+      {
+        "path": "tools/validate_amcu_followup.py",
+        "mode": "100644",
+        "oid": "9950d332c72d40a59db54b58a07fd6bb016654b7"
+      },
+      {
+        "path": "ui_action_summary.py",
+        "mode": "100644",
+        "oid": "7fe6c8efa316ad267086128a651fee454515f362"
+      },
+      {
+        "path": "uo_work_progress.py",
+        "mode": "100644",
+        "oid": "f869b7763fd2693b1b3a14ca4aa98270eeb1f492"
+      },
+      {
+        "path": "uo_work_queue.py",
+        "mode": "100644",
+        "oid": "f76a911426c50028aa3ec92499b190b66ec22d49"
+      },
+      {
+        "path": "violation_protocol_docx.py",
+        "mode": "100644",
+        "oid": "2098381cc5b1c8ce9163b784defe228095a5cba7"
+      },
+      {
+        "path": "violation_protocol_summary.py",
+        "mode": "100644",
+        "oid": "74dd30022c7cb78bfe4fca9dd93d68e1ebd973b4"
+      },
+      {
+        "path": "violation_text.py",
+        "mode": "100644",
+        "oid": "80eb2e5e2917333a5f01ba2c655ec3aa197705a2"
+      },
+      {
+        "path": "winner_decisions.py",
+        "mode": "100644",
+        "oid": "a6d794a1593d53cb05b8a0dea646889c24695170"
+      }
+    ]
+  },
+  "sandbox": {
+    "ref": "2a81abdde120149860c1809b115428922a703fe9",
+    "tree": "9c4be894294f607c2cb585ccdf5d0dca239a2050",
+    "files": [
+      {
+        "path": "SHA256SUMS.txt",
+        "mode": "100644",
+        "oid": "504b0fa48060162b755519e99c960687306c90be"
+      },
+      {
+        "path": "admission_resolver.py",
+        "mode": "100644",
+        "oid": "95767e73d2ccdf1fd3ffaa018b4e9da08ef21719"
+      },
+      {
+        "path": "application_officers.py",
+        "mode": "100644",
+        "oid": "9e788cbcfa194fd49b36f40512d1fac3aeeb7bd3"
+      },
+      {
+        "path": "audit_reader.py",
+        "mode": "100644",
+        "oid": "dd682d1219139313b667d448258475843fab2318"
+      },
+      {
+        "path": "auth_access.py",
+        "mode": "100644",
+        "oid": "de96aa0becab8e48f09c821741ba0b6a498cdf5f"
+      },
+      {
+        "path": "background_jobs.py",
+        "mode": "100644",
+        "oid": "42fc1df4916bc429b5e31bc7ae2469e4a6807df0"
+      },
+      {
+        "path": "chat_annotations.py",
+        "mode": "100644",
+        "oid": "f73d9a5bffeaf4baabf8392020254b2e924c09f9"
+      },
+      {
+        "path": "ci/pqm-v329-independent/accepted_fixture_v1.py",
+        "mode": "100644",
+        "oid": "d3537a239fe68dff99835ef45acf1562d7e8562b"
+      },
+      {
+        "path": "ci/pqm-v329-independent/cohort_contract.py",
+        "mode": "100644",
+        "oid": "886d0235d21a22d5e7f81e03e48c085fa6eb322e"
+      },
+      {
+        "path": "ci/pqm-v329-independent/evaluate.py",
+        "mode": "100644",
+        "oid": "21cfbe0aff39c2b6782989a19a0e919f89cabd53"
+      },
+      {
+        "path": "ci/pqm-v329-independent/evaluate_v2.py",
+        "mode": "100644",
+        "oid": "a620e5e549dcd1049f29ba2024876e6325d1a833"
+      },
+      {
+        "path": "ci/pqm-v329-independent/fixture.py",
+        "mode": "100644",
+        "oid": "39523d8e44598324c049a955483ca8cbb8342413"
+      },
+      {
+        "path": "ci/pqm-v329-independent/profile_c_fixture.py",
+        "mode": "100644",
+        "oid": "6729df7c85f5d976f0ec8f8e82057a462fcd4a8d"
+      },
+      {
+        "path": "ci/pqm-v329-independent/resource_driver.py",
+        "mode": "100644",
+        "oid": "291c157a208c56a98b5ebcd66c4809a810963e2d"
+      },
+      {
+        "path": "ci/pqm-v329-independent/run_pinned_units.py",
+        "mode": "100644",
+        "oid": "ba6bff2d67a7d165cb19889bce06efc8cb4b22df"
+      },
+      {
+        "path": "ci/pqm-v329-independent/seal_evidence.py",
+        "mode": "100644",
+        "oid": "744436a6d9a5a5e4d9c35271a8ca8f5eba851093"
+      },
+      {
+        "path": "ci/pqm-v329-independent/test_cohort_contract.py",
+        "mode": "100644",
+        "oid": "fe5d73f366c5cb8255b98925e534d5d2c576e018"
+      },
+      {
+        "path": "ci/pqm-v329-independent/test_profile_c_unicode.py",
+        "mode": "100644",
+        "oid": "13b54f9055675580e5e5f424179ac912256aac9b"
+      },
+      {
+        "path": "ci/pqm-v329-independent/workload.py",
+        "mode": "100644",
+        "oid": "80043d3bafa592e4a7840631a45f8dbc6e448436"
+      },
+      {
+        "path": "classification_http_fixture.py",
+        "mode": "100644",
+        "oid": "091336c139522fce29be9214dc71c32f0dc4111f"
+      },
+      {
+        "path": "config/declension_overrides.csv",
+        "mode": "100644",
+        "oid": "d8e8bb52750abc2d37358b342867dacccb208a6a"
+      },
+      {
+        "path": "config/navigation.release.json",
+        "mode": "100644",
+        "oid": "6952293a00e19626f59e6ef374002ae0ea88fd15"
+      },
+      {
+        "path": "date_only_edr_status_integrated_v1.json",
+        "mode": "100644",
+        "oid": "8ef51780a0b582088a01d727cf483e367aa06fa9"
+      },
+      {
+        "path": "date_only_edr_status_integrated_v2.json",
+        "mode": "100644",
+        "oid": "2179aeb5a9c99e03c8005f732ddb0e2e3315e2da"
+      },
+      {
+        "path": "declension.py",
+        "mode": "100644",
+        "oid": "6e2b53b4d7df5244d0e9bb8b1105f6ac6c502054"
+      },
+      {
+        "path": "declension_overrides.py",
+        "mode": "100644",
+        "oid": "4efff0af73526614e0f3c680e13aa16f75302dac"
+      },
+      {
+        "path": "deploy_release.py",
+        "mode": "100644",
+        "oid": "cf6f759ee1563159365a19aff975be084dcb70be"
+      },
+      {
+        "path": "derived_fields.py",
+        "mode": "100644",
+        "oid": "fdaf77f8a72481dab925a27006118ee4f764624a"
+      },
+      {
+        "path": "document_bindings.py",
+        "mode": "100644",
+        "oid": "92ffad6876024edf55063758543f10b563e218c4"
+      },
+      {
+        "path": "document_metadata.py",
+        "mode": "100644",
+        "oid": "ff552cd8e060918888bfdc7d349dbc8b8b4be0b7"
+      },
+      {
+        "path": "document_quotes.py",
+        "mode": "100644",
+        "oid": "cda7ba10dc8d68afac69f572ad0f0d668afbd199"
+      },
+      {
+        "path": "document_semantics.py",
+        "mode": "100644",
+        "oid": "1dfb71a39b6562a219ac319f16fcac9508860e41"
+      },
+      {
+        "path": "docx_conditionals.py",
+        "mode": "100644",
+        "oid": "2d1e24553344144d25d1a1e1ebebafb26d393020"
+      },
+      {
+        "path": "edr_sync_review.py",
+        "mode": "100644",
+        "oid": "2203430f0cd933e5c93166dc02f6af09e3b87c56"
+      },
+      {
+        "path": "edr_sync_v2.py",
+        "mode": "100644",
+        "oid": "34e70b7bffa4e42dd05c197661957cf6ed5d528a"
+      },
+      {
+        "path": "execution_apply_contract.py",
+        "mode": "100644",
+        "oid": "96eccddd814bb5066e9153710c6a31a5aedac589"
+      },
+      {
+        "path": "execution_digest.py",
+        "mode": "100644",
+        "oid": "4c2e4cebd1caca77a342f04c5e74be5d1e5472ad"
+      },
+      {
+        "path": "formed_protocols.py",
+        "mode": "100644",
+        "oid": "af1b276909d1229bda375b42f1dd69dc3aef4c75"
+      },
+      {
+        "path": "google_edr_date_only_midnight_v1.json",
+        "mode": "100644",
+        "oid": "0e54077c1ae0eda5279a56bfd1cf3a142cd3cd92"
+      },
+      {
+        "path": "google_reader_cycle.py",
+        "mode": "100644",
+        "oid": "616f04d42b89e0533002a4ffc0ed5c4c6338c835"
+      },
+      {
+        "path": "google_verification_contract.py",
+        "mode": "100644",
+        "oid": "6daa3c35705e6437dbe4fb6c5d8facd458ff4936"
+      },
+      {
+        "path": "google_writer_execution.py",
+        "mode": "100644",
+        "oid": "6ea08d245450863cf558c773beb8fda78bc8a13a"
+      },
+      {
+        "path": "google_writer_prewrite_stage_v1.json",
+        "mode": "100644",
+        "oid": "c268d876850f162007f442ccc00a8fed088f562d"
+      },
+      {
+        "path": "google_writer_supplier_types_integration_v1.json",
+        "mode": "100644",
+        "oid": "178fccec8a22c1a583bebef42bbe580fd80da878"
+      },
+      {
+        "path": "historical_applications.py",
+        "mode": "100644",
+        "oid": "41a680b6e5823cee6b89a1fe9a0c2bfef01b4b9e"
+      },
+      {
+        "path": "integration/safe_startup.py",
+        "mode": "100644",
+        "oid": "505c9cc5089535dead024799a391b2d40cfb6d19"
+      },
+      {
+        "path": "legacy_google_factual_edr_audit.py",
+        "mode": "100644",
+        "oid": "0b5f276e2781d35c86d908e536ea5d00e78409b7"
+      },
+      {
+        "path": "legacy_google_factual_edr_preview.py",
+        "mode": "100644",
+        "oid": "ed5b0a6a382de5dd74ec7613ff646f225f27307c"
+      },
+      {
+        "path": "legacy_google_termination_audit.py",
+        "mode": "100644",
+        "oid": "9978d580be58cf53de50efadf9f3d04d12e7e53d"
+      },
+      {
+        "path": "legacy_google_termination_import.py",
+        "mode": "100644",
+        "oid": "7c0a743672d7a0ea64789ec4a5b4d9df76945b4e"
+      },
+      {
+        "path": "legacy_google_verification_overlap_audit.py",
+        "mode": "100644",
+        "oid": "89896f9457e8756b3505520723f989752cacd208"
+      },
+      {
+        "path": "legacy_google_verification_preview.py",
+        "mode": "100644",
+        "oid": "2ecbb0e7c739f0a69ec010cd80de99650a65ebf1"
+      },
+      {
+        "path": "marketplace_sync.py",
+        "mode": "100644",
+        "oid": "55ae4c7de31ce069e80b790655981e86c4265909"
+      },
+      {
+        "path": "messages_crlf_test_integrity.py",
+        "mode": "100644",
+        "oid": "ed30929e3124e9e433f1b6f5190534e18f99ac00"
+      },
+      {
+        "path": "messages_integrity.py",
+        "mode": "100644",
+        "oid": "f08e3ceaf58c2821e7da908e965d7be1895b8fc1"
+      },
+      {
+        "path": "migrate_nazk_legacy.py",
+        "mode": "100644",
+        "oid": "a485ab134dcf2064819d95bc8e4280f69a5804c0"
+      },
+      {
+        "path": "migrations/additive.py",
+        "mode": "100644",
+        "oid": "e5bd6744714b648170c8c13cdfb48015dbaaec45"
+      },
+      {
+        "path": "migrations/web_nazk_history.py",
+        "mode": "100644",
+        "oid": "f6a16615be8957940df6527545e5042f92a547cc"
+      },
+      {
+        "path": "navigation_settings.py",
+        "mode": "100644",
+        "oid": "08cd8f70b4ded07fb6a4b09aba1fe4db5d7bfa20"
+      },
+      {
+        "path": "nazk_evidence.py",
+        "mode": "100644",
+        "oid": "28ae41ab89f53c3be9f1e6ad4b77c25723917cda"
+      },
+      {
+        "path": "nazk_preview.py",
+        "mode": "100644",
+        "oid": "2e92ab7e19ce39fdd65cc22881506343054adc0b"
+      },
+      {
+        "path": "nazk_registry_evidence.py",
+        "mode": "100644",
+        "oid": "c817c20b1f00060030aeffa7b563b4ef4e96acec"
+      },
+      {
+        "path": "nazk_v33.py",
+        "mode": "100644",
+        "oid": "a1e6495e5f1935d1329a43c4c803d8a6d88ca5e2"
+      },
+      {
+        "path": "nazk_workflow.py",
+        "mode": "100644",
+        "oid": "882621e708e87489cd4e2daa7dc80f6b193a2380"
+      },
+      {
+        "path": "operational_tasks.py",
+        "mode": "100644",
+        "oid": "63ea8529dafe62bf97f1ebeb50136d05efaf9ac4"
+      },
+      {
+        "path": "pdf_document_form.py",
+        "mode": "100644",
+        "oid": "74094cda503092a962a14aa0dd3297bddd97fe12"
+      },
+      {
+        "path": "pqm-public-assets.json",
+        "mode": "100644",
+        "oid": "091e815f57acc741c4ce4266cd5c28ba588541b0"
+      },
+      {
+        "path": "pqm_http_diagnostics.py",
+        "mode": "100644",
+        "oid": "4f73e394e28e6122b652e4a7427eae1ff8bd9558"
+      },
+      {
+        "path": "pqm_startup.py",
+        "mode": "100644",
+        "oid": "12a6885a96e8f12c6b2ea1575acfa0a652347399"
+      },
+      {
+        "path": "pqm_static.py",
+        "mode": "100644",
+        "oid": "da86c048aa67b85fcb81d765214afd040832bad9"
+      },
+      {
+        "path": "prod_google_baseline.py",
+        "mode": "100644",
+        "oid": "9c11bb39fbc8d68fed38d29252b4ebbd597aec15"
+      },
+      {
+        "path": "protocol_docx.py",
+        "mode": "100644",
+        "oid": "975d2498ac7f594d7e63b98f5b3b603c49d1f4a8"
+      },
+      {
+        "path": "protocol_supplier_names.py",
+        "mode": "100644",
+        "oid": "44d4d0921ad6f49562e72882c4ec26b15e84cc2f"
+      },
+      {
+        "path": "protocol_template.py",
+        "mode": "100644",
+        "oid": "074852a82875b6f09ec57cba63fe4392503efce8"
+      },
+      {
+        "path": "reference_directories.py",
+        "mode": "100644",
+        "oid": "ab27b4ae533d2cc94d11740dc628659263a9e9c1"
+      },
+      {
+        "path": "requirements.txt",
+        "mode": "100644",
+        "oid": "5fea1da05c8ab18dbed4d27d2367b483d64a0ef0"
+      },
+      {
+        "path": "run_google_writer_prewrite_stage_v1.py",
+        "mode": "100644",
+        "oid": "d68e5a49648599a43d8ab85e32b8be2771a273a2"
+      },
+      {
+        "path": "runtime_memory.py",
+        "mode": "100644",
+        "oid": "9c62ddda0ab187531c1a354cea7a819d0a2bdb86"
+      },
+      {
+        "path": "sandbox_amcu.py",
+        "mode": "100644",
+        "oid": "4ea587e7b37193e18535f1fcc2b81ce774fbbb36"
+      },
+      {
+        "path": "sandbox_documents.py",
+        "mode": "100644",
+        "oid": "ba9b1ea7dc6b24df0acdb0aa85046abb248b011b"
+      },
+      {
+        "path": "sandbox_edr_review.py",
+        "mode": "100644",
+        "oid": "60fe703e526e792e6406eb4d93a2872c91225b41"
+      },
+      {
+        "path": "sandbox_eds.py",
+        "mode": "100644",
+        "oid": "8c45004e27aae9a68cd6b98b59bbe04fb8018aed"
+      },
+      {
+        "path": "sandbox_runtime.py",
+        "mode": "100644",
+        "oid": "b28c1712b41a61df7ad7b3be12de2cb1578665e0"
+      },
+      {
+        "path": "sandbox_runtime_messages_integrated_v1_86ea864.py",
+        "mode": "100644",
+        "oid": "628655bedb1d34a45dc9a7221a7153a3bbb117bf"
+      },
+      {
+        "path": "scheduler_runtime.py",
+        "mode": "100644",
+        "oid": "d45d23c6ec07b202cdd870762de1f11324dbd546"
+      },
+      {
+        "path": "schema_catalog.py",
+        "mode": "100644",
+        "oid": "c51b284b1dfeca5714289a260c748ef3ba937259"
+      },
+      {
+        "path": "scripts/controlled_legacy_verification_import.py",
+        "mode": "100644",
+        "oid": "125ca98e47fcfc9258b98485e82be1c9026c7d49"
+      },
+      {
+        "path": "server.py",
+        "mode": "100644",
+        "oid": "b6353c576acc829f42d364b326113bb61c5143f9"
+      },
+      {
+        "path": "stored_pdf.py",
+        "mode": "100644",
+        "oid": "6a55fe70f1dfc6b3a42fbb5bb503c406f54c6b97"
+      },
+      {
+        "path": "supplier_activity.py",
+        "mode": "100644",
+        "oid": "49a476f408760bad93dff0f9703c7bbfb0243697"
+      },
+      {
+        "path": "supplier_classification.py",
+        "mode": "100644",
+        "oid": "54de7c448f770e44936884c1b86f10c79db420d0"
+      },
+      {
+        "path": "supplier_classification_contract_v1.json",
+        "mode": "100644",
+        "oid": "76e59bc647c2fed442a379a2023b66d67e86b969"
+      },
+      {
+        "path": "supplier_classification_performance.py",
+        "mode": "100644",
+        "oid": "1c75ee440ed1ecb6ec3431d0d7ad9f4f773301c0"
+      },
+      {
+        "path": "supplier_classification_v3_contract.json",
+        "mode": "100644",
+        "oid": "311720a501aa9e7c8b2956a158fcf230d513bb58"
+      },
+      {
+        "path": "supplier_contacts.py",
+        "mode": "100644",
+        "oid": "ec2bb166cc6d71f44a6769d99d091ee611a97f49"
+      },
+      {
+        "path": "supplier_country_catalog.json",
+        "mode": "100644",
+        "oid": "e75b686b69533fa766c85a866055addc0326ecd9"
+      },
+      {
+        "path": "supplier_evidence_projection_v3.py",
+        "mode": "100644",
+        "oid": "e7b566b01dff466c3ef0c5b23c567f8646ccee50"
+      },
+      {
+        "path": "supplier_evidence_recording_v3.py",
+        "mode": "100644",
+        "oid": "ec4734d9639ab1d2b266d77439516d434403b2d5"
+      },
+      {
+        "path": "supplier_evidence_shadow_hooks_v3.py",
+        "mode": "100644",
+        "oid": "e91c902f6b4d56cfdaf025a37656db4f314d0bd0"
+      },
+      {
+        "path": "supplier_evidence_v3.py",
+        "mode": "100644",
+        "oid": "d8e96f45de5de575975e6a19409583a143e911b4"
+      },
+      {
+        "path": "supplier_identity.py",
+        "mode": "100644",
+        "oid": "0762000d338778e47b7768317a37fd78a9980597"
+      },
+      {
+        "path": "supplier_manual_classification.py",
+        "mode": "100644",
+        "oid": "6f0d4f992fc6b81db83fad243471380d9d81adc2"
+      },
+      {
+        "path": "supplier_manual_classification_v4_contract.json",
+        "mode": "100644",
+        "oid": "d8b510ea7f13ca4307b625ca75b5363cf38e6c29"
+      },
+      {
+        "path": "supplier_registry_filters.py",
+        "mode": "100644",
+        "oid": "e2c74c10a497a13e28b06230d87625648e4666e9"
+      },
+      {
+        "path": "supplier_registry_integration.py",
+        "mode": "100644",
+        "oid": "5dfdd4e34ae87bc124f578e501d32945bfa99930"
+      },
+      {
+        "path": "supplier_selection.py",
+        "mode": "100644",
+        "oid": "a04cd2f5ce3c20046a20a4fd4b9f00b272a49c8d"
+      },
+      {
+        "path": "supplier_xlsx.py",
+        "mode": "100644",
+        "oid": "4380761d83c0b825e242dbc1dc8ad9509e3c8546"
+      },
+      {
+        "path": "table_widths.py",
+        "mode": "100644",
+        "oid": "ba687be31da4b84a2a393630fdd0b4f43a408ea2"
+      },
+      {
+        "path": "task_documents.py",
+        "mode": "100644",
+        "oid": "2ae63ea04831e0c9aa837baae0076ad8189755a5"
+      },
+      {
+        "path": "template_catalog.py",
+        "mode": "100644",
+        "oid": "54bc10b2afacaf6ad1f862611e25e8265d6eef2d"
+      },
+      {
+        "path": "template_conditions.py",
+        "mode": "100644",
+        "oid": "e39e4887807bca8463d2b038d3f7ccf772c6c110"
+      },
+      {
+        "path": "template_runtime.py",
+        "mode": "100644",
+        "oid": "95890da98bbfc25b7338fae80eaa9e72538bf538"
+      },
+      {
+        "path": "test_admission_resolver.py",
+        "mode": "100644",
+        "oid": "8abd098723283283344783e577892c2e25a50a27"
+      },
+      {
+        "path": "test_amcu_card_layout.py",
+        "mode": "100644",
+        "oid": "31cd2bf1011a2d66b8be3740d734f8791a1393e3"
+      },
+      {
+        "path": "test_amcu_current_protocol.py",
+        "mode": "100644",
+        "oid": "964f240315b5725e092169df27896cb0fe0c7907"
+      },
+      {
+        "path": "test_amcu_qualification_colors.py",
+        "mode": "100644",
+        "oid": "a67831104e24756bd650c438505590e935bc0e1c"
+      },
+      {
+        "path": "test_application_header.py",
+        "mode": "100644",
+        "oid": "f40b027d7a4d0f282b08f72a2f0f9f7a20f3e290"
+      },
+      {
+        "path": "test_application_officer_scope.py",
+        "mode": "100644",
+        "oid": "a3f5650664fa03d74421030924f817da7c36b0d6"
+      },
+      {
+        "path": "test_audit_reader.py",
+        "mode": "100644",
+        "oid": "9f918b490eca0b1f91880cd814951d1d85eead13"
+      },
+      {
+        "path": "test_background_jobs_kill_switch.py",
+        "mode": "100644",
+        "oid": "a1d833ac5f5428229e3ef5b958e2dab7c4da5ea2"
+      },
+      {
+        "path": "test_bulk_protocol_save.py",
+        "mode": "100644",
+        "oid": "a27a2cbb54d387a3068b8d00a91a7450c6b43d22"
+      },
+      {
+        "path": "test_calendar_resource_gate.py",
+        "mode": "100644",
+        "oid": "e3701e9a49ef3d932f0e341a47f5f9f019c12204"
+      },
+      {
+        "path": "test_checkpointed_apply_integrity_v1.py",
+        "mode": "100644",
+        "oid": "c74fc3c54596b28ad269c18db50cd652944598c7"
+      },
+      {
+        "path": "test_consolidated_ui_contract.py",
+        "mode": "100644",
+        "oid": "f9721087d84676d4829f4b213cd6eaa9da706921"
+      },
+      {
+        "path": "test_cross_page_bulk.py",
+        "mode": "100644",
+        "oid": "b6db7c8362db4f169f607908eb555736f4321622"
+      },
+      {
+        "path": "test_date_only_edr_status_integrated_integrity_v1.py",
+        "mode": "100644",
+        "oid": "f61f7af526a068d28c4aa21322c3fb61f8e3e950"
+      },
+      {
+        "path": "test_document_quotes.py",
+        "mode": "100644",
+        "oid": "fc05dfd5ec24a894ce8718bb1a9055b8761919f8"
+      },
+      {
+        "path": "test_expired_owned_scope.py",
+        "mode": "100644",
+        "oid": "27a58812d3f586d38523f23f4c35fc4dd7933916"
+      },
+      {
+        "path": "test_external_kpi_filters.py",
+        "mode": "100644",
+        "oid": "f31b8a5538a2193b7864d981ce424f9bb1d43d77"
+      },
+      {
+        "path": "test_google_alignment_backend.py",
+        "mode": "100644",
+        "oid": "8a2e3d2fac127c5ea58e1af5fe0c2a81ee287891"
+      },
+      {
+        "path": "test_google_edr_date_only_midnight_integrity_v1.py",
+        "mode": "100644",
+        "oid": "0107dde871a530fa0cbf016670062794a5be64e1"
+      },
+      {
+        "path": "test_google_oauth_hotfix.py",
+        "mode": "100644",
+        "oid": "58e93ecfa1ead56726089ce0c4dd42f45a16a1e8"
+      },
+      {
+        "path": "test_google_read_model_acceptance.py",
+        "mode": "100644",
+        "oid": "1d5ee77e475b724aadf42553b08f94cfe1596694"
+      },
+      {
+        "path": "test_google_sandbox_baseline_compatibility.py",
+        "mode": "100644",
+        "oid": "b4bd5df70c404dec75725796289184d8db597e0d"
+      },
+      {
+        "path": "test_google_status_event_producer.py",
+        "mode": "100644",
+        "oid": "cf24390dd94247aa2c81d8545da07d1b51bb0255"
+      },
+      {
+        "path": "test_google_verification_contract.py",
+        "mode": "100644",
+        "oid": "084babf182dcceefea0be9287e909bc01f49fd24"
+      },
+      {
+        "path": "test_google_writer_admin_close.py",
+        "mode": "100644",
+        "oid": "d4fc5a37fb2525c9aefa183e082ae90d4f76acf0"
+      },
+      {
+        "path": "test_google_writer_admin_close_integrity_v1.py",
+        "mode": "100644",
+        "oid": "46441cbe55a1ca366d6fb8eb7369fb7443fef10f"
+      },
+      {
+        "path": "test_google_writer_all_scope_receipt_recovery_integrity_v1.py",
+        "mode": "100644",
+        "oid": "cc33322b8542f949dc02e0292a39567a1bf18865"
+      },
+      {
+        "path": "test_google_writer_all_scope_recovery.py",
+        "mode": "100644",
+        "oid": "f85992bcf9e4dafa889ce377bea276e651164ed8"
+      },
+      {
+        "path": "test_google_writer_append_continuation.py",
+        "mode": "100644",
+        "oid": "a119b989e3267c73b94a411d1c150288ee6da4af"
+      },
+      {
+        "path": "test_google_writer_append_continuation_integrity_v1.py",
+        "mode": "100644",
+        "oid": "1139f1894694a33e322d5b46de2f45d86deae81c"
+      },
+      {
+        "path": "test_google_writer_append_continuation_integrity_v2.py",
+        "mode": "100644",
+        "oid": "9d9a886a046e5f1615806a8c4fa12e2194152f7e"
+      },
+      {
+        "path": "test_google_writer_append_continuation_integrity_v3.py",
+        "mode": "100644",
+        "oid": "2e43678785c5365f1eeee8533b76f74a2534ac82"
+      },
+      {
+        "path": "test_google_writer_append_continuation_integrity_v4.py",
+        "mode": "100644",
+        "oid": "c9c5e4ce0d5cda228bca755a1ed89ac67cc1bfe8"
+      },
+      {
+        "path": "test_google_writer_append_diagnostic.py",
+        "mode": "100644",
+        "oid": "28fee233733452ccde94f44eae90489c93dcf005"
+      },
+      {
+        "path": "test_google_writer_apply_result_diagnostic.py",
+        "mode": "100644",
+        "oid": "1b34983c9b1fbee413e6900500bbc9b440357abd"
+      },
+      {
+        "path": "test_google_writer_apply_result_integrity_v5.py",
+        "mode": "100644",
+        "oid": "164fa07195c223731e1930ae43c3f79f0ba77264"
+      },
+      {
+        "path": "test_google_writer_apply_result_integrity_v6.py",
+        "mode": "100644",
+        "oid": "a20f9b8220c526f9345608adbcce32a8ee734c25"
+      },
+      {
+        "path": "test_google_writer_apply_result_integrity_v7.py",
+        "mode": "100644",
+        "oid": "c96de4bf78308bea741b1b6a3cd237715e430566"
+      },
+      {
+        "path": "test_google_writer_apply_result_integrity_v8.py",
+        "mode": "100644",
+        "oid": "d375bd0208fbc3788a028a560b35b1cc821e9ffe"
+      },
+      {
+        "path": "test_google_writer_apply_result_integrity_v9.py",
+        "mode": "100644",
+        "oid": "6e783eb117fbb62cb41090234d2851eb269939ce"
+      },
+      {
+        "path": "test_google_writer_durable_append_recovery.py",
+        "mode": "100644",
+        "oid": "2ded5febc20bb957f588c7cb9fb10f4cae424b29"
+      },
+      {
+        "path": "test_google_writer_execution.py",
+        "mode": "100644",
+        "oid": "bd815abf066c5a6b44e2e38b734ca37ef2da5f1f"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v1.py",
+        "mode": "100644",
+        "oid": "97c4deba0cfeb48484bd353ecaed23b04a4a9321"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v10.py",
+        "mode": "100644",
+        "oid": "6f60da20ea35617cc58b9ad6b74a512e78ead10e"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v11.py",
+        "mode": "100644",
+        "oid": "83a3ea56a6330716406fb7168b121a470df6e98d"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v12.py",
+        "mode": "100644",
+        "oid": "4979af710c6a9893bab32d08e9c435f480c29ec5"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v13.py",
+        "mode": "100644",
+        "oid": "c6914d310d1c21e65a32e5df3060271dd12d9ce4"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v14.py",
+        "mode": "100644",
+        "oid": "f06ca1ab43f4ab428f896921770efe5ca442e7de"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v15.py",
+        "mode": "100644",
+        "oid": "86bce60177ec04ec62e5cd270183bdd085de3bc2"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v16.py",
+        "mode": "100644",
+        "oid": "96a3764d87672aa01c62d6aa3704f886366bdc7c"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v17.py",
+        "mode": "100644",
+        "oid": "08608dcf4b5707f743d43671b1d58d1ec99d8355"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v18.py",
+        "mode": "100644",
+        "oid": "6a1f2df924bd38adc6b9ed7dfd66a647b98b5c27"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v19.py",
+        "mode": "100644",
+        "oid": "f2bd68224ed885fac51f688fbbfdf52501bf1f66"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v2.py",
+        "mode": "100644",
+        "oid": "92b4dac9347089dce2827dddda5c5bc973e7b90b"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v20.py",
+        "mode": "100644",
+        "oid": "8faa344a99b3f0d0d149b30a1f400c2550d3a71a"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v21.py",
+        "mode": "100644",
+        "oid": "98c921e93ecfe4ceced9339188d01d0897daab6d"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v22.py",
+        "mode": "100644",
+        "oid": "4a64ab4be1d9122dee2bbf1dd4f5e6cf29daa3bd"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v23.py",
+        "mode": "100644",
+        "oid": "ee6fca8769c5456f76f8fc975ded55f3073e0c83"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v24.py",
+        "mode": "100644",
+        "oid": "5b9fd3a0c61bf12dc2788bbbc9a8ec791d3a6835"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v25.py",
+        "mode": "100644",
+        "oid": "0ba34422d2ee0d770f4513c1acf5c5816ca760f9"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v26.py",
+        "mode": "100644",
+        "oid": "6c9ce5f78a34da16641397eb13262d7a58581b65"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v27.py",
+        "mode": "100644",
+        "oid": "9effae4dbb975747122ccb62b21661e2516cba0a"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v28.py",
+        "mode": "100644",
+        "oid": "229f2df7e70094bc000c74211632721a2dcde1a1"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v29.py",
+        "mode": "100644",
+        "oid": "3f7ac693af25ab0b6f4d26a298493be1bde3257d"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v3.py",
+        "mode": "100644",
+        "oid": "74ef9b5dcc2e91f77308eaec5928ca06f6555e03"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v30.py",
+        "mode": "100644",
+        "oid": "76b9cab4513687e0ea53ea69be966b9c137df874"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v31.py",
+        "mode": "100644",
+        "oid": "f429f9859dc34e3f94392cc267cfe4d903ed036a"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v4.py",
+        "mode": "100644",
+        "oid": "a8c568dd89c9635c32287e0135f2458ee8b25ef8"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v5.py",
+        "mode": "100644",
+        "oid": "d51eb3f3737e159918ece137edb622128f68b965"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v6.py",
+        "mode": "100644",
+        "oid": "f8901a317f832a488ea3937dabd14d26bffdf23c"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v7.py",
+        "mode": "100644",
+        "oid": "d7f5da1c6de1ecfe6078cbf888178c564e540ddc"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v8.py",
+        "mode": "100644",
+        "oid": "6fcef1bfa87fd322ce3eca939497b5899ab6ad44"
+      },
+      {
+        "path": "test_google_writer_integrated_candidate_integrity_v9.py",
+        "mode": "100644",
+        "oid": "c224ff3736761de4d83cd42f1e5b3b847dbc0bfc"
+      },
+      {
+        "path": "test_google_writer_legacy_source_snapshots_history_v2.py",
+        "mode": "100644",
+        "oid": "4b5b45b681fa94a9ea61bf7b4d528d27adad4203"
+      },
+      {
+        "path": "test_google_writer_legacy_source_snapshots_integrity_v1.py",
+        "mode": "100644",
+        "oid": "98a3d5b49f7b3b48e9b549cfe3f3c06784974a7c"
+      },
+      {
+        "path": "test_google_writer_manifest_compatibility_integrity_v2.py",
+        "mode": "100644",
+        "oid": "0a93e9c7dc9ed29ab0e0796b1926e8d2a97247a7"
+      },
+      {
+        "path": "test_google_writer_partial_reconciliation.py",
+        "mode": "100644",
+        "oid": "5eea4283107aa9257c8b2c266679642a68455a3e"
+      },
+      {
+        "path": "test_google_writer_prepared_append_only_retry.py",
+        "mode": "100644",
+        "oid": "07dd191b6c40e85ba41fa43322a2c767ba67db80"
+      },
+      {
+        "path": "test_google_writer_preview_formula_integrity_v1.py",
+        "mode": "100644",
+        "oid": "e5e3d6ead5a6f5863e02cd0f62485731afb57dbd"
+      },
+      {
+        "path": "test_google_writer_prewrite_close.py",
+        "mode": "100644",
+        "oid": "151a6321e9eced0e5f30cfde37d46098a4e8c9dc"
+      },
+      {
+        "path": "test_google_writer_prewrite_close_v22_integration.py",
+        "mode": "100644",
+        "oid": "44d8f9dcac1aea65185ee4406efdd731efb9b3ba"
+      },
+      {
+        "path": "test_google_writer_prewrite_diagnostics_integrity_v2.py",
+        "mode": "100644",
+        "oid": "9395c1a4147cde4d71ba6703e54af566b245afcb"
+      },
+      {
+        "path": "test_google_writer_prewrite_readonly_integrity_v1.py",
+        "mode": "100644",
+        "oid": "01200ae93204e451908ecc33a177a9991adf4f94"
+      },
+      {
+        "path": "test_google_writer_prewrite_stage_contract.py",
+        "mode": "100644",
+        "oid": "31f491d2d6b6c8a8b34667cbaa10842f524891ea"
+      },
+      {
+        "path": "test_google_writer_prewrite_stage_integrity_v1.py",
+        "mode": "100644",
+        "oid": "3f9004c91e20a45783ebfb610248f702908d0efc"
+      },
+      {
+        "path": "test_google_writer_receipt_recovery_integrity_v1.py",
+        "mode": "100644",
+        "oid": "6f20330a00ae75e6d027f2ba708737a740d07e6f"
+      },
+      {
+        "path": "test_google_writer_saved_continuation_audit.py",
+        "mode": "100644",
+        "oid": "ce1bd089fd0fc1faa7842e621c59af9d0c8f443a"
+      },
+      {
+        "path": "test_google_writer_supplier_types_integrity.py",
+        "mode": "100644",
+        "oid": "12a09ed5101140ced7e45337dc4e5c5eeb747c21"
+      },
+      {
+        "path": "test_google_writer_update_append_v2_integrity.py",
+        "mode": "100644",
+        "oid": "88e8ff6eb3c5ce6df8ad62375e480d0f9d9df66d"
+      },
+      {
+        "path": "test_google_writer_update_append_v3_integrity.py",
+        "mode": "100644",
+        "oid": "1cffd19cfc6924c08328dc376e9f520c1e6ebf71"
+      },
+      {
+        "path": "test_halloween_motion_contract.json",
+        "mode": "100644",
+        "oid": "720d256464a5080b9ed9560f55bdac77ef17486f"
+      },
+      {
+        "path": "test_halloween_motion_integration.py",
+        "mode": "100644",
+        "oid": "e5fab35346a37586812789aeea9fa4d1477db47b"
+      },
+      {
+        "path": "test_halloween_sandbox_html.py",
+        "mode": "100644",
+        "oid": "055bcdc68ebbfa64b2496a5334af392dd63de982"
+      },
+      {
+        "path": "test_halloween_season.py",
+        "mode": "100644",
+        "oid": "e6c93c63a87e918fb55f29d4a2fea15666319ff9"
+      },
+      {
+        "path": "test_halloween_ui.py",
+        "mode": "100644",
+        "oid": "3d24f387a29f809b294cd0253c6e77474343be6f"
+      },
+      {
+        "path": "test_halloween_workspaces.py",
+        "mode": "100644",
+        "oid": "b4f0b42a0a2352e0ca93898a8ade34d86719c173"
+      },
+      {
+        "path": "test_legacy_append_reconciliation_integrity_v1.py",
+        "mode": "100644",
+        "oid": "2c6c09143a87aa4fbacd55f16dec7f52bf3a4e19"
+      },
+      {
+        "path": "test_legacy_append_reconciliation_integrity_v2.py",
+        "mode": "100644",
+        "oid": "4199f6e5df327ae66eddbcdb3ab6e0aec73da5b2"
+      },
+      {
+        "path": "test_legacy_append_reconciliation_integrity_v3.py",
+        "mode": "100644",
+        "oid": "747ca43295dbc21b66c80d49cf1bf6ab4d85249e"
+      },
+      {
+        "path": "test_legacy_reconciliation_evidence_v2_integrity.py",
+        "mode": "100644",
+        "oid": "a3bb86d8e92d732d905689495b695fcf0b62fc61"
+      },
+      {
+        "path": "test_legacy_sheet_read_bounds.py",
+        "mode": "100644",
+        "oid": "e198b0c6d244f37dc97cfdb8b30b9ff16a6a592e"
+      },
+      {
+        "path": "test_manual_operation_interlock.py",
+        "mode": "100644",
+        "oid": "673d551833d047ee57c18332b9e4b745b7a6a6aa"
+      },
+      {
+        "path": "test_messages_historical_line_endings.py",
+        "mode": "100644",
+        "oid": "4bf97f77009be173dd53d0b1706e3d70af09ad5e"
+      },
+      {
+        "path": "test_nazk_decree_columns.py",
+        "mode": "100644",
+        "oid": "c0b488de5a46df98d15a7a6e74804c57309cdb0e"
+      },
+      {
+        "path": "test_operational_task_officer_filter.py",
+        "mode": "100644",
+        "oid": "629d2fd34490eb44461f5d2b9353ee23e222e012"
+      },
+      {
+        "path": "test_partial_apply_reconciliation_integrity_v2.py",
+        "mode": "100644",
+        "oid": "05fdd06486489c725c0f6b9969dcf9c57f767185"
+      },
+      {
+        "path": "test_partial_reconciliation_first_append_only_integrity_v1.py",
+        "mode": "100644",
+        "oid": "83ccdaa7402a600530a682c6adbb9dba92871d29"
+      },
+      {
+        "path": "test_partial_reconciliation_legacy_20261108.py",
+        "mode": "100644",
+        "oid": "43a26234fe3c3004ccd96bd8099fc9277b34ab11"
+      },
+      {
+        "path": "test_partial_reconciliation_prepared_append_only_retry_integrity_v1.py",
+        "mode": "100644",
+        "oid": "c8b799742c7bd41f8e86856d46a5a091dd91f00a"
+      },
+      {
+        "path": "test_partial_reconciliation_second_integrity_v1.py",
+        "mode": "100644",
+        "oid": "4d9db58ad2245cb5742513e54065d9e28dee07f2"
+      },
+      {
+        "path": "test_personal_theme.py",
+        "mode": "100644",
+        "oid": "059655eb56c110e651bbe02a4c94cf5252609b6e"
+      },
+      {
+        "path": "test_preview_digest_contract_integrity_v1.py",
+        "mode": "100644",
+        "oid": "4cf299e8a98fb55f30d99fc84d289e3a34c2f7c7"
+      },
+      {
+        "path": "test_protocol_supplier_names.py",
+        "mode": "100644",
+        "oid": "79a489f12785864e56acb34589adff3c91046f2d"
+      },
+      {
+        "path": "test_release_gate_infrastructure.py",
+        "mode": "100644",
+        "oid": "f1e6ef505a4b8290ef65a83ad5c9928f338ac8cf"
+      },
+      {
+        "path": "test_request_authority_wrapper.py",
+        "mode": "100644",
+        "oid": "29159e333907ea77251540cdeaac14f06a32b510"
+      },
+      {
+        "path": "test_sandbox_admin_officer_link_integrity.py",
+        "mode": "100644",
+        "oid": "64319f5c612f0f46d14a870679aa2f0116eb792b"
+      },
+      {
+        "path": "test_sandbox_admin_officer_link_integrity_v2.json",
+        "mode": "100644",
+        "oid": "4f3c4b6be694ea07c60c44c2d7c7a8af3d96aa01"
+      },
+      {
+        "path": "test_sandbox_admin_officer_link_integrity_v3.json",
+        "mode": "100644",
+        "oid": "c31aca328a40e5c57bb74522751da7b19d9bb7da"
+      },
+      {
+        "path": "test_sandbox_admin_officer_link_integrity_variant.json",
+        "mode": "100644",
+        "oid": "9344fce0ef6d475146312725b7225f5aebaa99f7"
+      },
+      {
+        "path": "test_sandbox_appeals_scenario_api_integrity.py",
+        "mode": "100644",
+        "oid": "a3fdfeff2159898eaa6cc46497978375b737c1a8"
+      },
+      {
+        "path": "test_sandbox_appeals_scenario_api_integrity_v1.json",
+        "mode": "100644",
+        "oid": "e25cb63fa69b7bc1c27a184b2b4bace03a01f6d2"
+      },
+      {
+        "path": "test_sandbox_appeals_scenario_readonly_integrity.py",
+        "mode": "100644",
+        "oid": "b64faad323b883282200285b5f817d00400ba592"
+      },
+      {
+        "path": "test_sandbox_append_diagnostic_transport.py",
+        "mode": "100644",
+        "oid": "54483b8cabde72d5dbe397a6bd0f2a6efbe003e8"
+      },
+      {
+        "path": "test_sandbox_automation_control.py",
+        "mode": "100644",
+        "oid": "24c804dc9f67bd3c48e58efd42f99ca945d1a9cf"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_integrity.py",
+        "mode": "100644",
+        "oid": "985aac3c91eb95d9cd6c1e170193acf46e95e90f"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_recovery_integrated_v3.json",
+        "mode": "100644",
+        "oid": "0c7738fb8a94d9c6d7f961c2c77f1527fe81d9e9"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_recovery_integrated_v4.json",
+        "mode": "100644",
+        "oid": "d5cad25deb86292f8b86373dc0339370b1ec1406"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_recovery_integrated_v5.json",
+        "mode": "100644",
+        "oid": "f59808812f95230da445ac8cd17c65a9988f8408"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_recovery_v2.json",
+        "mode": "100644",
+        "oid": "26dcffd79b0c3432a0be2340871f152a909880e6"
+      },
+      {
+        "path": "test_sandbox_dst_hotfix_v1.json",
+        "mode": "100644",
+        "oid": "e9120e61b161d3d0faa304fb00d31f278ae13011"
+      },
+      {
+        "path": "test_sandbox_execution_envelope_limit_v1.py",
+        "mode": "100644",
+        "oid": "b724415cd2bf2c0b51d374bbcdb881f373406ad8"
+      },
+      {
+        "path": "test_sandbox_execution_prewrite_close_v2.py",
+        "mode": "100644",
+        "oid": "9e430ec08c17404522c380d7ac5e939877edf4bf"
+      },
+      {
+        "path": "test_sandbox_execution_prewrite_egress_integrity_v1.py",
+        "mode": "100644",
+        "oid": "d9ba8cb82649b31f0c78774716a47688fdf7a28b"
+      },
+      {
+        "path": "test_sandbox_execution_transport.py",
+        "mode": "100644",
+        "oid": "c5c2efca37e865898e3dd62c23ec27a8eff73a62"
+      },
+      {
+        "path": "test_sandbox_messages_crlf_integrity_v2.json",
+        "mode": "100644",
+        "oid": "72982f744ae26a9ff0583910d9a1b6d91faef5ad"
+      },
+      {
+        "path": "test_sandbox_messages_header_polish_integrity_v3.json",
+        "mode": "100644",
+        "oid": "b34fed23d3acef07fbcb969b6915c827d5c3da5b"
+      },
+      {
+        "path": "test_sandbox_messages_header_polish_integrity_v3.py",
+        "mode": "100644",
+        "oid": "f53fc276156c22f3d7979e818f09be5cb305e219"
+      },
+      {
+        "path": "test_sandbox_messages_integrity.py",
+        "mode": "100644",
+        "oid": "9c2e796f4500219b3eccc5ddd1cc0f236ca87f62"
+      },
+      {
+        "path": "test_sandbox_messages_integrity_v1.json",
+        "mode": "100644",
+        "oid": "162649c1c8d9aef6fc030bfbdf7b28877ca91e6f"
+      },
+      {
+        "path": "test_sandbox_messages_search_header_integrity_v2.json",
+        "mode": "100644",
+        "oid": "3992670f420d441c47367f140c9b09d70c686bf0"
+      },
+      {
+        "path": "test_sandbox_messages_search_header_integrity_v2.py",
+        "mode": "100644",
+        "oid": "dfc7cef9fb8b9f82a981aa2792b38a189741d2c1"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_integrated_v1.json",
+        "mode": "100644",
+        "oid": "627f8e06a04f493a5f11c03130d25ef06cb54583"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_integrity.py",
+        "mode": "100644",
+        "oid": "b5eb07a8440834454faabcd99d86335dc5dbe5af"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v1.json",
+        "mode": "100644",
+        "oid": "c5b5591621627cd679fbe0c5fbddb140271ddf17"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v2.json",
+        "mode": "100644",
+        "oid": "0c9110abda8ad4335dd37678358a1df8acaea221"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v3.json",
+        "mode": "100644",
+        "oid": "e3c7b3d3838e6e0394f3c8e5c3613dce0a267984"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v3_integrity.py",
+        "mode": "100644",
+        "oid": "fa2bd3a0b58aaa6ce103eec9e371db2ee506ac7e"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v4.json",
+        "mode": "100644",
+        "oid": "58dbaddfc57596bc78abccd4c10870d82db1d80c"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v4_integrity.py",
+        "mode": "100644",
+        "oid": "92bb2e69db8e14ccb0793f75a436b3136023f384"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v5.json",
+        "mode": "100644",
+        "oid": "6d3902705f8c8a1758d8df09ac8c5a3a9cb71c1b"
+      },
+      {
+        "path": "test_sandbox_nazk_appeals_stabilization_v5_integrity.py",
+        "mode": "100644",
+        "oid": "bb385d3e90ce9573f69c5cb346d52a8328e0fbd0"
+      },
+      {
+        "path": "test_sandbox_nazk_columns_integrity.py",
+        "mode": "100644",
+        "oid": "39b4719c2305a26af9c8d0d31e181e182e9d1859"
+      },
+      {
+        "path": "test_sandbox_nazk_columns_integrity_variant.json",
+        "mode": "100644",
+        "oid": "e53e971c1ad681eac4f8c18e54b35e5bac45b658"
+      },
+      {
+        "path": "test_sandbox_nazk_messages_integrated_integrity.py",
+        "mode": "100644",
+        "oid": "f03a6c0f1eaaef5c90cb0349ba934864b31c3e96"
+      },
+      {
+        "path": "test_sandbox_nazk_messages_integrated_v1.json",
+        "mode": "100644",
+        "oid": "f11e2cd6ab70873786ac1cb4e3a769398a5aa679"
+      },
+      {
+        "path": "test_sandbox_nazk_preview_integrity.py",
+        "mode": "100644",
+        "oid": "aa22491c7b2cc0b29b4f74a10d5477456f54867a"
+      },
+      {
+        "path": "test_sandbox_nazk_preview_integrity_variant.json",
+        "mode": "100644",
+        "oid": "95b910a2b63ce74910458f49f0f21eaa01d4d9db"
+      },
+      {
+        "path": "test_sandbox_nazk_recovery_integrity.py",
+        "mode": "100644",
+        "oid": "ea6cf89e9d88ca7d1def2d50e2d6c28ad253dcce"
+      },
+      {
+        "path": "test_sandbox_nazk_recovery_qualification_integrity.py",
+        "mode": "100644",
+        "oid": "8ba6949228851ccea220836904f4f6fa2711c957"
+      },
+      {
+        "path": "test_sandbox_nazk_scroll_integrity.py",
+        "mode": "100644",
+        "oid": "16818e008603f25d89fd2ba101e7ad0c4d53091e"
+      },
+      {
+        "path": "test_sandbox_nazk_scroll_integrity_variant.json",
+        "mode": "100644",
+        "oid": "832d0a6b836ea8fa98d2ab900180560e1c042684"
+      },
+      {
+        "path": "test_sandbox_permanent_cat_integrity_variant.json",
+        "mode": "100644",
+        "oid": "7113f2751eca7acec2b452a1ecffb61ff0378044"
+      },
+      {
+        "path": "test_sandbox_personal_theme.py",
+        "mode": "100644",
+        "oid": "66fab4a2250867bdff6078fca7ce16329e4e3f3d"
+      },
+      {
+        "path": "test_sandbox_personal_theme_contract.json",
+        "mode": "100644",
+        "oid": "3669a76a5e21e33174dbab204db0a5d38c938467"
+      },
+      {
+        "path": "test_sandbox_preview_append_only_integrity_v1.py",
+        "mode": "100644",
+        "oid": "1526096585e7b1654e1181a19a912c14e99de048"
+      },
+      {
+        "path": "test_sandbox_preview_workflow_integrity_v1.py",
+        "mode": "100644",
+        "oid": "2deb8e006c8a5216907bfba58d355e311a970279"
+      },
+      {
+        "path": "test_sandbox_protocol_fixes_integrity_v2.py",
+        "mode": "100644",
+        "oid": "af630f8c5716468dc4dc56a7d7817eaefe0f6875"
+      },
+      {
+        "path": "test_sandbox_protocol_integrity_variant.json",
+        "mode": "100644",
+        "oid": "3052376cc0dff338e83e0f9e36231190b70e19e9"
+      },
+      {
+        "path": "test_sandbox_protocol_integrity_variant_protocol-fixes-v2.json",
+        "mode": "100644",
+        "oid": "287b59e9c443db4a60422acc86bbedcec0dcfc82"
+      },
+      {
+        "path": "test_sandbox_smoke_nazk_authority_integrity.py",
+        "mode": "100644",
+        "oid": "ea61c2557f83b5ff32d44280472f0eef635dab58"
+      },
+      {
+        "path": "test_sandbox_smoke_nazk_authority_v1.json",
+        "mode": "100644",
+        "oid": "9bfa9684fe6aa425d20ed56d954a9d5206c05e29"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity.py",
+        "mode": "100644",
+        "oid": "4616d159d7b33877eec09442cdfb0b2d8463952a"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum.json",
+        "mode": "100644",
+        "oid": "257f4cf3537d2667526bd5496c1e0b24b8cf600f"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v10.json",
+        "mode": "100644",
+        "oid": "58c547e32d52f659528ae889b8c56e8ac117571b"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v11.json",
+        "mode": "100644",
+        "oid": "094be9046fd60af5b5e6d68c2a5c8cc2be54bdab"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v12.json",
+        "mode": "100644",
+        "oid": "710cc5e3b1ce37880b80da7bd388148e4cec1d68"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v2.json",
+        "mode": "100644",
+        "oid": "17ad22c5eae2cff50836cda48bbc7ca4bda8eced"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v3.json",
+        "mode": "100644",
+        "oid": "4a4aad8aeb0c54cd247caa3b163eaee7f73b01eb"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v4.json",
+        "mode": "100644",
+        "oid": "bb6cf18134e197b149bfc04cc97003c17e3f1f21"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v5.json",
+        "mode": "100644",
+        "oid": "dec44dacb68d7b4497bd5a5be6c18d41695cd052"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v6.json",
+        "mode": "100644",
+        "oid": "97b2c892a698dd1bc9af33a33e5295dc32d3a4c5"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v7.json",
+        "mode": "100644",
+        "oid": "da715df8fc8268227c0bdbd17926e788ef307e6f"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v8.json",
+        "mode": "100644",
+        "oid": "22d08c17163c5cc018774f2d04aed5529a4aa1b8"
+      },
+      {
+        "path": "test_sandbox_ui_integrated_d457_integrity_addendum_v9.json",
+        "mode": "100644",
+        "oid": "8ece2188ada1af50247e2c11fa700ed3c5afb6e1"
+      },
+      {
+        "path": "test_sandbox_web_smoke_nazk_authority_integrity.py",
+        "mode": "100644",
+        "oid": "6ee72c7aac90a36537a8f91af76ed0145561cc75"
+      },
+      {
+        "path": "test_sandbox_web_smoke_nazk_authority_v1.json",
+        "mode": "100644",
+        "oid": "29352763cf026fdd3d658aca2b9178ee32806e28"
+      },
+      {
+        "path": "test_supplier_classification.py",
+        "mode": "100644",
+        "oid": "a0e46a0fe65d1d639f7adc6df75f83f69b9e79bf"
+      },
+      {
+        "path": "test_supplier_classification_access.py",
+        "mode": "100644",
+        "oid": "9c01d46c0f93cc016588922460c23260a4f8647a"
+      },
+      {
+        "path": "test_supplier_classification_http.py",
+        "mode": "100644",
+        "oid": "5718f74295c10c7b933d93faf676c91516bd3185"
+      },
+      {
+        "path": "test_supplier_classification_integrity.py",
+        "mode": "100644",
+        "oid": "37f0890cd0e787e136205577cb915057d5a64336"
+      },
+      {
+        "path": "test_supplier_classification_v3_integrity.py",
+        "mode": "100644",
+        "oid": "76eebb280c09d9ef83e4fa1879ca46aa6474d76d"
+      },
+      {
+        "path": "test_supplier_filter_excel.py",
+        "mode": "100644",
+        "oid": "c9830af49770ccc9bd4f1a8ed7622f6bc632516c"
+      },
+      {
+        "path": "test_supplier_manual_classification.py",
+        "mode": "100644",
+        "oid": "8e25d784ddc0aeac507c9616abe3e87ca5d992ee"
+      },
+      {
+        "path": "test_supplier_manual_classification_v4_integrity.py",
+        "mode": "100644",
+        "oid": "338d089abd55a9226621b98d90a7cbb39f23e1fb"
+      },
+      {
+        "path": "test_supplier_scope_ui.py",
+        "mode": "100644",
+        "oid": "b2e77a5ed3f097416012c1acb4971a5454eefada"
+      },
+      {
+        "path": "test_supplier_xlsx_formatting.py",
+        "mode": "100644",
+        "oid": "68d964c48fdde492b21899bbcb12cd11b11c31cd"
+      },
+      {
+        "path": "test_task_type_filters.py",
+        "mode": "100644",
+        "oid": "9881ab78a5a192f87ade6520084db7b01000a726"
+      },
+      {
+        "path": "test_ui_final.py",
+        "mode": "100644",
+        "oid": "8b9954134876213bedfb7beb5e38a20970f6a339"
+      },
+      {
+        "path": "test_ui_improvements.py",
+        "mode": "100644",
+        "oid": "aaae3995951729b84ca6098d2f70ea31f4ce6303"
+      },
+      {
+        "path": "test_ui_tz2.py",
+        "mode": "100644",
+        "oid": "d745a08d3d77107d2accd3f4c08e8e617959ac32"
+      },
+      {
+        "path": "test_ui_tz3.py",
+        "mode": "100644",
+        "oid": "2e1756f3cd4aade4262aa0f08e45b763e5287549"
+      },
+      {
+        "path": "test_v27_live_filter_regressions.py",
+        "mode": "100644",
+        "oid": "2bfba32119dea9e9294e19eddd3c6b2893c40601"
+      },
+      {
+        "path": "test_violation_report_kpi_facets.py",
+        "mode": "100644",
+        "oid": "d2d0c50ccbf060e6d3b326a401f26d0d2f79e7e5"
+      },
+      {
+        "path": "tools/audit_nazk_strict_coverage_after_backfill.py",
+        "mode": "100644",
+        "oid": "3b55d65b57e30d0bc72198bae0753473f1651c64"
+      },
+      {
+        "path": "tools/backfill_nazk_safe_legacy_relations.py",
+        "mode": "100644",
+        "oid": "d62879913c679b0c5505b553a909006fa8cb9583"
+      },
+      {
+        "path": "tools/build_meddata_historical_manifest.py",
+        "mode": "100644",
+        "oid": "69678886e6035f7789e0d08d58c9641ac69b8d57"
+      },
+      {
+        "path": "tools/edr_preview_readonly.py",
+        "mode": "100644",
+        "oid": "beff2be1387f19170be45102964b801000151f00"
+      },
+      {
+        "path": "tools/make_pqm_q_favicon.py",
+        "mode": "100644",
+        "oid": "88e8f1aa684e56a5da49d6e62709d61f09ca44c3"
+      },
+      {
+        "path": "tools/meddata_historical_migration.py",
+        "mode": "100644",
+        "oid": "71689d2e743ded51982d5f9d06824bdee3539104"
+      },
+      {
+        "path": "tools/patch_amcu_protocol_template.py",
+        "mode": "100644",
+        "oid": "533e1c9a060a986211daf24aafbc95b142049c12"
+      },
+      {
+        "path": "tools/patch_amcu_short_accusative.py",
+        "mode": "100644",
+        "oid": "5f0ef2d402bab8383746f656b69b679ddc289721"
+      },
+      {
+        "path": "tools/reconcile_nazk_duplicate_cycles.py",
+        "mode": "100644",
+        "oid": "02b36353ddabb4f6414e1ccadde67cc4bd5678c2"
+      },
+      {
+        "path": "tools/review_officer_login_audit.py",
+        "mode": "100644",
+        "oid": "a77017da59a7c046d0036090e5a670ae26216257"
+      },
+      {
+        "path": "tools/run_ui_only_safe.py",
+        "mode": "100644",
+        "oid": "1738420592830f036be016736960c49c0226c58f"
+      },
+      {
+        "path": "tools/supplier_evidence_parity_v3.py",
+        "mode": "100644",
+        "oid": "7b0a12351f6bc23cc5ae48dc6cdc12f463ea61c3"
+      },
+      {
+        "path": "tools/supplier_evidence_shadow_v3.py",
+        "mode": "100644",
+        "oid": "d3c153d555faa32d33f360a62b299772fe237f58"
+      },
+      {
+        "path": "tools/supplier_evidence_shadow_v3_stage2b.py",
+        "mode": "100644",
+        "oid": "8923fdcf87283c574ca509a225d0a71917e99836"
+      },
+      {
+        "path": "tools/validate_amcu_followup.py",
+        "mode": "100644",
+        "oid": "9950d332c72d40a59db54b58a07fd6bb016654b7"
+      },
+      {
+        "path": "ui_action_summary.py",
+        "mode": "100644",
+        "oid": "7fe6c8efa316ad267086128a651fee454515f362"
+      },
+      {
+        "path": "uo_work_progress.py",
+        "mode": "100644",
+        "oid": "91c17ca912224c39d1a0349b33fd3e4b07e8e8bd"
+      },
+      {
+        "path": "uo_work_queue.py",
+        "mode": "100644",
+        "oid": "7de95a7d17479e57381eefd3a16d714fb31544b8"
+      },
+      {
+        "path": "violation_protocol_docx.py",
+        "mode": "100644",
+        "oid": "2098381cc5b1c8ce9163b784defe228095a5cba7"
+      },
+      {
+        "path": "violation_protocol_summary.py",
+        "mode": "100644",
+        "oid": "74dd30022c7cb78bfe4fca9dd93d68e1ebd973b4"
+      },
+      {
+        "path": "violation_text.py",
+        "mode": "100644",
+        "oid": "80eb2e5e2917333a5f01ba2c655ec3aa197705a2"
+      },
+      {
+        "path": "winner_decisions.py",
+        "mode": "100644",
+        "oid": "a6d794a1593d53cb05b8a0dea646889c24695170"
+      }
+    ]
+  }
+}

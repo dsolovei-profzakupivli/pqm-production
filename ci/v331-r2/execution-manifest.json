@@ -1,0 +1,125 @@
+{
+  "files": [
+    {
+      "path": "adapter-map.json",
+      "bytes": 8143,
+      "sha256": "bc37a3ad0c7f5348519d93676b7315f142951f3443fd85c09ac28d50cdf81c11"
+    },
+    {
+      "path": "adapters/browser_check.py",
+      "bytes": 14921,
+      "sha256": "5c4d2eb8afff25ae6db772694e570fdd4f669631ee3dbbc1966501aac5ef6d14"
+    },
+    {
+      "path": "adapters/browser_home.py",
+      "bytes": 9894,
+      "sha256": "500c0b7bc156dc5268b7651aa40adade9e1b33e12522ab67bc413360d64742f2"
+    },
+    {
+      "path": "adapters/child.py",
+      "bytes": 2583,
+      "sha256": "1e0b89b01c890e5a7153a8ea2e474207eaf17784b9b12d79ea7aa8dc3c771f4c"
+    },
+    {
+      "path": "adapters/positive_backend.py",
+      "bytes": 1522,
+      "sha256": "06d9f84a53066c3ae717063abab23588c181679f708da9ae1d623988f7a5aaab"
+    },
+    {
+      "path": "adapters/positive_browser.py",
+      "bytes": 5077,
+      "sha256": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3"
+    },
+    {
+      "path": "adapters/preview_backend.py",
+      "bytes": 1860,
+      "sha256": "d122de7e9ab91456d213f2aa07811a93bc70859cd5555673aaac5b11509b6874"
+    },
+    {
+      "path": "adapters/preview_client.py",
+      "bytes": 5170,
+      "sha256": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd"
+    },
+    {
+      "path": "adapters/reader_exact.py",
+      "bytes": 1523,
+      "sha256": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525"
+    },
+    {
+      "path": "adapters/resource_browser_home.py",
+      "bytes": 9924,
+      "sha256": "e30de0786dbce5da091b92b982aca6730dc7c898613ec0b2cfea4f960ea7282d"
+    },
+    {
+      "path": "adapters/resource_v4.py",
+      "bytes": 14162,
+      "sha256": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1"
+    },
+    {
+      "path": "adapters/run_checks.py",
+      "bytes": 1856,
+      "sha256": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0"
+    },
+    {
+      "path": "adapters/upgrade_phase.py",
+      "bytes": 9401,
+      "sha256": "b9d0e22863158bd07bddebf455d92273aec91f58090b22865830614ce57baabf"
+    },
+    {
+      "path": "adapters/v331r2_fixture.py",
+      "bytes": 10196,
+      "sha256": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b"
+    },
+    {
+      "path": "adapters/validate_contracts.py",
+      "bytes": 2102,
+      "sha256": "462db5f7dc1ea41980bcad011e323bf27f6b0d0ec332a29dcfd77e046fe0acc5"
+    },
+    {
+      "path": "closure.json",
+      "bytes": 71946,
+      "sha256": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130"
+    },
+    {
+      "path": "contract.json",
+      "bytes": 18598,
+      "sha256": "17747f17d4f2942f2bb785d713b11557b27fe005ddce06e484f62242d768f80e"
+    },
+    {
+      "path": "image-evidence.json",
+      "bytes": 313610,
+      "sha256": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c"
+    },
+    {
+      "path": "r2_host.py",
+      "bytes": 30793,
+      "sha256": "592bb003ae73465cc21e1200e510bc8e5c9446b0962ac7aa0043445e752dd85a"
+    },
+    {
+      "path": "r2_runtime.py",
+      "bytes": 17481,
+      "sha256": "2ba27193c72a40c5744f30dd8449edfc2e8192438cd589346a6b39f8ae4c8e37"
+    },
+    {
+      "path": "r2_scenarios.py",
+      "bytes": 13426,
+      "sha256": "01034685a274527ac8a5138394d98c9dfd95205cf1d75e5ae2df482db1fd25b4"
+    },
+    {
+      "path": "source-delta.json",
+      "bytes": 22206,
+      "sha256": "0b08f4631a7f94a6a84a46aadb7cd7dea6ca8b179233d8b238845267bf8469aa"
+    },
+    {
+      "path": "source-identity.json",
+      "bytes": 390139,
+      "sha256": "2d411d9194589b8d5d9c0ac65f9827d6cd22263acd8b946a0e023e2183758edf"
+    },
+    {
+      "path": "source.patch.b64",
+      "bytes": 589233,
+      "sha256": "d41850539edba0049b1d4763d72df776ea0bd9dfb93694af3fa3469b9e40cb0f"
+    }
+  ],
+  "count": 24
+}
