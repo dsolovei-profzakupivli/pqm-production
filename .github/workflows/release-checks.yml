@@ -1,15 +1,15 @@
 {
-  "name": "PQM V33.1-R2 addressed browser completion with two bound prior packages",
+  "name": "PQM V33.1-R2 prepare15 browser completion with two bound prior proofs",
   "on": {
     "workflow_dispatch": {
       "inputs": {
         "operation": {
           "type": "choice",
           "options": [
-            "v331-r2-browser-completion-linux"
+            "v331-r2-prepare15-browser-completion-linux"
           ],
           "required": true,
-          "default": "v331-r2-browser-completion-linux"
+          "default": "v331-r2-prepare15-browser-completion-linux"
         },
         "expected_ci_sha": {
           "type": "string",
@@ -41,7 +41,7 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ inputs.expected_ci_sha }}",
         "EXPECTED_CI_TREE": "${{ inputs.expected_ci_tree }}",
-        "R2_EXECUTION_SHA": "453fc35eb5b7418fe9088a6e9d5fa70ac3a2e34e67b517339371104078db34c1",
+        "R2_EXECUTION_SHA": "65c0f568767711a6f670944dba651d2991cf094b09376644ec199b5d32070294",
         "PYTHONDONTWRITEBYTECODE": "1"
       },
       "defaults": {
@@ -74,7 +74,7 @@
         {
           "name": "prepare",
           "id": "prepare",
-          "timeout-minutes": 5,
+          "timeout-minutes": 15,
           "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/r2_host.py\" prepare --root \"$RUN_ROOT\"",
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
@@ -143,7 +143,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v331-r2-browser-completion-${{ github.run_id }}-${{ github.run_attempt }}",
+            "name": "pqm-v331-r2-prepare15-${{ github.run_id }}-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/*",
             "if-no-files-found": "error",
             "retention-days": 90,

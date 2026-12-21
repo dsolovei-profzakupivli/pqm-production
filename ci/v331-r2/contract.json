@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v331-r2-browser-completion-linux",
-  "futureCIParent": "df0b756c1c2e90aa1f600761c2f05dd8d0e0e0ad",
+  "operation": "v331-r2-prepare15-browser-completion-linux",
+  "futureCIParent": "fa43c9a7d4e90b663f51ad202e92a50c5f2ac551",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v331-r2-browser-completion-linux-20261221",
+  "branch": "codex/v331-r2-prepare15-browser-completion-linux-20261221",
   "frozenSource": {
     "productTree": "8ab87c0848697f487b654cd3fe7f919ca4800a4e",
     "validationTree": "4b096abb6918f29e556b63fe36500c02d02dda45",

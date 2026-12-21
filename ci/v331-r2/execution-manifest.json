@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "Local browser completion successor; actual Linux NOT_RUN",
+  "scope": "Local infrastructure prepare15/timing/fail-closed collection; actual Linux NOT_RUN",
   "files": [
     {
       "path": "adapter-map.json",
@@ -84,8 +84,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 28457,
-      "sha256": "33a8fa083b6e5ad0d9dfd73b27ead4be9471742bb01f3d29b6570cb132a8b920"
+      "bytes": 28477,
+      "sha256": "05f2f590b9c8e0fc48b6a1e5054b3b9af1b398cf2ef5c81b0d42f7ec63b36059"
     },
     {
       "path": "image-evidence.json",
@@ -94,8 +94,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 35084,
-      "sha256": "33da5d3b25a85c6f6ed58f65042292ddf9e1e4f99cae68a00c4a88ea1dcad488"
+      "bytes": 40546,
+      "sha256": "d1e6f8dd624abaaf8c2d773e38f8c095459e11aec6a813482fa8f42a37a4aa66"
     },
     {
       "path": "r2_job_context.py",

@@ -1,6 +1,7 @@
 """Addressed dispatcher using unchanged CI-E1-R1 driver4 primary/always assessment."""
 from pathlib import Path
 from collections import Counter
+from contextlib import contextmanager
 import r2_prior
 import argparse,base64,hashlib,importlib,json,os,re,shutil,subprocess,sys,tarfile,threading,time,urllib.request,urllib.error,uuid
 HERE=Path(__file__).resolve().parent;CFG=json.loads((HERE/'contract.json').read_bytes());sys.dont_write_bytecode=True
@@ -22,38 +23,140 @@ def git_environment():
  if os.environ.get('GH_TOKEN'):
   env.update(GIT_CONFIG_COUNT='2',GIT_CONFIG_KEY_1='http.https://github.com/.extraheader',GIT_CONFIG_VALUE_1='AUTHORIZATION: basic '+base64.b64encode(('x-access-token:'+os.environ['GH_TOKEN']).encode()).decode())
  return env
+
+def prepare_event(root,stage,event,elapsed,exit_status=None,exit_kind='stage',error_type=None):
+ record={'phase':'prepare','stage':stage,'event':event,'utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'elapsedSeconds':round(elapsed,6),'exitStatus':exit_status,'exitStatusKind':exit_kind,'errorType':error_type}
+ print(json.dumps(record),flush=True)
+ fd=os.open(root/'evidence/PREPARE-PROGRESS.jsonl',os.O_WRONLY|os.O_CREAT|os.O_APPEND,0o600)
+ with os.fdopen(fd,'a',encoding='utf8')as f:f.write(json.dumps(record)+'\n');f.flush();os.fsync(f.fileno())
+
+@contextmanager
+def prepare_stage(root,stage):
+ owned(root);started=time.monotonic();state={'exitStatus':0,'exitStatusKind':'stage'}
+ prepare_event(root,stage,'START',0)
+ try:yield state
+ except BaseException as error:
+  code=getattr(error,'returncode',None);kind='subprocess'
+  if type(code)is not int:
+   code=state['exitStatus'];kind=state['exitStatusKind']
+   if type(code)is not int or code==0:code=1;kind='stage'
+  try:prepare_event(root,stage,'END',time.monotonic()-started,code,kind,type(error).__name__)
+  except Exception as diagnostic_error:
+   print(json.dumps({'phase':'prepare','stage':stage,'event':'DIAGNOSTIC_WRITE_FAIL','primaryErrorType':type(error).__name__,'diagnosticErrorType':type(diagnostic_error).__name__}),flush=True)
+  raise
+ else:prepare_event(root,stage,'END',time.monotonic()-started,0,state['exitStatusKind'])
+
+def preserve_prepare_failure(root,reason):
+ owned(root);progress=root/'evidence/PREPARE-PROGRESS.jsonl';events=[];invalid=0
+ if progress.is_file():
+  for line in progress.read_text(encoding='utf8').splitlines():
+   try:events.append(json.loads(line))
+   except ValueError:invalid+=1
+ record={'status':'FAIL','collectionStatus':'FAIL','owner':current(root),'reason':reason,'primaryPrepareFailurePreserved':True,'progressFile':'PREPARE-PROGRESS.jsonl'if progress.is_file()else None,'progressBytes':progress.stat().st_size if progress.is_file()else 0,'progressSHA256':sha(progress)if progress.is_file()else None,'lastPrepareEvent':events[-1]if events else None,'invalidOrTruncatedLines':invalid,'sourceIdentityStatus':'NOT_VERIFIED','workloadRuntimeCollection':'NOT_RUN','technicalPASS':False}
+ save(root/'evidence/PREPARE-COLLECTION.json',record)
+ save(root/'evidence/host/ALWAYS.json',record)
+ save(root/'evidence/host/CLEANUP.json',{'status':'NOT_RUN','reason':reason,'sourceIdentityStatus':'NOT_VERIFIED','primaryStatusesUnchanged':True})
+ return record
+
 def materialize(root):
- assert sys.platform.startswith('linux')and os.geteuid()==0;owned(root);workspace=Path(os.environ['GITHUB_WORKSPACE']);actual=git('rev-parse','HEAD').decode().strip();assert actual==os.environ['GITHUB_SHA']==os.environ['EXPECTED_CI_SHA'];assert git('rev-parse','HEAD^{tree}').decode().strip()==os.environ['EXPECTED_CI_TREE'];assert git('show','-s','--format=%P','HEAD').decode().strip()==CFG['futureCIParent']
- assert shutil.disk_usage(root).free>=30*1024**3,'HOST_DISK_RESERVE_30GIB';src=root/'source';src.mkdir();base=load(HERE/'source-delta.json');ident=load(HERE/'source-identity.json');by={e['path']:e for e in ident['productEntries']}
- token=os.environ['GH_TOKEN'];header='AUTHORIZATION: basic '+base64.b64encode(('x-access-token:'+token).encode()).decode();fetch_env={**os.environ,'GIT_CONFIG_COUNT':'2','GIT_CONFIG_KEY_0':'safe.directory','GIT_CONFIG_VALUE_0':str(workspace),'GIT_CONFIG_KEY_1':'http.https://github.com/.extraheader','GIT_CONFIG_VALUE_1':header}
- fetched=NATIVE_RUN(['git','fetch','--filter=blob:none','--no-tags','origin','00e64194429629c9730b9fc48f3e0744a5555c1e','2a81abdde120149860c1809b115428922a703fe9'],cwd=workspace,env=fetch_env,capture_output=True);assert fetched.returncode==0,'EXACT_BASELINE_FETCH_FAILED'
- entries=[]
- for row in git('ls-tree','-r','-z',base['baseAS']).split(b'\0'):
-  if row:
-   h,n=row.split(b'\t');mode,kind,oid=h.decode().split();entries.append({'path':n.decode(),'mode':mode,'oid':oid})
- assert len(entries)==1452
- def hydrate(rows,dest):
-  raw=NATIVE_RUN(['git','-c','safe.directory='+str(workspace),'cat-file','--batch'],cwd=workspace,env=git_environment(),input=('\n'.join(x['oid']for x in rows)+'\n').encode(),capture_output=True,check=True).stdout;at=0
-  for e in rows:
-   end=raw.index(b'\n',at);oid,kind,size=raw[at:end].decode().split();size=int(size);b=raw[end+1:end+1+size];at=end+2+size;assert kind=='blob'and oid==e['oid']and hashlib.sha1(b'blob '+str(size).encode()+b'\0'+b).hexdigest()==oid
-   p=(dest/e['path']).resolve();assert p.is_relative_to(dest.resolve());p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);p.chmod(0o755 if e['mode']=='100755'else 0o644)
- hydrate(entries,src);raw_patch=base64.b64decode((HERE/'source.patch.b64').read_bytes().strip(),validate=True);assert hashlib.sha256(raw_patch).hexdigest()==base['patchSHA256'];patch_path=root/'source.patch';patch_path.write_bytes(raw_patch)
- args=['-c','core.autocrlf=false','-c','core.eol=lf','-c','core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol','apply','--no-index','--whitespace=error-all'];git(*args,'--check',str(patch_path),cwd=src);git(*args,str(patch_path),cwd=src)
- for p in src.rglob('*'):
-  if p.is_file():p.chmod(0o555 if p.stat().st_mode&0o111 else 0o444);os.chown(p,0,0)
-  elif p.is_dir():p.chmod(0o555);os.chown(p,0,0)
- src.chmod(0o555);os.chown(src,0,0)
- proof=source(src,posix=False);save(root/'evidence/SOURCE-PRE.json',proof)
- closure=root/'closure';closure.mkdir()
- for mode,d in load(HERE/'closure.json').items():
-  assert git('rev-parse',d['ref']+'^{tree}').decode().strip()==d['tree'];hydrate(d['files'],closure/mode)
- for p in closure.rglob('*'):
-  if p.is_file():p.chmod(0o555 if p.stat().st_mode&0o111 else 0o444)
-  elif p.is_dir():p.chmod(0o555)
- closure.chmod(0o555)
- work=root/'work';work.mkdir();os.chown(work,10001,10001);work.chmod(0o700);save(work/'OWNER.json',current(root));os.chown(work/'OWNER.json',10001,10001)
- for n in ('containers','host'):(root/'evidence'/n).mkdir();os.chown(root/'evidence'/n,10001,10001)
- save(root/'evidence/PHASE-prepare.json',{'status':'PASS','owner':current(root),'source':proof,'closure':{k:{'ref':v['ref'],'files':len(v['files'])}for k,v in load(HERE/'closure.json').items()},'sourceCopies':1,'fullGitCopies':0})
+    with prepare_stage(root, 'runner-identity-and-source-setup'):
+        assert sys.platform.startswith('linux') and os.geteuid() == 0
+        owned(root)
+        workspace = Path(os.environ['GITHUB_WORKSPACE'])
+        actual = git('rev-parse', 'HEAD').decode().strip()
+        assert actual == os.environ['GITHUB_SHA'] == os.environ['EXPECTED_CI_SHA']
+        assert git('rev-parse', 'HEAD^{tree}').decode().strip() == os.environ['EXPECTED_CI_TREE']
+        assert git('show', '-s', '--format=%P', 'HEAD').decode().strip() == CFG['futureCIParent']
+        assert shutil.disk_usage(root).free >= 30 * 1024 ** 3, 'HOST_DISK_RESERVE_30GIB'
+        src = root / 'source'
+        src.mkdir()
+        base = load(HERE / 'source-delta.json')
+        ident = load(HERE / 'source-identity.json')
+        by = {e['path']: e for e in ident['productEntries']}
+        token = os.environ['GH_TOKEN']
+        header = 'AUTHORIZATION: basic ' + base64.b64encode(('x-access-token:' + token).encode()).decode()
+        fetch_env = {**os.environ, 'GIT_CONFIG_COUNT': '2', 'GIT_CONFIG_KEY_0': 'safe.directory', 'GIT_CONFIG_VALUE_0': str(workspace), 'GIT_CONFIG_KEY_1': 'http.https://github.com/.extraheader', 'GIT_CONFIG_VALUE_1': header}
+    with prepare_stage(root, 'pinned-source-and-historical-fetch') as timing:
+        fetched = NATIVE_RUN(['git', 'fetch', '--filter=blob:none', '--no-tags', 'origin', '00e64194429629c9730b9fc48f3e0744a5555c1e', '2a81abdde120149860c1809b115428922a703fe9'], cwd=workspace, env=fetch_env, capture_output=True)
+        timing['exitStatus'] = fetched.returncode
+        timing['exitStatusKind'] = 'subprocess'
+        assert fetched.returncode == 0, 'EXACT_BASELINE_FETCH_FAILED'
+    with prepare_stage(root, 'source-base-inventory'):
+        entries = []
+        for row in git('ls-tree', '-r', '-z', base['baseAS']).split(b'\x00'):
+            if row:
+                h, n = row.split(b'\t')
+                mode, kind, oid = h.decode().split()
+                entries.append({'path': n.decode(), 'mode': mode, 'oid': oid})
+        assert len(entries) == 1452
+
+    def hydrate(rows, dest):
+        label = 'source-hydration' if dest == src else 'historical-closure-' + dest.name
+        with prepare_stage(root, label + '-cat-file'):
+            raw = NATIVE_RUN(['git', '-c', 'safe.directory=' + str(workspace), 'cat-file', '--batch'], cwd=workspace, env=git_environment(), input=('\n'.join((x['oid'] for x in rows)) + '\n').encode(), capture_output=True, check=True).stdout
+            at = 0
+        with prepare_stage(root, label + '-write'):
+            for e in rows:
+                end = raw.index(b'\n', at)
+                oid, kind, size = raw[at:end].decode().split()
+                size = int(size)
+                b = raw[end + 1:end + 1 + size]
+                at = end + 2 + size
+                assert kind == 'blob' and oid == e['oid'] and (hashlib.sha1(b'blob ' + str(size).encode() + b'\x00' + b).hexdigest() == oid)
+                p = (dest / e['path']).resolve()
+                assert p.is_relative_to(dest.resolve())
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b)
+                p.chmod(493 if e['mode'] == '100755' else 420)
+    hydrate(entries, src)
+    with prepare_stage(root, 'source-patch-decode'):
+        raw_patch = base64.b64decode((HERE / 'source.patch.b64').read_bytes().strip(), validate=True)
+        assert hashlib.sha256(raw_patch).hexdigest() == base['patchSHA256']
+        patch_path = root / 'source.patch'
+        patch_path.write_bytes(raw_patch)
+    args = ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', '-c', 'core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol', 'apply', '--no-index', '--whitespace=error-all']
+    with prepare_stage(root, 'source-patch-check'):
+        git(*args, '--check', str(patch_path), cwd=src)
+    with prepare_stage(root, 'source-patch-apply'):
+        git(*args, str(patch_path), cwd=src)
+    with prepare_stage(root, 'source-readonly-permissions'):
+        for p in src.rglob('*'):
+            if p.is_file():
+                p.chmod(365 if p.stat().st_mode & 73 else 292)
+                os.chown(p, 0, 0)
+            elif p.is_dir():
+                p.chmod(365)
+                os.chown(p, 0, 0)
+        src.chmod(365)
+        os.chown(src, 0, 0)
+    with prepare_stage(root, 'source-identity-verification'):
+        proof = source(src, posix=False)
+        save(root / 'evidence/SOURCE-PRE.json', proof)
+    closure = root / 'closure'
+    closure.mkdir()
+    for mode, d in load(HERE / 'closure.json').items():
+        with prepare_stage(root, 'historical-closure-' + mode + '-identity'):
+            assert git('rev-parse', d['ref'] + '^{tree}').decode().strip() == d['tree']
+        hydrate(d['files'], closure / mode)
+    with prepare_stage(root, 'historical-closure-readonly-permissions'):
+        for p in closure.rglob('*'):
+            if p.is_file():
+                p.chmod(365 if p.stat().st_mode & 73 else 292)
+            elif p.is_dir():
+                p.chmod(365)
+        closure.chmod(365)
+    with prepare_stage(root, 'owned-runtime-setup-and-prepare-receipt'):
+        work = root / 'work'
+        work.mkdir()
+        os.chown(work, 10001, 10001)
+        work.chmod(448)
+        save(work / 'OWNER.json', current(root))
+        os.chown(work / 'OWNER.json', 10001, 10001)
+        for n in ('containers', 'host'):
+            (root / 'evidence' / n).mkdir()
+            os.chown(root / 'evidence' / n, 10001, 10001)
+        save(root / 'evidence/PHASE-prepare.json', {'status': 'PASS', 'owner': current(root), 'source': proof, 'closure': {k: {'ref': v['ref'], 'files': len(v['files'])} for k, v in load(HERE / 'closure.json').items()}, 'sourceCopies': 1, 'fullGitCopies': 0})
+
 def image(root):
  owned(root);doc=load(HERE/'image-evidence.json');spec=CFG['image'];chosen=next(i for i in doc['images']if i['image']==spec['image']);repo=spec['image'].split('@')[0].removeprefix('ghcr.io/');token=None;gets=[]
  def get(path,blob=False):
@@ -218,7 +321,15 @@ def phase(root,name):
  else:result=d.run_container(CFG['image']['image'],root/'evidence/containers'/name,root/'closure',p['memory'],p['cpus'])
  assert result['status']=='PASS';save(root/'evidence'/('PHASE-'+name+'.json'),{'status':'PASS','owner':current(root),'external':result})
 def collect(root):
- owned(root);d=driver(root);report=d.collect_existing(root/'evidence/containers');save(root/'evidence/host/ALWAYS.json',report)
+ owned(root)
+ try:prepared=load(root/'evidence/PHASE-prepare.json')
+ except (OSError,ValueError):prepared=None
+ expected_source=CFG['frozenSource']|{'files':1485,'identitySHA256':CFG['sourceIdentitySHA256']}
+ if not isinstance(prepared,dict)or prepared.get('status')!='PASS'or prepared.get('owner')!=current(root)or prepared.get('source')!=expected_source:
+  preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
+ if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
+  preserve_prepare_failure(root,'VALIDATION_DRIVER_UNAVAILABLE');raise RuntimeError('PREPARE_DIAGNOSTICS_PRESERVED_DRIVER_UNAVAILABLE')
+ d=driver(root);report=d.collect_existing(root/'evidence/containers');save(root/'evidence/host/ALWAYS.json',report)
  errors=[]
  for receipt in(root/'evidence/containers').rglob('EXTERNAL-RESULT.json'):
   state=load(receipt);id=state.get('containerId');name=state.get('container');assert re.fullmatch(r'pqm-v330-v3-[0-9a-f]{16}',name or'')and re.fullmatch('[0-9a-f]{64}',id or'')
@@ -282,7 +393,7 @@ def validate(root):
 def export(root):
  owned(root);error=None
  try:verdict=validate(root)
- except BaseException as e:error=repr(e);verdict={'status':'FAIL','owner':current(root),'error':error}
+ except BaseException as e:error=repr(e);verdict={'status':'FAIL','owner':current(root),'error':error};verdict['prepareDiagnostics']='PREPARE-COLLECTION.json'if(root/'evidence/PREPARE-COLLECTION.json').is_file()else None
  save(root/'evidence/PREUPLOAD-VERDICT.json',verdict);rows=[{'path':p.relative_to(root/'evidence').as_posix(),'bytes':p.stat().st_size,'sha256':sha(p)}for p in sorted((root/'evidence').rglob('*'))if p.is_file()and p.relative_to(root/'evidence').as_posix()not in ('MANIFEST.json','SEAL.sha256')];save(root/'evidence/MANIFEST.json',{'owner':current(root),'files':rows});seal=sha(root/'evidence/MANIFEST.json');(root/'evidence/SEAL.sha256').write_text(seal+'  MANIFEST.json\n');upload=root/'upload';upload.mkdir()
  with tarfile.open(upload/'evidence.tar.gz','w:gz')as t:t.add(root/'evidence',arcname='evidence')
  digest=sha(upload/'evidence.tar.gz');(upload/'evidence.tar.gz.sha256').write_text(digest+'  evidence.tar.gz\n');receipt={'owner':current(root),'archiveSHA256':digest,'manifestSHA256':seal,'members':len(rows),'status':verdict['status']};save(root/'export-receipt.json',receipt);shutil.copyfile(root/'export-receipt.json',upload/'export-receipt.json')
@@ -305,7 +416,8 @@ def final(root):
  print(json.dumps({'status':'PASS_ACTUAL_POSTUPLOAD_FINAL','verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
 def main():
  p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final','import-prior']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
- if a.phase=='prepare':materialize(root)
+ if a.phase=='prepare':
+  with prepare_stage(root,'materialization'):materialize(root)
  elif a.phase=='import-prior':import_prior(root)
  elif a.phase=='verify-image':image(root)
  elif a.phase=='retention':selfcheck(root)
