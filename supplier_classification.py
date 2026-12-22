@@ -384,5 +384,5 @@ def compact_presentation(result):
     country=country if country in _COUNTRIES else ''
     subject=result.get('effective_subject_type') or ('individual_entrepreneur' if result.get('subject_nature')=='fop' else 'legal_entity' if result.get('subject_nature')=='not_fop' else 'unknown')
     label={'legal_entity':'ЮО','individual_entrepreneur':'ФОП','physical_person':'ФО','individual':'ФО','person':'ФО'}.get(subject,result.get('effective_subject_type_label') if subject!='unknown' else 'Не визначено') or 'Не визначено'
-    return {'supplier_type_compact':label+' · '+(country or '—'),
+    return {'supplier_type_compact':label if subject == 'nonexistent' else label+' · '+(country or '—'),
             'registration_country_name':_COUNTRIES.get(country,{}).get('name_uk') or 'Країну реєстрації не визначено'}

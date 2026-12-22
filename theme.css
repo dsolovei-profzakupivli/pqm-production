@@ -325,3 +325,20 @@ html[data-theme="dark"] #applicationsView #officerCards>.officer-card:focus-visi
 html[data-pqm-environment="sandbox"] #schedulerJobs>.scheduler-job{background:var(--surface)!important;color:var(--ink)}
 @media(max-width:1100px){#schedulerJobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#schedulerJobs{grid-template-columns:1fr}.google-reader-metrics{grid-template-columns:1fr 1fr}}
+/* V33.1 additions use the same paired tokens in both themes. */
+#googleReaderDialog[open].pqm-modal-shell:not(.v331-reader-has-items){height:fit-content!important}
+#googleReaderDialog:not(.v331-reader-has-items)>form.pqm-modal-frame{height:auto!important}
+:is(.v331-coverage-count,.v331-refresh-statistics,.v331-secondary-sync){background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.v331-operational-dialog,.v331-operational-dialog>form>header,.v331-operational-dialog>form>footer{background:var(--surface);color:var(--ink)}
+.v331-operational-dialog>form>header{border-bottom:1px solid var(--line)}
+.v331-operational-dialog>form>footer{border-top:1px solid var(--line)}
+.v331-operational-dialog .operational-inline-form{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.v331-operational-dialog :is(input,select,textarea){background:var(--control-bg);color:var(--ink);border-color:var(--control-border)}
+.v331-operational-dialog :is(input,select,textarea,button):focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+:is(.v331-record-choices,.v331-sheet-summary) th{background:var(--soft);color:var(--ink)}
+:is(.v331-record-choices,.v331-sheet-summary) :is(th,td){border-bottom:1px solid var(--line)}
+:is(.v331-record-choices,.v331-secondary-sync) summary{color:var(--ink)}
+#suppliersView .module-kpis~.supplier-toolbar{background:var(--surface);color:var(--ink)}
+.v331-operational-dialog .operational-table summary{color:var(--ink);background:var(--surface)}
+.v331-operational-dialog .operational-table ::-webkit-scrollbar-thumb,#googleReaderRows::-webkit-scrollbar-thumb{background:var(--scroll-thumb)}
+.v331-operational-dialog .operational-table ::-webkit-scrollbar-track,#googleReaderRows::-webkit-scrollbar-track{background:var(--scroll-track)}

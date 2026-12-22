@@ -109,6 +109,8 @@ def effective(con, username, base):
     return {'code':code,'base_role':base,'active':True,'permissions':rights}
 
 def permission_key(method,path):
+    if re.fullmatch(r'/api/operational-tasks/[a-f0-9]{32}/historical-proof',path):
+        return 'tasks.identity.correct'
     if method in {'GET','POST'} and path in {'/api/framework-registry/export.xlsx','/api/framework-registry/export-count'}:return 'frameworks.read'
     if method=='GET' and path=='/api/framework-registry':return 'frameworks.read'
     if method=='GET' and path in {'/api/edr-monitoring','/api/suppliers-registry-risk-counts','/api/suppliers-registry/export.xlsx','/api/google-writer/status'}:

@@ -163,6 +163,8 @@ function install(){
   desired.forEach(({table,key,toolbar})=>{if(toolbar.querySelector(`.system-width-button[data-table-key="${CSS.escape(key)}"]`))return;const button=document.createElement('button');button.type='button';button.className='ghost icon-button system-width-button';button.textContent='▥';button.title='Налаштувати колонки';button.setAttribute('aria-label','Налаштувати колонки');button.dataset.tableKey=key;button.onclick=()=>edit(table,key);toolbar.append(button)})
 }
 function toolbarForFallback(table){
+ const heading=table.closest('.operational-registry-list')?.querySelector('h4');
+ if(heading){heading.classList.add('v331-record-heading');return heading}
  let toolbar=table.previousElementSibling;
  if(!toolbar?.classList.contains('system-width-toolbar')){toolbar=document.createElement('div');toolbar.className='system-width-toolbar';table.before(toolbar)}
  return toolbar;

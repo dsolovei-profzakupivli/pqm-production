@@ -31,7 +31,7 @@
  const supplierHost=document.createElement('div');supplierHost.className='pqm-supplier-selection';$('#suppliersView .module-heading').append(supplierHost);
  const suppliers=selectionView({prefix:'supplierRegistry',host:supplierHost,selection:supplierRegistrySelectedCodes,total:()=>supplierRegistrySelectionTotal,
   capture:()=>({fields:values(document.querySelectorAll('#suppliersView .supplier-filter-field input,#suppliersView .supplier-filter-field select')),page:supplierRegistryPage,risk:supplierRegistryRisk}),
-  restoreState:s=>{restore(s.fields);supplierRegistryPage=s.page;supplierRegistryRisk=s.risk;renderSupplierScopeFilters()},resetPage:()=>{supplierRegistryPage=1},load:()=>loadQualifiedSuppliersFiltered(),refresh:()=>updateSupplierRegistrySelection(),boxes:'#supplierRegistryBody .supplier-registry-check'});
+  restoreState:s=>{restore(s.fields);restoreSupplierRegistryModel({supplierRegistryPage:s.page,supplierRegistryRisk:s.risk});renderSupplierScopeFilters()},resetPage:()=>{supplierRegistryPage=1},load:()=>loadQualifiedSuppliersFiltered(),refresh:()=>updateSupplierRegistrySelection(),boxes:'#supplierRegistryBody .supplier-registry-check'});
  const old=$('#supplierRegistrySelectionInfo');if(old)old.classList.add('pqm-visually-hidden');
  window.PqmPracticalSelection={frameworks,suppliers};
 })();

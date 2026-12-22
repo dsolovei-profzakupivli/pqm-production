@@ -92,6 +92,7 @@ def _v329_complete_supplier_nazk_check(
     timestamp: str | None = None,
 ) -> dict:
     """Finish a supplier-level check; never changes qualifications or submissions."""
+    if not con.in_transaction:con.execute('BEGIN IMMEDIATE')
     result = str(result or "").strip().lower()
     if result not in {"refuted", "confirmed"}:
         raise ValueError("Оберіть результат: Спростовано або Підтверджено")
@@ -108,6 +109,7 @@ def _v329_complete_supplier_nazk_check(
         raise ValueError("Перевірку вже завершено з іншим результатом")
     if row["workflow_status"] != "waiting_response":
         raise ValueError("Завершити можна лише перевірку, що очікує відповідь")
+    if result=='refuted':nazk_v33.require_refuted(con,check_id)
     timestamp = timestamp or now_iso()
     con.execute(
         """UPDATE supplier_nazk_checks SET workflow_status='completed',result=?,completed_at=?,

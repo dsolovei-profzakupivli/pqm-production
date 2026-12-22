@@ -83,6 +83,10 @@ def init_reference_tables(db_path):
         """)
         import nazk_v33
         if nazk_v33.enabled(): con.execute("CREATE INDEX IF NOT EXISTS ix_nazk_v33_normalized ON nazk_registry(NORMALIZE_NAME(full_name))")
+        columns={row[1] for row in con.execute('PRAGMA table_info(reference_sync_state)')}
+        for column in ('pending_receipt_json','last_success_receipt_json'):
+            if column not in columns:
+                con.execute(f"ALTER TABLE reference_sync_state ADD COLUMN {column} TEXT NOT NULL DEFAULT '{{}}'")
         for source in ("nazk", "amcu"):
             con.execute("INSERT OR IGNORE INTO reference_sync_state(source) VALUES (?)", (source,))
         amcu_dates = [(normalized, key) for key, value in con.execute("SELECT row_key,decision_date FROM amcu_registry") if (normalized := _date_iso(value)) != (value or "")]
@@ -130,6 +134,12 @@ def reference_status(db_path, *, lease_owner=None):
     with _database_connection(db_path) as con:
         con.row_factory = sqlite3.Row
         result = {r["source"]: dict(r) for r in con.execute("SELECT * FROM reference_sync_state")}
+    for item in result.values():
+        for column, public in [('pending_receipt_json','progress_receipt'),('last_success_receipt_json','last_success')]:
+            raw=item.pop(column, '{}')
+            receipt=json.loads(raw or '{}')
+            receipt.pop('owner',None)
+            item[public]=receipt
     key = str(Path(db_path).resolve())
     nazk = result.get("nazk", {})
     if nazk.get("status") == "running":
@@ -258,6 +268,19 @@ def refresh_nazk(db_path, on_complete=None, on_error=None, *, lease_owner=None):
                 import scheduler_runtime
                 scheduler_runtime.require_current_lease(con, "nazk_registry", lease_owner)
             con.execute("PRAGMA defer_foreign_keys=ON")
+            import hashlib
+            def business_hash(values):
+                # Persisted business fields only; raw transport metadata excluded.
+                return hashlib.sha256(json.dumps(list(values)[:-1],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+            previous={str(r[0]):business_hash(r) for r in con.execute('SELECT * FROM nazk_registry')}
+            incoming={str(r[0]):business_hash(r) for r in rows}
+            common=previous.keys() & incoming.keys()
+            changed=sum(previous[i]!=incoming[i] for i in common)
+            receipt={'owner':lease_owner,'at':_now(),'registry':{
+                'before':len(previous),'added':len(incoming.keys()-previous.keys()),'updated':changed,
+                'removed':len(previous.keys()-incoming.keys()),'unchanged':len(common)-changed,'after':len(incoming)}}
+            con.execute('UPDATE reference_sync_state SET pending_receipt_json=? WHERE source=\'nazk\'',
+                        (json.dumps(receipt,ensure_ascii=False),))
             # Legacy schemas fail closed if a linked source vanishes. The
             # explicit evidence-FK migration allows disappearance without
             # deleting historical links or presenting old rows as current.

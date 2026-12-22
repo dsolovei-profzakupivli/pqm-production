@@ -639,7 +639,7 @@
 
   function renderDistribution(totals,filters){
     const field=distributionGroup.value, groups=new Map();
-    const entities={nonexistent:'Неіснуючі суб’єкти господарювання',individual_entrepreneur:'ФОП',legal_entity:'ЮО та інші',foreign_legal_entity:'Нерезидент',unknown:'Не визначено'};
+    const entities={nonexistent:'Неіснуючі / тестові',individual_entrepreneur:'ФОП',legal_entity:'ЮО та інші',foreign_legal_entity:'Нерезидент',unknown:'Не визначено'};
     const reviewOnly=field==='review_officer';
     for(const row of statistics){
       const key=String((field==='protocol_officer'?row.protocol_card_officer_key||row[field]:row[field])||'');

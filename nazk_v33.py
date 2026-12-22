@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from datetime import date, datetime, timezone
 
 _reader_storage_only = ContextVar('pqm_reader_storage_only', default=False)
+PRODUCT_V33_BUSINESS = True  # Release capability, independent of deployment mode.
 
 
 @contextmanager
@@ -23,7 +24,24 @@ def reader_storage_only():
 
 
 def enabled():
-    return os.environ.get('PQM_SANDBOX') == '1'
+    return PRODUCT_V33_BUSINESS
+
+
+def require_ready(con):
+    """Readiness is a startup/storage invariant, never a legacy fallback switch."""
+    required={'google_reader_current','google_reader_last','nazk_v33_facts','nazk_v33_proofs',
+              'application_manager_observations_v33','application_manager_adoptions_v33','nazk_refresh_required_v33'}
+    tables={r[0]for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not required.issubset(tables):
+        raise ValueError('Структура V33 не готова; потрібна штатна ініціалізація')
+    indexes={'ix_nazk_v33_proof_person','ix_nazk_v33_proof_local','ix_nazk_v33_certificate',
+             'ix_nazk_v33_local_certificate','ux_nazk_v33_proof','ix_nazk_v33_normalized',
+             'ix_nazk_v33_tasks_code','ix_nazk_v33_contract_code','ix_nazk_v33_checks_person'}
+    if not indexes.issubset({r[0]for r in con.execute("SELECT name FROM sqlite_master WHERE type='index'")}):
+        raise ValueError('Індекси V33 не готові; потрібна штатна ініціалізація')
+    for table,columns in [('google_reader_current',{'plan_json'}),('reference_sync_state',{'pending_receipt_json','last_success_receipt_json'})]:
+        if not columns.issubset({r[1]for r in con.execute('PRAGMA table_info('+table+')')}):
+            raise ValueError('Структура V33 не готова; потрібна штатна ініціалізація')
 
 
 def now():
@@ -143,59 +161,297 @@ def matches(con, person):
     return result
 
 
-def same_person(check, current):
+def corrected_identity(con, manager_id, old_tax):
+    """Only explicit, documented same-person corrections form an identity alias."""
+    if manager_id is None or not old_tax:
+        return False
+    manager_row=con.execute('SELECT manager_tax_id FROM supplier_managers WHERE id=?',(manager_id,)).fetchone()
+    if not manager_row or tax(manager_row[0])==old_tax:
+        return False
+    value=old_tax
+    for row in con.execute("SELECT metadata FROM operational_task_events WHERE event_type='manager_identity_admin_corrected' AND json_extract(metadata,'$.manager_id')=? ORDER BY id",(manager_id,)):
+        proof=json.loads(row[0]).get('_protected',{})
+        if (proof.get('same_person_confirmed') is True and re.fullmatch(r'https?://[^\s]+',str(proof.get('identity_document_url')or''))
+                and proof.get('old')==value):
+            value=tax(proof.get('new'))
+    return value!=old_tax and value==tax(manager_row[0])
+
+
+def same_person(check, current, con=None):
     if not current or name(check.get('manager_name')) != name(current.get('manager_name')):
         return False
     left, right = tax(check.get('person_tax_id')), tax(current.get('manager_tax_id'))
     if left and right:
-        return left == right
+        return left == right or bool(con is not None and check.get('manager_id')==current['id'] and corrected_identity(con,current['id'],left))
     return check.get('manager_id') is not None and check['manager_id'] == current['id']
+
+
+def proof_tax_sql():
+    return """COALESCE((SELECT json_extract(e.details_json,'$._protected.new_tax_id')
+      FROM supplier_nazk_check_events e JOIN json_each(e.details_json,'$.proof_ids') pi
+        ON pi.value=p.id WHERE e.check_id=p.check_id AND e.event_type='proof_identity_confirmed'
+      ORDER BY e.id DESC LIMIT 1),p.tax_id)"""
+
+
+def proof_identity_keys(con, check_id):
+    # Production's legacy schema need not have the optional V33 proof table.
+    # Legacy documentary bindings still require explicit identity confirmation.
+    has_proofs=con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nazk_v33_proofs'").fetchone()
+    keys={r[0] for r in con.execute('SELECT '+proof_tax_sql()+' FROM nazk_v33_proofs p WHERE p.check_id=?',(check_id,))} if has_proofs else set()
+    row=con.execute("SELECT c.person_tax_id FROM supplier_nazk_checks c JOIN supplier_nazk_check_documents d ON d.check_id=c.id WHERE c.id=? AND d.document_type IN ('qualification_certificate','documentary_refutation') LIMIT 1",(check_id,)).fetchone()
+    if row:keys.add(tax(row[0]))
+    return keys
 
 
 def coverage(con, code, current, records):
     if not current:
         return {str(r['source_id']): [] for r in records}
     ident = trusted_tax(current)
-    scopes = [("supplier_code=? AND manager_id=? AND tax_id='' AND person_name=?",
+    effective_tax = proof_tax_sql()
+    scopes = [("supplier_code=? AND manager_id=? AND "+effective_tax+"='' AND person_name=?",
                [code, current['id'], name(current['manager_name'])])]
     if ident:
-        scopes.append(('person_name=? AND tax_id=?', [name(current['manager_name']), ident]))
+        scopes.append(('person_name=? AND '+effective_tax+'=?', [name(current['manager_name']), ident]))
     proofs = []
     sources = [str(r['source_id']) for r in records]
     for predicate, args in scopes:
         # One latest verified certificate dominates earlier certificates for the
         # same established identity; per-record exceptions remain individually scoped.
-        proofs.extend(dict(r) for r in con.execute('SELECT * FROM nazk_v33_proofs WHERE '+predicate+
+        proofs.extend(dict(r) for r in con.execute('SELECT p.*,'+effective_tax+' AS effective_tax FROM nazk_v33_proofs p WHERE '+predicate+
             " AND kind='certificate' ORDER BY certificate_date DESC,id DESC LIMIT 1", args))
         for offset in range(0, len(sources), 500):
             part = sources[offset:offset+500]
-            proofs.extend(dict(r) for r in con.execute('SELECT * FROM nazk_v33_proofs WHERE '+predicate+
+            proofs.extend(dict(r) for r in con.execute('SELECT p.*,'+effective_tax+' AS effective_tax FROM nazk_v33_proofs p WHERE '+predicate+
                 " AND kind IN ('person_mismatch','missing_date_certificate') AND source_id IN ("+
                 ','.join('?' for _ in part)+')', [*args, *part]))
-    # Existing verified qualification certificates are readable evidence, not a
-    # migration that assigns new factual results or rewrites legacy history.
+    # Explicit documentary types only. Legacy free text/refuted alone is not proof.
+    # Cross-supplier reuse requires the current person's independently verified tax.
     rows = con.execute('''SELECT c.*,d.document_date,d.url,d.created_by document_actor
       FROM supplier_nazk_checks c JOIN supplier_nazk_check_documents d ON d.check_id=c.id
-      WHERE c.manager_name<>'' AND c.supplier_code=? AND d.document_type='qualification_certificate'
-        AND c.workflow_status='completed' AND c.result='refuted' ''', (code,))
+      WHERE c.manager_name<>'' AND (c.supplier_code=? OR
+        (?<>'' AND c.person_tax_id=? AND NORMALIZE_NAME(c.manager_name)=?))
+        AND d.document_type IN ('qualification_certificate','documentary_refutation')
+        AND c.workflow_status='completed' AND c.result='refuted' ''',
+        (code, ident, ident, name(current['manager_name'])))
     for raw in rows:
         row = dict(raw)
-        if same_person(row, current) and row['document_actor'] and row['url'] and day(row['document_date']):
+        if (not corrected_identity(con,row['manager_id'],tax(row.get('person_tax_id')))
+                and same_person(row, current, con) and row['document_actor'] and row['url'] and day(row['document_date'])):
             proofs.append({'id': 'qualification:' + str(row['id']), 'kind': 'certificate',
                            'certificate_date': row['document_date'], 'source_id': '', 'fingerprint': ''})
+    # A corrected identifier cannot keep lending unreviewed proofs under its old
+    # key. Only explicitly confirmed proof bindings move; history rows stay intact.
+    proofs=[p for p in proofs if not corrected_identity(con,p.get('manager_id'),p.get('effective_tax',p.get('tax_id','')))]
     result = {}
     for record in records:
         source = str(record['source_id'])
         decision = day(record.get('sentence_date'))
         covered = []
         for proof in proofs:
-            if proof['kind'] == 'certificate' and decision and decision < day(proof['certificate_date']):
+            if proof_covers(proof, record):
                 covered.append(proof['id'])
-            elif proof['kind'] in ('person_mismatch', 'missing_date_certificate'):
-                if proof['source_id'] == source and proof['fingerprint'] == fingerprint(record):
-                    covered.append(proof['id'])
         result[source] = covered
     return result
+
+
+def proof_covers(proof, record):
+    """One shared rule for persisted coverage and the read-only form preview."""
+    decision = day(record.get('sentence_date'))
+    if proof['kind'] == 'certificate':
+        return bool(decision and decision < day(proof.get('certificate_date')))
+    return (proof['kind'] in ('person_mismatch', 'missing_date_certificate')
+            and str(proof['source_id']) == str(record['source_id'])
+            and proof['fingerprint'] == fingerprint(record))
+
+
+def historical_coverage(con, covered, current_check, task_created_at):
+    def earlier(value):
+        if not value or not task_created_at:
+            return False
+        try:
+            left,right=datetime.fromisoformat(value),datetime.fromisoformat(task_created_at)
+            # A date-only historical value establishes order only on another day.
+            if len(value)==10 or left.tzinfo is None or right.tzinfo is None:
+                return left.date()<right.date()
+            return left<right
+        except (TypeError,ValueError):
+            return False
+    references = {}
+    for source, ids in covered.items():
+        previous = []
+        for proof_id in ids:
+            if str(proof_id).startswith('qualification:'):
+                cid = int(str(proof_id).split(':')[1])
+                verified_at = None
+            else:
+                row = con.execute('SELECT check_id,created_at FROM nazk_v33_proofs WHERE id=?', (proof_id,)).fetchone()
+                cid = row[0] if row else None
+                verified_at = row[1] if row else None
+            prior = con.execute('SELECT completed_at FROM supplier_nazk_checks WHERE id=?',(cid,)).fetchone() if cid else None
+            if cid is not None and cid != current_check and (earlier(verified_at) or prior and earlier(prior[0])):
+                previous.append({'check_id': cid, 'proof_id': proof_id})
+        if not previous:
+            return None
+        references[source] = previous
+    return {'records': references} if references else None
+
+
+def historical_records(con, check):
+    frozen = check_records(con, check['id'])
+    if frozen:
+        return frozen
+    # Read existing linked IDs only; never populate/overwrite a completed snapshot.
+    import nazk_registry_evidence
+    return [nazk_registry_evidence.project_decree_fields(dict(r)) for r in con.execute(
+        'SELECT r.* FROM nazk_registry r JOIN supplier_nazk_check_matches m ON m.nazk_source_id=r.source_id WHERE m.check_id=? ORDER BY r.source_id', (check['id'],))]
+
+
+def historical_context(con, task_id):
+    raw = con.execute("SELECT t.*,c.id check_id,c.manager_id,c.manager_name,c.person_tax_id,c.workflow_status,c.result FROM operational_tasks t JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER) WHERE t.id=? AND t.task_type='nazk_check'", (task_id,)).fetchone()
+    if not raw or raw['status'] != 'completed' or raw['workflow_status'] != 'completed' or raw['result'] != 'refuted':
+        raise ValueError('Уточнення призначене для завершеної спростованої перевірки НАЗК')
+    check = dict(raw);check['id'] = check['check_id']
+    evidence = [dict(r) for r in con.execute('SELECT * FROM supplier_nazk_check_evidence WHERE check_id=? ORDER BY id', (check['id'],))]
+    documents = [dict(r) for r in con.execute('SELECT * FROM supplier_nazk_check_documents WHERE check_id=? ORDER BY id', (check['id'],))]
+    records = historical_records(con, check)
+    latest=con.execute("SELECT details_json FROM supplier_nazk_check_events WHERE check_id=? AND event_type='historical_evidence_clarified' ORDER BY id DESC LIMIT 1",(check['id'],)).fetchone()
+    details=json.loads(latest[0]) if latest else {}
+    protected=details.get('_protected',{})
+    # Current form defaults only. Full reasons/authorship/history stay audit-only.
+    clarification={key:details.get(key) for key in ('original_evidence_id','original_document_id')}
+    clarification.update({key:protected.get(key,'') for key in ('document_number','document_url','proof_kind','certificate_date')})
+    clarification['suggested_tax_id']=protected.get('tax_id','')
+    return {'task_id': task_id, 'version': raw['version'], 'check_id': check['id'],
+            'manager_id': check['manager_id'], 'manager_name': check['manager_name'],
+            'historical_tax_id': check['person_tax_id'] or '', 'last_clarification':clarification,
+            'evidence': evidence, 'documents': documents,
+            'records': [{**r, 'fact_fingerprint': fingerprint(r)} for r in records]}
+
+
+def clarify_historical_evidence(con, task_id, payload, actor):
+    """Protected append-only supplement. Caller enforces admin correction permission."""
+    if not isinstance(payload,dict):
+        raise ValueError('Потрібен об’єкт параметрів уточнення')
+    if not con.in_transaction:
+        con.execute('BEGIN IMMEDIATE')
+    context = historical_context(con, task_id)
+    if (not {'expected_version','expected_manager_id','expected_tax_id'}.issubset(payload)
+            or type(payload.get('expected_version')) is not int or payload.get('expected_version') != context['version']
+            or payload.get('expected_manager_id') != context['manager_id']
+            or payload.get('expected_tax_id') != context['historical_tax_id']):
+        raise ValueError('Дані змінилися. Оновіть картку перед уточненням.')
+    ident = tax(payload.get('historical_tax_id'))
+    reason = str(payload.get('reason') or '').strip()
+    if (not ident or len(set(ident)) == 1 or payload.get('identity_verified') is not True
+            or payload.get('same_person_confirmed') is not True or not reason or len(reason) > 2000):
+        raise ValueError('Документально підтвердьте ту саму історичну особу, РНОКПП та підставу уточнення')
+    if any(key!=ident for key in proof_identity_keys(con,context['check_id'])):
+        raise ValueError('Для зміни особи раніше підтверджених доказів спочатку виконайте захищену адміністративну корекцію РНОКПП')
+    evidence_id = payload.get('original_evidence_id')
+    document_id = payload.get('original_document_id')
+    original = next((r for r in context['evidence'] if type(evidence_id) is int and r['id'] == evidence_id), None)
+    document = next((r for r in context['documents'] if type(document_id) is int and r['id'] == document_id), None)
+    if bool(original) == bool(document):
+        raise ValueError('Оберіть один первинний доказ цієї перевірки')
+    url = str(payload.get('reference_url') or '').strip()
+    number = str(payload.get('document_number') or '').strip()
+    kind = payload.get('proof_kind')
+    certificate = day(payload.get('certificate_date'))
+    if not re.fullmatch(r'https?://[^\s]+', url) or not number or len(number) > 500:
+        raise ValueError('Зазначте фактичні номер та посилання на документ')
+    if kind not in ('certificate', 'person_mismatch') or (kind == 'certificate' and not certificate):
+        raise ValueError('Підтвердьте вид та фактичну дату довідки')
+    selected = payload.get('record_ids') or []
+    if not isinstance(selected, list) or any(not isinstance(v, str) for v in selected):
+        raise ValueError('Некоректний перелік записів')
+    records = {str(r['source_id']): r for r in context['records']}
+    if not set(selected).issubset(records):
+        raise ValueError('Запис не належить історичній перевірці')
+    individual = kind == 'person_mismatch' or payload.get('approve_missing_date') is True
+    expected=payload.get('record_fingerprints') or {}
+    if not isinstance(expected,dict):
+        raise ValueError('Некоректні контрольні відбитки записів')
+    if individual and (not selected or any(expected.get(i) != fingerprint(records[i]) for i in selected)):
+        raise ValueError('Реквізити запису змінилися; перегляньте та погодьте їх повторно')
+    if kind == 'certificate' and payload.get('approve_missing_date') is True and any(day(records[i].get('sentence_date')) for i in selected):
+        raise ValueError('Окреме погодження стосується лише записів без достовірної дати')
+    import nazk_evidence
+    new_evidence = nazk_evidence.add_evidence(con, context['check_id'], {
+        'source': 'other', 'response_date': certificate, 'incoming_number': number,
+        'reference_url': url, 'document_reference': str(payload.get('document_reference') or 'Уточнений історичний доказ'),
+        'information_result': 'refutes', 'summary': 'Уточнено історичний доказ; підстава у захищеній історії', 'comment': ''}, actor, post_close=True, source_task_id=task_id)
+    entries = [('', '', kind)] if kind == 'certificate' else [(i, fingerprint(records[i]), kind) for i in sorted(set(selected))]
+    if kind == 'certificate' and payload.get('approve_missing_date') is True:
+        entries += [(i, fingerprint(records[i]), 'missing_date_certificate') for i in sorted(set(selected))]
+    proof_ids = []
+    for source, digest, proof_kind in entries:
+        con.execute('''INSERT OR IGNORE INTO nazk_v33_proofs(check_id,supplier_code,manager_id,person_name,tax_id,
+          kind,certificate_date,source_id,fingerprint,document_url,evidence_id,actor,created_at,comment)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+          (context['check_id'], con.execute('SELECT supplier_code FROM supplier_nazk_checks WHERE id=?', (context['check_id'],)).fetchone()[0],
+           context['manager_id'], name(context['manager_name']), ident, proof_kind, certificate, source, digest, url,
+           new_evidence, actor, now(), reason))
+        proof_ids.append(con.execute('SELECT id FROM nazk_v33_proofs WHERE check_id=? AND kind=? AND source_id=? AND fingerprint=? AND document_url=? AND certificate_date=?',
+            (context['check_id'], proof_kind, source, digest, url, certificate)).fetchone()[0])
+    details = {'original_evidence_id': evidence_id if original else None, 'original_document_id': document_id if document else None,
+               'evidence_id': new_evidence, 'proof_ids': proof_ids,
+               '_protected': {'tax_id': ident, 'reason': reason, 'document_number': number, 'document_url': url,
+                              'proof_kind':kind,'certificate_date':certificate}}
+    event(con, context['check_id'], 'historical_evidence_clarified', actor, details)
+    if any(con.execute('SELECT tax_id FROM nazk_v33_proofs WHERE id=?', (i,)).fetchone()[0] != ident for i in proof_ids):
+        event(con, context['check_id'], 'proof_identity_confirmed', actor,
+              {'proof_ids': proof_ids, '_protected': {'new_tax_id': ident, 'reason': reason, 'identity_document_url': url}})
+    import operational_tasks as ops
+    ops._event(con, task_id, 'historical_evidence_clarified', actor, metadata=details)
+    con.execute('UPDATE operational_tasks SET version=version+1,updated_at=? WHERE id=?', (now(), task_id))
+    return ops.detail(con, task_id)
+
+
+def preview_coverage(con, task_id, payload):
+    """No writes; preview and saved certificate coverage share proof_covers."""
+    if not isinstance(payload,dict):
+        raise ValueError('Потрібен об’єкт параметрів охоплення')
+    import operational_tasks as ops
+    task = ops.detail(con, task_id)
+    if payload.get('expected_version') != task['version']:
+        raise ValueError('Картка змінилася; оновіть дані перед спростуванням')
+    records = task.get('nazk_records') or []
+    proof = {'kind': payload.get('proof_kind'), 'certificate_date': payload.get('certificate_date')}
+    covered = [str(r['source_id']) for r in records if proof['kind'] == 'certificate' and proof_covers(proof, r)]
+    selected=payload.get('record_ids') or []
+    if not isinstance(selected,list) or any(not isinstance(i,str) for i in selected):
+        raise ValueError('Некоректний перелік записів')
+    if proof['kind']=='person_mismatch' or payload.get('approve_missing_date') is True:
+        by_id={str(r['source_id']):r for r in records}
+        expected=payload.get('record_fingerprints') or {}
+        if not isinstance(expected,dict) or any(i not in by_id or expected.get(i)!=fingerprint(by_id[i]) for i in selected):
+            raise ValueError('Реквізити запису змінилися; перегляньте та погодьте їх повторно')
+        if proof['kind']=='certificate' and any(day(by_id[i].get('sentence_date')) for i in selected):
+            raise ValueError('Окреме погодження стосується лише записів без достовірної дати')
+        covered=sorted(set(covered)|set(selected))
+    return {'covered': len(covered), 'total': len(records), 'covered_record_ids': covered,
+            'missing_date_ids': [str(r['source_id']) for r in records if not day(r.get('sentence_date'))], 'version': task['version']}
+
+
+def correct_proof_identity(con, check_id, new_tax, actor, payload):
+    """Append a document-verified identity binding; original proofs remain immutable."""
+    has_proofs=con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nazk_v33_proofs'").fetchone()
+    previous = [dict(r) for r in con.execute('SELECT * FROM nazk_v33_proofs WHERE check_id=?', (check_id,))] if has_proofs else []
+    details={'proof_ids': [r['id'] for r in previous], '_protected': {'new_tax_id': new_tax,
+             'reason': payload['reason'], 'identity_document_url': payload['identity_document_url']}}
+    event(con, check_id, 'proof_identity_confirmed', actor, details)
+    import operational_tasks as ops
+    for row in con.execute("SELECT id FROM operational_tasks WHERE task_type='nazk_check' AND CAST(json_extract(source_context,'$.nazk_check_id') AS INTEGER)=?",(check_id,)):
+        ops._event(con,row[0],'proof_identity_confirmed',actor,metadata=details)
+    check=con.execute('SELECT manager_id,manager_name FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone()
+    # Open cards bound to the exact corrected manager must become stale, without
+    # turning a clerical correction into a person change or transferring proofs.
+    for task in list(con.execute("SELECT t.id,t.source_context,c.id check_id,c.person_tax_id FROM operational_tasks t JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER) WHERE t.task_type='nazk_check' AND t.status NOT IN ('completed','cancelled') AND c.manager_id=? AND NORMALIZE_NAME(c.manager_name)=NORMALIZE_NAME(?) AND c.person_tax_id IN (?, '')",(check['manager_id'],check['manager_name'],payload.get('expected_tax_id','')))):
+        context=json.loads(task['source_context']);context['identity_review_required']=True
+        con.execute('UPDATE supplier_nazk_checks SET person_tax_id=?,updated_at=?,updated_by=? WHERE id=?',(new_tax,now(),actor,task['check_id']))
+        con.execute('UPDATE operational_tasks SET source_context=?,version=version+1,updated_at=? WHERE id=?',(packed(context),now(),task['id']))
+        ops._event(con,task['id'],'manager_identity_admin_corrected',actor,metadata={'manager_id':check['manager_id'],'review_required':True,'origin_check_id':check_id,
+            '_protected':{'old':task['person_tax_id'],'new':new_tax,'same_person_confirmed':True,'identity_document_url':payload['identity_document_url'],'reason':payload['reason'],'source':'Уточнення тієї самої особи; наявні докази потребують окремого погодження'}})
 
 
 def check_records(con, check_id):
@@ -281,14 +537,14 @@ def state(con, code):
     uncovered = [r for r in records if not covered[str(r['source_id'])]]
     checks = [dict(r) for r in con.execute('''SELECT * FROM supplier_nazk_checks WHERE supplier_code=?
       AND workflow_status IN ('needs_review','request_to_supplier','request_to_nazk','waiting_response') ORDER BY id''', (code,))]
-    current_checks = [c for c in checks if same_person(c, current)]
+    current_checks = [c for c in checks if same_person(c, current, con)]
     selected = current_checks[0] if current_checks else None
     if selected is None and uncovered:
         confirmed = con.execute("SELECT * FROM supplier_nazk_checks WHERE supplier_code=? AND workflow_status='completed' AND result='confirmed' ORDER BY id DESC", (code,))
         for raw in confirmed:
             candidate = dict(raw)
             facts = {r['source_id']: fingerprint(r) for r in check_records(con, candidate['id'])}
-            if same_person(candidate, current) and all(facts.get(r['source_id']) == fingerprint(r) for r in records):
+            if same_person(candidate, current, con) and all(facts.get(r['source_id']) == fingerprint(r) for r in records):
                 return {'state': 'confirmed', 'action': None, 'active_count': len(active),
                         'manager_id': current['id'], 'manager_name': current['manager_name'],
                         'matches': len(records), 'check_id': candidate['id'], 'confirmed_cycle': True,
@@ -325,7 +581,7 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
       WHERE t.supplier_code=? AND t.task_type='nazk_check' AND t.status NOT IN ('completed','cancelled')''', (code,))]
     live = []
     for task in tasks:
-        reason = 'manager_changed' if not same_person(task, current) else 'no_active_qualifications' if not active else ''
+        reason = 'manager_changed' if not same_person(task, current, con) else 'no_active_qualifications' if not active else ''
         if reason:
             transition_task(con, task, 'cancelled', reason, actor)
             counts['cancelled_old_manager' if reason == 'manager_changed' else 'cancelled_inactive_supplier'] += 1
@@ -345,6 +601,17 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
             cid = json.loads(task['source_context'])['nazk_check_id']
             freeze = check_records(con, cid) or records
             capture(con, cid, freeze)
+            previous = historical_coverage(con, covered, cid, task['created_at']) if records else None
+            if previous:
+                context = json.loads(task['source_context'])
+                context['historical_coverage'] = previous
+                context['nazk_uncovered_record_ids'] = []
+                con.execute('UPDATE operational_tasks SET source_context=?,resolution_text=? WHERE id=?',
+                    (packed(context), 'Покрито належним історичним доказом', task['id']))
+                transition_task(con, task, 'cancelled', 'covered_by_historical_evidence', actor)
+                event(con, cid, 'cycle_covered_by_historical_evidence', actor, previous)
+                counts['cancelled_historical'] = counts.get('cancelled_historical', 0) + 1
+                continue
             workflow = 'completed' if records else 'not_current'
             con.execute('''UPDATE supplier_nazk_checks SET workflow_status=?,result=?,completed_at=?,
               result_at=?,result_by=?,updated_at=?,updated_by=? WHERE id=? AND workflow_status<>'completed' ''',
@@ -354,6 +621,11 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
             event(con, cid, 'cycle_covered_by_documentary_results', actor, {'coverage': covered})
             counts['completed'] += 1
         return {**result, **counts}
+    import supplier_manual_classification as classification
+    # Preserve existing cycles; a manual test classification never cancels tasks.
+    # With no live task, do not manufacture a new check or operational cycle.
+    if not live and classification.excluded_from_work(con, code):
+        return {**result, **counts, 'excluded_from_new_tasks': True}
     if check_id is None:
         stamp = now()
         check_id = con.execute('''INSERT INTO supplier_nazk_checks(supplier_code,manager_id,manager_name,
@@ -387,6 +659,7 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
                 con.execute("UPDATE operational_tasks SET status='in_progress',resolution_code='',updated_at=?,version=version+1 WHERE id=?", (now(), prior['id']))
         source = {'source_type': 'nazk_registry', 'supplier_code': code, 'person_name': current['manager_name'],
                   'nazk_check_id': check_id, 'nazk_record_ids': sorted(existing),
+                  'nazk_uncovered_record_ids': sorted(str(r['source_id']) for r in uncovered),
                   'active_application_ids': [a['id'] for a in active], 'active_application_count': len(active),
                   'trigger_reason': 'person_match_requires_verification'}
         if prior:
@@ -416,13 +689,13 @@ def reconcile_many(con, codes=None, actor='PQM NAZK reconciliation', *, material
         codes.update(r[0] for r in con.execute("SELECT DISTINCT supplier_code FROM operational_tasks WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled')"))
     items = [reconcile(con, str(code), actor, materialize=materialize) for code in sorted(set(codes))]
     return {'items': items, **{key: sum(item.get(key, 0) for item in items) for key in
-        ('created', 'existing', 'completed', 'nazk', 'checks_created', 'cancelled_old_manager', 'cancelled_inactive_supplier')}}
+        ('created', 'existing', 'completed', 'nazk', 'checks_created', 'cancelled_old_manager', 'cancelled_inactive_supplier', 'cancelled_historical')}}
 
 
 def require_refuted(con, check_id):
     check = dict(con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?', (check_id,)).fetchone())
     current = manager(con, check['supplier_code'])
-    if not same_person(check, current):
+    if not same_person(check, current, con):
         raise ValueError('Особа задачі більше не є актуальною')
     # Include facts arriving after the card was opened, not just stale check-links.
     records = {r['source_id']: r for r in check_records(con, check_id)}
@@ -436,6 +709,7 @@ def require_refuted(con, check_id):
 
 
 def record_response(con, task_id, payload, actor):
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів доказу')
     if not con.in_transaction: con.execute('BEGIN IMMEDIATE')
     import operational_tasks as ops
     import nazk_evidence
@@ -448,6 +722,13 @@ def record_response(con, task_id, payload, actor):
         raise ValueError('Оберіть джерело інформації')
     check_id = task['nazk_check_id']
     current = manager(con, task['supplier_code'])
+    check=dict(con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone())
+    if not same_person(check,current,con) or not task.get('task_person_is_current'):
+        raise ValueError('Особа задачі більше не є поточною; оновіть дані НАЗК')
+    if (payload.get('expected_manager_id')!=current['id']
+            or payload.get('expected_tax_id')!=(check.get('person_tax_id')or'')
+            or payload.get('expected_manager_tax_id')!=(current.get('manager_tax_id')or'')):
+        raise ValueError('Дані особи змінилися; перегляньте картку та погодьте доказ повторно')
     capture(con, check_id, matches(con, current['manager_name']))
     evidence_id = nazk_evidence.add_evidence(con, check_id, payload, actor, post_close=False, source_task_id=task_id)
     add_proof(con, check_id, payload, actor, evidence_id)
@@ -469,6 +750,8 @@ def finish_supplier(con, check_id, payload, actor):
         raise ValueError('Перевірку вже завершено з іншим результатом')
     if check['workflow_status'] != 'waiting_response':
         raise ValueError('Завершити можна лише перевірку, що очікує відповідь')
+    if not same_person(check,manager(con,check['supplier_code']),con):
+        raise ValueError('Поточна особа змінилася; доказ не може спростувати застарілу особу')
     capture(con, check_id, matches(con, check['manager_name']))
     evidence_id = nazk_evidence.add_evidence(con, check_id, {**payload, 'information_result': 'refutes'}, actor, post_close=False)
     add_proof(con, check_id, payload, actor, evidence_id)
@@ -624,19 +907,34 @@ def registry_rebuild(db, actor, fence=None):
         codes=set(active_map(con))
         codes.update(row[0] for row in con.execute("SELECT DISTINCT supplier_code FROM operational_tasks WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled')"))
     codes=sorted(codes)
-    counts={key:0 for key in ('created','existing','completed','nazk','checks_created','cancelled_old_manager','cancelled_inactive_supplier')}
+    counts={key:0 for key in ('created','existing','completed','nazk','checks_created','cancelled_old_manager','cancelled_inactive_supplier','cancelled_historical')}
+    receipts={key:[] for key in ('created','extended','status_changed','cancelled','unchanged')}
     for offset in range(0,len(codes),50):
         with db() as con:
             con.execute('BEGIN IMMEDIATE')
             if fence: fence(con)
             for code in codes[offset:offset+50]:
+                before=task_receipt_state(con,code)
                 result=reconcile(con,code,actor)
+                after=task_receipt_state(con,code)
+                for ident,item in after.items():
+                    old=before.get(ident)
+                    category=('created' if old is None else 'cancelled' if item['status']=='cancelled' and old['status']!='cancelled'
+                        else 'status_changed' if item['status']!=old['status'] else 'extended' if item['records']-old['records'] else 'unchanged')
+                    receipts[category].append(ident)
                 for key in counts: counts[key]+=result.get(key,0)
             if fence: fence(con)
         if offset+50<len(codes): time.sleep(.05)
     counts['supplier_nazk_checks_created']=counts['checks_created']
     counts['processed_suppliers']=len(codes)
+    counts['task_receipts']=receipts
+    counts['task_statistics']={key:len(ids) for key,ids in receipts.items()}
     return counts
+
+
+def task_receipt_state(con, code):
+    return {r['id']:{'status':r['status'],'records':set(json.loads(r['source_context']).get('nazk_record_ids',[]))}
+            for r in con.execute("SELECT id,status,source_context FROM operational_tasks WHERE supplier_code=? AND task_type='nazk_check'",(code,))}
 
 
 def change_tax_identity(con, code, value, actor, stamp=None):

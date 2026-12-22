@@ -21,6 +21,7 @@ STATUSES = {"new", "in_progress", "awaiting_response", "waiting_external", "read
             "awaiting_publication", "awaiting_sync", "active_blocking", "completed", "cancelled"}
 TERMINAL = {"completed", "cancelled"}
 STATUS_GROUPS = {
+    "all": STATUSES,
     "active": STATUSES - TERMINAL,
     "needs_action": {"new", "in_progress", "ready_for_document"},
     "awaiting_response": {"awaiting_response", "waiting_external"},
@@ -43,7 +44,7 @@ TRANSITIONS = {
 RESOLUTIONS = {"completed", "not_applicable", "cancelled", "nazk_refuted",
                "nazk_confirmed", "nazk_not_relevant", "nazk_not_current", "amcu_excluded",
                "supplier_blocked", "blocking_completed", "legacy_blocking_confirmed", "no_active_qualifications", "manager_changed", "nazk_record_no_longer_present",
-               "duplicate_cycle_existing_factual", "covered_by_later_qualification", "termination_excluded", ""}
+               "duplicate_cycle_existing_factual", "covered_by_later_qualification", "covered_by_historical_evidence", "termination_excluded", ""}
 
 
 def now_iso():
@@ -349,7 +350,7 @@ def reconcile_irrelevant_nazk_managers(con,actor='PQM task builder',supplier_cod
         current=nazk_v33.manager(con,code)
         rows=con.execute("SELECT t.id,t.status,c.manager_id,c.manager_name,c.person_tax_id FROM operational_tasks t LEFT JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER) WHERE t.supplier_code=? AND t.task_type='nazk_check' AND t.status NOT IN ('completed','cancelled')",(code,))
         for row in rows:
-            if not nazk_v33.same_person(dict(row),current):
+            if not nazk_v33.same_person(dict(row),current,con):
                 nazk_v33.transition_task(con,dict(row),'cancelled','manager_changed',actor);ids.append(row['id'])
     return {'cancelled':len(ids),'task_ids':ids}
 
@@ -363,6 +364,10 @@ def _event(con, task_id, kind, actor="PQM task builder", old=None, new=None, met
 def _create(con, key, task_type, code, priority, source, document, status="new", supplier_name=""):
     existing = con.execute("SELECT id FROM operational_tasks WHERE task_key=?", (key,)).fetchone()
     if existing: return existing[0], False
+    if task_type in {'nazk_check', 'amcu_exclusion'}:
+        import supplier_manual_classification as classification
+        if classification.excluded_from_work(con, code):
+            raise ValueError('Неіснуючі / тестові: створення нових операційних завдань недоступне')
     task_id = uuid.uuid4().hex; stamp = now_iso()
     con.execute("""INSERT INTO operational_tasks(id,task_key,task_type,supplier_code,supplier_name_snapshot,
       status,priority,created_at,updated_at,source_context,document_context)
@@ -413,6 +418,8 @@ def _v329_materialize_nazk_tasks(con, actor="PQM task builder", *, supplier_code
             continue
         actionable=check["workflow_status"] in {"needs_review","waiting_response"} or check.get("result")=="confirmed"
         if not actionable or not apps: continue
+        import supplier_manual_classification as classification
+        if classification.excluded_from_work(con, code): continue
         record_key=(check.get("source_ids") or str(check["id"])).split(",")[0]
         key=f"nazk_check:{code}:{check['manager_id'] or check['manager_name']}:{record_key}"
         existing_cycle=con.execute("""SELECT task_key FROM operational_tasks WHERE task_type='nazk_check'
@@ -823,6 +830,8 @@ def build(con, actor="PQM task builder", *, include_nazk=False):
         apps=active_applications.get(code, [])
         active=con.execute("SELECT id,status FROM operational_tasks WHERE task_type='amcu_exclusion' AND supplier_code=? AND status NOT IN ('completed','cancelled')",(code,)).fetchone()
         if not apps: continue
+        import supplier_manual_classification as classification
+        if not active and classification.excluded_from_work(con, code): continue
         decisions=amcu_decisions.get(code, [])
         decision_ids={x["row_key"] for x in decisions}
         if amcu_decision_cycle_covered(con,code,decision_ids,(x['id'] for x in apps)) and not active:
@@ -1194,6 +1203,8 @@ def _task(con,row,detail=False):
               key:evidence.get(key) for key in ("id","workflow_status","result","manager_name","person_tax_id",
                 "evidence_date","result_at","result_by","completed_at","responsible_officer_id","responsible_uo_name")}}
             item["nazk_records"]=evidence["registry_records"]
+            if nazk_v33.enabled() and item['status'] not in TERMINAL:
+                item['nazk_record_coverage']=nazk_v33.coverage(con,item['supplier_code'],nazk_v33.manager(con,item['supplier_code']),item['nazk_records'])
             item["channels"]={key:{**value,"outgoing_number":value.get("document_number",""),
               "reference_url":value.get("evidence_url","")} for key,value in evidence["channels"].items()}
             item["responses"]=[{**value,"response_date":value.get("evidence_date"),
@@ -1486,6 +1497,9 @@ def record_channel_sent(con,task_id,channel,payload,actor):
 
 
 def _v329_add_response(con,task_id,payload,actor):
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів доказу')
+    if payload.get('information_result')=='refutes':
+        return nazk_v33.record_response(con,task_id,payload,actor)
     current=detail(con,task_id); source=str(payload.get("source") or "")
     if current["task_type"]!="nazk_check" or source not in {"supplier","nazk","other"}: raise ValueError("Оберіть джерело інформації")
     result=str(payload.get("information_result") or "neutral")
@@ -1515,8 +1529,6 @@ def _v329_add_response(con,task_id,payload,actor):
 
 
 def add_response(con,task_id,payload,actor):
-    if nazk_v33.enabled() and payload.get('information_result')=='refutes':
-        return nazk_v33.record_response(con,task_id,payload,actor)
     return _v329_add_response(con,task_id,payload,actor)
 
 
@@ -1549,10 +1561,12 @@ def update_response(con,task_id,evidence_id,payload,actor):
 
 
 def _v329_set_nazk_result(con,task_id,result,actor,comment=""):
+    if not con.in_transaction:con.execute('BEGIN IMMEDIATE')
     current=detail(con,task_id)
     if current["task_type"]!="nazk_check" or current["status"] in TERMINAL: raise ValueError("Результат недоступний для цієї задачі")
     if result not in NAZK_RESULTS: raise ValueError("Оберіть результат перевірки")
     check_id=current.get("source_context",{}).get("nazk_check_id")
+    if result=='refuted':nazk_v33.require_refuted(con,check_id)
     factual=result if result in {"confirmed","refuted"} else ("needs_review" if result=="insufficient" else None)
     workflow="completed" if result in {"confirmed","refuted"} else ("not_current" if result=="not_current" else "in_progress")
     stamp=now_iso()
@@ -1612,16 +1626,16 @@ def identity_audit(con,task_id):
     # Only the separate, centrally authorized audit route exposes full values.
     detail(con,task_id)
     return [dict(row,metadata=_loads(row['metadata'])) for row in con.execute(
-      "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected') ORDER BY id",(task_id,))]
+      "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected','historical_evidence_clarified','proof_identity_confirmed') ORDER BY id",(task_id,))]
 
 
 def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
+    if not con.in_transaction:con.execute('BEGIN IMMEDIATE')
     current=detail(con,task_id);payload=payload or {}
     if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів корекції')
     if current['task_type']!='nazk_check':raise ValueError('Дія доступна лише для НАЗК')
     terminal=current['status'] in TERMINAL
     if terminal and not administrative:raise ValueError('Завершена картка доступна лише для перегляду')
-    if administrative and not terminal:raise ValueError('Адміністративна корекція призначена для завершеної картки')
     reason=str(payload.get('reason') or '').strip()
     correction_source=str(payload.get('source') or 'Ручне уточнення УО').strip()
     if len(correction_source)>500:raise ValueError('Опис джерела надто довгий')
@@ -1648,6 +1662,24 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
     unknown=payload.get('unknown') is True
     digits='' if unknown else _digits(value)
     if not unknown and (len(digits)!=10 or len(set(digits))==1):raise ValueError('Зазначте дійсний РНОКПП із 10 цифр або явно оберіть «Невідомо»')
+    if administrative:
+        # Storage-boundary invariant: inherited/direct callers and both runtime
+        # modes must pass the same documentary checks before any business write.
+        document_url=str(payload.get('identity_document_url') or '')
+        if (payload.get('same_person_confirmed') is not True
+                or not re.fullmatch(r'https?://[^\s]+',document_url)
+                or not urlsplit(document_url).hostname):
+            raise ValueError('Документально підтвердьте виправлення ідентифікатора тієї самої особи')
+        if old!=digits and nazk_v33.proof_identity_keys(con,check_id) and payload.get('proof_identity_confirmed') is not True:
+            raise ValueError('Окремо підтвердьте належність наявних доказів тій самій особі')
+    elif old and not digits:
+        raise ValueError('Зміну збереженого ідентифікатора виконайте як захищену корекцію тієї самої особи')
+    elif old and digits and old!=digits:
+        if not reason or payload.get('identity_verified') is not True:
+            raise ValueError('Обґрунтуйте та явно підтвердьте документально встановлену зміну фізичної особи')
+        change=nazk_v33.change_tax_identity(con,current['supplier_code'],digits,actor)
+        _event(con,task_id,'manager_identity_changed',actor,metadata={'manager_id':change['manager_id'],'reason':reason})
+        return detail(con,task_id)
     if digits==old and unknown==bool(source.get('rnokpp_unknown')) and correction_source==source.get('rnokpp_source','Ручне уточнення УО'):return current
     con.execute("""UPDATE supplier_managers SET manager_tax_id=?,manager_tax_id_source=?,
       manager_tax_id_verified_at=?,manager_tax_id_verified_by=?,updated_at=? WHERE id=?""",
@@ -1660,28 +1692,18 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
     con.execute('UPDATE operational_tasks SET source_context=?,version=version+1,updated_at=? WHERE id=?',(_json(source),now_iso(),task_id))
     _event(con,task_id,'manager_identity_admin_corrected' if administrative else 'manager_identity_corrected',actor,
       metadata={'manager_id':manager_id,'unknown':unknown,'review_required':terminal,
-                '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source}})
+                '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source,
+                    'same_person_confirmed':administrative and payload.get('same_person_confirmed') is True,
+                    'identity_document_url':str(payload.get('identity_document_url')or'') if administrative else ''}})
+    if administrative and old!=digits:
+        nazk_v33.correct_proof_identity(con,check_id,digits,actor,payload)
     return detail(con,task_id)
 
 
 def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
-    if nazk_v33.enabled():
-        current=detail(con,task_id)
-        old=nazk_v33.tax(current.get('nazk_current_state',{}).get('person_tax_id') or current.get('current_manager',{}).get('manager_tax_id'))
-        new=nazk_v33.tax(value)
-        if old and new and old!=new:
-            if current['status'] in TERMINAL: raise ValueError('Інша фізична особа не може підмінити особу завершеного циклу')
-            info=payload or {}
-            if (info.get('expected_version')!=current['version'] or info.get('expected_manager_id')!=current['current_manager'].get('id')
-                    or info.get('expected_tax_id')!=old): raise ValueError('Дані змінилися. Оновіть картку.')
-            if not info.get('reason') or info.get('identity_verified') is not True:
-                raise ValueError('Обґрунтуйте та явно підтвердьте документально встановлену зміну фізичної особи')
-            change=nazk_v33.change_tax_identity(con,current['supplier_code'],new,actor)
-            _event(con,task_id,'manager_identity_changed',actor,metadata={'manager_id':change['manager_id'],'reason':info['reason']})
-            return detail(con,task_id)
     result=_v329_set_task_manager_tax_id(con,task_id,value,actor,payload=payload,administrative=administrative)
     if nazk_v33.enabled() and not administrative:
-        nazk_v33.reconcile(con,current['supplier_code'],actor)
+        nazk_v33.reconcile(con,result['supplier_code'],actor)
         result=detail(con,task_id)
     return result
 

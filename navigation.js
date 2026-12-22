@@ -84,7 +84,7 @@
         return loadEdrMonitoring();
       }
     },
-    suppliers:{get:()=>({supplierRegistryPage,supplierRegistryRisk}),set:s=>{({supplierRegistryPage,supplierRegistryRisk}=s)},load:()=>loadQualifiedSuppliersFiltered()},
+    suppliers:{get:()=>({module:'suppliers',supplierRegistryPage,supplierRegistryRisk}),set:s=>restoreSupplierRegistryModel(s),load:()=>loadQualifiedSuppliersFiltered()},
     frameworks:{get:()=>({frameworkPage,frameworkSort,frameworkDirection}),set:s=>{({frameworkPage,frameworkSort,frameworkDirection}=s)},load:()=>loadFrameworkAnalytics()},
     procurements:{get:()=>({supplierProcurementPage}),set:s=>{({supplierProcurementPage}=s)},load:()=>loadSupplierProcurements()},
     requests:{get:()=>({requestsPage,selectedRequestAuthority}),set:s=>{({requestsPage,selectedRequestAuthority}=s)},load:()=>loadViolationReports()},
@@ -95,7 +95,7 @@
     },
     references:{get:()=>({referenceTab,pages:{...referencePages}}),set:s=>{referenceTab=s.referenceTab;Object.assign(referencePages,s.pages)},load:()=>loadReferenceRegistry(referenceTab)}
   };
-  function snapshot(){if(!current||restoring)return;current.controls=values();current.model=clone(models[activeModule]?.get()||{});current.scroll=[...document.querySelectorAll('[id]')].filter(e=>e.scrollTop||e.scrollLeft).map(e=>[e.id,e.scrollLeft,e.scrollTop]);current.window=[scrollX,scrollY];current.url=location.href}
+  function snapshot(){if(!current||restoring||current.route.module!==activeModule)return;current.controls=values();current.model=clone(models[activeModule]?.get()||{});current.scroll=[...document.querySelectorAll('[id]')].filter(e=>e.scrollTop||e.scrollLeft).map(e=>[e.id,e.scrollLeft,e.scrollTop]);current.window=[scrollX,scrollY];current.url=location.href}
   // Existing filter/module code replaces URLs. Retain the opaque navigation token.
   history.replaceState=function(state,title,url){return nativeReplace({...state,pqmNavigation:history.state?.pqmNavigation},title,url)};
   function enter(route){if(restoring)return;if(current&&JSON.stringify(current.route)===JSON.stringify(route))return;

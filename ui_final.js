@@ -45,7 +45,8 @@
   function measureCompact(text){
     const box=text.parentElement,button=box.querySelector('.pqm-expand-toggle');
     if(!text.getClientRects().length)return;
-    const overflow=text.scrollHeight>parseFloat(getComputedStyle(text).lineHeight)*3+1;
+    const compact=Boolean(text.closest('#operationalTaskDialog .operational-registry-list'));
+    const overflow=text.scrollHeight>parseFloat(getComputedStyle(text).lineHeight)*(compact?1:3)+1;
     if(button.hidden===overflow)button.hidden=!overflow;
     if(!overflow&&box.classList.contains('is-expanded')){box.classList.remove('is-expanded');button.setAttribute('aria-expanded','false');button.textContent='Розгорнути'}
   }

@@ -13,17 +13,28 @@
   const post = (path, body) => request(`${API}/supplier-edr-sync${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   function lastText(value) {
     if (!value) return 'Ще не синхронізовано';
-    return `${displayDate(value.at)} · успішно ${number(value.successful)}; оновлено ${number(value.updated)}; без змін ${number(value.unchanged)}; конфлікти ${number(value.conflicts)}; застарілі ${number(value.skipped_stale)}`;
+    return `${formatReaderDate(value.at)} · успішно ${number(value.successful)}; оновлено ${number(value.updated)}; без змін ${number(value.unchanged)}; конфлікти ${number(value.conflicts)}; застарілі ${number(value.skipped_stale)}`;
+  }
+  function formatReaderDate(value,known) {
+    const raw=String(value||'');if(!raw)return '∅';
+    const day=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if(day)return `${day[3]}.${day[2]}.${day[1]}`;
+    const date=new Date(raw);if(!Number.isFinite(date.getTime()))return raw;
+    if(known===false)return new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',year:'numeric'}).format(date);
+    const text=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date);
+    const millis=raw.match(/\.([0-9]+)(?:Z|[+-]\d{2}:\d{2})?$/);
+    return text+(millis?` · мілісекунди .${millis[1]}`:'');
   }
   function renderLast(sheets) {
     for (const [name,id] of [['ФОП','readerLastFop'],['ЮО','readerLastLegal']]) {
-      if (byId(id)) byId(id).textContent=lastText(sheets?.[name]?.last_success);
+      const value=sheets?.[name]?.last_success;
+      if(byId(id))byId(id).innerHTML=`<th>${name}</th>${value?`<td>${esc(formatReaderDate(value.at))}</td>${['successful','updated','unchanged','conflicts','skipped_stale'].map(key=>`<td>${number(value[key])}</td>`).join('')}`:'<td colspan="6">Ще не синхронізовано</td>'}`;
     }
   }
   const renderRuntime = renderGoogleRuntimeState;
   renderGoogleRuntimeState = function(feature={}) {
     renderRuntime(feature);
-    if (card && byId('schedulerJobs')) byId('schedulerJobs').append(card);
+    if(card){const scheduler=byId('schedulerJobs')?.closest('.scheduler-status-panel');if(scheduler&&card.previousElementSibling!==scheduler)scheduler.after(card);}
     const automation=byId('sandboxAutomationControl');
     if(automation)byId('schedulerJobs')?.closest('.scheduler-status-panel')?.append(automation);
     if (feature.reader_sheets) renderLast(feature.reader_sheets);
@@ -50,14 +61,17 @@
     byId('googleReaderPage').textContent=`${page} / ${pages} · ${number(items.length)} постачальників`;
     byId('googleReaderPrev').disabled=page<=1;byId('googleReaderNext').disabled=page>=pages;
     byId('googleReaderRows').innerHTML=items.slice((page-1)*20,page*20).map(item=>{
-      const changes=Object.entries(item.changes||{}).map(([key,value])=>`<li><strong>${esc(labels[key]||key)}:</strong> ${esc(item.before?.[key]||'∅')} → ${esc(value||'∅')}</li>`).join('');
-      const conflicts=(item.conflicts||[]).map(conflict=>`<li><strong>${esc(labels[conflict.field]||'Код / аркуш')}:</strong> ${esc(conflict.reason)}<br>PQM: ${esc(conflict.pqm||'∅')} · Google: ${esc(conflict.google||'∅')}</li>`).join('');
+      const valueText=(key,value,side)=>key==='I'?formatReaderDate(value,item.verification_precision?.[side]):value||'∅';
+      const changes=Object.entries(item.changes||{}).map(([key,value])=>`<li><strong>${esc(labels[key]||key)}:</strong> <span title="${esc(item.before?.[key]||'')}">${esc(valueText(key,item.before?.[key],'pqm'))}</span> → <span title="${esc(value||'')}">${esc(valueText(key,value,'google'))}</span></li>`).join('');
+      const conflicts=(item.conflicts||[]).map(conflict=>`<li><strong>${esc(labels[conflict.field]||'Код / аркуш')}:</strong> ${esc(conflict.reason)}<br>PQM: <span title="${esc(conflict.pqm||'')}">${esc(valueText(conflict.field,conflict.pqm,'pqm'))}</span> · Google: <span title="${esc(conflict.google||'')}">${esc(valueText(conflict.field,conflict.google,'google'))}</span></li>`).join('');
       const url=String(item.url||'');
-      return `<article class="google-reader-item"><header><strong>${esc(item.code)} · ${esc(item.name)}</strong><span>Preview · ${esc(states[item.status]||item.status)}</span></header>${outcomes.get(item.code)?`<p><strong>Apply:</strong> ${esc(outcomes.get(item.code))}</p>`:''}${changes||conflicts?`<p class="muted">${current.result?'Погоджений Preview':'Заплановані зміни'}</p><ul>${changes}${conflicts}</ul>`:`<p>${esc(item.reason||'Бізнес-поля не потребують запису')}</p>`}${url.startsWith('https://docs.google.com/spreadsheets/')?`<a href="${esc(url)}" target="_blank" rel="noopener">Відкрити рядок Google Sheets</a>`:''}</article>`;
+      return `<article class="google-reader-item"><header><strong>${esc(item.code)} · ${esc(item.name)}</strong><span>Preview · ${esc(states[item.status]||item.status)}</span></header><p class="google-reader-verification"><span title="${esc(item.before?.I||'')}">Перевірка PQM: ${esc(formatReaderDate(item.before?.I,item.verification_precision?.pqm))}</span> · <span title="${esc(item.source?.I||'')}">Google: ${esc(formatReaderDate(item.source?.I,item.verification_precision?.google))}</span></p>${outcomes.get(item.code)?`<p><strong>Apply:</strong> ${esc(outcomes.get(item.code))}</p>`:''}${changes||conflicts?`<p class="muted">${conflicts?'Виявлені розбіжності':current.result?'Погоджений Preview':'Заплановані зміни'}</p><ul>${changes}${conflicts}</ul>`:`<p>${esc(item.reason||'Бізнес-поля не потребують запису')}</p>`}${url.startsWith('https://docs.google.com/spreadsheets/')?`<a href="${esc(url)}" target="_blank" rel="noopener">Відкрити рядок Google Sheets</a>`:''}</article>`;
     }).join('')||'<p class="muted">Немає записів за цими умовами.</p>';
   }
   function render(data) {
     current=data;
+    dialog.classList.toggle('v331-reader-has-items',Array.isArray(data.items));
+    byId('googleReaderLastSuccess').textContent=`Остання успішна синхронізація ${sheet()}: ${lastText(data.last_success)}`;
     const busy=['loading','applying'].includes(data.phase),ready=data.phase==='ready',summary=data.summary||{},result=data.result;
     byId('googleReaderPhase').textContent=`${phases[data.phase]||data.phase}${data.total!=null?` ${number(data.processed)} / ${number(data.total)}`:''}`;
     const progress=byId('googleReaderProgress');progress.hidden=!busy;
@@ -70,7 +84,7 @@
     const error=[data.error,...(result?.error_items||[]).slice(0,20).map(item=>`${item.code}: ${item.error}`)].filter(Boolean).join('\n');
     byId('googleReaderError').hidden=!error;byId('googleReaderError').textContent=error;
     byId('googleReaderPreview').disabled=busy;
-    byId('googleReaderApply').textContent=summary.update?`Оновити ${number(summary.update)} постачальників · без змін ${number(summary.unchanged)}`:`Підтвердити ${number(summary.unchanged)} без змін`;
+    byId('googleReaderApply').textContent=data.phase==='completed'?'Оновлення завершено':summary.update?`Оновити ${number(summary.update)} постачальників · без змін ${number(summary.unchanged)}`:`Підтвердити ${number(summary.unchanged)} без змін`;
     byId('googleReaderApply').disabled=!ready||!(summary.update+summary.unchanged);
     byId('googleReaderCancel').disabled=!ready;
     byId('googleReaderExport').hidden=!summary.conflict||!data.revision;

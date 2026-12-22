@@ -932,3 +932,116 @@ html[data-theme="dark"] :is(#suppliersView :is(.supplier-type-cell .supplier-cla
   color: #b9dafe;
 }
 html[data-theme="dark"] #suppliersView :is(.supplier-registry-check,#supplierRegistrySelectPage) { accent-color: #86bdff; }
+/* V33.1: compact layouts; functional colors are inherited from theme.css. */
+#operationalTaskDialog.v331-operational-dialog:not([data-detail-window="floating"]){width:min(1488px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:min(742px,calc(100vh - 32px));max-height:calc(100vh - 32px);padding:0}
+#operationalTaskDialog.v331-operational-dialog>form{height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+#operationalTaskDialog.v331-operational-dialog>form>header,#operationalTaskDialog.v331-operational-dialog>form>footer{flex:none;margin:0;padding:10px 16px;z-index:2}
+#operationalTaskDialog.v331-operational-dialog>form>header h2{font-size:18px;margin:0}
+#operationalTaskDialog.v331-operational-dialog>form>header p{margin:3px 0 0}
+#operationalTaskDialog.v331-operational-dialog #operationalTaskBody{flex:1;min-height:0;overflow-y:auto;padding:10px 16px;display:block}
+#operationalTaskDialog.v331-operational-dialog .operational-sticky-context{position:static;overflow:visible;max-height:none;padding:0}
+#operationalTaskDialog.v331-operational-dialog .operational-compact-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0}
+#operationalTaskDialog.v331-operational-dialog .operational-summary>.operational-compact-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#operationalTaskDialog.v331-operational-dialog :is(h3,h4){margin:8px 0;font-size:14px}
+#operationalTaskDialog.v331-operational-dialog :is(section,article){min-width:0}
+#operationalTaskDialog.v331-operational-dialog .operational-context-card{padding:8px;margin:8px 0}
+#operationalTaskDialog.v331-operational-dialog .operational-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#operationalTaskDialog.v331-operational-dialog .operational-workspace>section:has(.operational-channels),#operationalTaskDialog.v331-operational-dialog .operational-responses,#operationalTaskDialog.v331-operational-dialog .operational-history-details{grid-column:1/-1}
+#operationalTaskDialog.v331-operational-dialog .operational-channels{display:grid;grid-template-columns:1fr;gap:6px}
+#operationalTaskDialog.v331-operational-dialog .operational-channel-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px}
+#operationalTaskDialog.v331-operational-dialog .operational-channel-card :is(h4,strong,small){margin:0;width:auto}
+#operationalTaskDialog.v331-operational-dialog .operational-channel-card .violation-inline-actions{margin:0 0 0 auto}
+#operationalTaskDialog.v331-operational-dialog .operational-response{padding:7px;margin:5px 0}
+#operationalTaskDialog.v331-operational-dialog .operational-response p{margin:3px 0}
+#operationalTaskDialog.v331-operational-dialog [data-identity-controls]{display:flex;gap:5px;flex-wrap:wrap;padding:4px 0;border:0}
+#operationalTaskDialog.v331-operational-dialog [data-identity-form]{flex-basis:100%}
+#operationalTaskDialog.v331-operational-dialog [data-identity-controls] button{font-size:11px;padding:4px 7px}
+#operationalTaskDialog.v331-operational-dialog .operational-registry-list{margin-top:8px}
+#operationalTaskDialog.v331-operational-dialog .operational-table{max-height:none;overflow-x:auto;overflow-y:visible}
+#operationalTaskDialog.v331-operational-dialog .operational-table :is(td,th){padding:5px 7px;font-size:12px}
+#operationalTaskDialog.v331-operational-dialog .operational-table td{max-height:none}
+#operationalTaskDialog.v331-operational-dialog .compact-text{margin:0;max-width:32em}
+.v331-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v331-record-heading>.system-width-button{margin-left:auto}
+.v331-record-choices{overflow-x:auto}
+.v331-record-choices table,.v331-sheet-summary table{border-collapse:collapse;width:100%}
+.v331-record-choices :is(td,th),.v331-sheet-summary :is(td,th){padding:6px 9px;text-align:left}
+.v331-record-choices input[type="checkbox"]{min-width:0;width:auto;margin:0}
+#operationalTaskDialog .operational-inline-form{width:100%;box-sizing:border-box;margin-top:8px;padding:10px}
+#operationalTaskDialog .operational-inline-form .request-form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#operationalTaskDialog .operational-inline-form .wide{grid-column:1/-1}
+.v331-coverage-count{padding:7px 10px;border-radius:6px;margin:7px 0;font-size:13px}
+.v331-historical-proof>label{display:block;margin:8px 0}
+.v331-refresh-statistics{margin:8px 0;padding:10px;border-radius:8px}
+.v331-statistics-row{display:flex;gap:8px 18px;flex-wrap:wrap;padding:8px 0}
+#adminSyncPanel #schedulerJobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#adminSyncPanel .google-runtime-panel{width:100%;box-sizing:border-box;margin:12px 0}
+#adminSyncPanel .google-runtime-panel dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.v331-secondary-sync{margin:12px 0;border-radius:8px;padding:10px}
+.v331-secondary-sync>summary{cursor:pointer;font-weight:600;line-height:1.4}
+.v331-secondary-sync>summary span{font-weight:400}
+.v331-sheet-summary{overflow-x:auto}
+#googleReaderDialog.google-reader-dialog{width:min(1190px,calc(100vw - 36px));max-width:calc(100vw - 36px);max-height:calc(100vh - 36px)}
+#googleReaderDialog>form{display:flex;flex-direction:column;max-height:calc(100vh - 60px);overflow:hidden}
+#googleReaderDialog #googleReaderScroll{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+#googleReaderDialog #googleReaderDetails{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#googleReaderDialog #googleReaderDetails[hidden]{display:none}
+#googleReaderDialog #googleReaderRows{min-height:0;overflow-y:auto;max-height:42vh}
+#googleReaderDialog :is(header,footer,.google-reader-controls,.google-reader-metrics,.google-reader-pages){flex:none}
+#googleReaderDialog .google-reader-metrics{gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
+#googleReaderDialog .google-reader-metrics article{padding:7px 9px}
+#googleReaderDialog .google-reader-item{padding:9px 11px;margin-bottom:7px}
+#googleReaderDialog :is(#googleReaderPhase,#googleReaderLastSuccess){margin:4px 0;font-size:12px}
+#suppliersView .supplier-name-cell,#edrMonitoringView .supplier-name-cell{padding:0}
+#suppliersView .supplier-table :is(td,th),#edrMonitoringView .supplier-table :is(td,th){padding-top:6px;padding-bottom:6px}
+#suppliersView .supplier-type-cell{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px}
+#suppliersView .supplier-type-cell .supplier-classification-action{padding:3px 5px}
+#edrMonitoringView .edr-monitoring-toolbar{gap:8px;align-items:end}
+#referenceNazk .reference-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#referenceNazk .reference-toolbar .search-wrap{min-width:250px;flex:1}
+#refNazkStatus{display:block;position:static;white-space:normal;margin:8px 0}
+@media(max-width:900px){#adminSyncPanel #schedulerJobs{grid-template-columns:1fr}#operationalTaskDialog.v331-operational-dialog .operational-compact-facts{grid-template-columns:1fr}#operationalTaskDialog.v331-operational-dialog .operational-workspace{grid-template-columns:1fr}#googleReaderDialog .google-reader-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#operationalTaskDialog.v331-operational-dialog .operational-context-card,#operationalTaskDialog.v331-operational-dialog .operational-workspace{max-height:none;overflow:visible}
+
+#operationalTaskDialog.v331-operational-dialog[data-detail-window="floating"]>form{height:min(742px,calc(100vh - 32px))!important;max-height:calc(100vh - 32px)!important;min-height:0;width:min(1488px,calc(100vw - 32px));display:flex;flex-direction:column}
+#operationalTaskDialog.v331-operational-dialog .pqm-record-id{display:inline;margin-left:6px}
+
+#operationalTaskDialog.v331-operational-dialog .operational-tax-fact dd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#operationalTaskDialog .v331-tax-value{white-space:nowrap;flex:none}
+#operationalTaskDialog .v331-tax-actions{display:inline-flex;gap:4px;flex-wrap:wrap}
+#operationalTaskDialog .v331-tax-actions button{font-size:11px;padding:4px 6px}
+#operationalTaskDialog.v331-operational-dialog [data-identity-controls]>label{display:inline-flex;align-items:center;gap:8px;max-width:70%;margin:0}
+#operationalTaskDialog.v331-operational-dialog [data-identity-controls]>label select{max-width:550px}
+#operationalTaskDialog [data-identity-form]:empty{display:none}
+#operationalTaskDialog .operational-registry-list .pqm-expandable{display:flex;align-items:flex-start;gap:5px}
+#operationalTaskDialog .operational-registry-list .pqm-expandable:not(.is-expanded) .pqm-expandable-text{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;max-height:1.5em;min-width:0;flex:1}
+#operationalTaskDialog .operational-registry-list .pqm-expand-toggle{flex:none;font-size:10px;padding:1px 4px;margin:0}
+#operationalTaskDialog .operational-registry-list .pqm-expandable.is-expanded{display:block}
+#operationalTaskDialog .operational-registry-list .pqm-expandable.is-expanded .pqm-expandable-text{max-height:none;-webkit-line-clamp:unset}
+
+#googleReaderDialog.v331-reader-has-items>form{height:min(700px,calc(100vh - 60px))}
+#googleReaderDialog>form>header,#googleReaderDialog>form>footer{padding:12px 18px}
+#googleReaderDialog>form>header h2{font-size:20px;margin:0}
+#googleReaderDialog>form>header p{font-size:12px;margin:4px 0 0}
+#googleReaderDialog #googleReaderScroll{flex:1;padding:10px 18px}
+#googleReaderDialog #googleReaderDetails{flex:1}
+#googleReaderDialog #googleReaderDetails>h3{font-size:14px;margin:7px 0}
+#googleReaderDialog #googleReaderRows{flex:1;max-height:none}
+#adminSyncPanel .scheduler-job{padding:10px}
+#adminSyncPanel .scheduler-job dl{gap:6px;margin:8px 0}
+
+#googleReaderDialog .google-reader-verification{font-size:11px;color:var(--muted);margin:4px 0}
+.supplier-profile-grid .v331-google-received{font-size:12px}
+
+#operationalTaskDialog.v331-operational-dialog .operational-registry-list td{height:auto;min-height:0}
+#operationalTaskDialog.v331-operational-dialog .operational-registry-list th{height:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suppliersView .supplier-table tbody tr[data-supplier-code]>td,#edrMonitoringView .edr-monitoring-table tbody td{height:auto}
+
+#googleReaderDialog .google-reader-controls{margin:3px 0;gap:8px}
+#googleReaderDialog .google-reader-controls label{display:flex;align-items:center;gap:7px}
+#googleReaderDialog .google-reader-metrics{margin:6px 0;gap:5px}
+#googleReaderDialog .google-reader-metrics article{padding:5px 8px;font-size:11px}
+#googleReaderDialog .google-reader-field-totals{font-size:11px;margin:0}
+#googleReaderDialog .google-reader-pages{margin:5px 0 0}
+#googleReaderDialog :is(#googleReaderPhase,#googleReaderLastSuccess){margin:2px 0}

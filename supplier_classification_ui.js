@@ -1,6 +1,6 @@
 const PqmSupplierClassification = (() => {
   const subjects = {
-    nonexistent: 'Неіснуючі суб’єкти господарювання',
+    nonexistent: 'Неіснуючі / тестові',
     individual_entrepreneur: 'ФОП', legal_entity: 'Юридична особа',
     branch: 'Філія / відокремлений підрозділ', representative_office: 'Представництво',
     joint_activity: 'Спільна діяльність за договором', association: 'Об’єднання учасників',
@@ -33,9 +33,21 @@ const PqmSupplierClassification = (() => {
       <label>Резидентство<select name="residency">${options(residencies, residency)}</select></label></fieldset>`;
   }
 
+  function updateResidency() {
+    const subject = body.querySelector('[name="subject"]');
+    const residency = body.querySelector('[name="residency"]');
+    if (!subject || !residency) return;
+    const unused = subject.value === 'nonexistent';
+    residency.closest('label').hidden = unused;
+    residency.disabled = unused;
+  }
+  body.addEventListener('change', event => {
+    if (event.target.name === 'subject') updateResidency();
+  });
+
   function decision() {
     return { subject_type: body.querySelector('[name="subject"]').value,
-      residency: body.querySelector('[name="residency"]').value };
+      residency: body.querySelector('[name="subject"]').value === 'nonexistent' ? 'unknown' : body.querySelector('[name="residency"]').value };
   }
 
   function post(path, payload) {
@@ -56,7 +68,8 @@ const PqmSupplierClassification = (() => {
   function historyLabel(value) {
     if(!value)return '—';
     if(value.supplier_type_compact)return value.supplier_type_compact;
-    const labels={nonexistent:'Неіснуючі суб’єкти господарювання',legal_entity:'ЮО',individual_entrepreneur:'ФОП',foreign_legal_entity:'ЮО',branch:'Філія',representative_office:'Представництво',joint_activity:'Спільна діяльність',association:'Об’єднання',other:'Інше',unknown:'Не визначено'};
+    const labels={nonexistent:'Неіснуючі / тестові',legal_entity:'ЮО',individual_entrepreneur:'ФОП',foreign_legal_entity:'ЮО',branch:'Філія',representative_office:'Представництво',joint_activity:'Спільна діяльність',association:'Об’єднання',other:'Інше',unknown:'Не визначено'};
+    if(value.subject_type==='nonexistent')return labels.nonexistent;
     const country=value.registration_country_code|| (/^[A-Z]{2}$/.test(value.residency||'')?value.residency:value.residency==='nonresident'?'нерезидент':'—');
     return [labels[value.subject_type]||value.subject_type||'Не визначено',country].join(' · ');
   }
@@ -92,6 +105,7 @@ const PqmSupplierClassification = (() => {
         <p class="supplier-classification-reason"><strong>Причина автоматичної класифікації</strong><br>${esc(automatic.reason_label || 'Потрібна перевірка типу постачальника')}</p>
         ${allowed('classification') ? fields(effective.subject_type, effective.residency) : ''}
         ${events ? `<details><summary>Історія рішень · ${history.length}</summary><ul>${events}</ul></details>` : ''}`;
+      updateResidency();
       save.textContent = 'Зберегти';
       save.hidden = !allowed('classification');
       cancel.hidden = !allowed('classification') || !manual;
@@ -159,6 +173,7 @@ const PqmSupplierClassification = (() => {
     body.innerHTML = `<label>Дія <select name="operation"><option value="set">Встановити або змінити тип</option>
       <option value="cancel">Скасувати ручні уточнення</option></select></label>
       ${fields()}<div data-classification-preview aria-live="polite"></div>`;
+    updateResidency();
     body.querySelector('[name="operation"]').onchange = event => {
       body.querySelector('fieldset').hidden = event.target.value === 'cancel';
       resetPreview();
@@ -202,6 +217,7 @@ const PqmSupplierClassification = (() => {
       current.busy = false;
       if (state === current) preview.disabled = false;
       for (const input of controls) input.disabled = false;
+      updateResidency();
     }
   }
 

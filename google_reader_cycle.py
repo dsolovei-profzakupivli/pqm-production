@@ -149,11 +149,33 @@ def source_rows(source):
         row['source_guard']=digest({k:row[k] for k in ('code','values','error','duplicate','sheet')})
     return rows
 
-def plan_row(row,state):
+def officer_identity_resolver(con):
+    """Read-only full roster + explicit account links; ambiguity never picks a row."""
+    from application_officers import normalized_officer_name
+    roster = {}
+    for row in con.execute('SELECT id,full_name FROM authorized_officers'):
+        roster.setdefault(normalized_officer_name(row[1]), set()).add(row[0])
+    if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='auth_users'").fetchone():
+        for row in con.execute('SELECT u.username,u.officer_id FROM auth_users u JOIN authorized_officers o ON o.id=u.officer_id'):
+            roster.setdefault(normalized_officer_name(row[0]), set()).add(row[1])
+    def resolve(value):
+        key = normalized_officer_name(text(value))
+        if key in ('', 'не визначено'):
+            return ('unknown', '')
+        ids = roster.get(key, set())
+        if len(ids) > 1:
+            return ('ambiguous', key)
+        return ('id', next(iter(ids))) if ids else ('raw', text(value))
+    return resolve
+
+
+def plan_row(row,state,officer_identity=None):
     code=row['code']; old=state['values']; values={k:text(v) for k,v in row['values'].items()}
     item={'code':code,'name':old.get('N') or values.get('N') or code,'row':row['row'],'url':row['url'],
           'source_guard':row['source_guard'],'pqm_guard':state['guard'],'before':old,
-          'source':values,'changes':{},'conflicts':[],'status':'unchanged'}
+          'source':values,'raw_source':dict(row['values']),'changes':{},'conflicts':[],'status':'unchanged'}
+    if officer_identity:
+        item['officer_identity_guard']=digest([officer_identity(old.get('L','')),officer_identity(values.get('L',''))])
     def conflict(field,reason):
         item['conflicts'].append({'field':field,'reason':reason,'pqm':old.get(field,''),'google':values.get(field,'')})
     if not state['known']: item['status']='unusable';item['reason']='Код не зіставлено з постачальником PQM';return item
@@ -161,14 +183,25 @@ def plan_row(row,state):
     if row['duplicate']: conflict('B','Неоднозначний код: повтор у робочих аркушах')
     if state['route']['target_sheet']!=row['sheet']: conflict('B','Аркуш не відповідає підсумковій класифікації постачальника')
     newdate=date_info(row['values']['I']);olddate=date_info(old['I']);priority=relation(newdate,olddate)
+    item['verification_precision']={'pqm':olddate['known'],'google':newdate['known']}
     if newdate['kind']=='invalid': conflict('I','Некоректна дата перевірки Google')
     if olddate['kind']=='invalid': conflict('I','Неможливо підтвердити поточну дату перевірки PQM')
     try: values['E']=edr.canonical_edr_status(values['E'])
     except ValueError as exc: conflict('E',str(exc))
-    different=[k for k in ('D','E','L') if not edr._same(FIELDS[k],old[k],values[k])]
+    def same(key):
+        if key != 'L':
+            return edr._same(FIELDS[key],old[key],values[key])
+        if officer_identity:
+            left,right=officer_identity(old[key]),officer_identity(values[key])
+            return left==right and left[0]!='ambiguous'
+        unknown=lambda v: ' '.join(v.split()).casefold() in ('','не визначено')
+        return unknown(old[key]) and unknown(values[key]) or edr._same(FIELDS[key],old[key],values[key])
+    different=[k for k in ('D','E','L') if not same(k)]
+    if officer_identity and any(officer_identity(v)[0]=='ambiguous' for v in (old['L'],values['L'])):
+        conflict('L','Неоднозначне зіставлення УО з довідником')
     if priority=='newer':
         for key in ('D','E','L'):
-            if not values[key] or (key=='D' and not edr.valid_manager_name(values[key])):
+            if not values[key] or (key=='D' and not edr.valid_manager_name(values[key])) or (key=='L' and not edr._has_edr_checking_officer(values[key])):
                 conflict(key,'Новіша перевірка неповна: відсутнє необхідне значення '+LABELS[key])
         for key in different: item['changes'][key]=values[key]
         if newdate['stamp']!=old['I']: item['changes']['I']=newdate['stamp']
@@ -206,11 +239,12 @@ def plan_row(row,state):
 
 def preview(con,source):
     rows=source_rows(source);codes={r['code'] for r in rows if r['code']};current=states(con,codes)
+    officer_identity=officer_identity_resolver(con)
     items=[];seen=set();bad=0
     for row in rows:
         if not row['code']: bad+=1;continue
         if row['code'] in seen: continue
-        seen.add(row['code']);items.append(plan_row(row,current[row['code']]))
+        seen.add(row['code']);items.append(plan_row(row,current[row['code']],officer_identity))
     summary={'processed':len(codes),'update':0,'unchanged':0,'conflict':0,'unusable':0,'invalid_rows':bad,'fields':{}}
     for item in items:
         summary[item['status']]+=1
@@ -362,12 +396,14 @@ def execute(con,sheet,cycle,source,callbacks):
         con.execute('BEGIN IMMEDIATE')
         try:
             live=states(con,[i['code'] for i in part])
+            officer_identity=officer_identity_resolver(con)
             for item in part:
                 processed+=1
                 if item['status'] not in ('update','unchanged'): continue
                 fresh=incoming.get(item['code']);state=live[item['code']]
-                if not fresh or fresh['source_guard']!=item['source_guard'] or state['guard']!=item['pqm_guard']:
-                    reason='Рядок відсутній у свіжому читанні Google' if not fresh else 'Дані Google змінилися після Preview' if fresh['source_guard']!=item['source_guard'] else 'Дані PQM змінилися після Preview'
+                identity_stale=bool(fresh and 'officer_identity_guard' in item and item['officer_identity_guard']!=digest([officer_identity(state['values'].get('L','')),officer_identity(fresh['values'].get('L',''))]))
+                if not fresh or fresh['source_guard']!=item['source_guard'] or state['guard']!=item['pqm_guard'] or identity_stale:
+                    reason='Рядок відсутній у свіжому читанні Google' if not fresh else 'Дані Google змінилися після Preview' if fresh['source_guard']!=item['source_guard'] else 'Зіставлення УО змінилося після Preview' if identity_stale else 'Дані PQM змінилися після Preview'
                     result['skipped_stale']+=1;result['skipped_stale_items'].append({'code':item['code'],'reason':reason});continue
                 con.execute('SAVEPOINT reader_supplier')
                 try:
@@ -418,9 +454,11 @@ def conflicts_xlsx(plan):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font
     book=Workbook();tab=book.active;tab.title='Конфлікти Google'
-    tab.append(['Код','Найменування','Поле','PQM','Google Sheets','Причина','Рядок Google Sheets'])
+    tab.append(['Код','Найменування','Поле','PQM','Google Sheets','Причина','Рядок Google Sheets','Перевірка PQM · вихідна дата/час','Перевірка Google Sheets · вихідна дата/час'])
+    items={item['code']:item for item in plan['items']}
     for values in conflicts(plan):
-        tab.append(values)
+        item=items[values[0]]
+        tab.append([*values,item.get('before',{}).get('I',''),item.get('source',{}).get('I','')])
         for cell in tab[tab.max_row]:
             cell.data_type='s';cell.alignment=Alignment(vertical='top',wrap_text=True)
         tab.cell(tab.max_row,1).number_format='@'
@@ -428,6 +466,6 @@ def conflicts_xlsx(plan):
         if url.startswith('https://docs.google.com/spreadsheets/'):
             tab.cell(tab.max_row,7).hyperlink=url;tab.cell(tab.max_row,7).style='Hyperlink'
     for cell in tab[1]:cell.font=Font(bold=True)
-    for key,width in zip('ABCDEFG',(18,38,28,38,38,55,48)):tab.column_dimensions[key].width=width
+    for key,width in zip('ABCDEFGHI',(18,38,28,38,38,55,48,38,38)):tab.column_dimensions[key].width=width
     tab.freeze_panes='A2';tab.auto_filter.ref=tab.dimensions
     output=BytesIO();book.save(output);return output.getvalue()

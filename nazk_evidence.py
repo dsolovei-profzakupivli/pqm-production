@@ -355,6 +355,12 @@ def add_evidence(
 def update_evidence(
     con: sqlite3.Connection, check_id: int, evidence_id: int, payload: dict, actor: str
 ) -> tuple[dict, dict]:
+    if not con.in_transaction:con.execute('BEGIN IMMEDIATE')
+    # The storage boundary also protects direct/legacy callers.
+    protected=con.execute("SELECT 1 FROM nazk_v33_proofs WHERE evidence_id=? AND check_id=? LIMIT 1",(evidence_id,check_id)).fetchone() if con.execute("SELECT 1 FROM sqlite_master WHERE type='table'AND name='nazk_v33_proofs'").fetchone() else None
+    terminal=con.execute("SELECT workflow_status FROM supplier_nazk_checks WHERE id=?",(check_id,)).fetchone()
+    if protected or (terminal and terminal[0]in ('completed','legacy_archived')):
+        raise ValueError('Використаний доказ захищений; додайте append-only уточнення зі збереженням історії')
     row = con.execute(
         "SELECT * FROM supplier_nazk_check_evidence WHERE id=? AND check_id=?", (evidence_id, check_id)
     ).fetchone()

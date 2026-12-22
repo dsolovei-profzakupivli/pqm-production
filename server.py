@@ -1609,7 +1609,7 @@ def init_db() -> None:
             if column not in edr_columns:
                 con.execute(f"ALTER TABLE supplier_edr_profiles ADD COLUMN {column} TEXT DEFAULT ''")
         edr_sync_v2.migrate(con)
-        if SANDBOX_MODE: google_reader_cycle.schema(con)
+        if nazk_v33.enabled(): google_reader_cycle.schema(con)
         supplier_manual_classification.ensure_schema(con)
         if con.execute("SELECT COUNT(*) FROM remarks_catalog").fetchone()[0] == 0:
             con.executemany("INSERT INTO remarks_catalog(point,text,tag,category,active,updated_at) VALUES (?,?,?,?,1,?)",
@@ -1731,7 +1731,7 @@ def init_db() -> None:
         table_widths.migrate(con)
         formed_protocols.migrate(con)
         operational_tasks.migrate(con)
-        if SANDBOX_MODE: nazk_v33.schema(con)
+        if nazk_v33.enabled(): nazk_v33.schema(con)
         task_documents.migrate(con)
         navigation_settings.migrate(con)
         scheduler_runtime.migrate(con)
@@ -1781,7 +1781,7 @@ def rebuild_nazk_tasks(actor: str, *, workflow: str, lease_owner: str | None = N
         sandbox_runtime.attest_internal_target(DB_PATH)
     if workflow not in {"nazk_job", "maintenance"}:
         raise ValueError("Explicit NAZK workflow or maintenance action required")
-    if workflow == "nazk_job" and not (SANDBOX_MODE and sandbox_runtime.nazk_read_enabled()) and not env_flag("PQM_ENABLE_NAZK_WORKFLOW", False):
+    if workflow == "nazk_job" and not nazk_v33.enabled() and not (SANDBOX_MODE and sandbox_runtime.nazk_read_enabled()) and not env_flag("PQM_ENABLE_NAZK_WORKFLOW", False):
         SERVER_LOG.info("NAZK materialization skipped: workflow not explicitly enabled")
         return {"skipped": "nazk_workflow_disabled", "created": 0}
     if nazk_v33.enabled():
@@ -2965,6 +2965,7 @@ def google_writer_environment():
 
 
 def google_writer_client():
+    if nazk_v33.enabled():raise ValueError('Прямий Google Writer retired у цій версії продукту')
     if SANDBOX_MODE:
         raise google_writer_execution.ExecutionConfigurationError('Direct Google Writer is retired in Sandbox V33.0')
     environment = google_writer_environment()
@@ -2983,6 +2984,7 @@ def google_writer_client():
 
 
 def google_writer_manual_available():
+    if nazk_v33.enabled(): return False
     if SANDBOX_MODE: return False  # V33: direct Writer execution is retired.
     if not google_edr_effective_enabled() or (SAFE_MODE and not SANDBOX_MODE): return False
     expected_service = 'srv-dalfd77f3r2c7392uub0' if SANDBOX_MODE else 'srv-da7vmitg1s2s73fim0p0'
@@ -3001,6 +3003,7 @@ def google_writer_available():
 
 
 def google_writer_service():
+    if nazk_v33.enabled():raise ValueError('Прямий Google Writer retired у цій версії продукту')
     global GOOGLE_WRITER_SCHEDULER
     with GOOGLE_WRITER_REGISTRATION_LOCK:
         if GOOGLE_WRITER_SCHEDULER is None:
@@ -3022,6 +3025,7 @@ def google_writer_status(actor=None):
 
 
 def google_writer_continuation_service():
+    if nazk_v33.enabled():return None
     global GOOGLE_WRITER_CONTINUATION
     if not SANDBOX_MODE or google_writer_environment()!='SANDBOX': return None
     if GOOGLE_WRITER_CONTINUATION is None:
@@ -3227,11 +3231,10 @@ def application_stats(params: dict) -> dict:
     result = {}
     with db() as con:
         application_officers.register_protocol_card_scope(con, params)
-        if params.get('entity_type',[''])[0].strip():
-            supplier_manual_classification.register_effective_entity_type_sql(con)
+        supplier_manual_classification.register_effective_entity_type_sql(con)
         for excluded, metrics in groups:
             clause,args=application_filter({k:v for k,v in params.items() if k not in excluded})
-            columns = [f"COUNT(DISTINCT CASE WHEN {condition} THEN s.id END) {key}" if condition else "COUNT(DISTINCT NULLIF(s.supplier_code,'')) suppliers" for key,condition in metrics.items()]
+            columns = [f"COUNT(DISTINCT CASE WHEN {condition} THEN s.id END) {key}" if condition else "COUNT(DISTINCT CASE WHEN SUPPLIER_ENTITY_TYPE(s.supplier_code)<>'nonexistent' THEN NULLIF(s.supplier_code,'') END) suppliers, COUNT(DISTINCT CASE WHEN SUPPLIER_ENTITY_TYPE(s.supplier_code)='nonexistent' THEN NULLIF(s.supplier_code,'') END) suppliers_nonexistent" for key,condition in metrics.items()]
             result.update(dict(con.execute('SELECT '+','.join(columns)+source+clause,args).fetchone()))
         other={k:v for k,v in params.items() if k not in application_officers.PROTOCOL_FILTER_PARAMETERS}
         clause,args=application_filter(other)
@@ -5043,7 +5046,7 @@ def google_integration_status() -> dict:
     with db() as con:
         last = con.execute("""SELECT finished_at,status FROM supplier_edr_sync_log
           ORDER BY id DESC LIMIT 1""").fetchone()
-        reader_sheets = {name: {'last_success':google_reader_cycle.status(con,name,details=False)['last_success']} for name in google_reader_cycle.SHEETS} if SANDBOX_MODE else {}
+        reader_sheets = {name: {'last_success':google_reader_cycle.status(con,name,details=False)['last_success']} for name in google_reader_cycle.SHEETS} if nazk_v33.enabled() else {}
     return {
         **({"enabled": google_edr_effective_enabled(),
             "configuration_source": "sandbox_edr_scope"} if SANDBOX_MODE else google_runtime_state()),
@@ -5534,7 +5537,7 @@ def edr_monitoring_export_csv(supplier_codes) -> bytes:
     writer.writeheader()
     for code in sorted(requested):
         row = source.get(code)
-        if not row: continue
+        if not row or row['_entity_type'] == 'nonexistent': continue
         writer.writerow(dict(zip(EDR_EXPORT_HEADERS, [
             code, row["supplier_name"], row["edr_status"], row["manager_name"],
             _clarity_export_timestamp(row["verification_date"]),
@@ -6082,6 +6085,7 @@ def supplier_risk_counts() -> dict:
         population = {row[0] for row in con.execute("SELECT supplier_code FROM supplier_registry_summary")}
         population.update(row[0] for row in con.execute(
             "SELECT DISTINCT supplier_code FROM submissions WHERE COALESCE(supplier_code,'')<>''"))
+        population.difference_update(supplier_manual_classification.excluded_codes(con))
     normalized_population = {_digits(code) for code in population if _digits(code)}
     return {"amcu_total": len(normalized_population & projection["amcu_codes"]),
             "nazk_total": len(population & projection["nazk_codes"])}
@@ -6319,6 +6323,7 @@ def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_fresh
     for row in rows:
         if search and search not in " ".join((row["supplier_code"], row["supplier_name"], row["manager_name"], str(row.get("google_note") or ""))).casefold(): continue
         if dk_codes and not dk_codes.intersection(dk_map.get(row["supplier_code"], ())): continue
+        if not entity_type and row['_entity_type'] == 'nonexistent': continue
         if entity_type and row["_entity_type"] != entity_type: continue
         if prozorro_statuses and row["prozorro_status"] not in prozorro_statuses: continue
         if edr_statuses and _edr_monitoring_status(row["edr_status"]) not in edr_statuses: continue
@@ -6363,6 +6368,8 @@ def _edr_monitoring_filters(params: dict, *, include_freshness: bool = True) -> 
         if entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
             raise ValueError("Невідомий тип постачальника")
         where.append("SUPPLIER_ENTITY_TYPE(supplier_code)=?"); args.append(entity_type)
+    if not entity_type:
+        where.append("SUPPLIER_ENTITY_TYPE(supplier_code)<>'nonexistent'")
     if prozorro_statuses:
         where.append(f"prozorro_status IN ({','.join('?' for _ in prozorro_statuses)})"); args.extend(prozorro_statuses)
     if edr_statuses:
@@ -6591,9 +6598,8 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
     query_args = source_args + args
     with (nullcontext(connection) if connection is not None else db()) as con:
         effective = None
-        if entity_type:
-            require_supplier_classification_schema(con)
-            effective = supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=_snapshot)
+        require_supplier_classification_schema(con)
+        effective = supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=_snapshot)
         canonical_states = (edr_sync_v2.canonical_supplier_edr_states(con)
                             if freshness or verification_from or verification_to
                             or admission_from or admission_to else {})
@@ -6622,9 +6628,11 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
         rows = con.execute(source + f""" SELECT supplier_code code,supplier_name name,qualifications_count,
           active_count,inactive_count,suspended_count,frameworks_count,dk_codes,last_qualification,
           applications_count,last_application,registry_state,
-          COUNT(*) OVER() __total,COALESCE(SUM(active_count) OVER(),0) __active_total,
-          COALESCE(SUM(registry_state='registered') OVER(),0) __registered_total,
-          COALESCE(SUM(registry_state='not_registered') OVER(),0) __not_registered
+          COUNT(*) OVER() __total,
+          SUM(SUPPLIER_ENTITY_TYPE(supplier_code)='nonexistent') OVER() __nonexistent_total,
+          COALESCE(SUM(CASE WHEN SUPPLIER_ENTITY_TYPE(supplier_code)<>'nonexistent' THEN active_count ELSE 0 END) OVER(),0) __active_total,
+          COALESCE(SUM(registry_state='registered' AND SUPPLIER_ENTITY_TYPE(supplier_code)<>'nonexistent') OVER(),0) __registered_total,
+          COALESCE(SUM(registry_state='not_registered' AND SUPPLIER_ENTITY_TYPE(supplier_code)<>'nonexistent') OVER(),0) __not_registered
           FROM combined WHERE {clause}
           ORDER BY CASE registry_state WHEN 'registered' THEN 0 ELSE 1 END,
             CASE WHEN active_count>0 THEN 0 ELSE 1 END,supplier_code LIMIT ? OFFSET ?""",
@@ -6634,8 +6642,9 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
             active_total = int(rows[0]["__active_total"] or 0)
             registered_total = int(rows[0]["__registered_total"] or 0)
             not_registered = int(rows[0]["__not_registered"] or 0)
+            nonexistent_total = int(rows[0]["__nonexistent_total"] or 0)
         else:
-            total = active_total = registered_total = not_registered = 0
+            total = active_total = registered_total = not_registered = nonexistent_total = 0
         amcu_codes = {re.sub(r"\D", "", row[0] or "") for row in con.execute(
             "SELECT DISTINCT offender_code FROM amcu_registry WHERE offender_code<>''"
         )}
@@ -6878,6 +6887,7 @@ def list_qualified_suppliers(params: dict, *, connection=None, display_codes=Non
     return {"items": items, "total": total, "filtered_codes": filtered_codes,
             "edr_statuses": edr_statuses,
             "registered_total": registered_total, "not_registered": not_registered, "active": active_total,
+            "nonexistent_total": nonexistent_total, "real_total": total - nonexistent_total,
             "page": page, "size": size, "pages": (total + size - 1) // size}
 
 
@@ -6924,7 +6934,10 @@ def supplier_registry_excel(params, *, connection=None):
         exported_codes=[row['values'][0] for row in rows]
         if len(set(exported_codes))!=len(exported_codes) or not set(exported_codes)<=codes:
             raise ValueError('Порушено унікальність або scope вибірки експорту')
-        return supplier_xlsx.workbook(rows)
+        effective=supplier_manual_classification.register_effective_entity_type_sql(con, _snapshot=snapshot)
+        for row in rows:
+            row['values'].append(effective(row['values'][0])['supplier_type_compact'])
+        return supplier_xlsx.workbook(rows,headers=(*supplier_xlsx.HEADERS,'Тип постачальника'),widths=(*supplier_xlsx.WIDTHS,24),wrap_columns=(1,4,5,6))
     if connection is not None:
         with supplier_classification._classification_snapshot(connection) as snapshot:
             return build(connection, snapshot)
@@ -7724,9 +7737,16 @@ def start_nazk_registry_refresh(*, trigger: str = "manual", expected_revision=No
             if not error:
                 counts=rebuild_nazk_tasks("PQM NAZK job", workflow="nazk_job", lease_owner=owner)
                 if counts.get('skipped'): error='NAZK reconciliation was not completed: '+str(counts['skipped'])
-            acknowledge=(lambda con:nazk_v33.acknowledge_notice(con,notice_snapshot)) if notice_snapshot is not None and not error else None
+            def acknowledge(con):
+                raw=con.execute("SELECT pending_receipt_json FROM reference_sync_state WHERE source='nazk'").fetchone()
+                receipt=json.loads(raw[0] or '{}') if raw else {}
+                if receipt.get('owner')!=owner or not receipt.get('registry'):
+                    raise RuntimeError('NAZK refresh receipt does not match the completed run')
+                receipt.update(completed_at=now_iso(),tasks=counts.get('task_statistics',{}),task_receipts=counts.get('task_receipts',{}))
+                con.execute("UPDATE reference_sync_state SET last_success_receipt_json=? WHERE source='nazk'",(json.dumps(receipt,ensure_ascii=False),))
+                if notice_snapshot is not None:nazk_v33.acknowledge_notice(con,notice_snapshot)
             if not _finish_scheduler_lease("nazk_registry", owner, "error" if error else "ok", error,
-                                    require_current=True,on_success=acknowledge):
+                                    require_current=True,on_success=acknowledge if not error else None):
                 raise RuntimeError('NAZK job completion was not committed; refresh notice preserved')
         except Exception as exc:
             _finish_scheduler_lease("nazk_registry", owner, "error", str(exc), require_current=True)
@@ -12362,17 +12382,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path in {"/api/login", "/api/logout"}:
             return method()
-        if SANDBOX_MODE and (path.startswith('/api/google-writer/') or path.startswith('/api/admin/google-writer/')) and self.command != 'GET':
+        if nazk_v33.enabled() and (path.startswith('/api/google-writer/') or path.startswith('/api/admin/google-writer/')) and self.command != 'GET':
             self.read_json()
-            return self.send_json({'error':'Прямий Google Writer вимкнено в Sandbox V33.0','code':'writer_retired'},403)
-        if SANDBOX_MODE and path in READER_CYCLE_ROUTES:
-            if self.auth_role != 'admin':
-                if self.command == 'POST': self.read_json()
-                return self.send_json({'error':'Потрібні права адміністратора'},403)
-            try: sandbox_runtime.attest_internal_target(DB_PATH, require_operational=False)
-            except RuntimeError:
-                return self.send_json({'error':'SANDBOX destination attestation failed','code':'sandbox_target_guard'},503)
-            return self._reader_cycle_api(path)
+            return self.send_json({'error':'Прямий Google Writer вимкнено у V33','code':'writer_retired'},403)
         query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         sandbox_mutation = SANDBOX_MODE and self.command in {"POST", "PATCH", "PUT", "DELETE"}
         sandbox_refresh = SANDBOX_MODE and any(
@@ -12445,6 +12457,18 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             if application_marketplace_locked(marketplace[0] if marketplace else '',self.auth_role):
                 return self.send_json({'error':'Рядок заблоковано виконаною дією на майданчику','status':409},409)
         try:
+            if nazk_v33.enabled() and (path in READER_CYCLE_ROUTES or path=='/api/nazk-refresh-required' or path.startswith('/api/operational-tasks') or path.endswith('/nazk-check')):
+                try:
+                    with db() as con:nazk_v33.require_ready(con)
+                except ValueError as exc:return self.send_json({'error':str(exc),'code':'v33_not_initialized'},503)
+            if nazk_v33.enabled() and path in READER_CYCLE_ROUTES:
+                if self.auth_role != 'admin':
+                    if self.command=='POST':self.read_json()
+                    return self.send_json({'error':'Потрібні права адміністратора'},403)
+                if SANDBOX_MODE:
+                    try:sandbox_runtime.attest_internal_target(DB_PATH,require_operational=False)
+                    except RuntimeError:return self.send_json({'error':'SANDBOX destination attestation failed','code':'sandbox_target_guard'},503)
+                return self._reader_cycle_api(path)
             method()
         except BidsUnavailableError as exc:
             self.send_json({"error": str(exc), "code": "bids_unavailable", "available": False}, 503)
@@ -13062,6 +13086,12 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     task_documents.attach_saved_pdf_links(con,item,GENERATED_DOCUMENTS_DIR)
                     return self.send_json(item)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
+        historical_proof=re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/historical-proof',parsed.path)
+        if historical_proof:
+            try:
+                with db() as con:result=nazk_v33.historical_context(con,historical_proof.group(1))
+                return self.send_json(result)
+            except ValueError as exc:return self.send_json({'error':str(exc)},400)
         identity_audit=re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/identity-audit',parsed.path)
         if identity_audit:
             try:
@@ -13212,7 +13242,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             return self.send_json(remarks_catalog(force=query.get("refresh") == ["1"],
                 include_inactive=self.auth_role == 'admin' and query.get('all') == ['1']))
-        if SANDBOX_MODE and parsed.path == '/api/nazk-refresh-required':
+        if nazk_v33.enabled() and parsed.path == '/api/nazk-refresh-required':
             with db() as con: return self.send_json(nazk_v33.notice(con))
         if parsed.path == "/api/reference-status":
             refs = reference_status(DB_PATH)
@@ -14257,6 +14287,20 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
             except ValueError as exc: return self.send_json({"error":str(exc)},400)
+        historical_proof = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/historical-proof", parsed.path)
+        if historical_proof:
+            try:
+                with db() as con:
+                    result = nazk_v33.clarify_historical_evidence(con,historical_proof.group(1),self.read_json(),self.auth_user)
+                return self.send_json(result)
+            except ValueError as exc:return self.send_json({'error':str(exc)},400)
+        coverage_preview = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/proof-coverage", parsed.path)
+        if coverage_preview:
+            try:
+                with db() as con:result=nazk_v33.preview_coverage(con,coverage_preview.group(1),self.read_json())
+                return self.send_json(result)
+            except KeyError:return self.send_json({'error':'Задачу не знайдено'},404)
+            except ValueError as exc:return self.send_json({'error':str(exc)},400)
         operational_response = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/responses", parsed.path)
         if operational_response:
             try:
@@ -14912,11 +14956,15 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise ValueError("Некоректний запит класифікації")
                 if classification_bulk_preview:
-                    if set(payload) != {"supplier_codes", "subject_type", "residency"}:
+                    cancel = payload.get("operation") == "cancel"
+                    expected = {"supplier_codes", "operation"} if cancel else {"supplier_codes", "subject_type", "residency"}
+                    if payload.get('subject_type') == 'nonexistent' and 'residency' not in payload:
+                        payload['residency'] = 'unknown'
+                    if set(payload) != expected:
                         raise ValueError("Набір полів попереднього перегляду некоректний")
                     with db() as con:
                         rows = supplier_manual_classification.preview_many(
-                            con, payload["supplier_codes"], payload["subject_type"], payload["residency"])
+                            con, payload["supplier_codes"], payload.get("subject_type", ""), payload.get("residency", ""), cancel=cancel)
                     return self.send_json({"items": rows, "selected_count": len(rows),
                         "manual_replacements": sum(bool(row["manual_decision_exists"]) for row in rows)})
                 if self.auth_officer_id is None:
@@ -14940,10 +14988,13 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                                                            "residency": payload.get("residency")})}]
                         confirm_replace = payload.get("confirm_replace") is True
                     else:
-                        if set(payload) - {"decisions", "confirm_replace"} or not isinstance(payload.get("decisions"), list):
+                        if set(payload) - {"decisions", "confirm_replace", "operation"} or not isinstance(payload.get("decisions"), list):
                             raise ValueError("Набір полів масового рішення некоректний")
+                        operation = payload.get('operation', 'set')
+                        if operation not in {'set', 'cancel'}:
+                            raise ValueError('Невідома дія з ручною класифікацією')
                         decisions = payload["decisions"]
-                        cancel = False
+                        cancel = operation == 'cancel'
                         confirm_replace = payload.get("confirm_replace") is True
                     result = supplier_manual_classification.save_many(
                         con, decisions, actor=self.auth_user, officer_id=self.auth_officer_id,
@@ -15570,6 +15621,8 @@ def main():
     RUNTIME_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     init_db()
     init_reference_tables(DB_PATH)
+    if nazk_v33.enabled():
+        with db() as con:nazk_v33.require_ready(con)
     restore_sync_data_timestamp()
     with db() as con:
         scheduler_runtime.migrate(con)
@@ -15586,7 +15639,7 @@ def main():
     except Exception:
         SERVER_LOG.exception("Sandbox missing experience scan could not start")
     scheduler_enabled = apply_scheduler_settings(catch_up=True)
-    if not SANDBOX_MODE and not background_jobs.disabled():
+    if not nazk_v33.enabled() and not SANDBOX_MODE and not background_jobs.disabled():
         google_writer_service().start()  # Fourth job only: disabled by default, no startup catch-up.
     if (google_writer_manual_available() and SANDBOX_MODE and google_writer_environment()=='SANDBOX' and
             env_flag('PQM_SANDBOX_AUTO_CONTINUE_CHUNKS',True)):

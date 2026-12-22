@@ -16,7 +16,7 @@ GROUPS = frozenset({"fop", "legal_other", "nonresident", "unresolved", "nonexist
 LEGAL_OTHER_TYPES = SUBJECT_TYPES - {"individual_entrepreneur", "unknown", "nonexistent"}
 
 SUBJECT_LABELS = {
-    "nonexistent": "Неіснуючі суб’єкти господарювання",
+    "nonexistent": "Неіснуючі / тестові",
     "individual_entrepreneur": "ФОП", "legal_entity": "Юридична особа",
     "branch": "Філія / відокремлений підрозділ",
     "representative_office": "Представництво",
@@ -25,7 +25,7 @@ SUBJECT_LABELS = {
     "unknown": "Не визначено",
 }
 RESIDENCY_LABELS = {"UA": "Україна", "nonresident": "Нерезидент", "unknown": "Не визначено"}
-GROUP_LABELS = {"nonexistent": "Неіснуючі суб’єкти господарювання","fop": "ФОП", "legal_other": "ЮО та інші",
+GROUP_LABELS = {"nonexistent": "Неіснуючі / тестові","fop": "ФОП", "legal_other": "ЮО та інші",
                 "nonresident": "Нерезиденти", "unresolved": "Потребує уточнення"}
 
 
@@ -73,6 +73,19 @@ def derive_group(subject_type: str, residency: str) -> str:
     if residency != "UA" or subject_type == "unknown":
         return "unresolved"
     return "fop" if subject_type == "individual_entrepreneur" else "legal_other"
+
+
+def excluded_from_work(con, supplier_code: str) -> bool:
+    """Only an explicit, active manual decision excludes a stored literal code."""
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='supplier_manual_classifications'").fetchone():
+        return False
+    return bool(con.execute("""SELECT 1 FROM supplier_manual_classifications
+      WHERE supplier_code=? AND is_active=1 AND subject_type='nonexistent'""", (str(supplier_code or ''),)).fetchone())
+
+
+def excluded_codes(con) -> set[str]:
+    return {code for code, row in build_index(con).items()
+            if row['is_active'] and row['subject_type'] == 'nonexistent'}
 
 
 def _stamp() -> str:
@@ -265,12 +278,14 @@ def known_codes(con) -> set[str]:
     return codes
 
 
-def preview_many(con, supplier_codes: list[str], subject_type: str, residency: str) -> list[dict]:
+def preview_many(con, supplier_codes: list[str], subject_type: str = "", residency: str = "", *, cancel: bool = False) -> list[dict]:
     if not isinstance(supplier_codes, list) or not supplier_codes or len(supplier_codes) > 1000:
         raise ValueError("Потрібно вибрати від 1 до 1000 постачальників")
-    if subject_type not in SUBJECT_TYPES or residency not in RESIDENCIES:
+    if subject_type == 'nonexistent':
+        residency = 'unknown'
+    if not cancel and (subject_type not in SUBJECT_TYPES or residency not in RESIDENCIES):
         raise ValueError("Невідомий тип суб'єкта або статус резидентства")
-    group = derive_group(subject_type, residency)
+    group = derive_group(subject_type, residency) if not cancel else None
     codes = [_clean_code(code) for code in supplier_codes]
     if len(codes) != len(set(codes)):
         raise ValueError("У списку є повторні коди постачальників")
@@ -286,6 +301,11 @@ def preview_many(con, supplier_codes: list[str], subject_type: str, residency: s
         revision = int(current["revision"]) if current else 0
         automatic = supplier_classification.resolve(automatic_index, code)
         old = apply_effective(automatic, current)
+        if cancel:
+            new = apply_effective(automatic, None)
+            subject, residence, target = new['effective_subject_type'], new['residency_status'], new['google_sheet_group']
+        else:
+            subject, residence, target = subject_type, residency, group
         result.append({
             "supplier_code": code,
             "expected_revision": revision,
@@ -294,12 +314,12 @@ def preview_many(con, supplier_codes: list[str], subject_type: str, residency: s
             "previous_group": old["google_sheet_group"],
             "previous_group_label": old["google_sheet_group_label"],
             "manual_decision_exists": bool(current and current["is_active"]),
-            "new_type": subject_type,
-            "new_type_label": SUBJECT_LABELS[subject_type],
-            "new_residency": residency,
-            "new_residency_label": RESIDENCY_LABELS[residency],
-            "new_group": group,
-            "new_group_label": GROUP_LABELS[group],
+            "new_type": subject,
+            "new_type_label": SUBJECT_LABELS[subject],
+            "new_residency": residence,
+            "new_residency_label": RESIDENCY_LABELS[residence],
+            "new_group": target,
+            "new_group_label": GROUP_LABELS[target],
         })
     return result
 
@@ -330,6 +350,8 @@ def save_many(con, decisions: list[dict], *, actor: str, officer_id: int,
             normalized.append({"supplier_code": code, "expected_revision": expected})
             continue
         subject, residency = item.get("subject_type"), item.get("residency")
+        if subject == 'nonexistent':
+            residency = 'unknown'
         if subject not in SUBJECT_TYPES or residency not in RESIDENCIES:
             raise ValueError("Невідомий тип суб'єкта або статус резидентства")
         normalized.append({"supplier_code": code, "expected_revision": expected,
