@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v332-r1-execution-binding-linux",
-  "futureCIParent": "5e3dcdd4263aed44a218f2f997e6d4aa63c90650",
+  "operation": "v332-r1-process-isolation-linux",
+  "futureCIParent": "65b27973bb1f5369637ad401a743621b010e30da",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-execution-binding-linux-20261222",
+  "branch": "codex/v332-r1-process-isolation-linux-20261222",
   "frozenSource": {
     "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",

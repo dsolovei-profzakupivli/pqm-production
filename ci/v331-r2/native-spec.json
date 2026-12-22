@@ -959,7 +959,8 @@
       "sandbox"
     ],
     "path-guards": [
-      "path-guards-sandbox"
+      "path-guards-sandbox",
+      "manual-priority-production"
     ],
     "startup": [
       "startup-production",

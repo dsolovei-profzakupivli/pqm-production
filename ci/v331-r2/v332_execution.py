@@ -75,16 +75,21 @@ def addressed(out,phase):
    native=home/'evidence'/('akvatinta-'+mode+'-a1');d=R.load(native/'results.json');exact(d,spec()['akvatinta']);bound(R.load(native/'process.json'),R.C)
    shutil.copytree(native,out/'native'/mode);index.append({'name':mode,'path':'native/'+mode,'kind':'akvatinta','mode':mode,'required':spec()['akvatinta']})
  elif phase in ('path-guards','startup'):
-  for mode in (('production','sandbox')if phase=='startup'else('sandbox',)):
-   name=phase+'-'+mode;target=out/'native'/name;target.mkdir(parents=True)
+  children=[('startup-'+mode,mode,'startup')for mode in('production','sandbox')]if phase=='startup'else[('path-guards-sandbox','sandbox','guards'),('manual-priority-production','production','classification')]
+  for name,mode,scope in children:
+   target=out/'native'/name;target.mkdir(parents=True)
    env=transport_environment(target,phase);env['PQM_R2_TEST_MODE']=mode
-   R.command([H/'adapters/transport_child.py',H/'adapters/addressed_guards.py',phase,target,mode],out/'launch'/mode,300,env=env)
-   d=R.load(target/'results.json');exact(d,spec()[phase]);index.append({'name':name,'path':'native/'+name,'kind':'guard','required':spec()[phase]})
+   args=[H/'adapters/transport_child.py',H/'adapters/addressed_guards.py',phase,target,mode]+([scope]if phase=='path-guards'else[])
+   R.command(args,out/'launch'/(name if phase=='path-guards'else mode),300,env=env)
+   ids=spec()[phase]if phase=='startup'else spec()[phase][:-1]if scope=='guards'else spec()[phase][-1:]
+   d=R.load(target/'results.json');exact(d,ids);index.append({'name':name,'path':'native/'+name,'kind':'guard','required':ids})
  else:raise AssertionError('UNBOUND_PHASE')
  native_index(out,index);return R.load(H/'phase-ids.json')[phase]
 def verify_native(folder,phase,source):
  folder=Path(folder);rows=R.load(folder/'NATIVE-INDEX.json');expected=spec()['nativeNames'][phase]
  assert [x['name']for x in rows]==expected,'MISSING_REQUIRED_NATIVE_CHILD'
+ if phase=='path-guards':
+  assert all(x['kind']=='guard'and x['path']=='native/'+x['name']for x in rows),'PATH_GUARD_CHILD_ROUTING'
  if phase=='methods':
   control=R.load(folder/'negative-controls.json');assert len(control['actualResultControls'])==10 and all(x['rejected']is True for x in control['actualResultControls'])and control['mandatoryInstances']==222,'MISSING_ACCOUNTING_NEGATIVE_CONTROLS'
  for row in rows:
@@ -97,11 +102,46 @@ def verify_native(folder,phase,source):
   elif row['kind']in ('extra_browser','kpi_browser','parent_browser'):checks(d,spec()[row['kind']][row['mode']]);bound(d,source)
   elif row['kind']=='akvatinta':exact(d,spec()['akvatinta']);bound(R.load(p/'process.json'),source)
   elif row['kind']=='guard':
-   exact(d,spec()[phase]);proof=R.load(p/'GUARDS.json');assert proof['actualLinux']is True and proof['uid']==10001 and proof['sourceReadonly']is True
+   ids=spec()[phase]if phase=='startup'else spec()[phase][:-1]if row['name']=='path-guards-sandbox'else spec()[phase][-1:]
+   assert row['required']==ids;exact(d,ids);proof=R.load(p/'GUARDS.json');assert proof['actualLinux']is True and proof['uid']==10001 and proof['sourceReadonly']is True
    if phase=='path-guards':
-    trace=R.load(p/'classification.json');assert trace['status']=='PASS'and trace['completedModes']==['sandbox','production']and len(trace['cases'])==2
-    assert all(x['csvWidths']==[8,10]and x['csvAllBytesUnchanged']is True and x['googleBoundaryCalls']==[]for x in trace['cases'])
-    probes=R.load(p/'destination-probes.json');assert probes['actualLinuxConfirmation']is True and probes['actualOS'].startswith('linux')and probes['probes']and all(x['status']=='PASS'for x in probes['probes'])
+    owner=R.load(p/'OWNER.json');assert owner['synthetic']is True and owner['runtimeRemoved']is True and owner['source']=='/candidate'
+    launch=R.load(folder/'launch'/row['name']/'PROCESS.json');assert type(launch['exitCode'])is int and launch['exitCode']==0
+    verify_child_context(p,phase,R.load(folder/'BINDING.json')['owner'])
+    process=R.load(p/'process.json');assert process['status']=='PASS'and type(process['exitCode'])is int and process['exitCode']==0;bound(process,source)
+    if row['name']=='manual-priority-production':verify_classification(p,source,ids,logical_mode='production',phase=phase,owner=R.load(folder/'BINDING.json')['owner'])
+    else:
+     probes=R.load(p/'destination-probes.json');assert probes['actualLinuxConfirmation']is True and probes['actualOS'].startswith('linux')and probes['probes']and all(x['status']=='PASS'for x in probes['probes'])
    else:
     schema=R.load(p/'schema.json');assert schema['syntheticOnly']is True and schema['stockInitRepeated']is True and len(schema['actualSchema'])>100
   else:raise AssertionError('UNAPPROVED_NATIVE_KIND')
+ if phase=='path-guards':
+  verify_path_guard_outcomes([{'name':row['name'],'result':R.load(folder/row['path']/'results.json'),'exitCode':R.load(folder/'launch'/row['name']/'PROCESS.json')['exitCode']}for row in rows])
+
+def verify_path_guard_outcomes(children):
+ assert [x['name']for x in children]==spec()['nativeNames']['path-guards'],'MISSING_REQUIRED_NATIVE_CHILD'
+ actual_ids=[]
+ for row in children:
+  ids=spec()['path-guards'][:-1]if row['name']=='path-guards-sandbox'else spec()['path-guards'][-1:]
+  exact(row['result'],ids,row['exitCode']);actual_ids.extend(x['id']for x in row['result']['outcomes'])
+ assert len(actual_ids)==20 and Counter(actual_ids)==Counter(spec()['path-guards']),'PATH_GUARD_EXACT20_LOGICAL_OUTCOMES'
+
+def verify_child_context(p,phase,owner):
+ entry=R.load(p/'CHILD-ENTRY.json');launch=R.load(p/'LAUNCH-CONTEXT.json');clean=R.load(p/'CLEANUP.json')
+ assert entry['owner']==launch['owner']==owner and entry['phase']==launch['phase']==phase,'CURRENT_CHILD_OWNER_PHASE'
+ assert type(entry['pid'])is int and entry['pid']>0 and entry['pid']!=launch['controllerPID'],'CURRENT_CHILD_PID'
+ env=entry['environment'];assert env['PQM_V330_JOB_HOME']==launch['jobHome']and env['HOME']==launch['home']and env['TMP']==env['TEMP']==env['TMPDIR']==launch['tmp'],'CURRENT_CHILD_PRIVATE_CONTEXT'
+ assert clean['status']=='PASS'and clean['runtimeRemoved']is True and clean['primaryFailure']is None and clean['cleanupError']is None,'CURRENT_CHILD_CLEANUP'
+ return entry
+
+def verify_classification(p,source,ids,*,logical_mode,phase,owner):
+ from adapters.classification_controller import classification_report
+ classification_report(p/'classification.json')
+ d=R.load(p/'ISOLATION.json');assert d['status']=='PASS'and type(d['nativeExit'])is int and d['nativeExit']==0
+ assert d['expectedIDs']==ids and d['logicalMode']==logical_mode and d['controllerPolicy']=='production'and d['sourceUnchanged']is True;bound(d,source)
+ entry=verify_child_context(p,phase,owner);assert d['controllerPID']==entry['pid'],'CLASSIFICATION_CONTROLLER_IDENTITY'
+ assert not d['primaryException']and not d['unittestErrors']and not d['unittestFailures']and not d['missingMandatoryReports']and not d['reportValidationError']
+ assert d['cleanup']['status']=='PASS'and not d['cleanup']['errors']
+ assert len(d['launches'])==5 and sum(x['bootstrap']for x in d['launches'])==2 and all(type(x['exitCode'])is int and x['exitCode']==0 and x['controllerPID']==d['controllerPID']and x['pid']!=d['controllerPID']for x in d['launches'])
+ for row in d['launches']:
+  env=row['privateEnvironment'];assert env['HOME']==entry['environment']['HOME']and env['PQM_V330_JOB_HOME']==entry['environment']['PQM_V330_JOB_HOME']and env['TMP']==env['TEMP']==env['TMPDIR']and Path(env['TMP']).is_relative_to(entry['environment']['TMP']),'CLASSIFICATION_NESTED_PRIVATE_CONTEXT'
