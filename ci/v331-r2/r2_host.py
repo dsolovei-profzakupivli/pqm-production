@@ -203,11 +203,30 @@ def semantic(folder,phase=None):
   scenario=load(folder/'scenario.json');assert scenario['status']=='PASS'and scenario['id']==phase
   if phase=='resource-flow':
    native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['registryRows']==50000 and native['dependentTasks']is True and native['result']['successful']==10000 and native['result']['errors']==0 and native['result']['manager_updates']==10000
+   diagnostic_capture(folder,successful=True)
    writer=native['phaseWriter'];assert writer['status']=='PASS'and writer['readiness']is True and writer['applySamples']>0 and writer['windowIncludesCollectorWait']is False and writer['ledgerSHA256']==sha(folder/writer['ledger'])==scenario['ledgerSHA256'];assert native['actualOfficerHTTPWrites']['status']=='PASS'and native['actualOfficerHTTPWrites']['actualWrites']>0 and not native['actualOfficerHTTPWrites']['errors']
   elif phase=='resource-category':assert scenario['rows']==10000 and scenario['nonexistent']==1000 and scenario['registry']==50000 and scenario['xlsxRows']==10000 and scenario['primaryRowsPreserved']is True and all(m['sqlStatements']>0 and m['seconds']>=0 for m in scenario['measurements'].values())
   else:
    native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['targetCgroupVerified']is True and native['separateBackendCgroup']is True and not native['pageErrors']and not native['metricErrors']and(folder/'first-preview/first-preview.png').stat().st_size>0
  return proof
+def diagnostic_capture(folder,*,require_linux=True,successful=False):
+ folder=Path(folder)
+ sys.path.insert(0,str(HERE/'adapters'))
+ try:
+  from sqlite_observer import verify
+  actual=verify(folder/'sqlite-diagnostic',require_linux_environment=require_linux)
+ finally:sys.path.pop(0)
+ result=load(folder/'DIAGNOSTIC-RESULT.json')
+ assert result['diagnosticOnly']is True and result['releaseGO']is False,'DIAGNOSTIC_SCOPE'
+ assert result['observerStatus']=='PASS'and result['eventValidation']['status']=='PASS','DIAGNOSTIC_RESULT_INCOMPLETE'
+ assert {k:v for k,v in actual.items()}==result['eventValidation'],'DIAGNOSTIC_EVENT_RESULT_MISMATCH'
+ if successful:
+  assert type(result['primaryNativeExit'])is int and type(result['outerExit'])is int and result['primaryNativeExit']==result['outerExit']==0 and result['primaryFailure']is None,'PRIMARY_FAILURE_NOT_RESOURCE_PASS'
+  assert {'independent_sql_writer','registry_refresh','reconciliation','status_lease','http_handler'}<=set(actual['roles']),'MISSING_RELEVANT_DB_WRITER'
+  assert {'registry.hash_read','registry.delete','registry.bulk_insert','registry.fk_check','registry.commit','reconciliation.commit','http.note','http.auth'}<=set(actual['apiTags']),'MISSING_REQUIRED_SUBSTAGES'
+  assert actual['eventKinds'].get('workload_phase',0)>0 and actual['eventKinds'].get('http_client_start',0)>0,'MISSING_PHASE_HTTP_CORRELATION'
+ return {'captureStatus':'PASS','workloadPrimaryExit':result['primaryNativeExit'],'workloadOuterExit':result['outerExit'],'workloadPrimaryFailure':result['primaryFailure'],'observations':actual,'diagnosticOnly':True,'resourceAcceptanceEligible':False,'releaseGO':False}
+
 def kernel(container,folder):
  p=NATIVE_RUN(['docker','inspect',container],capture_output=True,text=True,check=True);info=json.loads(p.stdout)[0];pid=info['State']['Pid'];assert info['State']['Running']and pid>0
  proc=Path('/proc')/str(pid);line=next(s for s in(proc/'cgroup').read_text().splitlines()if s.startswith('0::'));cg=(Path('/sys/fs/cgroup')/line[3:].lstrip('/')).resolve();assert cg.is_relative_to('/sys/fs/cgroup');raw={n:(cg/n).read_text()for n in ['cpu.max','memory.max','memory.swap.max','memory.current','memory.peak','memory.swap.current','memory.events','cpu.stat','cgroup.procs']}
@@ -327,8 +346,13 @@ def collect(root):
     dest=root/'evidence/host/FAILED-OWN-WORK'/p.relative_to(root/'work');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest);index[digest]=dest.relative_to(root/'evidence').as_posix()
    links.append({'original':p.relative_to(root/'work').as_posix(),'bytes':p.stat().st_size,'sha256':digest,'artifactPath':index[digest]})
   save(root/'evidence/host/FAILED-WORK-INDEX.json',{'syntheticOwnedOnly':True,'files':links,'primaryStatusesUnchanged':True})
+ diagnostic_error=None
+ if CFG.get('diagnosticOnly'):
+  try:diagnostic=diagnostic_capture(root/'evidence/containers/resource-flow/gate')
+  except BaseException as error:diagnostic_error=repr(error);diagnostic={'captureStatus':'FAIL','error':diagnostic_error,'primaryStatusesUnchanged':True,'diagnosticOnly':True,'releaseGO':False}
+  save(root/'evidence/host/DIAGNOSTIC-CAPTURE.json',diagnostic)
  save(root/'evidence/host/CLEANUP.json',{'status':'FAIL'if errors else'PASS','errors':errors,'primaryStatusesUnchanged':True,'source':source(root/'source',posix=False)})
- assert report['status']=='PASS'and not errors
+ assert report['status']=='PASS'and not errors and diagnostic_error is None
 def prior_metadata(*args,**kwargs):
  raise RuntimeError("PRIOR_PASS_IMPORT_NOT_ALLOWED_FOR_NEW_SOURCE")
 
@@ -346,15 +370,15 @@ def validate(root):
  for p in ['prepare','retention']+CFG['mandatoryPhases']:
   row=load(root/'evidence'/('PHASE-'+p+'.json'));assert row['status']=='PASS'and row['owner']==current(root),p
  assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'and load(root/'evidence/host/ALWAYS.json')['status']=='PASS'and load(root/'evidence/host/CLEANUP.json')['status']=='PASS'
- assert load(root/'evidence/PHASE-resource-preview-backend.json')['status']=='PASS'
+ if 'resource-browser'in CFG['mandatoryPhases']:assert load(root/'evidence/PHASE-resource-preview-backend.json')['status']=='PASS'
  d.validate_selfcheck(root/'evidence/containers',CFG['image']['image'])
- for name in ['selfcheck-'+s for s in ('success','fail','kill','oom')]+CFG['mandatoryPhases']+['resource-preview-backend']:
+ for name in ['selfcheck-'+s for s in ('success','fail','kill','oom')]+CFG['mandatoryPhases']+(['resource-preview-backend']if 'resource-browser'in CFG['mandatoryPhases']else[]):
   folder=root/'evidence/containers'/name;state=load(folder/'EXTERNAL-RESULT.json');before=load(folder/'container-inspect-always.json')[0];after=load(folder/'container-inspect-always-after-logs.json')[0];logs=load(folder/'container-always-retrieval.json');assessment=d.assess(folder,state,before,after,logs,prior=True);assert assessment['status']=='PASS',('FINAL_CURRENT_RUNTIME',name,assessment)
   if not name.startswith('selfcheck-'):
    assert load(root/'evidence'/('PHASE-'+name+'.json'))['external']==state
    cgroup=load(folder/'CGROUP-COMPLETION.json');assert cgroup['containerId']==state['containerId']and cgroup['raw']['memory.peak'].strip().isdigit()
  assert source(root/'source',posix=False)==load(root/'evidence/SOURCE-PRE.json')
- return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'ONE_ACTUAL_EXECUTION_EXACT_FROZEN_V332_R1','priorReceiptsUsedAsNewSourcePASS':False,'Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
+ return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'SQLITE_REPRODUCTION_DIAGNOSTIC_ONLY','diagnosticOnly':True,'resourceAcceptanceEligible':False,'releaseGO':False,'priorReceiptsUsedAsNewSourcePASS':False,'LinuxAcceptance':'NOT_GRANTED_BY_THIS_DIAGNOSTIC'}
 def export(root):
  owned(root);error=None
  try:verdict=validate(root)
@@ -378,7 +402,7 @@ def final(root):
   for e in manifest['files']:
    raw=t.extractfile(names['evidence/'+e['path']]).read();assert len(raw)==e['bytes']and hashlib.sha256(raw).hexdigest()==e['sha256']
  assert(root/'upload/evidence.tar.gz.sha256').read_text().split()==[receipt['archiveSHA256'],'evidence.tar.gz']
- print(json.dumps({'status':'PASS_ACTUAL_POSTUPLOAD_FINAL','verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
+ print(json.dumps({'status':'PASS_DIAGNOSTIC_POSTUPLOAD_FINAL','verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
 def main():
  p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
  if a.phase=='prepare':

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R1 execution-only guard/integration process isolation",
+  "scope": "V33.2-R1 execution-only SQLite contention diagnostic; not full acceptance",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -103,6 +103,11 @@
       "sha256": "5d723b27fe414e204ca039dcd676950630a3a9eeac74d9693c0fd6056acc5e12"
     },
     {
+      "path": "adapters/resource_diagnostic.py",
+      "bytes": 3001,
+      "sha256": "aeb800fdae7e017252683ca03462760ed46e4e9a6d3d46e7ccff0e668de31e1d"
+    },
+    {
       "path": "adapters/resource_v4.py",
       "bytes": 14162,
       "sha256": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1"
@@ -111,6 +116,11 @@
       "path": "adapters/run_checks.py",
       "bytes": 1856,
       "sha256": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0"
+    },
+    {
+      "path": "adapters/sqlite_observer.py",
+      "bytes": 26775,
+      "sha256": "8a8224376e90e200d17dbd6ec16cf31b301731d985748dc33b4d92e17e76f98f"
     },
     {
       "path": "adapters/transport_child.py",
@@ -139,8 +149,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 16863,
-      "sha256": "686448c943b463df060b14c2f0ecccd84e378eb9a289406c58d2fb32c1f0f21e"
+      "bytes": 17941,
+      "sha256": "fa8040ce700b8a03564d583cf844b6102bd8c9dc14f309f7477e7f1d45adbe55"
     },
     {
       "path": "image-evidence.json",
@@ -164,8 +174,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 35939,
-      "sha256": "1f26fc524865da75c40405000206f23e9f1bd3ec0d8cbcd3e6a6c00cbe53f5e2"
+      "bytes": 38625,
+      "sha256": "22bb37b3034798a678d67c7256538137ca8e608030bec6f41baa5f813df88c19"
     },
     {
       "path": "r2_job_context.py",
@@ -184,8 +194,8 @@
     },
     {
       "path": "r2_scenarios.py",
-      "bytes": 14863,
-      "sha256": "1d59f2ec09cf261e65572133a904e4166e05e745d7e165edcd4e6319544449d2"
+      "bytes": 15091,
+      "sha256": "e4709608bd7f0bdbff44e584937e30d005f512b382f488affa0d1556cc389406"
     },
     {
       "path": "source-delta.json",

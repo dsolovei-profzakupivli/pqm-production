@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v332-r1-process-isolation-linux",
-  "futureCIParent": "65b27973bb1f5369637ad401a743621b010e30da",
+  "operation": "v332-r1-sqlite-reproduction-linux",
+  "futureCIParent": "5e1ec88c871b8618f5f701f589c9e12d40b49a44",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-process-isolation-linux-20261222",
+  "branch": "codex/v332-r1-sqlite-reproduction-linux-20261222",
   "frozenSource": {
     "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -147,17 +147,7 @@
   "negativeControls": 10,
   "mandatoryPhases": [
     "compatibility",
-    "path-guards",
-    "startup",
-    "methods",
-    "akvatinta",
-    "browser",
-    "browser-extra",
-    "browser-parent",
-    "interruption",
     "resource-flow",
-    "resource-category",
-    "resource-browser",
     "postidentity"
   ],
   "image": {
@@ -321,7 +311,13 @@
       "evidence.tar.gz.sha256",
       "export-receipt.json"
     ],
-    "actualFinal": "separate post-upload stdout PASS_ACTUAL_POSTUPLOAD_FINAL + GitHub Original CI SUCCESS; artifact metadata/run/SHA/digest exact"
+    "actualFinal": "separate post-upload stdout PASS_DIAGNOSTIC_POSTUPLOAD_FINAL; diagnostic scope only, releaseGO=false",
+    "diagnostic": [
+      "DIAGNOSTIC-RESULT.json",
+      "sqlite-diagnostic/observer.json",
+      "sqlite-diagnostic/sqlite-events.jsonl",
+      "sqlite-diagnostic/environment.jsonl"
+    ]
   },
   "scopeCounts": {
     "methods": 222,
@@ -337,5 +333,33 @@
     "retention": 4,
     "resourceBlocking": 3,
     "resource100000": "INFORMATIONAL_NOT_SCHEDULED"
+  },
+  "diagnosticOnly": true,
+  "resourceAcceptanceEligible": false,
+  "inheritedMandatoryPhases": [
+    "compatibility",
+    "path-guards",
+    "startup",
+    "methods",
+    "akvatinta",
+    "browser",
+    "browser-extra",
+    "browser-parent",
+    "interruption",
+    "resource-flow",
+    "resource-category",
+    "resource-browser",
+    "postidentity"
+  ],
+  "diagnosticScope": {
+    "classification": "D_INSUFFICIENT_EVIDENCE",
+    "exactLockOwner": "UNKNOWN",
+    "productFixEstablished": false,
+    "automaticPriorPASSImport": false,
+    "unionValidator": false,
+    "completionPackage": false,
+    "currentOutcomesAreNotFullLinuxAcceptance": true,
+    "retainedOriginalRun": 51147142058,
+    "retainedOriginalResult": "FAILURE"
   }
 }
