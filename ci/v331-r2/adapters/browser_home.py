@@ -2,9 +2,11 @@
 from pathlib import Path
 import hashlib,json,os,re,shutil,stat,subprocess,sys,tempfile,threading,time,traceback
 from r2_runtime import source,snapshot_source,hold
+from v332_execution import browser_environment
 OUT=Path('/evidence');PREFIX='pqm-v330-home-'
 KEYS=('HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME','XDG_RUNTIME_DIR','TMPDIR','TMP','TEMP','CHROME_CONFIG_HOME','CHROME_USER_DATA_DIR','BREAKPAD_DUMP_LOCATION','PQM_V330_CHROMIUM')
-EXPECTED=['/execution/r2_runtime.py','--phase','browser','--output','/evidence/gate']
+PHASE=json.loads((OUT/'CONTEXT.json').read_bytes())['phase'];assert PHASE in ('browser','browser-extra','browser-parent')
+EXPECTED=['/execution/r2_runtime.py','--phase',PHASE,'--output','/evidence/gate']
 
 def check(ok,why):
     if not ok:raise ValueError(why)
@@ -92,7 +94,7 @@ def nonhome(env):return hashlib.sha256(json.dumps(sorted((k,v)for k,v in env.ite
 
 def main():
     check(sys.platform.startswith('linux')and os.getuid()==os.getgid()==10001 and os.getpid()==1,'HOME_LINUX_UID10001_PID1');check(Path.cwd()==Path('/candidate'),'HOME_CWD_APP')
-    ctx=json.loads((OUT/'CONTEXT.json').read_bytes());check(ctx['role']=='browser'and ctx['case']['id']=='r2-browser','HOME_TARGET_CONTEXT');before_source=source();save(OUT/'SOURCE-BEFORE.json',before_source)
+    ctx=json.loads((OUT/'CONTEXT.json').read_bytes());check(ctx['role']=='browser'and ctx['case']['id']=='r2-browser' and ctx['phase']==PHASE,'HOME_TARGET_CONTEXT');before_source=source();save(OUT/'SOURCE-BEFORE.json',before_source)
     before=dict(os.environ);default=state(before['HOME']);root=home=None;stop=threading.Event();thread=None;observed=[];errors=[];exitcode=1;proc=None
     record={'status':'FAIL','context':ctx,'startedAt':time.time(),'uid':os.getuid(),'gid':os.getgid(),'cwd':os.getcwd(),'command':EXPECTED,'defaultHomeBefore':default,'defaultHomeModified':False,'otherEnvironmentSHA256':nonhome(before),'scriptSHA256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'scriptStat':state(__file__),'wrapperPID':os.getpid()}
     try:
@@ -100,11 +102,13 @@ def main():
         mounts=[l.split()for l in Path('/proc/self/mountinfo').read_text().splitlines()if l.split()[4]=='/tmp'];check(len(mounts)==1 and mounts[0][mounts[0].index('-')+1]=='tmpfs'and{'rw','nosuid','nodev'}<=set(mounts[0][5].split(',')),'HOME_TMPFS_IDENTITY');record['tmpMount']=mounts[0]
         root=Path(tempfile.mkdtemp(prefix=PREFIX,dir='/tmp'));home=root/'home';home.mkdir(mode=0o700)
         for d in(home/'.config',home/'.cache',home/'.local',home/'.local/share'):d.mkdir(mode=0o700)
-        record.update(root=state(root),home=state(home),writeProofs=[write_probe(p,root)for p in(root,home,home/'.config',home/'.cache',home/'.local/share')]);os.environ['HOME']=str(home)
-        check(sorted(k for k in set(before)|set(os.environ)if before.get(k)!=os.environ.get(k))==['HOME']and nonhome(os.environ)==nonhome(before),'HOME_ONLY_ENVIRONMENT_DELTA');record.update(changedKeys=['HOME'],environment={k:os.environ.get(k)for k in KEYS},expanduser=os.path.expanduser('~'))
+        private=browser_environment(before,home);os.environ.clear();os.environ.update(private)
+        record.update(root=state(root),home=state(home),writeProofs=[write_probe(p,root)for p in(root,home,home/'.config',home/'.cache',home/'.local/share',home/'tmp')])
+        changed=sorted(k for k in set(before)|set(os.environ)if before.get(k)!=os.environ.get(k))
+        check(changed==['HOME','TEMP','TMP','TMPDIR']and dict(os.environ)==private and nonhome({k:v for k,v in os.environ.items()if k not in('TEMP','TMP','TMPDIR')})==nonhome({k:v for k,v in before.items()if k not in('TEMP','TMP','TMPDIR')}),'HOME_PRIVATE_ENVIRONMENT_DELTA');record.update(changedKeys=changed,environment={k:os.environ.get(k)for k in KEYS},expanduser=os.path.expanduser('~'))
         thread=threading.Thread(target=observe,args=(stop,observed,errors),daemon=True);thread.start()
         with(OUT/'client.stdout.log').open('wb')as out,(OUT/'client.stderr.log').open('wb')as err:
-            proc=subprocess.Popen([sys.executable,'-B',*EXPECTED],cwd='/candidate',stdout=out,stderr=err);record['controllerPID']=proc.pid;exitcode=proc.wait(timeout=600)
+            proc=subprocess.Popen([sys.executable,'-B',*EXPECTED],cwd='/candidate',stdout=out,stderr=err);record['controllerPID']=proc.pid;exitcode=proc.wait(timeout=json.loads(Path('/execution/contract.json').read_bytes())['phaseDeadlines'][PHASE]-10)
         observed_roles=roles(observed,str(home),wrapper_pid=os.getpid(),environment=record['environment']);check(all(observed_roles.values()),'HOME_ACTUAL_CONTROLLER_DRIVER_CHROMIUM');record['effectiveInheritance']=observed_roles
         check(exitcode==0,'NATIVE_PREVIEW_CLIENT_EXIT');check(json.loads((OUT/'gate/GATE-RESULT.json').read_bytes())['status']=='PASS','NATIVE_PREVIEW_PRIMARY_PASS')
         crash=home/'.config/chromium/Crash Reports';check(crash.is_dir(),'HOME_ACTUAL_CRASHPAD_DIRECTORY');record['crashpadWrite']=write_probe(crash,root);record['status']='PASS'

@@ -1,0 +1,169 @@
+[
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\v332r1_browser.py",
+    "originSHA256": "9af3bd42b21f738e75ee9a66836189e0bb79b79b66aa456d1c18db7e9f9a0712",
+    "adapter": "adapters/r1_browser.py",
+    "adapterSHA256": "44667150c81fd789842f783f3bb9008c078e0e65ad559e5e32495e97c4d24b89",
+    "replacements": [
+      {
+        "before": "C=Path(__file__).resolve().parents[1]",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "py='D:/AI/Codex/Projects/.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "py=sys.executable"
+      },
+      {
+        "before": "str(C/'validation/v332r1_browser_fixture.py')",
+        "after": "str(Path('/execution/adapters/transport_child.py')),str(Path('/execution/adapters/r1_fixture.py'))"
+      },
+      {
+        "before": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')",
+        "after": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PQM_V330_JOB_HOME=str(out/'backend'))"
+      },
+      {
+        "before": "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "after": "'/usr/bin/chromium'"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\v332r1_browser_fixture.py",
+    "originSHA256": "9993276a405a0153d76366dbc5ba395551316f84ae3945cb5030ecc1586be4a6",
+    "adapter": "adapters/r1_fixture.py",
+    "adapterSHA256": "b0ef6aad80ce1dfb692e3bc04a507f6ce30b36bddfca450a8853e2afc68ba9df",
+    "replacements": [
+      {
+        "before": "C=Path(__file__).resolve().parents[1]",
+        "after": "C=Path('/candidate')"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\extra_browser.py",
+    "originSHA256": "b9d637a4c765ca035f9cbe73e73b64547b8e32915db7a1394e6c008e04613adf",
+    "adapter": "adapters/extra_browser.py",
+    "adapterSHA256": "3804abdac03b02e1f429091c817ddfbba1181d3d8335d21ab6066d0bdd51d92c",
+    "replacements": [
+      {
+        "before": "C=R.parent/'pqm-v332-r1-local-20261222/candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME'])"
+      },
+      {
+        "before": "py=R.parent/'.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "py=sys.executable"
+      },
+      {
+        "before": "str(R/'extra_browser_fixture.py')",
+        "after": "str(Path('/execution/adapters/transport_child.py')),str(Path('/execution/adapters/extra_fixture.py'))"
+      },
+      {
+        "before": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')",
+        "after": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PQM_V330_JOB_HOME=str(out/'backend'))"
+      },
+      {
+        "before": "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "after": "'/usr/bin/chromium'"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\kpi_browser.py",
+    "originSHA256": "c499fade5f8cc0ab09291b3ea8dfbaa8d5514c6acd0065e44ad39a0a426a420c",
+    "adapter": "adapters/kpi_browser.py",
+    "adapterSHA256": "ffd55b9a110d66d1e9d21e11c9550857835bd0414763d28a6f67083f98355737",
+    "replacements": [
+      {
+        "before": "C=R.parent/'pqm-v332-r1-local-20261222/candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME'])"
+      },
+      {
+        "before": "py=R.parent/'.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "after": "py=sys.executable"
+      },
+      {
+        "before": "str(R/'extra_browser_fixture.py')",
+        "after": "str(Path('/execution/adapters/transport_child.py')),str(Path('/execution/adapters/extra_fixture.py'))"
+      },
+      {
+        "before": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')",
+        "after": "env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PQM_V330_JOB_HOME=str(out/'backend'))"
+      },
+      {
+        "before": "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "after": "'/usr/bin/chromium'"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\extra_browser_fixture.py",
+    "originSHA256": "a2d567b3cd811254b05d83d1331f27b47dee57d178f41f5e4b3deceee1d90158",
+    "adapter": "adapters/extra_fixture.py",
+    "adapterSHA256": "f36623da2eb6911279dc21615ad4ae092a9ccf5a6c402f21ea647623297f95ba",
+    "replacements": [
+      {
+        "before": "C=Path('D:\\\\AI\\\\Codex\\\\Projects\\\\pqm-v332-r1-local-20261222\\\\candidate')",
+        "after": "C=Path('/candidate')"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\akvatinta_checks.py",
+    "originSHA256": "76221f4cdbc65d773b708d3745c5ab9d480d9e47ed888dcd2b05005df213b6d5",
+    "adapter": "adapters/akvatinta.py",
+    "adapterSHA256": "b6c5030993f77731ece866171709e6950d67ac79873932cb7f95613e57362410",
+    "replacements": [
+      {
+        "before": "C=R.parent/'pqm-v332-r1-local-20261222/candidate'",
+        "after": "C=Path('/candidate')"
+      },
+      {
+        "before": "R=Path(__file__).resolve().parent",
+        "after": "R=Path(os.environ['PQM_V330_R2_RUN_HOME'])"
+      },
+      {
+        "before": "raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)",
+        "after": "if prior.f.TEMP.exists():prior.f.cleanup()\nraise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)"
+      }
+    ],
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+  },
+  {
+    "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-local-20261222\\browser_check.py",
+    "originSHA256": "d5962047e92b3dd4008c5a87b68ecd78a6b73bbc3cd6777a39106eb4460e2fc9",
+    "adapter": "adapters/parent_browser.py",
+    "adapterSHA256": "e6e99553a15a03ead404db97e11c8f0e66c330d37a4e1462c98b2ad19ba01f9d",
+    "selection": "prefix through reader-grammar, original final no-script-errors/source-binding/cleanup; excludes later obsolete banner block",
+    "replacements": [
+      [
+        "R=Path(__file__).resolve().parent;C=R/'candidate'",
+        "R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate')"
+      ],
+      [
+        "py='D:/AI/Codex/Projects/.pqm-ui-release-venv-20261117/Scripts/python.exe'",
+        "py=sys.executable"
+      ],
+      [
+        "str(C/'validation/v330_gate_child_v4.py')",
+        "str(Path('/execution/adapters/child.py'))"
+      ],
+      [
+        "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
+        "'/usr/bin/chromium'"
+      ]
+    ]
+  }
+]

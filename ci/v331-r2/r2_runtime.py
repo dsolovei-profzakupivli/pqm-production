@@ -14,7 +14,7 @@ def save(p,d):
 def source(root=C,*,posix=True):
  root=Path(root).resolve();raw=(HERE/'source-identity.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==CFG['sourceIdentitySHA256']
  d=json.loads(raw);rows=d['productEntries']+d['validationEntries'];expected={e['path']:e for e in rows}
- assert len(rows)==1485 and len(expected)==1485 and all(d[k]==v for k,v in CFG['frozenSource'].items())
+ assert len(rows)==1495 and len(expected)==1495 and all(d[k]==v for k,v in CFG['frozenSource'].items())
  assert {p.relative_to(root).as_posix()for p in root.rglob('*')if p.is_file()}==set(expected),'R2_SOURCE_INVENTORY'
  for n,e in expected.items():
   p=root/n;assert not p.is_symlink()and p.resolve().is_relative_to(root),'R2_SOURCE_ALIAS';b=p.read_bytes()
@@ -23,7 +23,7 @@ def source(root=C,*,posix=True):
   if posix:assert p.stat().st_uid==0 and p.stat().st_gid==0 and p.stat().st_mode&0o777==(0o555 if e['mode']=='100755'else 0o444),'R2_SOURCE_POSIX:'+n
  if posix:
   assert os.getuid()==os.getgid()==10001 and os.statvfs(root).f_flag&os.ST_RDONLY and os.statvfs('/').f_flag&os.ST_RDONLY,'R2_READONLY_UID'
- return {**CFG['frozenSource'],'files':1485,'identitySHA256':CFG['sourceIdentitySHA256']}
+ return {**CFG['frozenSource'],'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
 def snapshot_source():return [{'path':e['path'],'sha256':sha(C/e['path']),'uid':(C/e['path']).stat().st_uid,'mode':oct((C/e['path']).stat().st_mode&0o777)}for e in load(HERE/'source-identity.json')['productEntries']+load(HERE/'source-identity.json')['validationEntries']]
 def hold(code):
  end=time.monotonic()+120
@@ -87,35 +87,13 @@ def upgrade(out):
  shutil.copytree(home/'evidence',out/'native',dirs_exist_ok=False)
  return ids
 def methods(out):
- home=prepare_home();sys.path.insert(0,str(C));from validation.v330_gate_accounting_v3 import actual
- jobs=[]
- for mode in ('production','sandbox'):
-  for group,required in CFG['methodIDs'].items():
-   if mode=='sandbox'and group=='classification':continue
-   folder=out/'launch'/(mode+'-'+group);command([HERE/'adapters/run_checks.py',mode,group,'linux'],folder,180)
-   native=home/'evidence'/(mode+'-'+group+'-linux');d=load(native/'results.json');p=load(native/'process.json');actual(d,required,p['exitCode']);assert p['status']=='PASS'
-   for n,h in p['sourceBinding'].items():assert sha(C/n)==h
-   jobs.append((mode+'-'+group,required,d,p['exitCode'],native))
-  required=['test_v330_reader_current.ReaderCurrent.'+n for n in ('test_active_manager_dependents_share_supplier_savepoint','test_notice_marker_rolls_back_with_supplier')]
-  command([HERE/'adapters/reader_exact.py',mode,'linux'],out/'launch'/('reader-exact-'+mode),180);native=home/'evidence'/('reader-exact-'+mode+'-linux');d=load(native/'results.json');actual(d,required,0);jobs.append(('reader-exact-'+mode,required,d,0,native))
- command([HERE/'adapters/validate_contracts.py'],out/'launch/negative-controls',180);control=load(home/'evidence/CONTRACT-ACCOUNTING.json');assert len(control['actualResultControls'])==10 and all(x['rejected']for x in control['actualResultControls']);save(out/'negative-controls.json',control)
- assert sum(len(x[1])for x in jobs)==301 and len({i for x in jobs for i in x[1]})==151
- for name,required,d,code,native in jobs:
-  shutil.copytree(native,out/'native'/name);save(out/(name+'.json'),d)
- return jobs
+ from v332_execution import methods as addressed
+ return addressed(out)
+
 def browser(out):
- home=prepare_home();ids=[]
- for mode in ('production','sandbox'):
-  src=load(Path('/evidence/CONTEXT.json'));assert src['role']=='browser'
-  command([HERE/'adapters/browser_check.py',mode,'linux'],out/'launch'/mode,360);folder=home/'evidence'/('browser-'+mode+'-linux');d=load(folder/'results.json');required=CFG['browserIDs'][mode]
-  assert d['status']=='PASS'and d['backendExit']==0 and not d['scriptErrors']and Counter(x['id']for x in d['checks'])==Counter(required)and all(x['status']=='PASS'for x in d['checks'])
-  for n,h in d['sourceBinding'].items():assert sha(C/n)==h
-  shutil.copytree(folder,out/'native'/mode);ids.extend(mode+':'+i for i in required)
-  command([HERE/'adapters/positive_browser.py',mode],out/'launch'/('positive-'+mode),180);folder=home/'evidence'/('positive-browser-'+mode);d=load(folder/'results.json');required=CFG['positiveBrowserIDs'];assert d['status']=='PASS'and d['backendExit']==0 and not d['scriptErrors']and Counter(x['id']for x in d['checks'])==Counter(required)and all(x['status']=='PASS'for x in d['checks'])
-  own=[x for x in load(folder/'business-rows.json')['nazk_v33_proofs']if x['document_url']=='https://example.invalid/OWN-R2-POSITIVE'];assert own and all(x['actor']=='v330.admin'for x in own)
-  shutil.copytree(folder,out/'native'/('positive-'+mode));ids.extend('positive-'+mode+':'+i for i in required)
- assert len(ids)==106
- return ids
+ from v332_execution import browser as addressed
+ return addressed(out, 'browser')
+
 def rollback(out):
  from contextlib import contextmanager
  import ast
@@ -169,6 +147,9 @@ def main():
    native=methods(out);jobs=[{'name':'r2-'+n,'kind':'unittest','expected':ids,'relativeResult':n+'.json','status':'PASS','exitCode':c}for n,ids,d,c,path in native]
   else:
    if a.phase in ('compatibility','upgrade','browser','rollback','interruption'):ids=globals()[a.phase](out)
+   elif a.phase in ('path-guards','startup','akvatinta','browser-extra','browser-parent'):
+    from v332_execution import addressed
+    ids=addressed(out,a.phase)
    elif a.phase=='postidentity':ids=['r2-source-postidentity'];save(out/'SOURCE-INVENTORY.json',snapshot_source())
    else:
     command([HERE/'r2_scenarios.py',a.phase,out],out/'launch',CFG['resources'][0 if a.phase=='resource-flow'else 1 if a.phase=='resource-category'else 2]['deadlineSeconds']);d=load(out/'scenario.json');assert d['status']=='PASS';ids=[a.phase]
