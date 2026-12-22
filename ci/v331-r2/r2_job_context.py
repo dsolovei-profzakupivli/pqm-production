@@ -30,6 +30,35 @@ def environment(base,role):
  env.update(PQM_V330_JOB_HOME=str(job),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'),TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp))
  return env
 
+def transport_environment(base,phase,*,before=None):
+ """Use the registered context/path builder for synchronous native test children."""
+ owner,parent=root_owner()
+ assert phase in('path-guards','startup','methods','akvatinta')and parent['phase']==phase,'TRANSPORT_PARENT_PHASE'
+ assert parent['role']=='backend'and parent['case']['id']==phase,'TRANSPORT_PARENT_CASE'
+ base,job,tmp=paths(base,'worker')
+ home=job/'home';home.mkdir(mode=0o700,exist_ok=False);tmp.chmod(0o700)
+ for p in(base,job,tmp,home):
+  assert not p.is_symlink()and p.resolve()==p,'TRANSPORT_PATH_ALIAS'
+  if os.name=='posix':assert p.stat().st_uid==p.stat().st_gid==10001,'TRANSPORT_PATH_OWNERSHIP'
+ if os.name=='posix':assert home.stat().st_mode&0o777==tmp.stat().st_mode&0o777==0o700,'TRANSPORT_PRIVATE_MODE'
+ env=dict(os.environ if before is None else before);env.pop('PQM_V330_R2_UPGRADE_DATABASE',None)
+ env.update(HOME=str(home),PQM_V330_JOB_HOME=str(base),PQM_V330_R2_OWNER_EVIDENCE=str(job/'owner-evidence'),TMP=str(tmp),TEMP=str(tmp),TMPDIR=str(tmp),PYTHONDONTWRITEBYTECODE='1')
+ save(base/'LAUNCH-CONTEXT.json',{'owner':owner,'phase':phase,'role':'transport','base':str(base),'jobHome':str(base),'home':str(home),'tmp':str(tmp),'ownerEvidence':str(job/'owner-evidence'),'controllerPID':os.getpid(),'syntheticOnly':True})
+ return env
+
+def transport_bindings():
+ """Fail before tempfile fallback or test import when mandatory bindings are lost."""
+ owner,parent=root_owner();keys=('HOME','PQM_V330_JOB_HOME','TMP','TEMP','TMPDIR')
+ values={k:os.environ[k]for k in keys};resolved={k:Path(v).resolve(strict=True)for k,v in values.items()}
+ allowed=[(EVIDENCE/'gate').resolve(),(WORK/'evidence').resolve(),SYSTEM_TMP.resolve()]
+ for k,p in resolved.items():
+  assert Path(values[k]).is_absolute()and not Path(values[k]).is_symlink()and Path(values[k])==p,'TRANSPORT_BINDING_ALIAS:'+k
+  assert any(p==a or p.is_relative_to(a)for a in allowed),'TRANSPORT_BINDING_OUTSIDE_PRIVATE_ROOT:'+k
+  if os.name=='posix':assert p.stat().st_uid==p.stat().st_gid==10001,'TRANSPORT_BINDING_OWNERSHIP:'+k
+ assert resolved['TMP']==resolved['TEMP']==resolved['TMPDIR'],'TRANSPORT_TMP_BINDING_MISMATCH'
+ save(resolved['PQM_V330_JOB_HOME']/'CHILD-ENTRY.json',{'owner':owner,'phase':parent['phase'],'pid':os.getpid(),'environment':values,'syntheticOnly':True})
+ return values
+
 def browser_private_paths(home,*,create=False):
  raw=Path(home);home=raw.resolve(strict=True);system=SYSTEM_TMP.resolve(strict=True)
  assert raw.is_absolute()and raw==home and not raw.is_symlink(),'BROWSER_HOME_ALIAS'

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R1 execution only",
+  "scope": "V33.2-R1 execution-only job-context successor; no product/validation changes",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -34,8 +34,8 @@
     },
     {
       "path": "adapters/child.py",
-      "bytes": 2583,
-      "sha256": "1e0b89b01c890e5a7153a8ea2e474207eaf17784b9b12d79ea7aa8dc3c771f4c"
+      "bytes": 3331,
+      "sha256": "f03b84edc7f8b02ab4c9dca30142432c525d5b943d9ee1e0e325cda2e909c2fe"
     },
     {
       "path": "adapters/extra_browser.py",
@@ -109,8 +109,8 @@
     },
     {
       "path": "adapters/transport_child.py",
-      "bytes": 2696,
-      "sha256": "be185791df037617f47558a172691d00f17ffe27aaf040b7786d147ae77aeb4e"
+      "bytes": 3444,
+      "sha256": "d78da33c7ba747ad654f2ccdfc57aafc2cb79ec78dcd369e9e4d45c617bf2a24"
     },
     {
       "path": "adapters/upgrade_phase.py",
@@ -134,8 +134,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 16847,
-      "sha256": "1863686944f3992f8a3dee634548aa282e97115d3b6c92b2956056b10d792a07"
+      "bytes": 16863,
+      "sha256": "f2472fb05b86456168cafd5f5c00c23170b792f5d948a3ac2cea9c777e6ab441"
     },
     {
       "path": "image-evidence.json",
@@ -164,8 +164,8 @@
     },
     {
       "path": "r2_job_context.py",
-      "bytes": 5900,
-      "sha256": "08cae789f1767db0e79a9c9de2700c0fd1a8c7e96e49f9181ade8ffb16a85417"
+      "bytes": 8232,
+      "sha256": "3d0ed152f193f1e20c566956b9c2828cabd7a06d3e23d4a96a3b0869d7d4c67c"
     },
     {
       "path": "r2_prior.py",
@@ -199,8 +199,8 @@
     },
     {
       "path": "v332_execution.py",
-      "bytes": 8659,
-      "sha256": "47fe9d8ec7b66ff23663c2d8cda8351e9106476d0aad4bf325f987a083e0d72a"
+      "bytes": 8805,
+      "sha256": "939078de15552723dd101dfa5a35c1ddbbaf47916e73fc9554d66fa08f896fc1"
     }
   ]
 }

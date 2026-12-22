@@ -3,6 +3,7 @@ from pathlib import Path
 from collections import Counter
 import json,os,shutil,sys
 import r2_runtime as R
+from r2_job_context import transport_environment
 H=Path(__file__).resolve().parent
 def browser_environment(before,home):
  from r2_job_context import root_owner,browser_private_paths
@@ -38,7 +39,7 @@ def methods(out):
   for group,ids in R.CFG['methodIDs'].items():
    route=[x for x in rows if x['mode']==mode and x['group']==group];assert [x['actualRuntimeID']for x in route]==ids
    target=out/'native'/(mode+'-'+group);target.mkdir(parents=True)
-   env=os.environ.copy();env.update(PQM_V330_JOB_HOME=str(target),PQM_R2_TEST_MODE=mode);env.pop('PQM_V330_R2_UPGRADE_DATABASE',None)
+   env=transport_environment(target,'methods');env['PQM_R2_TEST_MODE']=mode
    R.command([H/'adapters/child.py',route[0]['script'],*route[0]['argvTail'],target/'results.json'],out/'launch'/(mode+'-'+group),180,env=env)
    d=R.load(target/'results.json');exact(d,ids);owner=R.load(target/'OWNER.json');assert owner['synthetic']is True and owner['runtimeRemoved']is True and owner['source']=='/candidate'
    binding={p.relative_to(R.C).as_posix():R.sha(p)for p in R.C.rglob('*')if p.is_file()}
@@ -69,13 +70,15 @@ def addressed(out,phase):
  home=R.prepare_home();index=[]
  if phase=='akvatinta':
   for mode in ('production','sandbox'):
-   R.command([H/'adapters/transport_child.py',H/'adapters/akvatinta.py',mode],out/'launch'/mode,180)
+   env=transport_environment(out/'jobs'/('akvatinta-'+mode),phase)
+   R.command([H/'adapters/transport_child.py',H/'adapters/akvatinta.py',mode],out/'launch'/mode,180,env=env)
    native=home/'evidence'/('akvatinta-'+mode+'-a1');d=R.load(native/'results.json');exact(d,spec()['akvatinta']);bound(R.load(native/'process.json'),R.C)
    shutil.copytree(native,out/'native'/mode);index.append({'name':mode,'path':'native/'+mode,'kind':'akvatinta','mode':mode,'required':spec()['akvatinta']})
  elif phase in ('path-guards','startup'):
   for mode in (('production','sandbox')if phase=='startup'else('sandbox',)):
    name=phase+'-'+mode;target=out/'native'/name;target.mkdir(parents=True)
-   R.command([H/'adapters/transport_child.py',H/'adapters/addressed_guards.py',phase,target,mode],out/'launch'/mode,300)
+   env=transport_environment(target,phase);env['PQM_R2_TEST_MODE']=mode
+   R.command([H/'adapters/transport_child.py',H/'adapters/addressed_guards.py',phase,target,mode],out/'launch'/mode,300,env=env)
    d=R.load(target/'results.json');exact(d,spec()[phase]);index.append({'name':name,'path':'native/'+name,'kind':'guard','required':spec()[phase]})
  else:raise AssertionError('UNBOUND_PHASE')
  native_index(out,index);return R.load(H/'phase-ids.json')[phase]
