@@ -1,0 +1,9 @@
+{
+  "id": "W09",
+  "approvedBy": "owner reply in active conversation",
+  "oldRoute": "POST /api/applications/{sid}/verify-documents",
+  "currentRoute": "GET /api/applications/{sid}/verify-documents/start?selection=…",
+  "answer": "Так, використати чинний /verify-documents/start із selection",
+  "criteriaChanged": false,
+  "productChanged": false
+}

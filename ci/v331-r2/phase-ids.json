@@ -556,5 +556,10 @@
   "startup": [
     "production|__main__.StockStartup.test_owned_stock_startup_schema_fk_idempotence",
     "sandbox|__main__.StockStartup.test_owned_stock_startup_schema_fk_idempotence"
+  ],
+  "current-oauth": [
+    "validation.v330_gate_oauth_v3.OAuthReader.test_current_reader_and_independent_oauth_security",
+    "validation.v330_gate_oauth_v3.OAuthReader.test_origin_negative_fixture_is_rejected",
+    "validation.v330_gate_oauth_v3.OAuthReader.test_wildcard_negative_fixture_is_rejected"
   ]
 }

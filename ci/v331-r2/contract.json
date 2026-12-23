@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "operation": "v332-r1-completion-integration-linux",
-  "futureCIParent": "956cb88a7c9a460333d2d8ba1a9ad02b72448261",
+  "operation": "v332-r5-rc1-consolidated-linux",
+  "futureCIParent": "f06f79e12fa75b472b51e117b4abdde955121934",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-completion-integration-linux-20261222",
+  "branch": "codex/v332-r5-rc1-consolidated-linux-20261223",
   "frozenSource": {
-    "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
+    "productTree": "df518ade061d3b45fa6bdcc988bd9d24cab1b350",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "80e40787956ed1b5875550fec3482293d02799e0"
+    "compositeTree": "585fe9b3a665205ca23fcb5e395fa67ef66fb0b5"
   },
-  "sourceIdentitySHA256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
+  "sourceIdentitySHA256": "4fc8960d39b58ea22206f1af8b43d272e5105bccf8a15e20c5d060c90e9b5d92",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -147,6 +147,10 @@
   "negativeControls": 10,
   "mandatoryPhases": [
     "compatibility",
+    "current-oauth",
+    "browser",
+    "browser-extra",
+    "browser-parent",
     "resource-flow",
     "resource-category",
     "resource-browser",
@@ -271,7 +275,8 @@
     "resource-flow": 2040,
     "resource-category": 600,
     "resource-browser": 720,
-    "postidentity": 100
+    "postidentity": 100,
+    "current-oauth": 300
   },
   "baselineOnly": {
     "handover": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-linux-acceptance-handover-20261221\\HANDOVER-UA.md",
@@ -321,7 +326,12 @@
       "fresh post-upload prior GET and revalidation",
       "external artifact integrity and post-CI controls"
     ],
-    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare"
+    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare",
+    "preflightPrepareBoundary": [
+      "PREFLIGHT-BEFORE-PREPARE.json",
+      "PREFLIGHT-AFTER-PREPARE.json",
+      "PREFLIGHT-PREPARE-PROOF.json"
+    ]
   },
   "scopeCounts": {
     "methods": 222,
@@ -1196,5 +1206,14 @@
     "diagnosticObserverIncluded": false,
     "resourceCriteriaWaived": false,
     "linuxGORequiresOriginalCurrentCISuccessAndExternalControls": true
+  },
+  "RC1": {
+    "contractSHA256": "fd05daccac3472fe7f07b224bd73e23455afb2f63006240721549899807ad7af",
+    "mandatory": 35,
+    "informational": 2,
+    "historicalReuse": 253,
+    "historicalCurrent": 495,
+    "stockSourceAssertion151": "UNCHANGED",
+    "stressOwnResultPreserved": true
   }
 }

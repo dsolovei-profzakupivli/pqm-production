@@ -1,0 +1,307 @@
+{
+  "status": "PASS_EXACT_TEN_OWN_EXECUTED_SCENARIOS",
+  "mappings": [
+    {
+      "originalScope": "sandbox-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.before-render",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\sandbox-ownership-a1\\violation.before-render-RAW.json",
+      "originalRawSHA256": "69826678e0bcc32d5c4e2228e8cf57728c1b03adae22ba213e291b3ed99d150d",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-9c49d5ef691b4b2e8a0a0ddd96634e6d.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "sandbox",
+      "independentID": "INDEPENDENT.R5.violation.before-render",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\sandbox-matrix-a2\\violation.before-render-RAW.json",
+      "independentRawSHA256": "043bd2c4e7273ea96b1a9ef3ba1a129ac97b425b927b2e69cc63ff51bb2bdc84",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-ce0c1dddff20423fbb9a81f9b5d1a8dc.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          6473924465259819,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "sandbox-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.pre-capture",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\sandbox-ownership-a1\\violation.pre-capture-RAW.json",
+      "originalRawSHA256": "a1b7d2309aab160cdcbc592b56736cd6d532b34c0a873da2b78682932b7c5b24",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-024e60f2c92441a6a02564234ee0a040.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "sandbox",
+      "independentID": "INDEPENDENT.R5.violation.pre-capture",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\sandbox-matrix-a2\\violation.pre-capture-RAW.json",
+      "independentRawSHA256": "991bc40b9028ce2d2884deb4f4cf34b0cce463a2e0c40a6ae554d362823a3198",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-34fe88089b944df8980e31b33a52746e.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          7036874418681123,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "sandbox-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.post-seal",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\sandbox-ownership-a1\\violation.post-seal-RAW.json",
+      "originalRawSHA256": "d31a5d2e72597eee54da0e8d960165d0971450c9139de3a0a04a920970bc3975",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-b1816c617a8a437599b4716e2455fb95.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "sandbox",
+      "independentID": "INDEPENDENT.R5.violation.post-seal",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\sandbox-matrix-a2\\violation.post-seal-RAW.json",
+      "independentRawSHA256": "2d27dd1f8053a801847477ee9d91539af7a163ee9cdc7c707858959ffe95761c",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-886387ccd35549abb54c80b0e7ca9783.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          7318349395391791,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "sandbox-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.before-cleanup",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\sandbox-ownership-a1\\violation.before-cleanup-RAW.json",
+      "originalRawSHA256": "3541b2a24e26985cb8cc6cc468a5fa24f6fbdad42f0dd18a54eb5d6960a002b2",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-3c572e66fa204676970bd4a691e2ce5a.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "sandbox",
+      "independentID": "INDEPENDENT.R5.violation.before-cleanup",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\sandbox-matrix-a2\\violation.before-cleanup-RAW.json",
+      "independentRawSHA256": "f9038e4465cd8b38e8e2f2f4e3311a6f7f1d4999409d74f3052dfd3f916e6aa5",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-f12fb600b89149dbb328771b2d6a4774.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          7599824372102453,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "sandbox-download-source-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.renderer-temp",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\sandbox-download-source-a1\\violation.renderer-temp-RAW.json",
+      "originalRawSHA256": "c268105b900c3027a7d4cc0ac3a74e214ab87046e802b049281fead95e9cf5c2",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/.n09-jzma0zna.docx",
+        "HTTP": 200,
+        "bytes": 68,
+        "sha256": "9e3492d15610fa60f22275239dab7653378631c5cb5555b6bd29f8b10c6caeff"
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "sandbox",
+      "independentID": "INDEPENDENT.R5.violation.renderer-temp",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\sandbox-matrix-a2\\violation.renderer-temp-RAW.json",
+      "independentRawSHA256": "6ac3018dbc675c5550fa18bac7f941d858455802cfeb2b24e80d0eb7dfc807c2",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/.n09-_s5kog9n.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          1125899907757375,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "production-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.before-render",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\production-ownership-a1\\violation.before-render-RAW.json",
+      "originalRawSHA256": "d3eb466d1a3dee62a34bc32f0b9bf0eb6ed13d1c66590e100cfd3e9654a5d6f0",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-c59b6b0f6e994924850c757ba7b8520f.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "production",
+      "independentID": "INDEPENDENT.R5.violation.before-render",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\production-matrix-a1\\violation.before-render-RAW.json",
+      "independentRawSHA256": "3c60ac1bc2d19f10722e8bb0d721aaa7141190bbc17da3206c8b50fb50c2bd1e",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-6f4ef5f90c3f4bfa9647ea6aba53371a.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          9851624185787935,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "production-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.pre-capture",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\production-ownership-a1\\violation.pre-capture-RAW.json",
+      "originalRawSHA256": "d59fae20dbdf81151c8e41cc32e98c0c7ea1e8b6888b4cf0645b2e4a6bd7851a",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-9a96ef38403d4529877b82f3f94a32e9.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "production",
+      "independentID": "INDEPENDENT.R5.violation.pre-capture",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\production-matrix-a1\\violation.pre-capture-RAW.json",
+      "independentRawSHA256": "fa1cc2199d0d54b823442f1c2840250f9b774854231b1ebe64d8007f261fbea0",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-0a77643ad1a14f64b290df58381ff185.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          11821949022762490,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "production-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.post-seal",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\production-ownership-a1\\violation.post-seal-RAW.json",
+      "originalRawSHA256": "c7e777600c49981c0a0ff645beb60c5c5cb351f809c6696ee5f0700fcf50aaef",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-bf4f8edca5614d5a9c05e3f52bedd3af.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "production",
+      "independentID": "INDEPENDENT.R5.violation.post-seal",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\production-matrix-a1\\violation.post-seal-RAW.json",
+      "independentRawSHA256": "27ee8b2729d8d1c1cb4d95db73b1f531934734b502015535dafa623d9696754d",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-5d866246d7fd4c05b2b93318e9e21b29.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          10696049115919907,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "production-ownership-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.before-cleanup",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\production-ownership-a1\\violation.before-cleanup-RAW.json",
+      "originalRawSHA256": "2af83c86073a93667bb83eb9ea52f38545792bc4e39eede1242997a794b4d6a6",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/violation-4928097ecdde4a6dbca8f257e741f6b3.docx",
+        "HTTP": 200,
+        "bytes": 68
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "production",
+      "independentID": "INDEPENDENT.R5.violation.before-cleanup",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\production-matrix-a1\\violation.before-cleanup-RAW.json",
+      "independentRawSHA256": "f66e064b8dbe2f080fea0d97106d9d684296d2719322fee6506d9bd8d63c5fbc",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/violation-b84c5baec8be4660b0f485ac77ea7f9a.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          10977524092630569,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    },
+    {
+      "originalScope": "production-download-source-a1",
+      "originalID": "LOCAL.R4.OWNERSHIP.violation.renderer-temp",
+      "originalRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r4-ownership-local-20261223\\evidence\\production-download-source-a1\\violation.renderer-temp-RAW.json",
+      "originalRawSHA256": "e90d57eab2f3ce30c000fa29e805893da02817dbeff7795dc98bfb416a95456b",
+      "originalActualRetainedGET": {
+        "url": "/api/protocol/files/.n09-m8yusb7c.docx",
+        "HTTP": 200,
+        "bytes": 68,
+        "sha256": "9e3492d15610fa60f22275239dab7653378631c5cb5555b6bd29f8b10c6caeff"
+      },
+      "originalOutcome": "FAIL_UNCHANGED",
+      "independentScope": "production",
+      "independentID": "INDEPENDENT.R5.violation.renderer-temp",
+      "independentRaw": "D:\\AI\\Codex\\Projects\\pqm-v332-r5-n09-independent-20261223\\evidence\\production-matrix-a1\\violation.renderer-temp-RAW.json",
+      "independentRawSHA256": "1d97dc30d92e7d8a033c2005460175f2054e88c8ca6556accf7c4680011c0807",
+      "currentActualRetainedGET": {
+        "URL": "/api/protocol/files/.n09-ns_krzoy.docx",
+        "HTTP": 404,
+        "physicallyPresent": true,
+        "fingerprint": [
+          133631126643830000,
+          1125899907757619,
+          60,
+          "96ae61b95664099b2b55c0fb186ae66186c56f5dc5067884f7e439df3d9be5ad"
+        ],
+        "noDOCXBytes": true
+      },
+      "currentForeignBytesPreserved": true,
+      "outcome": "PASS"
+    }
+  ]
+}

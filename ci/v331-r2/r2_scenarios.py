@@ -85,12 +85,16 @@ def interrupt_readback(out):
  R.save(out/'READBACK.json',{'status':'PASS','freshPID':os.getpid(),'killedPID':ready['pid'],'ownerContext':owned,'previousLastSuccessPreserved':True,'noticeRevisionsPreserved':True,'readerNoReplay':True,'foreignOwnerRejected':True,'committedBusinessPreserved':True,'ownedReadbackDatabase':str(S.DB_PATH),'workerDatabase':str(db),'integrity':'ok','after':after})
  f.cleanup()
 def resource_flow(out):
- J.bind(out,'resource-flow');f=install();sys.argv=[str(H/'adapters/resource_v4.py'),str(out/'native-resource.json'),'10000','--population','10000','--registry','50000','--tasks']
+ J.bind(out,'resource-flow')
+ from rc1_gate import backend_controls,verify_resource
+ backend_controls(out)
+ f=install();from rc1_resource import run as current_run
  code=0
- try:runpy.run_path(str(H/'adapters/resource_v4.py'),run_name='__main__')
+ try:current_run(out/'native-resource.json')
  except SystemExit as e:code=0 if e.code is None else e.code
- assert type(code)is int and code==0;d=R.load(out/'native-resource.json');assert d['status']=='PASS'and d['rows']==10000 and d['registryRows']==50000 and d['dependentTasks']is True and d['actualOfficerHTTPWrites']['status']=='PASS'
- R.save(out/'scenario.json',{'status':'PASS','id':'resource-flow','native':d,'ledgerSHA256':R.sha((out/'native-resource.json').with_suffix('.writer.jsonl'))})
+ assert type(code)is int and code==0,'CURRENT_RC1_RESOURCE_EXECUTION_FAILED'
+ proof=verify_resource(out,R.load('/work/OWNER.json'))
+ R.save(out/'scenario.json',{'status':'PASS','id':'resource-flow','currentRC1':proof,'native':R.load(out/'native-resource.json'),'stressOwnResultPreserved':True})
 def category(out):
  J.bind(out,'resource-category');f=install();S=f.server;import supplier_manual_classification as m,nazk_v33 as v
  from openpyxl import load_workbook
@@ -138,6 +142,8 @@ def resource_browser(out,*,rows=10000,port=8787):
  sys.argv=[str(H/'adapters/preview_client.py'),'--url','http://127.0.0.1:'+str(port),'--rows',str(rows),'--backend-limit-bytes','2147483648','--backend-cpus','1','--output',str(out/'first-preview')]
  try:runpy.run_path(str(H/'adapters/preview_client.py'),run_name='__main__')
  except SystemExit as e:assert e.code in(0,None)
+ from rc1_gate import ui_controls
+ ui_controls(out)
  d=R.load(out/'first-preview/result.json');assert d['status']=='PASS'and d['rows']==10000 and not d['pageErrors']and not d['metricErrors'];R.save(out/'scenario.json',{'status':'PASS','id':'resource-browser','native':d})
 def main():
  mode=sys.argv[1];out=Path(sys.argv[2]).resolve();assert out.is_relative_to('/evidence/gate');out.mkdir(parents=True,exist_ok=True)

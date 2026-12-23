@@ -150,6 +150,9 @@ def main():
    elif a.phase in ('path-guards','startup','akvatinta','browser-extra','browser-parent'):
     from v332_execution import addressed
     ids=addressed(out,a.phase)
+   elif a.phase=='current-oauth':
+    from rc1_oauth import run as oauth_current
+    ids=oauth_current(out)
    elif a.phase=='postidentity':ids=['r2-source-postidentity'];save(out/'SOURCE-INVENTORY.json',snapshot_source())
    else:
     command([HERE/'r2_scenarios.py',a.phase,out],out/'launch',CFG['resources'][0 if a.phase=='resource-flow'else 1 if a.phase=='resource-category'else 2]['deadlineSeconds']);d=load(out/'scenario.json');assert d['status']=='PASS';ids=[a.phase]

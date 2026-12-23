@@ -1,0 +1,16 @@
+{
+  "sourceManifestSHA256": "ece29ffc078df8717c177253fb3bad8d686f426f5801609f1840f2b0ae4181f4",
+  "sourceScripts": {
+    "fixture_host.py": "673962dc7787cba0d8301868b6954ef72bd924b11f98e82310f0a3211f760e0b",
+    "browser_accept.py": "5e9ccd8bde3c303963c13e171f895cdcf0502e9814a4d62d7297ffdd76f885c9"
+  },
+  "currentR5SourceOnly": true,
+  "currentExecutionsRequired": true,
+  "oldPositiveReceiptsImported": false,
+  "adaptations": [
+    "canonical /candidate imports",
+    "current assets",
+    "native system Chromium and sys.executable",
+    "current owned writable output and transport bindings"
+  ]
+}

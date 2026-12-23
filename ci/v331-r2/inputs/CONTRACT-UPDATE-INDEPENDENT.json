@@ -1,0 +1,68 @@
+{
+  "status": "PASS_READONLY_CONTRACT_REVIEW",
+  "oldCopies": [
+    {
+      "oldTestID": "v329_completed_test_violation_reports.ViolationProtocolFilenameTests.test_download_header_and_docx_bytes_are_unchanged",
+      "path": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\v329_completed_test_violation_reports.py",
+      "fileSHA256": "d17adb477d3d8aec755cd1564ee8b048f6840393924be610a687bf80cdd5a24f",
+      "line": 2882,
+      "oldContract": "Physical file fixture without current DB registration returns200 and keeps header/bytes",
+      "currentReplacement": [
+        "LOCAL.R5.BINDING.current-first",
+        "LOCAL.R5.BINDING.new-current",
+        "LOCAL.R5.BINDING.unknown-valid-docx",
+        "LOCAL.R5.BINDING.legacy-unbound"
+      ],
+      "retainedIndependentAssertions": [
+        "UTF8 Content-Disposition name from stored current metadata",
+        "exact response bytes/hash",
+        "source file unchanged",
+        "real authentication/permission checks"
+      ],
+      "oldAssertionOrPinEdited": false,
+      "historical748Membership": "NOT_IN_253_REUSE_SET",
+      "newExpectation": "200 only with current binding; unbound physical/legacy/history-only404; bytes/history retained"
+    },
+    {
+      "oldTestID": "test_violation_reports.ViolationProtocolFilenameTests.test_download_header_and_docx_bytes_are_unchanged",
+      "path": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\local_release_20260911\\test_violation_reports.py",
+      "fileSHA256": "e0143bd0725004dd54cd0da67d0fb05f3423d0d556a018e4fe83f670bda01822",
+      "line": 2881,
+      "oldContract": "Physical file fixture without current DB registration returns200 and keeps header/bytes",
+      "currentReplacement": [
+        "LOCAL.R5.BINDING.current-first",
+        "LOCAL.R5.BINDING.new-current",
+        "LOCAL.R5.BINDING.unknown-valid-docx",
+        "LOCAL.R5.BINDING.legacy-unbound"
+      ],
+      "retainedIndependentAssertions": [
+        "UTF8 Content-Disposition name from stored current metadata",
+        "exact response bytes/hash",
+        "source file unchanged",
+        "real authentication/permission checks"
+      ],
+      "oldAssertionOrPinEdited": false,
+      "historical748Membership": "NOT_IN_253_REUSE_SET",
+      "newExpectation": "200 only with current binding; unbound physical/legacy/history-only404; bytes/history retained"
+    }
+  ],
+  "oldAssertionsUnchanged": true,
+  "notIn253Reuse": true,
+  "currentIndependentReplacement": [
+    "INDEPENDENT.R5.DOWNLOAD.current-positive",
+    "INDEPENDENT.R5.DOWNLOAD.regenerated-current200",
+    "INDEPENDENT.R5.DOWNLOAD.unregistered-physical",
+    "INDEPENDENT.R5.DOWNLOAD.legacy-no-binding",
+    "INDEPENDENT.R5.DOWNLOAD.anonymous-current",
+    "INDEPENDENT.R5.DOWNLOAD.permission403-current",
+    "INDEPENDENT.R5.DOWNLOAD.applications-read200"
+  ],
+  "retainedGuarantees": [
+    "exact UTF8 Content-Disposition from current stored metadata",
+    "exact response bytes/hash/source unchanged",
+    "actual401/403/applications.read",
+    "unregistered/history/legacy physical404"
+  ],
+  "availabilityOnlyAddendum": "Previous committed bytes/history physically preserved; generic download200 requires current authoritative binding; no historical checksum/legacy audit/backfill requirement",
+  "RC1OriginalSHA256": "fd05daccac3472fe7f07b224bd73e23455afb2f63006240721549899807ad7af"
+}

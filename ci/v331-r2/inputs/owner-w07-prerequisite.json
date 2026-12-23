@@ -1,0 +1,12 @@
+{
+  "id": "W07",
+  "approvedBy": "owner reply in active conversation",
+  "answer": "Так, погоджую цей prerequisite лише у тестовій фікстурі",
+  "route": "POST /api/operational-tasks/{id}/manager-tax-id",
+  "payloadUnknown": true,
+  "scope": "Exactly one current newly created synthetic task; actual stock HTTP, full old/new/actor/version/event evidence",
+  "newMandatoryIDs": 0,
+  "proofOrCompletionChanges": false,
+  "productChanges": false,
+  "workingDataChanges": false
+}

@@ -1,0 +1,116 @@
+"""Current RC1 resource/native receipts and exact final union accounting."""
+from pathlib import Path
+from collections import Counter
+import json,os,sys
+import r2_runtime as R
+import r2_job_context as J
+from rc1_accounting import exact,stress,writers,safe,clock_ns
+H=Path(__file__).resolve().parent
+SMALL={'fencing':['test_failed_job_completion_cannot_commit_notice_ack','test_ack_failure_rolls_back_job_success_and_ack_together','test_outdated_or_repeated_ack_cannot_erase_new_generation'],'repeats':['test_F04_unchanged_resave_idempotent_used_document','test_F03_other_refutation_cannot_bypass_document_requirements']}
+N09_STATUS={'matrix.py':'PASS_INDEPENDENT_DIRECTED_MATRIX','download_checks.py':'PASS_AVAILABLE_INDEPENDENT_DOWNLOAD_CHECKS','generation_guards.py':'PASS_INDEPENDENT_GENERATION_GUARDS','filesystem_checks.py':'PASS_INDEPENDENT_NATIVE_FS_GUARDS'}
+def accounting(outcomes,informational):
+ contract=R.load(H/'rc1-approved.json');assert R.sha(H/'rc1-approved.json')=='fd05daccac3472fe7f07b224bd73e23455afb2f63006240721549899807ad7af','RC1_CRITERIA_PIN'
+ exact(outcomes,contract['mandatoryIDs']);exact(informational,contract['informationalSQLIDs'],allowed=('PASS','FAIL'))
+ assert len(outcomes)==35 and len(informational)==2,'CURRENT_EXACT_35_2'
+ return {'testsRun':len(outcomes),'informationalCount':len(informational),'productOutcome':'PASS','stressOutcome':'FAIL'if any(r['outcome']=='FAIL'for r in informational)else'PASS'}
+def child_proof(root,path,binding,argv,mode,phase):
+ p=safe(root,path);target=p.parent.parent;process=R.load(target/'launch/PROCESS.json');launch=R.load(target/'LAUNCH-CONTEXT.json');entry=R.load(Path(launch['jobHome'])/'CHILD-ENTRY.json')
+ assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==argv and process['source']==R.CFG['frozenSource'],'CHILD_PROCESS_ROUTE'
+ assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']==phase and launch['mode']==mode and type(entry['pid'])is int and entry['pid']>0,'CHILD_CURRENT_RUN_OWNER'
+ assert Path(launch['base'])==target and Path(launch['jobHome']).is_relative_to(target)and entry['environment']['PQM_V330_JOB_HOME']==launch['jobHome'],'CHILD_PRIVATE_PATH'
+ return p
+def backend_controls(out):
+ from rc1_children import n09,environment
+ n09(out);other=[]
+ for mode in('production','sandbox'):
+  for kind in('fencing','repeats'):
+   target=out/'controls'/(mode+'-'+kind);env=environment(target,'resource-flow',mode);Path(env['ACCEPT_OUTPUT']).mkdir()
+   R.command([H/'rc1_control_child.py',kind],target/'launch',180,env=env);result=R.load(Path(env['ACCEPT_OUTPUT'])/'RESULT.json')
+   assert result['status']=='PASS'and result['currentExecution']is True if kind=='fencing'else result['status']=='PASS'
+   expected=SMALL[kind]
+   exact(result['outcomes'],expected);assert result['testsRun']==len(expected)
+   if kind=='fencing':assert result['actualForeignExpiredSupersededFencing']is True and result['staleSuccessCallbackCalls']==[]
+   other.append({'kind':kind,'mode':mode,'path':str((Path(env['ACCEPT_OUTPUT'])/'RESULT.json').relative_to(out)),'sha256':R.sha(Path(env['ACCEPT_OUTPUT'])/'RESULT.json')})
+ R.save(out/'small-backend-index.json',{'binding':J.root_owner()[0],'children':other,'actualExecutions':True})
+def verify_backend(out,binding):
+ out=Path(out);index=R.load(out/'n09-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedPriorPASS']is False
+ assert Counter((r['mode'],r['script'])for r in index['index'])==Counter((m,s)for m in('production','sandbox')for s in R.load(H/'rc1-control-inventory.json')['n09']if not(m=='production'and s=='filesystem_checks.py')),'EXACT_NATIVE_N09_CHILD_ROUTING'
+ for row in index['index']:
+  p=child_proof(out,row['path'],binding,[str(H/'rc1_control_child.py'),row['script']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);ids=R.load(H/'rc1-control-inventory.json')['n09'][row['script']];exact(data['outcomes'],ids);assert len(ids)==row['actualCases']and data['status']==N09_STATUS[row['script']],'N09_STATUS_CONTRADICTION'
+  clean=R.load(p.parent/'CLEANUP.json')
+  if row['script']=='filesystem_checks.py':assert clean['onlyOwnWorkRemoved']is True and data['actualPlatform'].startswith('linux')and data['UID10001']is True
+  else:assert clean['fixtureRemoved']is True and clean['serverStopped']is True and data['mode']==row['mode']
+ small=R.load(out/'small-backend-index.json');assert small['binding']==binding and small['actualExecutions']is True
+ assert Counter((r['mode'],r['kind'])for r in small['children'])==Counter((m,s)for m in('production','sandbox')for s in('fencing','repeats'))
+ for row in small['children']:
+  p=child_proof(out,row['path'],binding,[str(H/'rc1_control_child.py'),row['kind']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);assert data['status']=='PASS'and data['testsRun']==len(SMALL[row['kind']]);exact(data['outcomes'],SMALL[row['kind']])
+  cleanup=R.load(p.parent/'CONTROL-CLEANUP.json');assert cleanup['fixtureRemoved']is True and cleanup['onlyOwnSyntheticFixture']is True and cleanup['kind']==row['kind'],'SMALL_CONTROL_CLEANUP_REQUIRED'
+  if row['kind']=='fencing':assert data['actualForeignExpiredSupersededFencing']is True and data['staleSuccessCallbackCalls']==[],'FENCING_ACTUAL_RESULT'
+  else:assert all(data[k]is True for k in('actualFieldNoop','actualNoteNoop','actualMetadataNoop','actualActiveProtocolRefusal','actualCAS409')),'REPEAT_ACTUAL_RESULT'
+ return {'status':'PASS_CURRENT_BACKEND_CONTROLS','n09Actual':sum(r['actualCases']for r in index['index']),'smallActual':10,'priorLocalPASSImported':False}
+def verify_resource(out,binding):
+ out=Path(out);raw=R.load(out/'native-resource.json');assert raw['status']in('PASS','FAIL'),'ORIGINAL_BUSINESS_WORKLOAD_FAILED'
+ assert raw['rows']==raw['population']==10000 and raw['registryRows']==50000 and raw['dependentTasks']is True
+ assert raw['result']['successful']==raw['result']['manager_updates']==10000 and raw['result']['errors']==0 and raw['cancelledOldTasks']==raw['unfinishedTasks']==10000
+ expected=[i for i in R.load(H/'rc1-approved.json')['mandatoryIDs']if '.W'in i];data=R.load(out/'writer-results.json');exact(data,expected)
+ writer=R.load(out/'writer-report.json');assert writer['binding']==binding;w=writers(out,writer);measurement=R.load(out/'stress-report.json');info=stress(out,measurement,binding)
+ for phase,frame in writer['windows'].items():
+  match=[f for f in measurement['frames']if f['phase']==phase];assert len(match)==1 and all(match[0][k]==frame[k]for k in('start_ns','end_ns')),'INDEPENDENT_STRESS_EXACT_PHASE_BINDING'
+ assert set(writer['windows'])=={'apply','nazk'}and raw['peakMemory']['peakRSS']>0 and raw['peakMemory']['rss']>0 and all(raw['phases'][p]['peakRSS']>0 for p in('preview','apply','nazk')),'ACTUAL_MEMORY_MEASUREMENTS_REQUIRED'
+ for row in info:
+  phase=row['id'].rsplit('.',1)[1];assert raw['phases'][phase]['independentWrites']['count']==row['commitsInside']and len(raw['phases'][phase]['independentWriteErrors'])==row['errors'],'STRESS_NATIVE_METRIC_MISMATCH'
+ proof=R.load(out/'resource-route-proof.json');assert proof['originalAssertions']==16 and proof['currentBusinessAssertions']==15 and proof['originalHTTPCalls']==5
+ prerequisite=R.load(out/'W07-approved-prerequisite.json');assert prerequisite['ownerApproved']is True and prerequisite['mandatory35AdditionalIDs']==0 and prerequisite['proofsUnchanged']is True
+ backend=verify_backend(out,binding)
+ return {'status':'PASS_CURRENT_RESOURCE_SUBSET','productOutcome':'PASS','stressOutcome':'FAIL'if any(r['outcome']=='FAIL'for r in info)else'PASS','evidenceOutcome':'PASS','executionOutcome':'PASS','informational':info,'writers':w,'backend':backend,'fullRC1':'REQUIRES_BROWSER_AND_COMPLETION','originalCombinedOutcome':raw['status']}
+def ui_controls(out):
+ from rc1_children import environment
+ index=[]
+ for mode in('production','sandbox'):
+  target=out/'rc1-ui'/mode;env=environment(target,'resource-browser',mode)
+  R.command([H/'rc1_ui/browser_accept.py',mode,'native-current'],target/'launch',R.CFG['resources'][2]['deadlineSeconds'],env=env)
+  p=Path(env['ACCEPT_OUTPUT'])/'RESULT.json';d=R.load(p);exact(d['checks'],R.load(H/'rc1-control-inventory.json')['ui']);assert not d['pageErrors']and R.load(p.parent/'HOST-PROCESS.json')['exitCode']==0
+  assert R.load(p.parent/'CLEANUP.json')['ownedFixtureRemoved']is True
+  indications=R.load(p.parent/'INDICATIONS.json');assert indications and {r['kind']for r in indications}=={'saving','background','bulk-row'}
+  for row in indications:assert row['observed_ns']>=row['dispatch_ns']and (row['observed_ns']-row['dispatch_ns'])/1e9<=row['limitSeconds']
+  index.append({'mode':mode,'path':str(p.relative_to(out)),'sha256':R.sha(p),'actualCount':len(d['checks']),'indicationsSHA256':R.sha(p.parent/'INDICATIONS.json')})
+ R.save(out/'rc1-ui-index.json',{'binding':J.root_owner()[0],'index':index,'currentExecutions':True,'reusedLocalPASS':False})
+def verify_ui(out,binding):
+ out=Path(out);index=R.load(out/'rc1-ui-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedLocalPASS']is False
+ assert Counter(r['mode']for r in index['index'])==Counter(('production','sandbox'))
+ all_indications=[]
+ for row in index['index']:
+  p=safe(out,row['path']);assert R.sha(p)==row['sha256'];d=R.load(p);exact(d['checks'],R.load(H/'rc1-control-inventory.json')['ui']);host=R.load(p.parent/'HOST-PROCESS.json');assert len(d['checks'])==row['actualCount']and not d['pageErrors']and type(host['exitCode'])is int and host['exitCode']==0 and host['readerStopped']is True and d['status']=='PASS_CURRENT_NATIVE_UI_CONTROLS'and d['mode']==row['mode']
+  process=R.load(p.parent.parent/'launch/PROCESS.json');launch=R.load(p.parent.parent/'LAUNCH-CONTEXT.json');entry=R.load(p.parent/'job/CHILD-ENTRY.json');assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==[str(H/'rc1_ui/browser_accept.py'),row['mode'],'native-current']and process['source']==R.CFG['frozenSource'],'UI_CURRENT_PROCESS_ROUTING'
+  assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==row['mode'],'UI_CURRENT_CHILD_OWNER'
+  for value in entry['environment'].values():assert Path(value).resolve(strict=True).is_relative_to(p.parent)and not Path(value).is_symlink(),'UI_CHILD_PRIVATE_PATH'
+  assert R.load(p.parent/'CLEANUP.json')['ownedFixtureRemoved']is True and R.load(p.parent/'CLEANUP.json')['serverStopped']is True,'UI_CHILD_CLEANUP'
+  assert R.sha(p.parent/'INDICATIONS.json')==row['indicationsSHA256'];actual=R.load(p.parent/'INDICATIONS.json');assert {r['kind']for r in actual}=={'saving','background','bulk-row'}
+  for r in actual:
+   limit={'saving':1,'background':2,'bulk-row':2}[r['kind']];assert r['limitSeconds']==limit,'UI_THRESHOLD_CONTRACT'
+   assert r['observed_ns']>=r['dispatch_ns']and (r['observed_ns']-r['dispatch_ns'])/1e9<=limit
+  for r in actual:clock_ns(r['observed_ns']);clock_ns(r['dispatch_ns'])
+  all_indications.extend(actual)
+ return {'status':'PASS_CURRENT_UI_CONTROLS','actualCases':sum(r['actualCount']for r in index['index']),'indications':all_indications,'priorLocalPASSImported':False}
+def final(root,binding,execution):
+ """Recompute every criterion from current children; never trust prior PASS text."""
+ root=Path(root);flow=root/'containers/resource-flow/gate';ui=root/'containers/resource-browser/gate'
+ resource=verify_resource(flow,binding);browser=verify_ui(ui,binding)
+ from rc1_historical import current_receipts
+ historical=current_receipts(root,root.parent/'source',binding,execution)
+ assert R.load(root/'host/CLEANUP.json')['status']=='PASS'and R.load(root/'host/ALWAYS.json')['status']=='PASS'
+ assert R.load(root/'PHASE-resource-category.json')['status']=='PASS'and R.load(root/'PHASE-postidentity.json')['status']=='PASS'
+ assert R.load(root/'host/BROWSER-LIFECYCLE.json')['backendThreadStopped']is True
+ from rc1_binding import superseded
+ replacements=superseded(flow)
+ contract=R.load(H/'rc1-approved.json');outcomes=[]
+ assert R.sha(H/'rc1-approved.json')=='fd05daccac3472fe7f07b224bd73e23455afb2f63006240721549899807ad7af','RC1_CRITERIA_PIN'
+ from validation.v330_ci_driver_v4 import validate_selfcheck
+ validate_selfcheck(root/'containers',R.CFG['image']['image'])
+ for w in R.load(flow/'writer-results.json'):outcomes.append({'id':w['id'],'outcome':w['outcome'],'basis':'CURRENT_STOCK_HTTP_AND_STORED_READBACK','receipt':'containers/resource-flow/gate/writer-results.json','receiptSHA256':R.sha(flow/'writer-results.json')})
+ for id in contract['mandatoryIDs']:
+  if '.N'in id:outcomes.append({'id':id,'outcome':'PASS','basis':'CURRENT_EXACT_NATIVE_AND_BROWSER_CHILDREN','receipt':'containers/resource-browser/gate/rc1-ui-index.json','receiptSHA256':R.sha(ui/'rc1-ui-index.json'),'nativeReceiptSHA256':R.sha(flow/'n09-index.json')})
+ for id in contract['mandatoryIDs']:
+  if '.M.'in id:outcomes.append({'id':id,'outcome':'PASS','basis':{'resource':resource['status'],'browser':browser['status'],'currentHistorical':historical['status'],'source':R.source(root.parent/'source',posix=False),'completion':'ACTUAL_LIFECYCLE_RECHECKED'},'executionSHA256':execution})
+ counts=accounting(outcomes,resource['informational']);assert counts['stressOutcome']==resource['stressOutcome'],'SQL_STRESS_RESULT_CHANGED'
+ return {'status':'PASS_CURRENT_RC1_PREUPLOAD_ONLY','binding':binding,'productSource':R.CFG['frozenSource'],**counts,'outcomes':outcomes,'informational':resource['informational'],'evidenceOutcome':'PASS','executionOutcome':'PASS','collectionOutcome':'PASS','retentionOutcome':'PASS','historical495':historical,'supersededMapping':replacements,'originalFailurePreserved':True,'linuxReleaseGO':False}

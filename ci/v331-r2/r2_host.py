@@ -10,7 +10,7 @@ from r2_runtime import source,load,save,sha
 NATIVE_RUN=subprocess.run;CREATE={};LOCK=threading.Lock();ROOT=None;D=None
 def execution(expected):
  p=HERE/'execution-manifest.json';assert expected and sha(p)==expected,'EXECUTION_MANIFEST_PIN';m=load(p)
- found={x.relative_to(HERE).as_posix():x for x in HERE.rglob('*')if x.is_file()and x.name!='execution-manifest.json'};assert set(found)=={x['path']for x in m['files']}
+ found={x.relative_to(HERE).as_posix():x for x in HERE.rglob('*')if x.is_file()and x.relative_to(HERE).as_posix()!='execution-manifest.json'};assert set(found)=={x['path']for x in m['files']}
  for e in m['files']:assert not found[e['path']].is_symlink()and sha(found[e['path']])==e['sha256']and found[e['path']].stat().st_size==e['bytes']
  return m
 def current(root):return {'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':CFG['image']['image'],'source':CFG['frozenSource']}
@@ -195,16 +195,22 @@ def semantic(folder,phase=None):
  if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
   from v332_execution import verify_native
   verify_native(folder,phase,ROOT/'source')
+ if phase=='current-oauth':
+  from rc1_oauth import verify as verify_oauth
+  verify_oauth(folder)
  if phase=='interruption':
   for mode in ('production','sandbox'):
    for kind in ('refresh','reconciliation','reader'):
     p=folder/(mode+'-'+kind);assert load(p/'KILLED.json')['exitCode']==-9;ready=load(p/'READY.json');assert load(p/'KILLED.json')['readySHA256']==sha(p/'READY.json');assert ready['ownerContext']['owner']==current(ROOT)and ready['ownerContext']['role']=='worker';d=load(p/'READBACK.json');assert d['ownerContext']['owner']==current(ROOT)and d['ownerContext']['role']=='readback'and d['freshPID']!=ready['pid']and d['killedPID']==ready['pid']and d['committedBusinessPreserved']is True;assert d['status']=='PASS'and all(d[n]is True for n in ('previousLastSuccessPreserved','noticeRevisionsPreserved','readerNoReplay','foreignOwnerRejected'))
  if phase=='resource-browser':assert load(ROOT/'evidence/host/PREVIEW-BACKEND.json')['owner']==current(ROOT)
+ if phase=='resource-browser':
+  from rc1_gate import verify_ui
+  verify_ui(folder,current(ROOT))
  if phase in ('resource-flow','resource-category','resource-browser'):
   scenario=load(folder/'scenario.json');assert scenario['status']=='PASS'and scenario['id']==phase
   if phase=='resource-flow':
-   native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['registryRows']==50000 and native['dependentTasks']is True and native['result']['successful']==10000 and native['result']['errors']==0 and native['result']['manager_updates']==10000
-   writer=native['phaseWriter'];assert writer['status']=='PASS'and writer['readiness']is True and writer['applySamples']>0 and writer['windowIncludesCollectorWait']is False and writer['ledgerSHA256']==sha(folder/writer['ledger'])==scenario['ledgerSHA256'];assert native['actualOfficerHTTPWrites']['status']=='PASS'and native['actualOfficerHTTPWrites']['actualWrites']>0 and not native['actualOfficerHTTPWrites']['errors']
+   from rc1_gate import verify_resource
+   proof_current=verify_resource(folder,current(ROOT));assert scenario['currentRC1']==proof_current,'CURRENT_RESOURCE_RECEIPT_CHANGED'
   elif phase=='resource-category':assert scenario['rows']==10000 and scenario['nonexistent']==1000 and scenario['registry']==50000 and scenario['xlsxRows']==10000 and scenario['primaryRowsPreserved']is True and all(m['sqlStatements']>0 and m['seconds']>=0 for m in scenario['measurements'].values())
   else:
    native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['targetCgroupVerified']is True and native['separateBackendCgroup']is True and not native['pageErrors']and not native['metricErrors']and(folder/'first-preview/first-preview.png').stat().st_size>0
@@ -330,6 +336,51 @@ def collect(root):
   save(root/'evidence/host/FAILED-WORK-INDEX.json',{'syntheticOwnedOnly':True,'files':links,'primaryStatusesUnchanged':True})
  save(root/'evidence/host/CLEANUP.json',{'status':'FAIL'if errors else'PASS','errors':errors,'primaryStatusesUnchanged':True,'source':source(root/'source',posix=False)})
  assert report['status']=='PASS'and not errors
+def boundary_path(root,name,*,exists=True):
+ root=Path(root);assert root.is_absolute()and '..'not in root.parts and root==root.resolve(strict=True),'BOUNDARY_ROOT_IDENTITY'
+ owned(root);evidence=root/'evidence';assert evidence.is_dir()and evidence==evidence.resolve(strict=True)and not evidence.is_symlink()and not getattr(evidence,'is_junction',lambda:False)(),'BOUNDARY_EVIDENCE_PATH'
+ path=evidence/name;assert path.parent==evidence and name in('PLATFORM-PREFLIGHT.json','PREFLIGHT-BEFORE-PREPARE.json','PREFLIGHT-AFTER-PREPARE.json','PREFLIGHT-PREPARE-PROOF.json'),'BOUNDARY_REGISTERED_FILE'
+ if exists:assert path.is_file()and path==path.resolve(strict=True)and not path.is_symlink()and path.stat().st_nlink==1,'BOUNDARY_FILE_IDENTITY'
+ else:assert not path.exists()and not path.is_symlink(),'BOUNDARY_FILE_ALREADY_EXISTS'
+ return path
+
+def exclusive_boundary_json(root,name,data):
+ path=boundary_path(root,name,exists=False);flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0)
+ fd=os.open(path,flags,0o600)
+ with os.fdopen(fd,'w',encoding='utf8')as stream:json.dump(data,stream,ensure_ascii=False,indent=2);stream.flush();os.fsync(stream.fileno())
+ if os.name=='posix':
+  fd=os.open(path.parent,os.O_RDONLY)
+  try:os.fsync(fd)
+  finally:os.close(fd)
+
+def measure_preflight(root,stage):
+ assert stage in('before_prepare','after_prepare');path=boundary_path(root,'PLATFORM-PREFLIGHT.json')
+ record={'stage':stage,'owner':current(root),'canonicalReceiptPath':str(path),'bytes':path.stat().st_size,'sha256':sha(path),'monotonic_ns':time.monotonic_ns(),'utc_ns':time.time_ns()}
+ exclusive_boundary_json(root,'PREFLIGHT-'+('BEFORE'if stage=='before_prepare'else'AFTER')+'-PREPARE.json',record)
+ return record
+
+def check_before_preflight(root):
+ before=load(boundary_path(root,'PREFLIGHT-BEFORE-PREPARE.json'));path=boundary_path(root,'PLATFORM-PREFLIGHT.json')
+ assert before['stage']=='before_prepare'and before['owner']==current(root)and before['canonicalReceiptPath']==str(path),'BOUNDARY_BEFORE_BINDING'
+ assert re.fullmatch('[0-9a-f]{64}',before['sha256'])and before['sha256']==sha(path)and before['bytes']==path.stat().st_size,'BOUNDARY_BEFORE_DIGEST'
+ assert type(before['bytes'])is int and before['bytes']>0 and type(before['utc_ns'])is int and before['utc_ns']>0,'BOUNDARY_BEFORE_MEASUREMENT'
+ return before
+
+def verify_preflight_boundary(root,*,write=False):
+ before=check_before_preflight(root);after=load(boundary_path(root,'PREFLIGHT-AFTER-PREPARE.json'));path=boundary_path(root,'PLATFORM-PREFLIGHT.json')
+ assert after['stage']=='after_prepare'and after['owner']==current(root)and after['canonicalReceiptPath']==str(path),'BOUNDARY_AFTER_BINDING'
+ assert before['sha256']==after['sha256']==sha(path)and before['bytes']==after['bytes']==path.stat().st_size,'BOUNDARY_DIGEST_MISMATCH'
+ assert type(after['bytes'])is int and after['bytes']>0 and type(after['utc_ns'])is int and after['utc_ns']>0,'BOUNDARY_AFTER_MEASUREMENT'
+ assert type(before['monotonic_ns'])is int and type(after['monotonic_ns'])is int and 0<before['monotonic_ns']<=after['monotonic_ns'],'BOUNDARY_MEASUREMENT_ORDER'
+ proof={'status':'PASS','owner':current(root),'canonicalReceiptPath':str(path),'beforeSHA256':before['sha256'],'afterSHA256':after['sha256'],'beforeMeasurementSHA256':sha(boundary_path(root,'PREFLIGHT-BEFORE-PREPARE.json')),'afterMeasurementSHA256':sha(boundary_path(root,'PREFLIGHT-AFTER-PREPARE.json'))}
+ if write:exclusive_boundary_json(root,'PREFLIGHT-PREPARE-PROOF.json',proof)
+ else:assert load(boundary_path(root,'PREFLIGHT-PREPARE-PROOF.json'))==proof,'BOUNDARY_REQUIRED_PROOF'
+ return proof
+
+def complete_preflight_boundary(root):
+ receipt=load(Path(root)/'evidence/PHASE-prepare.json');assert receipt['status']=='PASS'and receipt['owner']==current(root),'BOUNDARY_PREPARE_NOT_COMPLETE'
+ measure_preflight(root,'after_prepare');return verify_preflight_boundary(root,write=True)
+
 def early_evidence(root,stage):
  assert stage in('preflight','prepare'),'EARLY_EVIDENCE_STAGE'
  root=Path(root);runner=Path(os.environ['RUNNER_TEMP'])
@@ -344,12 +395,12 @@ def early_evidence(root,stage):
  plain(root,True)
  assert {p.name for p in root.iterdir()}=={'OWNER.json','evidence'},'EARLY_STALE_OR_FOREIGN_ROOT'
  evidence=root/'evidence';plain(evidence,True);plain(root/'OWNER.json',False)
- expected={'BOOTSTRAP.json','original-run-root'}|({'PLATFORM-PREFLIGHT.json'}if stage=='prepare'else set())
+ expected={'BOOTSTRAP.json','original-run-root'}|({'PLATFORM-PREFLIGHT.json','PREFLIGHT-BEFORE-PREPARE.json'}if stage=='prepare'else set())
  assert {p.name for p in evidence.iterdir()}==expected,'EARLY_STALE_OR_FOREIGN_EVIDENCE'
  original=evidence/'original-run-root';plain(original,True)
  assert {p.name for p in original.iterdir()}=={'OWNER.json'},'EARLY_ORIGINAL_OWNER_INVENTORY'
  files=[root/'OWNER.json',original/'OWNER.json',evidence/'BOOTSTRAP.json']
- if stage=='prepare':files.append(evidence/'PLATFORM-PREFLIGHT.json')
+ if stage=='prepare':files.extend([evidence/'PLATFORM-PREFLIGHT.json',evidence/'PREFLIGHT-BEFORE-PREPARE.json'])
  for path in files:plain(path,False)
  owned(root);owner=current(root)
  assert(root/'OWNER.json').read_bytes()==(original/'OWNER.json').read_bytes(),'EARLY_ORIGINAL_OWNER_BYTES'
@@ -361,6 +412,7 @@ def early_evidence(root,stage):
  if stage=='prepare':
   receipt=load(evidence/'PLATFORM-PREFLIGHT.json')
   assert receipt['status']=='PASS'and receipt['owner']==owner,'EARLY_PREFLIGHT_OWNER_STATUS'
+  check_before_preflight(root)
  return evidence
 
 def persist_preflight(root,record):
@@ -373,6 +425,7 @@ def persist_preflight(root,record):
   fd=os.open(evidence,os.O_RDONLY)
   try:os.fsync(fd)
   finally:os.close(fd)
+ measure_preflight(root,'before_prepare')
 
 def platform_preflight(root):
  early_evidence(root,'preflight');assert sys.platform.startswith('linux')and os.geteuid()==0,'FRESH_LINUX_ROOT_HOST'
@@ -417,9 +470,11 @@ def verify_priors(root,*,fresh=False,observations=None):
  else:metadata,run=load(folder/'metadata.json'),load(folder/'run.json')
  if observations is not None:observations['primary']={'artifactMetadata':metadata,'runMetadata':run,'freshGET':fresh,'observedAt':time.time()}
  path=folder/'original.zip';assert not path.is_symlink()and path.stat().st_mode&0o222==0,'ORIGINAL_PRIOR_ZIP_MUST_REMAIN_READONLY'
- return {'primary':v332_union.verify(path,root/'source',metadata,run)}
+ from rc1_historical import verify_archive
+ return {'primary':verify_archive(path,root/'source',metadata,run)}
 
 def import_prior(root):
+ verify_preflight_boundary(root)
  owned(root);folder=root/'prior/primary';folder.mkdir(parents=True,mode=0o700)
  metadata,run=prior_metadata(root);pin=CFG['priorEvidence']
  with(folder/'original.zip').open('xb')as output:
@@ -429,6 +484,7 @@ def import_prior(root):
  save(root/'evidence/PRIOR-EVIDENCE.json',{'status':'PASS','currentOwner':current(root),'historicalComponentsOnly':True,'priors':proofs,'originalMetadata':observations,'priorZIPRetainedOutsideExportUntilFinal':True})
 
 def validate(root):
+ verify_preflight_boundary(root)
  owned(root);priors=verify_priors(root);record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['priors']==priors and record['historicalComponentsOnly']is True,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
  platform=load(root/'evidence/PLATFORM-PREFLIGHT.json');assert platform['status']=='PASS'and platform['owner']==current(root),'CURRENT_PLATFORM_PREFLIGHT_REQUIRED'
  for p in ['prepare','retention']+CFG['mandatoryPhases']:
@@ -443,7 +499,9 @@ def validate(root):
    cgroup=load(folder/'CGROUP-COMPLETION.json');assert cgroup['containerId']==state['containerId']and cgroup['raw']['memory.peak'].strip().isdigit()
  completion_lifecycle(root)
  assert source(root/'source',posix=False)==load(root/'evidence/SOURCE-PRE.json')
- return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'HISTORICAL_748_PLUS_CURRENT_COMPLETION_SAME_FROZEN_SOURCE','historicalComponentEvidence':priors,'historicalRelabeledAsCurrent':False,'releaseGO':False,'externalCurrentCISuccessArtifactIntegrityOperationalControls':'STILL_REQUIRED','Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
+ from rc1_gate import final as current_rc1_final
+ rc1=current_rc1_final(root/'evidence',current(root),os.environ['R2_EXECUTION_SHA'])
+ return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'EXACT_HISTORICAL253_PLUS_CURRENT495_AND_RC1_35_2','RC1':rc1,'historicalComponentEvidence':priors,'historicalRelabeledAsCurrent':False,'releaseGO':False,'externalCurrentCISuccessArtifactIntegrityOperationalControls':'STILL_REQUIRED','Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
 def export(root):
  owned(root);error=None
  try:verdict=validate(root)
@@ -474,6 +532,7 @@ def main():
  if a.phase=='prepare':
   early_evidence(root,'prepare')
   with prepare_stage(root,'materialization'):materialize(root)
+  complete_preflight_boundary(root)
  elif a.phase=='platform-preflight':platform_preflight(root)
  elif a.phase=='import-prior':import_prior(root)
  elif a.phase=='verify-image':image(root)

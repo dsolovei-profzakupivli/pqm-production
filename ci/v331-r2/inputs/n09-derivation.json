@@ -1,0 +1,17 @@
+{
+  "sourceManifestSHA256": "a2917abc341a8660c8cdd85c333ec31f1c6958ba6b4c158b3c5111317c3fe55a",
+  "currentExecutionNotReuse": true,
+  "changes": {
+    "own_fixture.py": "Guarded /candidate imports; same synthetic seeds",
+    "matrix.py": "Windows share-deny fixture replaced by actual POSIX parent permission denial/restoration",
+    "download_checks.py": "Actual hardlink, file symlink and directory symlink mandatory; no native SKIP",
+    "filesystem_checks.py": "Exact /candidate ownership implementation"
+  },
+  "originals": {
+    "own_fixture.py": "7c8086b4637321c3ea4d93c4a453e81b038bd2295a4dab1a12232f6cafe4f444",
+    "matrix.py": "c02076935c28436049b4fcbf3f87dcc9917a366ea2c8603224ff1c0d474a5c0c",
+    "download_checks.py": "751aa8c3a1ef5a9a697ef9c417f93a565fb7f29439d6a5b4d3814f8435d7bfee",
+    "generation_guards.py": "b83db175db7a21e0b313026cd96f002250c15bd0745d3e8ce3900140799c4863",
+    "filesystem_checks.py": "fa14b4641d1481c33652d6eda9f05f07d0b0853ce99b99865dc313307e960a71"
+  }
+}

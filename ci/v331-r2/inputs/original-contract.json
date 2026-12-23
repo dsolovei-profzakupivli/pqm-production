@@ -1,0 +1,1205 @@
+{
+  "schema": 1,
+  "operation": "v332-r1-library-boundary-linux",
+  "futureCIParent": "f06f79e12fa75b472b51e117b4abdde955121934",
+  "repository": "dsolovei-profzakupivli/pqm-production",
+  "branch": "codex/v332-r1-library-boundary-linux-20261223",
+  "frozenSource": {
+    "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "80e40787956ed1b5875550fec3482293d02799e0"
+  },
+  "sourceIdentitySHA256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
+  "methodIDs": {
+    "reader": [
+      "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+      "__main__.Reader.test_all_stale_preserves_last_success",
+      "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+      "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+      "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+      "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+      "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+      "__main__.Reader.test_incomplete_read_rejected",
+      "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+      "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+      "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+      "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+      "__main__.Reader.test_milliseconds_zone_and_google_serial",
+      "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+      "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+      "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+      "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+      "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+      "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+      "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+      "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+      "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+      "__main__.Reader.test_readback_failure_rolls_back_supplier",
+      "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+      "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+      "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+      "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+      "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+    ],
+    "notice": [
+      "__main__.Notice.test_ack_failure_rolls_back_job_success_and_ack_together",
+      "__main__.Notice.test_apply_stores_manager_and_notice_without_any_task_change",
+      "__main__.Notice.test_apply_without_manager_change_has_no_notice",
+      "__main__.Notice.test_change_after_refresh_started_is_not_acknowledged_prematurely",
+      "__main__.Notice.test_failed_fetch_preserves_notice_and_old_tasks",
+      "__main__.Notice.test_failed_job_completion_cannot_commit_notice_ack",
+      "__main__.Notice.test_incomplete_portions_never_acknowledge_and_retry_has_no_duplicates",
+      "__main__.Notice.test_interrupted_reconciliation_preserves_notice",
+      "__main__.Notice.test_outdated_or_repeated_ack_cannot_erase_new_generation",
+      "__main__.Notice.test_partial_apply_counts_only_committed_managers",
+      "__main__.Notice.test_repeated_and_sequential_changes_keep_distinct_pending_suppliers",
+      "__main__.Notice.test_successful_full_refresh_reconciles_then_acknowledges"
+    ],
+    "gaps": [
+      "__main__.Gaps.test_DOC1_malformed_http_and_lower_response_atomic",
+      "__main__.Gaps.test_DOC2_enum_only_lower_result_and_supplier_completion_atomic",
+      "__main__.Gaps.test_PERSON4_active_A_B_requires_explicit_person_decision_at_lower_boundary",
+      "__main__.Gaps.test_PROOF3_used_evidence_lower_and_http_edits_atomic",
+      "__main__.Gaps.test_active_same_person_correction_keeps_cycle_proof_and_audit",
+      "__main__.Gaps.test_actual_person_change_creates_new_cycle_without_proof_transfer",
+      "__main__.Gaps.test_proof_missing_snapshot_and_changed_manager_without_task_version_rejected"
+    ],
+    "category": [
+      "__main__.Category.test_bulk_preview_apply_stale_history_and_acl",
+      "__main__.Category.test_clarity_both_columns_monitoring_selected_and_post_excluded",
+      "__main__.Category.test_default_edr_exclusion_explicit_filter_general_registry_and_real_statistics",
+      "__main__.Category.test_manual_only_set_change_cancel_no_residency_preserves_primary",
+      "__main__.Category.test_new_nazk_amcu_blocked_existing_tasks_not_cancelled",
+      "__main__.Category.test_no_automatic_nonexistent_on_bad_unknown_inactive_or_missing_edr",
+      "__main__.Category.test_reader_excluded_and_classification_change_after_preview_is_stale"
+    ],
+    "identity": [
+      "__main__.Identity.test_A_B_A_append_only_binding",
+      "__main__.Identity.test_direct_inherited_valid_admin_same_proof_binding",
+      "__main__.Identity.test_inherited_entry_cannot_bypass_documentary_guards",
+      "__main__.Identity.test_initial_documented_missing_historical_tax",
+      "__main__.Identity.test_insufficient_permissions",
+      "__main__.Identity.test_invalid_document_basis",
+      "__main__.Identity.test_linked_active_cycle_stales_without_terminal_snapshot_rewrite",
+      "__main__.Identity.test_missing_document",
+      "__main__.Identity.test_missing_reason",
+      "__main__.Identity.test_missing_required_proof_identity",
+      "__main__.Identity.test_missing_same_person",
+      "__main__.Identity.test_regression_terminal_correction_requires_document_and_confirmations",
+      "__main__.Identity.test_stale_check_tax",
+      "__main__.Identity.test_stale_manager",
+      "__main__.Identity.test_stale_manager_tax",
+      "__main__.Identity.test_stale_version",
+      "__main__.Identity.test_terminal_actual_other_person_via_alternate_route",
+      "__main__.Identity.test_valid_same_person_and_protected_audit"
+    ],
+    "integration": [
+      "__main__.Integration.test_actual_http_FOP_and_legal_preview_apply_nochange_repeat_and_independent_last",
+      "__main__.Integration.test_environment_transports_and_credentials_are_separate",
+      "__main__.Integration.test_http_partial_success_stale_db_source_and_restart_no_replay",
+      "__main__.Integration.test_missing_schema_never_falls_back_to_legacy",
+      "__main__.Integration.test_native_mode_stock_ready_and_per_sheet_idle",
+      "__main__.Integration.test_reader_admin_acl_and_safe_mode_precede_dispatch",
+      "__main__.Integration.test_writer_configured_factories_http_and_receipts_are_retired",
+      "__main__.Integration.test_writer_startup_never_registers_or_resumes"
+    ],
+    "current": [
+      "__main__.Current.test_F01_history_exact_submission_and_documents",
+      "__main__.Current.test_F02_all_information_results_do_not_complete",
+      "__main__.Current.test_F02_certificate_saved_once_completion_explicit",
+      "__main__.Current.test_F03_other_refutation_cannot_bypass_document_requirements",
+      "__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates",
+      "__main__.Current.test_F04_edit_legacy_information_adds_proof_without_duplicate",
+      "__main__.Current.test_F04_invalid_supporting_document_atomic_rejection",
+      "__main__.Current.test_F04_multiple_documents_immutable_after_proof",
+      "__main__.Current.test_F04_multiple_documents_reopen_and_resave_no_duplicate",
+      "__main__.Current.test_F04_mvs_date_never_extends_coverage",
+      "__main__.Current.test_F04_one_conclusion_multiple_documents_one_evidence",
+      "__main__.Current.test_F04_unchanged_resave_idempotent_used_document",
+      "__main__.Current.test_F04_used_and_completed_documents_protected",
+      "__main__.Current.test_F07_registry_exposes_stored_source_id_without_mutation",
+      "__main__.Current.test_F10_specific_reason_validation",
+      "__main__.Current.test_F11_full_historical_coverage_targeted_no_notice_or_receipt_change",
+      "__main__.Current.test_F11_partial_historical_coverage_does_not_cancel",
+      "__main__.Current.test_F11_requires_existing_tasks_manage_permission",
+      "__main__.Current.test_F12_numeric_source_keeps_millisecond_comparison",
+      "__main__.Current.test_F15_canonical_persisted_notice_and_supplier_specific_state",
+      "__main__.Current.test_F16_distinct_classification_diagnostics",
+      "__main__.Current.test_F17_xlsx_real_hyperlinks_raw_dates_and_text_codes",
+      "__main__.Current.test_F18_exact_legacy_card_classification_no_merge",
+      "__main__.Current.test_F18_general_validation_remains_strict_and_literal",
+      "__main__.Current.test_F18_reader_technical_identifier_conflict_not_sheet_mismatch"
+    ],
+    "regression": [
+      "__main__.Regression.test_OBS_DOC_1_exact_independent_request",
+      "__main__.Regression.test_OBS_DOC_2_exact_independent_request",
+      "__main__.Regression.test_OBS_PERSON_4_exact_independent_request",
+      "__main__.Regression.test_OBS_PROOF_3_exact_independent_request_on_active_used_proof"
+    ],
+    "statistics": [
+      "__main__.Statistics.test_cancelled_kpi_uses_status_not_new_officer_result",
+      "__main__.Statistics.test_cancelled_kpi_keeps_existing_global_search_semantics"
+    ]
+  },
+  "methodInstances": 301,
+  "uniqueExecutableIDs": 151,
+  "browserChecks": 88,
+  "negativeControls": 10,
+  "mandatoryPhases": [
+    "compatibility",
+    "resource-flow",
+    "resource-category",
+    "resource-browser",
+    "postidentity"
+  ],
+  "image": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+    "layers": 51
+  },
+  "profiles": {
+    "technical": {
+      "cpus": "3",
+      "memory": "12g",
+      "tmpfs": "8g",
+      "shm": "1g",
+      "swap": "12g"
+    },
+    "target": {
+      "cpus": "1",
+      "memory": "2g",
+      "swap": "2g",
+      "tmp": "disk-bind",
+      "shm": "64m"
+    },
+    "browser": {
+      "cpus": "2",
+      "memory": "4g",
+      "swap": "4g",
+      "tmpfs": "2g",
+      "shm": "1g"
+    }
+  },
+  "resources": [
+    {
+      "id": "resource-flow",
+      "rows": 10000,
+      "population": 10000,
+      "registry": 50000,
+      "tasks": true,
+      "deadlineSeconds": 2040,
+      "why": "Largest accepted bounded REG and tasks; first Preview/Apply, refresh receipts and actual concurrent stored-value HTTP/SQL."
+    },
+    {
+      "id": "resource-category",
+      "rows": 10000,
+      "nonexistent": 1000,
+      "registry": 50000,
+      "coverageFacts": 1,
+      "deadlineSeconds": 600,
+      "why": "Only new effective-type filter/KPI/XLSX and changed proof call graph; primary/old task/history rows retained.",
+      "coverageOriginalMethod": "test_v331r2_current.Current.test_H02_confirmed_historical_identity_cross_supplier",
+      "coverageVolume": "Replace one foreign synthetic registry row with one original-method fact; total remains50000"
+    },
+    {
+      "id": "resource-browser",
+      "caseID": "r2-first-preview-10000-reg50000",
+      "rows": 10000,
+      "registry": 50000,
+      "visibleRows": 20,
+      "deadlineSeconds": 720,
+      "why": "Actual first large Preview; backend1CPU/2GiB, browser2CPU/4GiB separate."
+    }
+  ],
+  "deadlines": {
+    "methodJob": 180,
+    "upgradePhase": 120,
+    "browser": 360,
+    "positiveBrowser": 180,
+    "interruption": 120
+  },
+  "policy": "D:/AI/Codex/Projects/PQM-LOCAL-MATERIALS-POLICY-UA.txt",
+  "releaseGO": false,
+  "actualLinux": "NOT_RUN",
+  "buildsAllowed": 0,
+  "registryWritesAllowed": 0,
+  "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+  "applicabilityPins": {
+    "runtimeFunctions": {
+      "source": "9cf575f5eccfe1214147474946f0f54284ea1ecde64a091182eac9d766dda21e",
+      "report": "f8f647312f0594f97f1684c30221ef6b8e16c1912e46b4a920a6e806150b1268",
+      "prepare_home": "a09a539542c58a6cdab51b32ec5b5de439acf47cdf6255d783bfd59278489f63",
+      "fixture": "fae9d304380cd977151f121d8d5e872af10efe649308ad4ede1dbc0838bdc47c",
+      "compatibility": "cc2159614b6f8bc99e0c94eeaa9521f9320c9cd5671be8ba8ceadad75cf0d71d",
+      "upgrade": "18ca748dbe1f70772aa7de17fec243aec1afea45fcb93f344bce5e3b6fbecd9f",
+      "methods": "d5227739c9527d8c9464f293694c65d6d8e6cd86b47922646540f857e177a82c",
+      "browser": "1d5149e14c5026bddae11324d70551e0c5168db08264012ed3a39ed26fe8a421",
+      "rollback": "a221d6b09c982a3121b23a9044216175e2b1dd48ec982973ea0c254b7d8a42c0"
+    },
+    "unchangedFiles": {
+      "closure.json": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130",
+      "image-evidence.json": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c",
+      "source-delta.json": "0b08f4631a7f94a6a84a46aadb7cd7dea6ca8b179233d8b238845267bf8469aa",
+      "source-identity.json": "2d411d9194589b8d5d9c0ac65f9827d6cd22263acd8b946a0e023e2183758edf",
+      "source.patch.b64": "d41850539edba0049b1d4763d72df776ea0bd9dfb93694af3fa3469b9e40cb0f",
+      "adapters/browser_check.py": "5c4d2eb8afff25ae6db772694e570fdd4f669631ee3dbbc1966501aac5ef6d14",
+      "adapters/browser_home.py": "500c0b7bc156dc5268b7651aa40adade9e1b33e12522ab67bc413360d64742f2",
+      "adapters/child.py": "1e0b89b01c890e5a7153a8ea2e474207eaf17784b9b12d79ea7aa8dc3c771f4c",
+      "adapters/positive_backend.py": "06d9f84a53066c3ae717063abab23588c181679f708da9ae1d623988f7a5aaab",
+      "adapters/positive_browser.py": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3",
+      "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
+      "adapters/reader_exact.py": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525",
+      "adapters/resource_v4.py": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1",
+      "adapters/run_checks.py": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0",
+      "adapters/upgrade_phase.py": "b9d0e22863158bd07bddebf455d92273aec91f58090b22865830614ce57baabf",
+      "adapters/v331r2_fixture.py": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b",
+      "adapters/validate_contracts.py": "462db5f7dc1ea41980bcad011e323bf27f6b0d0ec332a29dcfd77e046fe0acc5"
+    }
+  },
+  "phaseDeadlines": {
+    "compatibility": 180,
+    "path-guards": 300,
+    "startup": 180,
+    "methods": 1100,
+    "akvatinta": 200,
+    "browser": 1800,
+    "browser-extra": 400,
+    "browser-parent": 400,
+    "interruption": 650,
+    "resource-flow": 2040,
+    "resource-category": 600,
+    "resource-browser": 720,
+    "postidentity": 100
+  },
+  "baselineOnly": {
+    "handover": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-linux-acceptance-handover-20261221\\HANDOVER-UA.md",
+    "successfulRun": 50903440278,
+    "artifact": 17483470017,
+    "automaticNewSourcePASS": false
+  },
+  "sourceFiles": 1495,
+  "requiredArtifacts": {
+    "everyPhase": [
+      "PLAN.json",
+      "GATE-RESULT.json",
+      "ARTIFACTS.json",
+      "SOURCE-PRE.json",
+      "SOURCE-POST.json",
+      "BINDING.json"
+    ],
+    "externalEveryContainer": [
+      "EXTERNAL-RESULT.json",
+      "container-inspect-always.json",
+      "container-inspect-always-after-logs.json",
+      "container-always-retrieval.json"
+    ],
+    "newNativePhases": [
+      "NATIVE-INDEX.json",
+      "native/*/results.json"
+    ],
+    "prepare": [
+      "PREPARE-PROGRESS.jsonl",
+      "PHASE-prepare.json",
+      "SOURCE-PRE.json"
+    ],
+    "always": [
+      "host/ALWAYS.json",
+      "host/CLEANUP.json"
+    ],
+    "export": [
+      "evidence.tar.gz",
+      "evidence.tar.gz.sha256",
+      "export-receipt.json"
+    ],
+    "actualFinal": "separate post-upload stdout PASS_ACTUAL_POSTUPLOAD_FINAL + GitHub Original CI SUCCESS; artifact metadata/run/SHA/digest exact",
+    "union": [
+      "PRIOR-EVIDENCE.json",
+      "prior/primary/original.zip (one host canonical copy outside exported evidence)",
+      "prior/primary/{run,metadata}.json",
+      "fresh post-upload prior GET and revalidation",
+      "external artifact integrity and post-CI controls"
+    ],
+    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare",
+    "preflightPrepareBoundary": [
+      "PREFLIGHT-BEFORE-PREPARE.json",
+      "PREFLIGHT-AFTER-PREPARE.json",
+      "PREFLIGHT-PREPARE-PROOF.json"
+    ]
+  },
+  "scopeCounts": {
+    "methods": 222,
+    "akvatinta": 6,
+    "geometry": 192,
+    "transitions": 80,
+    "dependent": 84,
+    "supplementaryBrowser": 36,
+    "selectedParentBrowser": 100,
+    "pathAndDependentGuards": 20,
+    "startupModes": 2,
+    "interruption": 6,
+    "retention": 4,
+    "resourceBlocking": 3,
+    "resource100000": "INFORMATIONAL_NOT_SCHEDULED"
+  },
+  "inheritedMandatoryPhases": [
+    "compatibility",
+    "path-guards",
+    "startup",
+    "methods",
+    "akvatinta",
+    "browser",
+    "browser-extra",
+    "browser-parent",
+    "interruption",
+    "resource-flow",
+    "resource-category",
+    "resource-browser",
+    "postidentity"
+  ],
+  "priorEvidence": {
+    "source": {
+      "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "80e40787956ed1b5875550fec3482293d02799e0"
+    },
+    "sourceIdentitySHA256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
+    "executionTree": "56e4d4593a97c56fadf0e03003a1e4299ae7aeba",
+    "executionManifestSHA256": "5f82f0a82ea9c31216a01a81cdf86c60e7a4b01d01c86c6c8cefa820355c808b",
+    "run": 51147142058,
+    "attempt": 1,
+    "commit": "5e1ec88c871b8618f5f701f589c9e12d40b49a44",
+    "tree": "7ad4c9eefa2770462d34b18d750f63a860fb4e78",
+    "artifact": 17587206097,
+    "zipSHA256": "4b57a5c2c10abf7063e9914f56a8903b9ff3e83a7e7f88b834a8429efdbab253",
+    "immutableImage": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "config": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "priorOverallCI": "FAILURE_UNCHANGED",
+    "priorCollectorExportFinal": "FAIL_UNCHANGED",
+    "ciSHA": "5e1ec88c871b8618f5f701f589c9e12d40b49a44",
+    "ciTree": "7ad4c9eefa2770462d34b18d750f63a860fb4e78",
+    "tarSHA256": "5604b74ddbbf5a341e747aaf2ea4b590629e61f1e0fbdf1867411cc6266b6370",
+    "manifestSHA256": "a4f4c1997d623143ec9277e904bf5fabae7662bb392611359d48128ae517859b",
+    "members": 1147,
+    "branch": "codex/v332-r1-process-isolation-linux-20261222",
+    "workflowID": 363427182,
+    "components": [
+      {
+        "phase": "path-guards",
+        "actualCount": 20,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/path-guards/gate/ARTIFACTS.json",
+            "bytes": 6665,
+            "sha256": "d427f6052a7556d1bc8d009c16094b1cb57fd380e07f448976fb902cbef764eb",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/BINDING.json",
+            "bytes": 974,
+            "sha256": "e5a54a222e57f1f507394413f4feaeeaf79ef9f0d6e5b27760efcf694f752737",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/GATE-RESULT.json",
+            "bytes": 2443,
+            "sha256": "d9d8bc3928e37abd32f4fd1b9919918f2d65d57605c5eb87c2dcc2a8b1d3faca",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/NATIVE-INDEX.json",
+            "bytes": 2424,
+            "sha256": "a777182e5fd68029352ef9d3975dbd88757a1014463044548645814a754b5eb1",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/PLAN.json",
+            "bytes": 2400,
+            "sha256": "692f81d0b3ba4acf14cc0ff6ba48b3778002d90f99113e4d62617f29e74068a8",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/path-guards/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "startup",
+        "actualCount": 2,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/startup/gate/ARTIFACTS.json",
+            "bytes": 4966,
+            "sha256": "df6e782c803fcb3dd5e90153774786e21faecd5d7da7c87c5b6b99303f79a14d",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/BINDING.json",
+            "bytes": 970,
+            "sha256": "c8b6a63948a0be78c8fd021691b1dcf048b6e6b9d97bee2522b7de94049da6b5",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/GATE-RESULT.json",
+            "bytes": 430,
+            "sha256": "ace93b850eb1b786d8b7da654cad64c0a5ff65a7e714c6ed5eef15e698fdde46",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/NATIVE-INDEX.json",
+            "bytes": 408,
+            "sha256": "3f9c7e6d7ef26f6068bd96cb38dd3baebe21e0ad2f60628c9a99a5998250215c",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/PLAN.json",
+            "bytes": 383,
+            "sha256": "3853d34f5724e264e01421c735d4f4ef6a6d8dc382f80d7b14ce3943a2a6fb6e",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/startup/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "methods",
+        "actualCount": 222,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/methods/gate/ARTIFACTS.json",
+            "bytes": 43017,
+            "sha256": "9f3e437e73fb7c7e0ea639fcc48476d8211f7661f1617a1dc8dae1d4b34846a9",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/BINDING.json",
+            "bytes": 970,
+            "sha256": "c7eb4cf1d3b7662fc637dec573139c0d451c90d0b12d20abdd540092bfa9a715",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/GATE-RESULT.json",
+            "bytes": 21657,
+            "sha256": "131123ff03b92935587c3b9e08d753b5fc7960e553f8e0ec4d7ddc86c9cecd41",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/NATIVE-INDEX.json",
+            "bytes": 19854,
+            "sha256": "274299c7ad5a3374a280a72c0f0e982a32a771901a4fcb805dbbbe70d1d1d3df",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/PLAN.json",
+            "bytes": 20845,
+            "sha256": "e61ef9097926f68cada2a90b84e4a52206b13ed9c3dcb1b16cd58ddca6df0899",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/methods/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "akvatinta",
+        "actualCount": 6,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/akvatinta/gate/ARTIFACTS.json",
+            "bytes": 4927,
+            "sha256": "bcd47fa9042da79e983c132a06303d2626aee237ae670d2b385042b0c326dfd6",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/BINDING.json",
+            "bytes": 972,
+            "sha256": "d8b56d32efa50f0af707da2d7b17ad8b43f01e84c148a01ca14c4c377ad2f9e5",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/GATE-RESULT.json",
+            "bytes": 798,
+            "sha256": "0fd7cc68b46ca4229b6eb1887c09eb01506999f2c234033ab45e301ed7e76abc",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/NATIVE-INDEX.json",
+            "bytes": 753,
+            "sha256": "f5e250a77e3dfbe00c4831f2da1cdd69b5ed8f71ddbbc145b1f5cd175785df1c",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/PLAN.json",
+            "bytes": 753,
+            "sha256": "5452adcf64e4fd816032c1ac2c733805cf7b089f24abc333aa680b49a884432c",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/akvatinta/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "browser",
+        "actualCount": 356,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/browser/gate/ARTIFACTS.json",
+            "bytes": 47185,
+            "sha256": "32cc49b23be3bf8db153413e572dbf2a5a0b6cfe5d2efd7c453f247b5a934308",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/BINDING.json",
+            "bytes": 970,
+            "sha256": "330f9138739f10a113e0b02ca5f8b5bf691e7f64f9dea30f417329dafc0554a2",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/GATE-RESULT.json",
+            "bytes": 25279,
+            "sha256": "57b61146604cba76da09bd809ae15434c05a3780a703066358814465196a266f",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/NATIVE-INDEX.json",
+            "bytes": 17437,
+            "sha256": "92c8ac9c85caa2c1731ec9aec488306d1e5bf415c13ea82d80feadbd5508ad88",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/PLAN.json",
+            "bytes": 25232,
+            "sha256": "7386e1ec7b868fd029113eb28a7e32be7d687d551e36f3a06d781ac756e951b4",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "browser-extra",
+        "actualCount": 36,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/browser-extra/gate/ARTIFACTS.json",
+            "bytes": 9525,
+            "sha256": "b7a84ad11416727d2d96ffa68032e0c1a288bf50bd0b69e88cb340ffc4dfe0af",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/BINDING.json",
+            "bytes": 976,
+            "sha256": "ed17ee5ed3cfbb3719f76fb14bc69e5e9e0822e726e60ba4e10aa054934fdcbd",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/GATE-RESULT.json",
+            "bytes": 2597,
+            "sha256": "40dd73bddb0b3da87dd466b71de5f1ded8b842ad67bd93ca95c865504db44a59",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/NATIVE-INDEX.json",
+            "bytes": 2122,
+            "sha256": "ede923ad5ace0165cec736c8142a36f6c2776f3de3648ffb85c85452d930d7bf",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/PLAN.json",
+            "bytes": 2556,
+            "sha256": "aa80a6a7a5376770fdd5bf38a24ead74f9b3c8e05ba5b22b7d6b1ae8d284fa4a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-extra/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "browser-parent",
+        "actualCount": 100,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/browser-parent/gate/ARTIFACTS.json",
+            "bytes": 6729,
+            "sha256": "4d11e00d8300bf58dc1b097ced61e396af33ca35d6ff2dc3debaf82220247bcd",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/BINDING.json",
+            "bytes": 977,
+            "sha256": "97558e64829a07bb14e9342c5f54201c579fafb08ca8da4282435a8c28086c55",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/GATE-RESULT.json",
+            "bytes": 6528,
+            "sha256": "239a04f26ff5d19dd9f846bb26252888450965e1ab37aa177be7483a4465ec9b",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/NATIVE-INDEX.json",
+            "bytes": 3967,
+            "sha256": "eddc3566c9e37b170e27a3b516970e6b957f5cecb60f6504edc65406355f9a1f",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/PLAN.json",
+            "bytes": 6488,
+            "sha256": "aef9d344d3e68d44fd2f7195839829d1e8b26fc365c9f3ea8f032bcbb7216880",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/browser-parent/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      },
+      {
+        "phase": "interruption",
+        "actualCount": 6,
+        "requiredReceipts": [
+          {
+            "path": "evidence/containers/interruption/gate/ARTIFACTS.json",
+            "bytes": 21768,
+            "sha256": "6047355364f4cac652d43ce8b9ff23533e789c1d7a904f46dd4e1874f3567cac",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/interruption/gate/BINDING.json",
+            "bytes": 975,
+            "sha256": "36abb92efa6fa7d7c336170c53f9f5d74c241eb888914abc0b6672992df611dc",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/interruption/gate/GATE-RESULT.json",
+            "bytes": 541,
+            "sha256": "4f98980278e29d6c6eeb5fda1fc0315b4dad84a8d71c4722f45be02b1be6fb1e",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/interruption/gate/PLAN.json",
+            "bytes": 499,
+            "sha256": "16733b7b9a7e56932eb4fcef1f627f88071f2af2ddb385dc1e7b9d7cdcbf760c",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/interruption/gate/SOURCE-POST.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          },
+          {
+            "path": "evidence/containers/interruption/gate/SOURCE-PRE.json",
+            "bytes": 295,
+            "sha256": "ed19c71285e8248705fc096ceb45012198322bee36bd3c224b594f4ca89a2d2a",
+            "mode": "0o644",
+            "uid": 10001,
+            "gid": 10001
+          }
+        ]
+      }
+    ],
+    "applicabilityReferenceSHA256": "db47a56c40fe98ff1506569a5cc9788dc6bfda85fe9064863676b2522e518484"
+  },
+  "unionApplicabilityPins": {
+    "contractInputs": {
+      "frozenSource": {
+        "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "80e40787956ed1b5875550fec3482293d02799e0"
+      },
+      "sourceIdentitySHA256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
+      "methodIDs": {
+        "reader": [
+          "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+          "__main__.Reader.test_all_stale_preserves_last_success",
+          "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+          "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+          "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+          "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+          "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+          "__main__.Reader.test_incomplete_read_rejected",
+          "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+          "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+          "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+          "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+          "__main__.Reader.test_milliseconds_zone_and_google_serial",
+          "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+          "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+          "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+          "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+          "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+          "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+          "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+          "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+          "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+          "__main__.Reader.test_readback_failure_rolls_back_supplier",
+          "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+          "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+          "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+          "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+          "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+        ],
+        "notice": [
+          "__main__.Notice.test_ack_failure_rolls_back_job_success_and_ack_together",
+          "__main__.Notice.test_apply_stores_manager_and_notice_without_any_task_change",
+          "__main__.Notice.test_apply_without_manager_change_has_no_notice",
+          "__main__.Notice.test_change_after_refresh_started_is_not_acknowledged_prematurely",
+          "__main__.Notice.test_failed_fetch_preserves_notice_and_old_tasks",
+          "__main__.Notice.test_failed_job_completion_cannot_commit_notice_ack",
+          "__main__.Notice.test_incomplete_portions_never_acknowledge_and_retry_has_no_duplicates",
+          "__main__.Notice.test_interrupted_reconciliation_preserves_notice",
+          "__main__.Notice.test_outdated_or_repeated_ack_cannot_erase_new_generation",
+          "__main__.Notice.test_partial_apply_counts_only_committed_managers",
+          "__main__.Notice.test_repeated_and_sequential_changes_keep_distinct_pending_suppliers",
+          "__main__.Notice.test_successful_full_refresh_reconciles_then_acknowledges"
+        ],
+        "gaps": [
+          "__main__.Gaps.test_DOC1_malformed_http_and_lower_response_atomic",
+          "__main__.Gaps.test_DOC2_enum_only_lower_result_and_supplier_completion_atomic",
+          "__main__.Gaps.test_PERSON4_active_A_B_requires_explicit_person_decision_at_lower_boundary",
+          "__main__.Gaps.test_PROOF3_used_evidence_lower_and_http_edits_atomic",
+          "__main__.Gaps.test_active_same_person_correction_keeps_cycle_proof_and_audit",
+          "__main__.Gaps.test_actual_person_change_creates_new_cycle_without_proof_transfer",
+          "__main__.Gaps.test_proof_missing_snapshot_and_changed_manager_without_task_version_rejected"
+        ],
+        "category": [
+          "__main__.Category.test_bulk_preview_apply_stale_history_and_acl",
+          "__main__.Category.test_clarity_both_columns_monitoring_selected_and_post_excluded",
+          "__main__.Category.test_default_edr_exclusion_explicit_filter_general_registry_and_real_statistics",
+          "__main__.Category.test_manual_only_set_change_cancel_no_residency_preserves_primary",
+          "__main__.Category.test_new_nazk_amcu_blocked_existing_tasks_not_cancelled",
+          "__main__.Category.test_no_automatic_nonexistent_on_bad_unknown_inactive_or_missing_edr",
+          "__main__.Category.test_reader_excluded_and_classification_change_after_preview_is_stale"
+        ],
+        "identity": [
+          "__main__.Identity.test_A_B_A_append_only_binding",
+          "__main__.Identity.test_direct_inherited_valid_admin_same_proof_binding",
+          "__main__.Identity.test_inherited_entry_cannot_bypass_documentary_guards",
+          "__main__.Identity.test_initial_documented_missing_historical_tax",
+          "__main__.Identity.test_insufficient_permissions",
+          "__main__.Identity.test_invalid_document_basis",
+          "__main__.Identity.test_linked_active_cycle_stales_without_terminal_snapshot_rewrite",
+          "__main__.Identity.test_missing_document",
+          "__main__.Identity.test_missing_reason",
+          "__main__.Identity.test_missing_required_proof_identity",
+          "__main__.Identity.test_missing_same_person",
+          "__main__.Identity.test_regression_terminal_correction_requires_document_and_confirmations",
+          "__main__.Identity.test_stale_check_tax",
+          "__main__.Identity.test_stale_manager",
+          "__main__.Identity.test_stale_manager_tax",
+          "__main__.Identity.test_stale_version",
+          "__main__.Identity.test_terminal_actual_other_person_via_alternate_route",
+          "__main__.Identity.test_valid_same_person_and_protected_audit"
+        ],
+        "integration": [
+          "__main__.Integration.test_actual_http_FOP_and_legal_preview_apply_nochange_repeat_and_independent_last",
+          "__main__.Integration.test_environment_transports_and_credentials_are_separate",
+          "__main__.Integration.test_http_partial_success_stale_db_source_and_restart_no_replay",
+          "__main__.Integration.test_missing_schema_never_falls_back_to_legacy",
+          "__main__.Integration.test_native_mode_stock_ready_and_per_sheet_idle",
+          "__main__.Integration.test_reader_admin_acl_and_safe_mode_precede_dispatch",
+          "__main__.Integration.test_writer_configured_factories_http_and_receipts_are_retired",
+          "__main__.Integration.test_writer_startup_never_registers_or_resumes"
+        ],
+        "current": [
+          "__main__.Current.test_F01_history_exact_submission_and_documents",
+          "__main__.Current.test_F02_all_information_results_do_not_complete",
+          "__main__.Current.test_F02_certificate_saved_once_completion_explicit",
+          "__main__.Current.test_F03_other_refutation_cannot_bypass_document_requirements",
+          "__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates",
+          "__main__.Current.test_F04_edit_legacy_information_adds_proof_without_duplicate",
+          "__main__.Current.test_F04_invalid_supporting_document_atomic_rejection",
+          "__main__.Current.test_F04_multiple_documents_immutable_after_proof",
+          "__main__.Current.test_F04_multiple_documents_reopen_and_resave_no_duplicate",
+          "__main__.Current.test_F04_mvs_date_never_extends_coverage",
+          "__main__.Current.test_F04_one_conclusion_multiple_documents_one_evidence",
+          "__main__.Current.test_F04_unchanged_resave_idempotent_used_document",
+          "__main__.Current.test_F04_used_and_completed_documents_protected",
+          "__main__.Current.test_F07_registry_exposes_stored_source_id_without_mutation",
+          "__main__.Current.test_F10_specific_reason_validation",
+          "__main__.Current.test_F11_full_historical_coverage_targeted_no_notice_or_receipt_change",
+          "__main__.Current.test_F11_partial_historical_coverage_does_not_cancel",
+          "__main__.Current.test_F11_requires_existing_tasks_manage_permission",
+          "__main__.Current.test_F12_numeric_source_keeps_millisecond_comparison",
+          "__main__.Current.test_F15_canonical_persisted_notice_and_supplier_specific_state",
+          "__main__.Current.test_F16_distinct_classification_diagnostics",
+          "__main__.Current.test_F17_xlsx_real_hyperlinks_raw_dates_and_text_codes",
+          "__main__.Current.test_F18_exact_legacy_card_classification_no_merge",
+          "__main__.Current.test_F18_general_validation_remains_strict_and_literal",
+          "__main__.Current.test_F18_reader_technical_identifier_conflict_not_sheet_mismatch"
+        ],
+        "regression": [
+          "__main__.Regression.test_OBS_DOC_1_exact_independent_request",
+          "__main__.Regression.test_OBS_DOC_2_exact_independent_request",
+          "__main__.Regression.test_OBS_PERSON_4_exact_independent_request",
+          "__main__.Regression.test_OBS_PROOF_3_exact_independent_request_on_active_used_proof"
+        ],
+        "statistics": [
+          "__main__.Statistics.test_cancelled_kpi_uses_status_not_new_officer_result",
+          "__main__.Statistics.test_cancelled_kpi_keeps_existing_global_search_semantics"
+        ]
+      },
+      "methodInstances": 301,
+      "uniqueExecutableIDs": 151,
+      "browserChecks": 88,
+      "negativeControls": 10,
+      "image": {
+        "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+        "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+        "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+        "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+        "layers": 51
+      },
+      "profiles": {
+        "technical": {
+          "cpus": "3",
+          "memory": "12g",
+          "tmpfs": "8g",
+          "shm": "1g",
+          "swap": "12g"
+        },
+        "target": {
+          "cpus": "1",
+          "memory": "2g",
+          "swap": "2g",
+          "tmp": "disk-bind",
+          "shm": "64m"
+        },
+        "browser": {
+          "cpus": "2",
+          "memory": "4g",
+          "swap": "4g",
+          "tmpfs": "2g",
+          "shm": "1g"
+        }
+      },
+      "resources": [
+        {
+          "id": "resource-flow",
+          "rows": 10000,
+          "population": 10000,
+          "registry": 50000,
+          "tasks": true,
+          "deadlineSeconds": 2040,
+          "why": "Largest accepted bounded REG and tasks; first Preview/Apply, refresh receipts and actual concurrent stored-value HTTP/SQL."
+        },
+        {
+          "id": "resource-category",
+          "rows": 10000,
+          "nonexistent": 1000,
+          "registry": 50000,
+          "coverageFacts": 1,
+          "deadlineSeconds": 600,
+          "why": "Only new effective-type filter/KPI/XLSX and changed proof call graph; primary/old task/history rows retained.",
+          "coverageOriginalMethod": "test_v331r2_current.Current.test_H02_confirmed_historical_identity_cross_supplier",
+          "coverageVolume": "Replace one foreign synthetic registry row with one original-method fact; total remains50000"
+        },
+        {
+          "id": "resource-browser",
+          "caseID": "r2-first-preview-10000-reg50000",
+          "rows": 10000,
+          "registry": 50000,
+          "visibleRows": 20,
+          "deadlineSeconds": 720,
+          "why": "Actual first large Preview; backend1CPU/2GiB, browser2CPU/4GiB separate."
+        }
+      ],
+      "deadlines": {
+        "methodJob": 180,
+        "upgradePhase": 120,
+        "browser": 360,
+        "positiveBrowser": 180,
+        "interruption": 120
+      },
+      "phaseDeadlines": {
+        "compatibility": 180,
+        "path-guards": 300,
+        "startup": 180,
+        "methods": 1100,
+        "akvatinta": 200,
+        "browser": 1800,
+        "browser-extra": 400,
+        "browser-parent": 400,
+        "interruption": 650,
+        "resource-flow": 2040,
+        "resource-category": 600,
+        "resource-browser": 720,
+        "postidentity": 100
+      },
+      "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
+      "scopeCounts": {
+        "methods": 222,
+        "akvatinta": 6,
+        "geometry": 192,
+        "transitions": 80,
+        "dependent": 84,
+        "supplementaryBrowser": 36,
+        "selectedParentBrowser": 100,
+        "pathAndDependentGuards": 20,
+        "startupModes": 2,
+        "interruption": 6,
+        "retention": 4,
+        "resourceBlocking": 3,
+        "resource100000": "INFORMATIONAL_NOT_SCHEDULED"
+      },
+      "sourceFiles": 1495
+    },
+    "unchangedFiles": {
+      "adapter-map-v332.json": "afd5e31e63c88793f98485c72c44dd46fa972d2b228733c05570db2fb97cc596",
+      "adapter-map.json": "060971f7dbabeeeff107f6a8f32cd955c2a07e253a56dd286902748e79721fd0",
+      "adapters/addressed_guards.py": "297ee49641bd7677f35b53fddc93bc6b32954519313f60be2eb27750e21b37fc",
+      "adapters/akvatinta.py": "b6c5030993f77731ece866171709e6950d67ac79873932cb7f95613e57362410",
+      "adapters/browser_check.py": "5c4d2eb8afff25ae6db772694e570fdd4f669631ee3dbbc1966501aac5ef6d14",
+      "adapters/browser_home.py": "0bc680d020847a6d0d2fdc020b49033d3a9daf716c4249487f8590acf3993e81",
+      "adapters/child.py": "f03b84edc7f8b02ab4c9dca30142432c525d5b943d9ee1e0e325cda2e909c2fe",
+      "adapters/classification_controller.py": "6646d015d8e4b3e49f9900ad4e0350853ef0953cf042ed76a9e0df601a0d5d90",
+      "adapters/extra_browser.py": "3804abdac03b02e1f429091c817ddfbba1181d3d8335d21ab6066d0bdd51d92c",
+      "adapters/extra_fixture.py": "f36623da2eb6911279dc21615ad4ae092a9ccf5a6c402f21ea647623297f95ba",
+      "adapters/kpi_browser.py": "ffd55b9a110d66d1e9d21e11c9550857835bd0414763d28a6f67083f98355737",
+      "adapters/parent_browser.py": "e6e99553a15a03ead404db97e11c8f0e66c330d37a4e1462c98b2ad19ba01f9d",
+      "adapters/positive_backend.py": "06d9f84a53066c3ae717063abab23588c181679f708da9ae1d623988f7a5aaab",
+      "adapters/positive_browser.py": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3",
+      "adapters/preview_backend.py": "9a124a4614fba016641c7ab98704d8179020653d73b041e73d99691817d4477e",
+      "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
+      "adapters/r1_browser.py": "44667150c81fd789842f783f3bb9008c078e0e65ad559e5e32495e97c4d24b89",
+      "adapters/r1_fixture.py": "b0ef6aad80ce1dfb692e3bc04a507f6ce30b36bddfca450a8853e2afc68ba9df",
+      "adapters/reader_exact.py": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525",
+      "adapters/resource_browser_home.py": "5d723b27fe414e204ca039dcd676950630a3a9eeac74d9693c0fd6056acc5e12",
+      "adapters/resource_v4.py": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1",
+      "adapters/run_checks.py": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0",
+      "adapters/transport_child.py": "d78da33c7ba747ad654f2ccdfc57aafc2cb79ec78dcd369e9e4d45c617bf2a24",
+      "adapters/upgrade_phase.py": "b9d0e22863158bd07bddebf455d92273aec91f58090b22865830614ce57baabf",
+      "adapters/v331r2_fixture.py": "3bdbd6e3cf095cae8f09c2ebbf5b5baa7230cda5e17e152b49eeb82ad61de22b",
+      "adapters/validate_contracts.py": "4de0648643b3bbcb666a2ac7eb9d238cc0b5717e0da4199d4f074ed98946c6fb",
+      "closure.json": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130",
+      "image-evidence.json": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c",
+      "method-routing.json": "97ea724cca8799c4341c85dda662378f5b4f7ea75de61bf0e5f8c240d08c1167",
+      "native-spec.json": "3120b9822708a040bf881c67046ca35054679a7fc7418afbf9bd0ebb403ee429",
+      "phase-ids.json": "035ca47485b86c1b17e3e197ea2aee1c5c8cbb78d8ddc5c67f446a957a705e2c",
+      "r2_job_context.py": "3d0ed152f193f1e20c566956b9c2828cabd7a06d3e23d4a96a3b0869d7d4c67c",
+      "r2_prior.py": "863e8a03e5477e89f194dbaa5af6a0906cfb73cff1daa2d09e9f793d5453a45c",
+      "r2_runtime.py": "86e20b5c4f3379a528f774c06ec4c50c4e93efae27f1ed45f84d3be768aecaaf",
+      "r2_scenarios.py": "1d59f2ec09cf261e65572133a904e4166e05e745d7e165edcd4e6319544449d2",
+      "source-delta.json": "a39e8d66ab9647cbe38d4d0c4e53e15581f513c7d0e975f557f06c7d972d48ad",
+      "source-identity.json": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
+      "source.patch.b64": "de10c9d6e99f97682e812d4aeae0ffa73acbd0ae8113efe20d1c6809343188e4",
+      "v332_execution.py": "e95dc9053b0de03e0fb65088c9621439cb6a975c462453bcbf92738e26ea6c0d"
+    },
+    "hostFunctions": {
+      "execution": "ba53d1907a4d859dbb25df245801f866997151ebd5ebb518ca04c7d3bf2851ce",
+      "current": "e40beddd776640e618d440d1a75c4fab801a8503e5b59cad372e33bcb98298f3",
+      "owned": "220d171256587c6ab4827613e12a535746004fcc5fa050a4ee927ac7091b1bb4",
+      "git": "cf98ef0885f27e5dd44834bef4843be5fe87fae8aee89c475a54d9f5521fdee2",
+      "git_environment": "cb24c1ccb2556c5a40487f74e5c3411cee50071b3bacb2aad6a2f3c86163196f",
+      "prepare_event": "e81fead4a188ec5bef63ad08a91d2c2faad03fd1e47537928ae0c1c3b4bb9509",
+      "prepare_stage": "93f4ec1c1c664d8e880c17db3f23807645b2159e843cddbf0d13d39103af8586",
+      "preserve_prepare_failure": "a3169238514c8cb3fdba0c28ed7361e0c3a047211eafcf804ae5c7a857f97efc",
+      "materialize": "1ad9f682098a1a2ae3719ec1b3e56a86f7758c595a0974784128a91e2996e498",
+      "image": "66af6409300611c0bf54b2dd7898eebefa43387d9ad0c28e17034b4b78e8c483",
+      "required": "b60c2b2f6cf273ef82e53c60c34a859ac9062bfe1189266a86b95e94710dd825",
+      "semantic": "12cba043dba78fdec07b1a22c6cfad10e996ae92470e0926c2d5944d3d3f3f4a",
+      "kernel": "170242ea8ee40849f6032e5e669933560167a0774806a0ffaacf0afaf0caeeda",
+      "profile": "ac09085044446b4664baab71cbf2c2fcd4cac164c0a8e7c859136a85d48e073d",
+      "create_adapter": "0aa1fe449eb09b2e14a013d9a20a4f0c809e8ddae7dd3c6cfa3bee0633966073",
+      "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
+      "driver": "5ac54fffff004ad324a452cc4932641727fc35edaad2d8a3fce415ada5978442",
+      "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
+      "phase": "68e33d61b0489809283b8723243a06fe6f30601a42e1854e2fe69e14dc0bc712",
+      "collect": "4ad13d6eb64427244edbf5d166cf4fe9116a9b91216db61dab6f1b950a1a5482",
+      "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a"
+    }
+  },
+  "completionScope": {
+    "historicalComponents": 8,
+    "historicalActualOutcomes": 748,
+    "currentPhases": [
+      "compatibility",
+      "resource-flow",
+      "resource-category",
+      "resource-browser",
+      "postidentity"
+    ],
+    "originalFailuresPreserved": true,
+    "diagnosticNativePASSImported": false,
+    "diagnosticObserverIncluded": false,
+    "resourceCriteriaWaived": false,
+    "linuxGORequiresOriginalCurrentCISuccessAndExternalControls": true
+  }
+}
