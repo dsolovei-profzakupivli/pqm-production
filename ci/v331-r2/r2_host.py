@@ -483,16 +483,18 @@ def validate(root):
  for p in ['prepare','retention']+CFG['mandatoryPhases']:
   row=load(root/'evidence'/('PHASE-'+p+'.json'));assert row['status']=='PASS'and row['owner']==current(root),p
  assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'and load(root/'evidence/host/ALWAYS.json')['status']=='PASS'and load(root/'evidence/host/CLEANUP.json')['status']=='PASS'
- assert load(root/'evidence/PHASE-resource-preview-backend.json')['status']=='PASS'
+ assert CFG['diagnosticOnly']is True and CFG['resourceAcceptanceEligible']is False
+ diagnostic_capture(root)
+ assert load(root/'evidence/host/DIAGNOSTIC-CAPTURE.json')==diagnostic_capture(root)
  d.validate_selfcheck(root/'evidence/containers',CFG['image']['image'])
- for name in ['selfcheck-'+s for s in ('success','fail','kill','oom')]+CFG['mandatoryPhases']+['resource-preview-backend']:
+ for name in ['selfcheck-'+s for s in ('success','fail','kill','oom')]+CFG['mandatoryPhases']:
   folder=root/'evidence/containers'/name;state=load(folder/'EXTERNAL-RESULT.json');before=load(folder/'container-inspect-always.json')[0];after=load(folder/'container-inspect-always-after-logs.json')[0];logs=load(folder/'container-always-retrieval.json');assessment=d.assess(folder,state,before,after,logs,prior=True);assert assessment['status']=='PASS',('FINAL_CURRENT_RUNTIME',name,assessment)
   if not name.startswith('selfcheck-'):
    assert load(root/'evidence'/('PHASE-'+name+'.json'))['external']==state
    cgroup=load(folder/'CGROUP-COMPLETION.json');assert cgroup['containerId']==state['containerId']and cgroup['raw']['memory.peak'].strip().isdigit()
- completion_lifecycle(root)
+ diagnostic_listener(root)
  assert source(root/'source',posix=False)==load(root/'evidence/SOURCE-PRE.json')
- return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'HISTORICAL_748_PLUS_CURRENT_COMPLETION_SAME_FROZEN_SOURCE','historicalComponentEvidence':priors,'historicalRelabeledAsCurrent':False,'releaseGO':False,'externalCurrentCISuccessArtifactIntegrityOperationalControls':'STILL_REQUIRED','Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
+ return {'status':'PASS','owner':current(root),'currentPhases':CFG['mandatoryPhases'],'coverage':'DIAGNOSTIC_ONLY_HISTORICAL_748_REUSED_NOT_COMPLETION_ACCEPTANCE','resourceAcceptanceEligible':False,'historicalComponentEvidence':priors,'historicalRelabeledAsCurrent':False,'releaseGO':False,'externalCurrentCISuccessArtifactIntegrityOperationalControls':'STILL_REQUIRED','Linux':'ACTUAL_ONLY_IF_THIS_VALIDATOR_COMPLETES_AFTER_ALL_CURRENT_PHASES'}
 def export(root):
  owned(root);error=None
  try:verdict=validate(root)
@@ -516,7 +518,54 @@ def final(root):
   for e in manifest['files']:
    raw=t.extractfile(names['evidence/'+e['path']]).read();assert len(raw)==e['bytes']and hashlib.sha256(raw).hexdigest()==e['sha256']
  assert(root/'upload/evidence.tar.gz.sha256').read_text().split()==[receipt['archiveSHA256'],'evidence.tar.gz']
- print(json.dumps({'status':'PASS_ACTUAL_POSTUPLOAD_FINAL','verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
+ print(json.dumps({'status':'PASS_DIAGNOSTIC_POSTUPLOAD_FINAL','resourceAcceptanceEligible':False,'verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
+def diagnostic_capture(root):
+ owned(root);base=root/'evidence/containers/resource-flow/gate';out=base/'sqlite-diagnostic'
+ sys.path.insert(0,str(HERE/'adapters'))
+ from sqlite_observer import verify,records
+ proof=verify(out,require_linux_environment=True);report=load(base/'DIAGNOSTIC-RESULT.json')
+ assert report['diagnosticOnly']is True and report['releaseGO']is False and report['observerStatus']=='PASS'and report['eventValidation']==verify(out),'DIAGNOSTIC_RESULT_BINDING'
+ assert type(report['primaryNativeExit'])is int and type(report['outerExit'])is int,'DIAGNOSTIC_NATIVE_EXIT_TYPE'
+ assert (report['primaryNativeExit']==0 and report['outerExit']==0 and report['primaryFailure']is None)or(report['primaryNativeExit']!=0 and report['outerExit']==report['primaryNativeExit']and isinstance(report['primaryFailure'],dict)),'DIAGNOSTIC_PRIMARY_RESULT'
+ roles={'independent_sql_writer','registry_refresh','reconciliation','status_lease','http_handler'};assert roles<=set(proof['roles']),'DIAGNOSTIC_REQUIRED_ROLES'
+ tags={'registry.hash_read','registry.delete','registry.bulk_insert','registry.fk_check','registry.commit','reconciliation.commit'};assert tags<=set(proof['apiTags']),'DIAGNOSTIC_REQUIRED_SUBSTAGES'
+ attempts=set();http=set();portions=set();hashes=0
+ for row in records(out):
+  if row['event']=='api_start':
+   if row['writer_attempt']is not None:attempts.add(row['writer_attempt']);assert type(row['writer_phase_token'])is int
+   if row['portion']is not None:portions.add(row['portion'])
+  if row['event']=='http_context'and row['officer_attempt']is not None:http.add(row['officer_attempt'])
+  if row['event']=='stage_start'and row['tag']=='registry.hash_comparison_between_apis':hashes+=1
+ assert attempts and http and portions and hashes,'DIAGNOSTIC_REQUIRED_CORRELATIONS'
+ native=load(base/'native-resource.json')if(base/'native-resource.json').is_file()else None
+ if native is not None:
+  ledger={r['attempt']for r in native['phaseWriter']['attempts']if r['phase']=='nazk'};assert ledger<=attempts,'NAZK_WRITER_LEDGER_CORRELATION'
+  assert http<=set(range(native['actualOfficerHTTPWrites']['actualWrites']+len(native['actualOfficerHTTPWrites']['errors'])+1)),'HTTP_ATTEMPT_RANGE'
+ return {'status':'PASS_COMPLETE_DIAGNOSTIC_ONLY','owner':current(root),'nativeWorkloadExit':report['primaryNativeExit'],'capture':proof,'writerAttempts':sorted(attempts),'officerAttempts':sorted(http),'portions':sorted(portions),'hashComparisonIntervals':hashes,'resourceAcceptanceEligible':False,'lockOwner':'UNKNOWN_WITHOUT_ATTRIBUTION_ANALYSIS','releaseGO':False}
+
+def collect_diagnostic(root):
+ owned(root)
+ primary=None;tb=None;diagnostic_error=None
+ try:collect(root)
+ except BaseException as error:primary=error;tb=error.__traceback__
+ try:
+  try:result=diagnostic_capture(root)
+  except BaseException as error:diagnostic_error=error;result={'status':'INCOMPLETE','owner':current(root),'errorType':type(error).__name__,'error':str(error)[:500],'resourceAcceptanceEligible':False,'releaseGO':False}
+  save(root/'evidence/host/DIAGNOSTIC-CAPTURE.json',result)
+ except BaseException:
+  if primary is None:raise
+  print('DIAGNOSTIC_COLLECTION_FAILED_PRIMARY_PRESERVED',flush=True)
+ if primary is not None:raise primary.with_traceback(tb)
+ if diagnostic_error is not None:raise diagnostic_error
+
+def diagnostic_listener(root):
+ folder=root/'evidence/containers/resource-flow';listen=load(folder/'LISTEN.json');server=load(folder/'gate/job/resource-flow/SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')
+ assert type(listen['exitCode'])is int and listen['exitCode']==0 and listen['profile']==server and listen['containerId']==external['containerId'],'E01_KERNEL_LISTENER_PROOF'
+ assert server['requestQueueSize']==128 and server['uid']==10001 and server['constructorOnly']is True and server['class'].endswith('.ExclusiveThreadingHTTPServer'),'E01_SERVER_PROFILE'
+ assert any(':'+str(server['socket'][1])in row and row.split()[2]=='128'for row in listen['stdout'].splitlines()[1:]),'E01_ACTUAL_BACKLOG128'
+ return {'status':'PASS_CURRENT_FLOW_ONLY','resourceCategory':'NOT_RUN_DIAGNOSTIC_SCOPE','resourceBrowser':'NOT_RUN_DIAGNOSTIC_SCOPE','completionAcceptance':'NOT_GRANTED'}
+
+
 def main():
  p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final','import-prior','platform-preflight']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
  if a.phase in('prepare','platform-preflight'):assert Path(a.root).is_absolute()and Path(a.root)==root and '..'not in Path(a.root).parts,'EARLY_CLI_ROOT_IDENTITY'
@@ -528,7 +577,7 @@ def main():
  elif a.phase=='import-prior':import_prior(root)
  elif a.phase=='verify-image':image(root)
  elif a.phase=='retention':selfcheck(root)
- elif a.phase=='collect':collect(root)
+ elif a.phase=='collect':collect_diagnostic(root)
  elif a.phase=='export':export(root)
  elif a.phase=='final':final(root)
  else:phase(root,a.phase)

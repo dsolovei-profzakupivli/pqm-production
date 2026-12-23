@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R1 execution-only completion: historical748 + current resource/lifecycle proofs",
+  "scope": "V33.2-R1 execution-only NAZK-window diagnostic; NOT resource acceptance",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -103,6 +103,11 @@
       "sha256": "5d723b27fe414e204ca039dcd676950630a3a9eeac74d9693c0fd6056acc5e12"
     },
     {
+      "path": "adapters/resource_diagnostic.py",
+      "bytes": 2993,
+      "sha256": "29bd3457bf4aa7ae13361d3af51114ab14ac6f32c1c08efbfd2c53a3587a87d5"
+    },
+    {
       "path": "adapters/resource_v4.py",
       "bytes": 14162,
       "sha256": "72133ce7d7a9d73c9326649119c01a128c08c2ee29778efdded5edabbd7844d1"
@@ -111,6 +116,11 @@
       "path": "adapters/run_checks.py",
       "bytes": 1856,
       "sha256": "01d6131f498e29cedbd7e8c20c88b4beda651a844a01ed9f6e4bc0a79d8634b0"
+    },
+    {
+      "path": "adapters/sqlite_observer.py",
+      "bytes": 41672,
+      "sha256": "fb87c5c78152817bb2ee1022015329b941022f6d1ce8a3cf261b894992286b3d"
     },
     {
       "path": "adapters/transport_child.py",
@@ -139,8 +149,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 57395,
-      "sha256": "01d806439d26c0b523c88e44bc596b899063362036b3a681cb52b6ad1dbd54b4"
+      "bytes": 57978,
+      "sha256": "b44561043c6cea006fbd48fe68ce6cf2ba63d30f0e3c3d8387a6a40ed9fe2ce9"
     },
     {
       "path": "image-evidence.json",
@@ -164,8 +174,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 49637,
-      "sha256": "8af3e3cc475875060093fd8ffdc1746d02235a44325c3b15d7df8090ad7b5c4a"
+      "bytes": 54060,
+      "sha256": "daa2fd948d2a3b6e58b9f10a58e2803e39a9b4a1dd1741dc0bd490e92cb462e2"
     },
     {
       "path": "r2_job_context.py",
@@ -184,8 +194,8 @@
     },
     {
       "path": "r2_scenarios.py",
-      "bytes": 14863,
-      "sha256": "1d59f2ec09cf261e65572133a904e4166e05e745d7e165edcd4e6319544449d2"
+      "bytes": 14949,
+      "sha256": "5db8d85abe2d43585bcb281d4657ce8f4d121c8f36a54301e434e19fe09696c6"
     },
     {
       "path": "source-delta.json",
@@ -209,8 +219,8 @@
     },
     {
       "path": "v332_union.py",
-      "bytes": 17144,
-      "sha256": "e1eadede9436cb638117dedcc9a895192fb33edbd1e518183000ef38aecb51f2"
+      "bytes": 18469,
+      "sha256": "6285d4349eb3c9dd27ba309470dc9045ece5a940e919d1b314796dbc8093eb24"
     }
   ]
 }

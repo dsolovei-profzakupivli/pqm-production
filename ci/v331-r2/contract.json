@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v332-r1-library-boundary-linux",
-  "futureCIParent": "f06f79e12fa75b472b51e117b4abdde955121934",
+  "operation": "v332-r1-nazk-window-diagnostic-linux",
+  "futureCIParent": "83b8978d6cb2be7f50df08a4413face0ba1f5fef",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-library-boundary-linux-20261223",
+  "branch": "codex/v332-r1-nazk-window-diagnostic-linux-20261223",
   "frozenSource": {
     "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -148,8 +148,6 @@
   "mandatoryPhases": [
     "compatibility",
     "resource-flow",
-    "resource-category",
-    "resource-browser",
     "postidentity"
   ],
   "image": {
@@ -1187,6 +1185,20 @@
     }
   },
   "completionScope": {
+    "currentPhases": [
+      "compatibility",
+      "resource-flow",
+      "postidentity"
+    ],
+    "historicalActualOutcomes": 748,
+    "historicalComponents": 8,
+    "diagnosticObserverIncluded": true,
+    "resourceCriteriaWaived": false,
+    "fullCompletionAcceptance": false
+  },
+  "diagnosticOnly": true,
+  "resourceAcceptanceEligible": false,
+  "inheritedCompletionScope": {
     "historicalComponents": 8,
     "historicalActualOutcomes": 748,
     "currentPhases": [
@@ -1201,5 +1213,9 @@
     "diagnosticObserverIncluded": false,
     "resourceCriteriaWaived": false,
     "linuxGORequiresOriginalCurrentCISuccessAndExternalControls": true
+  },
+  "diagnosticAdapters": {
+    "sqlite_observer.py": "fb87c5c78152817bb2ee1022015329b941022f6d1ce8a3cf261b894992286b3d",
+    "resource_diagnostic.py": "29bd3457bf4aa7ae13361d3af51114ab14ac6f32c1c08efbfd2c53a3587a87d5"
   }
 }

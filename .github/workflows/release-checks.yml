@@ -1,15 +1,15 @@
 {
-  "name": "PQM V33.2-R1 completion Linux acceptance — historical748 + current resources",
+  "name": "PQM V33.2-R1 targeted NAZK-window diagnostic — NOT resource acceptance",
   "on": {
     "workflow_dispatch": {
       "inputs": {
         "operation": {
           "type": "choice",
           "options": [
-            "v332-r1-library-boundary-linux"
+            "v332-r1-nazk-window-diagnostic-linux"
           ],
           "required": true,
-          "default": "v332-r1-library-boundary-linux"
+          "default": "v332-r1-nazk-window-diagnostic-linux"
         },
         "expected_ci_sha": {
           "type": "string",
@@ -26,7 +26,7 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v332-r1-library-boundary-linux",
+    "group": "pqm-v332-r1-nazk-window-diagnostic-linux",
     "cancel-in-progress": false
   },
   "jobs": {
@@ -41,7 +41,7 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ inputs.expected_ci_sha }}",
         "EXPECTED_CI_TREE": "${{ inputs.expected_ci_tree }}",
-        "R2_EXECUTION_SHA": "c1003b145945e6d8f95cb93749c7168948410cba6f749dd55f059a09060e9b95",
+        "R2_EXECUTION_SHA": "f5100456495bfe50f78b908e396d91e2225a27e07c0ee12aaf9ab76107188575",
         "PYTHONDONTWRITEBYTECODE": "1"
       },
       "defaults": {
@@ -54,7 +54,7 @@
           "name": "Create owned evidence root before checkout",
           "id": "bootstrap",
           "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree':'21bff97f72106e6348a74db1232f7f5e412a102c','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'80e40787956ed1b5875550fec3482293d02799e0'}}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-r1-library-boundary-linux-20261223'\nassert os.environ['PQM_APPROVED_OPERATION']=='v332-r1-library-boundary-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"",
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree':'21bff97f72106e6348a74db1232f7f5e412a102c','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'80e40787956ed1b5875550fec3482293d02799e0'}}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-r1-nazk-window-diagnostic-linux-20261223'\nassert os.environ['PQM_APPROVED_OPERATION']=='v332-r1-nazk-window-diagnostic-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"",
           "env": {
             "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
             "PQM_APPROVED_OPERATION": "${{ inputs.operation }}"
@@ -124,18 +124,6 @@
           "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/r2_host.py\" resource-flow --root \"$RUN_ROOT\""
         },
         {
-          "name": "resource-category",
-          "id": "resource_category",
-          "timeout-minutes": 12,
-          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/r2_host.py\" resource-category --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "resource-browser",
-          "id": "resource_browser",
-          "timeout-minutes": 15,
-          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/r2_host.py\" resource-browser --root \"$RUN_ROOT\""
-        },
-        {
           "name": "postidentity",
           "id": "postidentity",
           "timeout-minutes": 2,
@@ -162,7 +150,7 @@
           "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
-            "name": "pqm-v332-r1-completion-${{ github.run_id }}-${{ github.run_attempt }}",
+            "name": "pqm-v332-r1-nazk-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}",
             "path": "${{ env.RUN_ROOT }}/upload/*",
             "if-no-files-found": "error",
             "retention-days": 90,

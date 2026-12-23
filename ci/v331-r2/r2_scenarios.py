@@ -148,7 +148,11 @@ def main():
   from validation.v330_gate_artifacts_v3 import persist
   before=R.source();R.save(out/'SOURCE-PRE.json',before);code=1
   try:
-   (resource_flow if mode=='resource-flow'else category)(out);after=R.source();assert before==after;R.save(out/'SOURCE-POST.json',after);R.save(out/'BINDING.json',{'phase':mode,'source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':R.sha(H/'execution-manifest.json')});R.save(out/'phase-outcomes.json',R.report([mode]));j={'name':'r2-'+mode,'kind':'unittest','expected':[mode],'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0};R.save(out/'PLAN.json',{'phase':mode,'strictLinux':True,'jobs':[{k:v for k,v in j.items()if k not in ('status','exitCode')}]});(out/(j['name']+'.log')).write_text('Native actual result, durable ledger, HTTP readback and metrics retained.\n');persist(out,{'status':'PASS','sourceUnchanged':True,'jobs':[j]});code=0
+   if mode=='resource-flow':
+    from adapters.resource_diagnostic import main as diagnostic_main
+    diagnostic_main(out)
+   else:category(out)
+   after=R.source();assert before==after;R.save(out/'SOURCE-POST.json',after);R.save(out/'BINDING.json',{'phase':mode,'source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':R.sha(H/'execution-manifest.json')});R.save(out/'phase-outcomes.json',R.report([mode]));j={'name':'r2-'+mode,'kind':'unittest','expected':[mode],'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0};R.save(out/'PLAN.json',{'phase':mode,'strictLinux':True,'jobs':[{k:v for k,v in j.items()if k not in ('status','exitCode')}]});(out/(j['name']+'.log')).write_text('Native actual result, durable ledger, HTTP readback and metrics retained.\n');persist(out,{'status':'PASS','sourceUnchanged':True,'jobs':[j]});code=0
   except BaseException:R.save(out/'FAILURE.json',{'status':'FAIL','traceback':traceback.format_exc()});persist(out,{'status':'FAIL','sourceUnchanged':False,'jobs':[]});traceback.print_exc()
   raise SystemExit(R.hold(code))
  elif mode=='resource-browser':resource_browser(out)

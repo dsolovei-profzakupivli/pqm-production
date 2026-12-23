@@ -20,10 +20,25 @@ def integer0(n):assert type(n)is int and n==0,'NATIVE_EXIT_NOT_INTEGER_ZERO'
 def applicability(cfg):
  pins=cfg['unionApplicabilityPins']
  for key,want in pins['contractInputs'].items():assert cfg[key]==want,('HISTORICAL_CONTRACT_INPUT_CHANGED',key)
- for name,want in pins['unchangedFiles'].items():assert file_digest(HERE/name)==want,('HISTORICAL_EXECUTION_DEPENDENCY_CHANGED',name)
+ for name,want in pins['unchangedFiles'].items():
+  if name=='r2_scenarios.py'and cfg.get('diagnosticOnly')is True:
+   raw=(HERE/name).read_text(encoding='utf8')
+   routed="   if mode=='resource-flow':\n    from adapters.resource_diagnostic import main as diagnostic_main\n    diagnostic_main(out)\n   else:category(out)\n   after=R.source();"
+   original="   (resource_flow if mode=='resource-flow'else category)(out);after=R.source();"
+   assert raw.count(routed)==1,'EXACT_DIAGNOSTIC_ROUTE'
+   # All bytes except this exact versioned diagnostic dispatch must retain the
+   # accepted historical dependency hash. Original pins remain unchanged.
+   assert digest(raw.replace(routed,original).encode())==want,('HISTORICAL_SCENARIOS_EXCEPT_EXACT_ROUTE',name)
+  else:assert file_digest(HERE/name)==want,('HISTORICAL_EXECUTION_DEPENDENCY_CHANGED',name)
  nodes={n.name:n for n in ast.parse((HERE/'r2_host.py').read_bytes()).body if isinstance(n,ast.FunctionDef)}
  for name,want in pins['hostFunctions'].items():assert digest(ast.dump(nodes[name],include_attributes=False).encode())==want,('HISTORICAL_HOST_LAUNCH_FUNCTION_CHANGED',name)
- assert not list((HERE/'adapters').glob('*diagnostic*'))and not(HERE/'adapters/sqlite_observer.py').exists(),'DIAGNOSTIC_OBSERVER_PRESENT'
+ if cfg.get('diagnosticOnly')is True:
+  assert cfg.get('resourceAcceptanceEligible')is False and cfg['mandatoryPhases']==['compatibility','resource-flow','postidentity'],'DIAGNOSTIC_SCOPE_IS_NOT_ACCEPTANCE'
+  assert set(cfg['diagnosticAdapters'])=={'sqlite_observer.py','resource_diagnostic.py'},'EXACT_DIAGNOSTIC_ADAPTER_SET'
+  assert {p.name for p in(HERE/'adapters').glob('*diagnostic*')}=={'resource_diagnostic.py'},'UNREGISTERED_DIAGNOSTIC_ADAPTER'
+  for name,want in cfg['diagnosticAdapters'].items():assert file_digest(HERE/'adapters'/name)==want,('DIAGNOSTIC_ADAPTER_PIN',name)
+ else:
+  assert not list((HERE/'adapters').glob('*diagnostic*'))and not(HERE/'adapters/sqlite_observer.py').exists(),'DIAGNOSTIC_OBSERVER_PRESENT'
 
 def metadata_contract(cfg,metadata,run):
  pin=cfg['priorEvidence']
