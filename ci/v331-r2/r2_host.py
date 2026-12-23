@@ -330,12 +330,56 @@ def collect(root):
   save(root/'evidence/host/FAILED-WORK-INDEX.json',{'syntheticOwnedOnly':True,'files':links,'primaryStatusesUnchanged':True})
  save(root/'evidence/host/CLEANUP.json',{'status':'FAIL'if errors else'PASS','errors':errors,'primaryStatusesUnchanged':True,'source':source(root/'source',posix=False)})
  assert report['status']=='PASS'and not errors
+def early_evidence(root,stage):
+ assert stage in('preflight','prepare'),'EARLY_EVIDENCE_STAGE'
+ root=Path(root);runner=Path(os.environ['RUNNER_TEMP'])
+ def plain(path,directory):
+  assert path.is_absolute()and '..'not in path.parts and path==path.resolve(strict=True),'EARLY_PATH_IDENTITY'
+  assert not path.is_symlink()and not getattr(path,'is_junction',lambda:False)(),'EARLY_PATH_ALIAS'
+  assert path.is_dir()if directory else path.is_file(),'EARLY_PATH_TYPE'
+  if not directory:assert path.stat().st_nlink==1,'EARLY_HARDLINK_FILE'
+ plain(runner,True);assert root!=runner and root.is_relative_to(runner),'EARLY_ROOT_OUTSIDE_RUNNER'
+ for parent in reversed(root.parents):
+  if parent.is_relative_to(runner):plain(parent,True)
+ plain(root,True)
+ assert {p.name for p in root.iterdir()}=={'OWNER.json','evidence'},'EARLY_STALE_OR_FOREIGN_ROOT'
+ evidence=root/'evidence';plain(evidence,True);plain(root/'OWNER.json',False)
+ expected={'BOOTSTRAP.json','original-run-root'}|({'PLATFORM-PREFLIGHT.json'}if stage=='prepare'else set())
+ assert {p.name for p in evidence.iterdir()}==expected,'EARLY_STALE_OR_FOREIGN_EVIDENCE'
+ original=evidence/'original-run-root';plain(original,True)
+ assert {p.name for p in original.iterdir()}=={'OWNER.json'},'EARLY_ORIGINAL_OWNER_INVENTORY'
+ files=[root/'OWNER.json',original/'OWNER.json',evidence/'BOOTSTRAP.json']
+ if stage=='prepare':files.append(evidence/'PLATFORM-PREFLIGHT.json')
+ for path in files:plain(path,False)
+ owned(root);owner=current(root)
+ assert(root/'OWNER.json').read_bytes()==(original/'OWNER.json').read_bytes(),'EARLY_ORIGINAL_OWNER_BYTES'
+ bootstrap=load(evidence/'BOOTSTRAP.json');assert bootstrap['status']=='STARTED'and bootstrap['owner']==owner,'EARLY_BOOTSTRAP_OWNER'
+ if os.name=='posix':
+  uid=root.stat().st_uid;gid=root.stat().st_gid
+  for path in[root,evidence,original,*files]:
+   s=path.stat();assert s.st_uid in(uid,os.geteuid())and s.st_gid in(gid,os.getegid())and s.st_mode&0o022==0,'EARLY_OS_OWNERSHIP_MODE'
+ if stage=='prepare':
+  receipt=load(evidence/'PLATFORM-PREFLIGHT.json')
+  assert receipt['status']=='PASS'and receipt['owner']==owner,'EARLY_PREFLIGHT_OWNER_STATUS'
+ return evidence
+
+def persist_preflight(root,record):
+ evidence=early_evidence(root,'preflight')
+ assert record['status']=='PASS'and record['owner']==current(root),'PREFLIGHT_RECORD_OWNER'
+ flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0)
+ fd=os.open(evidence/'PLATFORM-PREFLIGHT.json',flags,0o600)
+ with os.fdopen(fd,'w',encoding='utf8')as stream:json.dump(record,stream,ensure_ascii=False,indent=2);stream.flush();os.fsync(stream.fileno())
+ if os.name=='posix':
+  fd=os.open(evidence,os.O_RDONLY)
+  try:os.fsync(fd)
+  finally:os.close(fd)
+
 def platform_preflight(root):
- owned(root);assert sys.platform.startswith('linux')and os.geteuid()==0,'FRESH_LINUX_ROOT_HOST'
+ early_evidence(root,'preflight');assert sys.platform.startswith('linux')and os.geteuid()==0,'FRESH_LINUX_ROOT_HOST'
  server=json.loads(NATIVE_RUN(['docker','version','--format','{{json .Server}}'],capture_output=True,text=True,check=True,timeout=30).stdout)
  assert server['Os']=='linux'and server['Arch']=='amd64'and server['Version'],'FRESH_DOCKER_PLATFORM'
  free=shutil.disk_usage(root).free;assert free>=30*1024**3,'HOST_DISK_RESERVE_30GIB'
- save(root/'evidence/host/PLATFORM-PREFLIGHT.json',{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
+ persist_preflight(root,{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
 
 def completion_lifecycle(root):
  owner=current(root);proof=CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
@@ -386,7 +430,7 @@ def import_prior(root):
 
 def validate(root):
  owned(root);priors=verify_priors(root);record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['priors']==priors and record['historicalComponentsOnly']is True,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
- platform=load(root/'evidence/host/PLATFORM-PREFLIGHT.json');assert platform['status']=='PASS'and platform['owner']==current(root),'CURRENT_PLATFORM_PREFLIGHT_REQUIRED'
+ platform=load(root/'evidence/PLATFORM-PREFLIGHT.json');assert platform['status']=='PASS'and platform['owner']==current(root),'CURRENT_PLATFORM_PREFLIGHT_REQUIRED'
  for p in ['prepare','retention']+CFG['mandatoryPhases']:
   row=load(root/'evidence'/('PHASE-'+p+'.json'));assert row['status']=='PASS'and row['owner']==current(root),p
  assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'and load(root/'evidence/host/ALWAYS.json')['status']=='PASS'and load(root/'evidence/host/CLEANUP.json')['status']=='PASS'
@@ -426,7 +470,9 @@ def final(root):
  print(json.dumps({'status':'PASS_ACTUAL_POSTUPLOAD_FINAL','verdict':verdict,'freshPriorMetadata':observations,'artifactId':os.environ['ARTIFACT_ID'],'artifactDigest':digest,'artifactMetadata':metadata,'receipt':receipt,'moduleFile':__file__,'moduleSHA256':sha(Path(__file__)),'cwd':os.getcwd(),'uid':os.getuid()}))
 def main():
  p=argparse.ArgumentParser();p.add_argument('phase',choices=['prepare','verify-image','retention','collect','export','final','import-prior','platform-preflight']+CFG['mandatoryPhases']);p.add_argument('--root',required=True);a=p.parse_args();assert sys.platform.startswith('linux')and os.geteuid()==0,'ACTUAL_LINUX_ROOT_HOST_REQUIRED';execution(os.environ['R2_EXECUTION_SHA']);root=Path(a.root).resolve()
+ if a.phase in('prepare','platform-preflight'):assert Path(a.root).is_absolute()and Path(a.root)==root and '..'not in Path(a.root).parts,'EARLY_CLI_ROOT_IDENTITY'
  if a.phase=='prepare':
+  early_evidence(root,'prepare')
   with prepare_stage(root,'materialization'):materialize(root)
  elif a.phase=='platform-preflight':platform_preflight(root)
  elif a.phase=='import-prior':import_prior(root)

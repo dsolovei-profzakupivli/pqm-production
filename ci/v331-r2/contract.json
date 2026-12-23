@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v332-r1-completion-linux",
-  "futureCIParent": "5e1ec88c871b8618f5f701f589c9e12d40b49a44",
+  "operation": "v332-r1-completion-integration-linux",
+  "futureCIParent": "956cb88a7c9a460333d2d8ba1a9ad02b72448261",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-completion-linux-20261222",
+  "branch": "codex/v332-r1-completion-integration-linux-20261222",
   "frozenSource": {
     "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -320,7 +320,8 @@
       "prior/primary/{run,metadata}.json",
       "fresh post-upload prior GET and revalidation",
       "external artifact integrity and post-CI controls"
-    ]
+    ],
+    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare"
   },
   "scopeCounts": {
     "methods": 222,

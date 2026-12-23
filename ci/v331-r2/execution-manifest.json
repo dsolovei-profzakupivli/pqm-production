@@ -139,8 +139,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 57121,
-      "sha256": "b6c45837192ae4fdd03b430a1f3e38ceb2d44841e7b998e63f21ea606a880932"
+      "bytes": 57247,
+      "sha256": "ccbc97ae91707504e68f2b69ad8075b56df2b2d029a481737b264d33abd41eb1"
     },
     {
       "path": "image-evidence.json",
@@ -164,8 +164,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 42500,
-      "sha256": "4ca3bd2d3426325bc304658c80f3819ead4f356001fbb95ad54d2851cec14258"
+      "bytes": 45436,
+      "sha256": "47ea0c52fa3b867d1d68dc07d46f39decc26c9509b3c268c9e4739dcc5148941"
     },
     {
       "path": "r2_job_context.py",
