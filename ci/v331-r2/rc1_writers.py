@@ -32,6 +32,7 @@ class Writers:
    def _do_GET(self):owner.admit(self);return super()._do_GET()
    def _do_PATCH(self):owner.admit(self);return super()._do_PATCH()
    def _do_POST(self):owner.admit(self);return super()._do_POST()
+   def _reader_cycle_api(self,path):owner.admit(self);return super()._reader_cycle_api(path)
   return Admission
  def admit(self,handler):
   token=handler.headers.get('X-PQM-RC1-Request')

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R5 consolidated RC1 execution only; exact35/2 and historical253/current495",
+  "scope": "V33.2-R5 RC1 addressed WRITER_ADMISSION successor; exact35/2 unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -140,7 +140,7 @@
     {
       "path": "contract.json",
       "bytes": 57804,
-      "sha256": "dbbdcba72540768898fa553d7facfb9d40a6f7a45fc69eb2777b3eabddd9556f"
+      "sha256": "c9d81acb034b16dc22de3e793391ab63a6a4922190f5eb04fde98e36d2f3dd88"
     },
     {
       "path": "image-evidence.json",
@@ -374,8 +374,8 @@
     },
     {
       "path": "rc1_writers.py",
-      "bytes": 24797,
-      "sha256": "259efbe9afac5f3e2bdea8b7267fed0ab28da1d78882c15b4514cda7ee309914"
+      "bytes": 24890,
+      "sha256": "2341dd0a759f20951c3cccce1296e80081541b601b32f0746f398a1640ff2d40"
     },
     {
       "path": "source-delta.json",
