@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v332-r1-completion-integration-linux",
-  "futureCIParent": "956cb88a7c9a460333d2d8ba1a9ad02b72448261",
+  "operation": "v332-r1-library-boundary-linux",
+  "futureCIParent": "f06f79e12fa75b472b51e117b4abdde955121934",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r1-completion-integration-linux-20261222",
+  "branch": "codex/v332-r1-library-boundary-linux-20261223",
   "frozenSource": {
     "productTree": "21bff97f72106e6348a74db1232f7f5e412a102c",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -321,7 +321,12 @@
       "fresh post-upload prior GET and revalidation",
       "external artifact integrity and post-CI controls"
     ],
-    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare"
+    "platformPreflight": "evidence/PLATFORM-PREFLIGHT.json; host is exclusively created by prepare",
+    "preflightPrepareBoundary": [
+      "PREFLIGHT-BEFORE-PREPARE.json",
+      "PREFLIGHT-AFTER-PREPARE.json",
+      "PREFLIGHT-PREPARE-PROOF.json"
+    ]
   },
   "scopeCounts": {
     "methods": 222,

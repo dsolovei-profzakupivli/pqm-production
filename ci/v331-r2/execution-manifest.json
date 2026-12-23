@@ -139,8 +139,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 57247,
-      "sha256": "ccbc97ae91707504e68f2b69ad8075b56df2b2d029a481737b264d33abd41eb1"
+      "bytes": 57395,
+      "sha256": "01d806439d26c0b523c88e44bc596b899063362036b3a681cb52b6ad1dbd54b4"
     },
     {
       "path": "image-evidence.json",
@@ -164,8 +164,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 45436,
-      "sha256": "47ea0c52fa3b867d1d68dc07d46f39decc26c9509b3c268c9e4739dcc5148941"
+      "bytes": 49637,
+      "sha256": "8af3e3cc475875060093fd8ffdc1746d02235a44325c3b15d7df8090ad7b5c4a"
     },
     {
       "path": "r2_job_context.py",
@@ -209,8 +209,8 @@
     },
     {
       "path": "v332_union.py",
-      "bytes": 13836,
-      "sha256": "22fc16ffc99df6d472dd2380bf3842c9a6c907f63b3cd14174df42049f557f0a"
+      "bytes": 17144,
+      "sha256": "e1eadede9436cb638117dedcc9a895192fb33edbd1e518183000ef38aecb51f2"
     }
   ]
 }

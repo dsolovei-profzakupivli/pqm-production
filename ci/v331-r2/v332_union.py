@@ -145,19 +145,58 @@ def verify_components(e,source,cfg):
  assert len(out)==8 and sum(x['actualOutcomes']for x in out)==748,'HISTORICAL_TOTAL_748'
  return out
 
+def module_origin(name,module,source,expected):
+ if name=='validation'and getattr(module,'__file__',None)is None:
+  paths=list(getattr(module,'__path__',[]));assert paths and all(Path(p)==source/'validation'for p in paths),'FOREIGN_VALIDATION_NAMESPACE'
+  return None
+ path=Path(getattr(module,'__file__',''))
+ assert path.is_absolute()and path==path.resolve(strict=True)and path.is_relative_to(source),'FOREIGN_VALIDATION_MODULE'
+ relative=path.relative_to(source).as_posix();assert relative in expected,'UNREGISTERED_VALIDATION_MODULE'
+ assert Path(module.__spec__.origin)==path and file_digest(path)==expected[relative]['sha256'],'VALIDATION_ORIGIN_HASH'
+ return {'module':name,'canonicalPath':str(path),'sourceRelativePath':relative,'sha256':expected[relative]['sha256']}
+
+@contextmanager
+def source_imports(source,expected):
+ # Same guarded import contract for library and CLI calls. Isolate namespace
+ # caches and restore them exactly; never depend on cwd/installed validation.
+ import importlib.util,importlib.machinery,sys,types
+ directory=source/'validation';assert directory==directory.resolve(strict=True)and not directory.is_symlink()and not getattr(directory,'is_junction',lambda:False)(),'VALIDATION_PACKAGE_PATH'
+ before_path=list(sys.path);cached={n:m for n,m in sys.modules.items()if n=='validation'or n.startswith('validation.')}
+ for name,module in cached.items():module_origin(name,module,source,expected)
+ proof={'packagePath':str(source/'validation'),'modules':[]}
+ try:
+  for name in cached:sys.modules.pop(name,None)
+  sys.path[:0]=[str(source),str(source/'validation')]
+  package=types.ModuleType('validation');package.__path__=[str(source/'validation')]
+  package.__package__='validation';package.__spec__=importlib.machinery.ModuleSpec('validation',loader=None,is_package=True);package.__spec__.submodule_search_locations=list(package.__path__)
+  sys.modules['validation']=package
+  for short in('v330_gate_accounting_v3','v330_gate_artifacts_v3','v330_ci_driver_v4'):
+   name='validation.'+short;path=source/'validation'/(short+'.py');relative=path.relative_to(source).as_posix()
+   assert path==path.resolve(strict=True)and not path.is_symlink()and relative in expected and file_digest(path)==expected[relative]['sha256'],'UNREGISTERED_IMPORT_INPUT'
+   spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+   module_origin(name,module,source,expected);setattr(package,short,module)
+  yield proof
+  proof['modules']=[module_origin(n,m,source,expected)for n,m in sorted(sys.modules.items())if n.startswith('validation.')]
+ finally:
+  for name in list(sys.modules):
+   if name=='validation'or name.startswith('validation.'):sys.modules.pop(name,None)
+  sys.modules.update(cached);sys.path[:]=before_path
+
 def verify(path,source,metadata,run):
  cfg=load(HERE/'contract.json');applicability(cfg);metadata_contract(cfg,metadata,run)
- source=Path(source).resolve();ident=load(HERE/'source-identity.json');expected={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
+ raw_source=Path(source);source=raw_source.resolve(strict=True);assert raw_source.is_absolute()and '..'not in raw_source.parts and raw_source==source and not raw_source.is_symlink()and not getattr(raw_source,'is_junction',lambda:False)(),'UNION_CANONICAL_SOURCE_ROOT'
+ ident=load(HERE/'source-identity.json');expected={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
  assert len(expected)==1495 and file_digest(HERE/'source-identity.json')==cfg['sourceIdentitySHA256']
  assert {p.relative_to(source).as_posix()for p in source.rglob('*')if p.is_file()}==set(expected),'UNION_SOURCE_INVENTORY'
  for name,row in expected.items():assert not(source/name).is_symlink()and file_digest(source/name)==row['sha256'],'UNION_SOURCE_CHANGED'
- evidence=Archive(path,cfg['priorEvidence']);components=verify_components(evidence,source,cfg)
+ evidence=Archive(path,cfg['priorEvidence'])
+ with source_imports(source,expected)as imports:components=verify_components(evidence,source,cfg)
  pin=cfg['priorEvidence']
- return {'status':'PASS_APPLICABLE_HISTORICAL_COMPONENTS_ONLY','run':pin['run'],'attempt':1,'ciSHA':pin['ciSHA'],'ciTree':pin['ciTree'],'artifact':pin['artifact'],'zipSHA256':pin['zipSHA256'],'executionTree':pin['executionTree'],'executionManifestSHA256':pin['executionManifestSHA256'],'source':cfg['frozenSource'],'runtime':cfg['image'],'components':components,'actualOutcomes':748,'verifiedMembers':len(evidence.files)-2,'originalCI':'FAILURE_UNCHANGED','originalResourceFlow':'FAIL_UNCHANGED','originalCollectorExportFinal':'FAIL_UNCHANGED','currentPhaseReceiptsCreated':False,'diagnosticRun51173303789Imported':False,'linuxAcceptanceGranted':False}
+ return {'status':'PASS_APPLICABLE_HISTORICAL_COMPONENTS_ONLY','run':pin['run'],'attempt':1,'ciSHA':pin['ciSHA'],'ciTree':pin['ciTree'],'artifact':pin['artifact'],'zipSHA256':pin['zipSHA256'],'executionTree':pin['executionTree'],'executionManifestSHA256':pin['executionManifestSHA256'],'source':cfg['frozenSource'],'runtime':cfg['image'],'components':components,'actualOutcomes':748,'verifiedMembers':len(evidence.files)-2,'originalCI':'FAILURE_UNCHANGED','originalResourceFlow':'FAIL_UNCHANGED','originalCollectorExportFinal':'FAIL_UNCHANGED','currentPhaseReceiptsCreated':False,'diagnosticRun51173303789Imported':False,'linuxAcceptanceGranted':False,'validationImportProvenance':imports}
 
 if __name__=='__main__':
  import argparse,sys
  p=argparse.ArgumentParser(description='Read-only verification of historical component applicability; never full Linux GO.')
  for name in('zip','source','metadata','run'):p.add_argument('--'+name,required=True)
- a=p.parse_args();sys.dont_write_bytecode=True;sys.path[:0]=[str(HERE),str(HERE/'adapters'),str(Path(a.source)),str(Path(a.source)/'validation')]
+ a=p.parse_args();sys.dont_write_bytecode=True;sys.path[:0]=[str(HERE),str(HERE/'adapters')]
  print(json.dumps(verify(a.zip,a.source,load(a.metadata),load(a.run)),ensure_ascii=False))
