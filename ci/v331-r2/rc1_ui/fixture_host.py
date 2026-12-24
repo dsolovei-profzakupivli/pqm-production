@@ -1,11 +1,11 @@
 """Independent fixture controller: stock handlers, owned DB, loopback only."""
 from pathlib import Path
-import hashlib,http.server,json,mimetypes,os,socket,sys,threading,time,types,urllib.parse
+import hashlib,http.server,json,mimetypes,os,socket,sys,threading,time,traceback,types,urllib.parse
 R=Path(__file__).resolve().parent;C=Path('/candidate');K=C;O=Path(os.environ['ACCEPT_OUTPUT'])
 import r2_runtime as runtime
 from r2_job_context import transport_bindings
 transport_bindings();runtime.source();f=runtime.fixture(os.environ['PQM_R2_TEST_MODE'])
-S=f.server;f.install_transport();ctl={'overlay':True,'fault':'normal'};events=[];assets=[];release=threading.Event();lock=None;service=None
+S=f.server;ctl={'overlay':True,'fault':'normal'};events=[];assets=[];release=threading.Event();lock=None;service=None;t=None;background_fixture=None
 original_versions=S.pqm_static.versions
 S.pqm_static.versions=lambda:json.loads((K/'pqm-public-assets.json').read_bytes()) if ctl['overlay'] else original_versions()
 def save(name,value):(O/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
@@ -59,12 +59,13 @@ class Handler(S.Handler):
   return super().send_json(data,status)
 def emit(value):print('ACCEPT '+json.dumps(value,ensure_ascii=False),flush=True)
 try:
+ f.install_transport()
  with S.db() as c:
   for i in range(1,73):
    code='920021'+str(i).zfill(2);f.seed(c,code,commit=False,full_name='Незалежний постачальник '+str(i)+(' довге багаторядкове найменування '*5 if i%3==0 else ''))
    c.execute('INSERT INTO application_fields(submission_id,notes,protocol_number,protocol_officer) VALUES(?,?,?,?)',('v330-'+code,'Початкове '+str(i),'','ТЕСТОВА УО 2'))
  from rc1_writers import Writers
- background_fixture=Writers(f,O);background_fixture.pending_ids={'background':'v330-92002101'};background_fixture.document_transport()
+ background_fixture=Writers(f,O);background_fixture.pending_ids={'background':'v330-92002101'};background_fixture.document_transport(pdf=True)
  service=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);t=threading.Thread(target=service.serve_forever,daemon=True);t.start()
  emit({'ready':True,'url':'http://127.0.0.1:'+str(service.server_port),'mode':f.MODE,'fixture':str(f.TEMP),'DB':str(S.DB_PATH),'rows':72,'dbFactory':S.db.__module__})
  for line in sys.stdin:
@@ -93,9 +94,23 @@ try:
   elif op=='close':emit({'closing':True});break
   else:raise ValueError(op)
 finally:
+ primary=sys.exc_info()[1];cleanup_errors=[]
+ def cleanup_step(name,action):
+  try:action()
+  except BaseException:cleanup_errors.append({'step':name,'traceback':traceback.format_exc()})
  release.set()
- if lock:lock.rollback();lock.close()
- if service:service.shutdown();service.server_close();t.join(10)
- save('HOST-FINAL.json',{'DB':snapshot(),'events':events,'assets':assets})
- if 'background_fixture' in globals():background_fixture.restore_document_transport();background_fixture.close()
- f.cleanup();save('CLEANUP.json',{'ownedFixtureRemoved':not f.TEMP.exists(),'serverStopped':not t.is_alive(),'noLiveSystems':True})
+ if lock:
+  cleanup_step('lock-rollback',lock.rollback);cleanup_step('lock-close',lock.close)
+ if service:
+  if t is not None and t.ident is not None:cleanup_step('server-shutdown',service.shutdown)
+  cleanup_step('server-close',service.server_close)
+  if t is not None and t.ident is not None:cleanup_step('server-join',lambda:t.join(10))
+ cleanup_step('final-snapshot',lambda:save('HOST-FINAL.json',{'DB':snapshot(),'events':events,'assets':assets}))
+ if background_fixture is not None:
+  restore=getattr(background_fixture,'restore_document_transport',None)
+  if restore is not None:cleanup_step('transport-restore',restore)
+  cleanup_step('writer-close',background_fixture.close)
+ cleanup_step('fixture-cleanup',f.cleanup)
+ stopped=t is None or not t.is_alive();removed=not f.TEMP.exists()
+ cleanup_step('receipt',lambda:save('CLEANUP.json',{'ownedFixtureRemoved':removed,'serverStopped':stopped,'noLiveSystems':True,'primaryError':repr(primary)if primary else None,'errors':cleanup_errors}))
+ if primary is None and(cleanup_errors or not stopped or not removed):raise RuntimeError('UI_FIXTURE_CLEANUP_FAILED: '+repr(cleanup_errors))

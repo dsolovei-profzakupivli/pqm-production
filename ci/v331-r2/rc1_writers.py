@@ -101,24 +101,27 @@ class Writers:
     con.execute('INSERT INTO application_fields(submission_id,notes,protocol_officer,compliance_status,compliance_comments,protocol_remarks,manager_name,protocol_number,protocol_date,protocol_decision)VALUES(?,?,?,?,?,?,?,?,?,?)',(sid,'RC1 initial '+key,self.officer,'rejected','Пакет документів неповний','Немає необхідного документа','Іваненко Іван Іванович','RC1-TWO'if key.startswith('protocol.')else'','2026-12-23','reject'if key.startswith('protocol.')else''))
     if key.startswith('protocol.'):self.protocol_ids.append(sid)
   self.code=codes[0]
- def document_transport(self):
+ def document_transport(self,*,pdf=False):
   """Own bytes at the existing download transport boundary; stock analysis/store."""
+  self.restore_document_transport=lambda:None
   document={'id':'rc1-mvs-input','title':'Витяг МВС RC1.txt','url':'https://example.invalid/rc1/document','format':'text/plain'}
+  content='Власний синтетичний документ RC1. Не офіційний доказ.'.encode()
+  if pdf:
+   from pypdf import PdfWriter
+   writer=PdfWriter();writer.add_blank_page(width=300,height=200);buffer=io.BytesIO();writer.write(buffer);content=buffer.getvalue()
+   document.update(title='Власний синтетичний витяг МВС RC1.pdf',format='application/pdf')
   with self.S.db()as con:
    con.execute('UPDATE submissions SET documents_json=? WHERE id=?',(json.dumps([document]),self.pending_ids['background']))
    existing={'category_results':{'experience':{'checks':[{'key':'contract_experience','status':'neutral','detail':'RC1 prior category'}],'status':'neutral','checked_at':'2026-12-22'}}}
    con.execute('UPDATE application_fields SET document_check_result_json=? WHERE submission_id=?',(json.dumps(existing),self.pending_ids['background']))
-  native=self.S.sandbox_runtime.external_read_open;production=urllib.request.urlopen
+  boundary=self.S.sandbox_runtime if self.S.SANDBOX_MODE else urllib.request
+  attribute='external_read_open'if self.S.SANDBOX_MODE else'urlopen';native=getattr(boundary,attribute)
   def opener(request,*args,**kwargs):
    if getattr(request,'full_url',str(request))==document['url']:
-    result=io.BytesIO('Власний синтетичний документ RC1. Не офіційний доказ.'.encode());result.headers={'Content-Length':str(len(result.getvalue()))};return result
+    result=io.BytesIO(content);result.headers={'Content-Length':str(len(content))};return result
    return native(request,*args,**kwargs)
-  def production_open(request,*args,**kwargs):
-   if getattr(request,'full_url',str(request))==document['url']:return opener(request,*args,**kwargs)
-   return production(request,*args,**kwargs)
-  self.S.sandbox_runtime.external_read_open=opener
-  if not self.S.SANDBOX_MODE:urllib.request.urlopen=production_open
-  self.restore_document_transport=lambda:(setattr(self.S.sandbox_runtime,'external_read_open',native),setattr(urllib.request,'urlopen',production))
+  setattr(boundary,attribute,opener)
+  self.restore_document_transport=lambda:setattr(boundary,attribute,native)
  def document_name_prerequisite(self):
   """Valid declinable synthetic name in the existing first planned Google row.
 

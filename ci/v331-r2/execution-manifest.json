@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R5 RC1 addressed external collection namespace successor; exact35/2 unchanged",
+  "scope": "V33.2-R5 RC1 UI fixture startup successor; exact35/2 unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -140,7 +140,7 @@
     {
       "path": "contract.json",
       "bytes": 57804,
-      "sha256": "0f0f5a9ea45d6434852b3a9f256d9431a68826722a3f829fcc8e9f72815d1241"
+      "sha256": "6e94dfeee680dfb8ffc1caf87702e0f938144ee7df9956174ad060b4b19c0438"
     },
     {
       "path": "image-evidence.json",
@@ -364,18 +364,18 @@
     },
     {
       "path": "rc1_ui/browser_accept.py",
-      "bytes": 24255,
-      "sha256": "3ca3a17302906dc231cb951ad4a16450bcd514a2a6310baf934c954117df20a1"
+      "bytes": 24357,
+      "sha256": "dcc3c3b1eab99e0beb794a3a4ec3f7dc585ff41b9db87cedf4c683df65d3eddb"
     },
     {
       "path": "rc1_ui/fixture_host.py",
-      "bytes": 6968,
-      "sha256": "228fe42c7b54c72a3c65a09be24513788527094b2d1a1c2609303c4955eb3e86"
+      "bytes": 7935,
+      "sha256": "1868b9209a318ba071af9adfecf0070ab2bbf5256bf97832d150fe05fcd94400"
     },
     {
       "path": "rc1_writers.py",
-      "bytes": 24890,
-      "sha256": "2341dd0a759f20951c3cccce1296e80081541b601b32f0746f398a1640ff2d40"
+      "bytes": 24995,
+      "sha256": "b8feb952d28e28d1a1b6710c2ea590f6f53f5e69523402e69e99a4e824081ec3"
     },
     {
       "path": "source-delta.json",
