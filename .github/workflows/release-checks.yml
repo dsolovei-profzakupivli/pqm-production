@@ -41,7 +41,7 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ inputs.expected_ci_sha }}",
         "EXPECTED_CI_TREE": "${{ inputs.expected_ci_tree }}",
-        "R2_EXECUTION_SHA": "249f1aee9a5c8dd54ae44d6d7db533839603f8920f33978d9a3b607cf04d3ec6",
+        "R2_EXECUTION_SHA": "5ad36981638b6ad398bdb10ec14b5feecb6424fe17a92621a8ef77b17745d02a",
         "PYTHONDONTWRITEBYTECODE": "1"
       },
       "defaults": {

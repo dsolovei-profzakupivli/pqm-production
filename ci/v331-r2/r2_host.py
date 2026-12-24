@@ -186,35 +186,45 @@ def required(phase):
  return [('r2-'+phase,load(HERE/'phase-ids.json')[phase])]
 
 def semantic(folder,phase=None):
- folder=Path(folder);phase=phase or load(folder/'PLAN.json')['phase'];assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
- plan=load(folder/'PLAN.json');assert plan['phase']==phase
- want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
- proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
- assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
- assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
- if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
-  from v332_execution import verify_native
-  verify_native(folder,phase,ROOT/'source')
- if phase=='current-oauth':
-  from rc1_oauth import verify as verify_oauth
-  verify_oauth(folder)
- if phase=='interruption':
-  for mode in ('production','sandbox'):
-   for kind in ('refresh','reconciliation','reader'):
-    p=folder/(mode+'-'+kind);assert load(p/'KILLED.json')['exitCode']==-9;ready=load(p/'READY.json');assert load(p/'KILLED.json')['readySHA256']==sha(p/'READY.json');assert ready['ownerContext']['owner']==current(ROOT)and ready['ownerContext']['role']=='worker';d=load(p/'READBACK.json');assert d['ownerContext']['owner']==current(ROOT)and d['ownerContext']['role']=='readback'and d['freshPID']!=ready['pid']and d['killedPID']==ready['pid']and d['committedBusinessPreserved']is True;assert d['status']=='PASS'and all(d[n]is True for n in ('previousLastSuccessPreserved','noticeRevisionsPreserved','readerNoReplay','foreignOwnerRejected'))
- if phase=='resource-browser':assert load(ROOT/'evidence/host/PREVIEW-BACKEND.json')['owner']==current(ROOT)
- if phase=='resource-browser':
-  from rc1_gate import verify_ui
-  verify_ui(folder,current(ROOT))
- if phase in ('resource-flow','resource-category','resource-browser'):
-  scenario=load(folder/'scenario.json');assert scenario['status']=='PASS'and scenario['id']==phase
-  if phase=='resource-flow':
-   from rc1_gate import verify_resource
-   proof_current=verify_resource(folder,current(ROOT));assert scenario['currentRC1']==proof_current,'CURRENT_RESOURCE_RECEIPT_CHANGED'
-  elif phase=='resource-category':assert scenario['rows']==10000 and scenario['nonexistent']==1000 and scenario['registry']==50000 and scenario['xlsxRows']==10000 and scenario['primaryRowsPreserved']is True and all(m['sqlStatements']>0 and m['seconds']>=0 for m in scenario['measurements'].values())
-  else:
-   native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['targetCgroupVerified']is True and native['separateBackendCgroup']is True and not native['pageErrors']and not native['metricErrors']and(folder/'first-preview/first-preview.png').stat().st_size>0
- return proof
+ try:
+  folder=Path(folder);phase=phase or load(folder/'PLAN.json')['phase'];assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
+  plan=load(folder/'PLAN.json');assert plan['phase']==phase
+  want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
+  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
+  assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
+  assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
+  if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
+   from v332_execution import verify_native
+   verify_native(folder,phase,ROOT/'source')
+  if phase=='current-oauth':
+   from rc1_oauth import verify as verify_oauth
+   verify_oauth(folder)
+  if phase=='interruption':
+   for mode in ('production','sandbox'):
+    for kind in ('refresh','reconciliation','reader'):
+     p=folder/(mode+'-'+kind);assert load(p/'KILLED.json')['exitCode']==-9;ready=load(p/'READY.json');assert load(p/'KILLED.json')['readySHA256']==sha(p/'READY.json');assert ready['ownerContext']['owner']==current(ROOT)and ready['ownerContext']['role']=='worker';d=load(p/'READBACK.json');assert d['ownerContext']['owner']==current(ROOT)and d['ownerContext']['role']=='readback'and d['freshPID']!=ready['pid']and d['killedPID']==ready['pid']and d['committedBusinessPreserved']is True;assert d['status']=='PASS'and all(d[n]is True for n in ('previousLastSuccessPreserved','noticeRevisionsPreserved','readerNoReplay','foreignOwnerRejected'))
+  if phase=='resource-browser':assert load(ROOT/'evidence/host/PREVIEW-BACKEND.json')['owner']==current(ROOT)
+  if phase=='resource-browser':
+   from rc1_gate import verify_ui
+   verify_ui(folder,current(ROOT))
+  if phase in ('resource-flow','resource-category','resource-browser'):
+   scenario=load(folder/'scenario.json');assert scenario['status']=='PASS'and scenario['id']==phase
+   if phase=='resource-flow':
+    from rc1_gate import verify_resource
+    proof_current=verify_resource(folder,current(ROOT));assert scenario['currentRC1']==proof_current,'CURRENT_RESOURCE_RECEIPT_CHANGED'
+   elif phase=='resource-category':assert scenario['rows']==10000 and scenario['nonexistent']==1000 and scenario['registry']==50000 and scenario['xlsxRows']==10000 and scenario['primaryRowsPreserved']is True and all(m['sqlStatements']>0 and m['seconds']>=0 for m in scenario['measurements'].values())
+   else:
+    native=scenario['native'];assert native['status']=='PASS'and native['rows']==10000 and native['targetCgroupVerified']is True and native['separateBackendCgroup']is True and not native['pageErrors']and not native['metricErrors']and(folder/'first-preview/first-preview.png').stat().st_size>0
+  return proof
+ except FileNotFoundError as error:
+  import traceback
+  try:
+   diagnostic_path=Path(folder).parent/'COLLECTION-FILE-NOT-FOUND.json'
+   if diagnostic_path.exists():error.add_note('First collection FileNotFound diagnostic retained: '+str(diagnostic_path))
+   else:save(diagnostic_path,{'status':'FAIL','phase':phase,'owner':current(ROOT),'gateRoot':str(folder),'errno':error.errno,'filename':error.filename,'filename2':error.filename2,'failingOperations':[{'file':f.filename,'line':f.lineno,'function':f.name,'operation':f.line}for f in traceback.extract_tb(error.__traceback__)],'traceback':traceback.format_exc(),'primaryFailurePreserved':True})
+  except Exception as diagnostic_error:error.add_note('Collection diagnostic persistence failed: '+repr(diagnostic_error))
+  raise
+
 def kernel(container,folder):
  p=NATIVE_RUN(['docker','inspect',container],capture_output=True,text=True,check=True);info=json.loads(p.stdout)[0];pid=info['State']['Pid'];assert info['State']['Running']and pid>0
  proc=Path('/proc')/str(pid);line=next(s for s in(proc/'cgroup').read_text().splitlines()if s.startswith('0::'));cg=(Path('/sys/fs/cgroup')/line[3:].lstrip('/')).resolve();assert cg.is_relative_to('/sys/fs/cgroup');raw={n:(cg/n).read_text()for n in ['cpu.max','memory.max','memory.swap.max','memory.current','memory.peak','memory.swap.current','memory.events','cpu.stat','cgroup.procs']}

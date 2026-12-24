@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R5 RC1 addressed WRITER_ADMISSION successor; exact35/2 unchanged",
+  "scope": "V33.2-R5 RC1 addressed external collection namespace successor; exact35/2 unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -140,7 +140,7 @@
     {
       "path": "contract.json",
       "bytes": 57804,
-      "sha256": "c9d81acb034b16dc22de3e793391ab63a6a4922190f5eb04fde98e36d2f3dd88"
+      "sha256": "0f0f5a9ea45d6434852b3a9f256d9431a68826722a3f829fcc8e9f72815d1241"
     },
     {
       "path": "image-evidence.json",
@@ -249,8 +249,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 49515,
-      "sha256": "05dfefac9032b572efed0f113858711297312f3a6a8fe9ade7ef43471eac43de"
+      "bytes": 50340,
+      "sha256": "1ed926d946d0ece737cab4ef3d59bc19d4385ff46ad25671e817ae8e4ea4665c"
     },
     {
       "path": "r2_job_context.py",
@@ -294,8 +294,8 @@
     },
     {
       "path": "rc1_binding.py",
-      "bytes": 1687,
-      "sha256": "fac87df563951b33c9112b21aa46e9315e6f77aece413f017dc9bc8d0296b751"
+      "bytes": 1842,
+      "sha256": "8f91429562adff0a63552f6f37a40aefb32f30f0a33b4deba6dbd9aa33b0027b"
     },
     {
       "path": "rc1_children.py",
@@ -314,8 +314,8 @@
     },
     {
       "path": "rc1_gate.py",
-      "bytes": 13801,
-      "sha256": "8ad916f77ebb35c7e252b035e9a612b839875c81c04380d5341c514ee084bd4c"
+      "bytes": 14943,
+      "sha256": "b19a4e6a87d9cb1094809653913d8a81b5abe8df94ac5436222c93c8944c7edc"
     },
     {
       "path": "rc1_historical.py",

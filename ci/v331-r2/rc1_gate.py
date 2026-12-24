@@ -1,5 +1,5 @@
 """Current RC1 resource/native receipts and exact final union accounting."""
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from collections import Counter
 import json,os,sys
 import r2_runtime as R
@@ -13,11 +13,24 @@ def accounting(outcomes,informational):
  exact(outcomes,contract['mandatoryIDs']);exact(informational,contract['informationalSQLIDs'],allowed=('PASS','FAIL'))
  assert len(outcomes)==35 and len(informational)==2,'CURRENT_EXACT_35_2'
  return {'testsRun':len(outcomes),'informationalCount':len(informational),'productOutcome':'PASS','stressOutcome':'FAIL'if any(r['outcome']=='FAIL'for r in informational)else'PASS'}
+def container_evidence_path(root,value):
+ """The /evidence/gate bind has one physical root per collection context."""
+ logical=PurePosixPath(value);prefix=PurePosixPath('/evidence/gate');root=Path(root)
+ assert isinstance(value,str)and str(logical)==value and '\\'not in value and '..'not in logical.parts and logical.is_relative_to(prefix),'CHILD_LOGICAL_EVIDENCE_PATH'
+ assert root==root.resolve(strict=True)and root.is_dir()and not root.is_symlink()and not getattr(root,'is_junction',lambda:False)(),'CHILD_PHYSICAL_EVIDENCE_ROOT'
+ relative=logical.relative_to(prefix);target=root.joinpath(*relative.parts)
+ for p in [root,*[root.joinpath(*relative.parts[:i])for i in range(1,len(relative.parts)+1)]]:
+  assert not p.is_symlink()and not getattr(p,'is_junction',lambda:False)()and p.resolve(strict=True).is_relative_to(root),'CHILD_PHYSICAL_EVIDENCE_PATH'
+ return target
+
 def child_proof(root,path,binding,argv,mode,phase):
- p=safe(root,path);target=p.parent.parent;process=R.load(target/'launch/PROCESS.json');launch=R.load(target/'LAUNCH-CONTEXT.json');entry=R.load(Path(launch['jobHome'])/'CHILD-ENTRY.json')
+ p=safe(root,path);target=p.parent.parent;process=R.load(target/'launch/PROCESS.json');launch=R.load(target/'LAUNCH-CONTEXT.json')
+ assert launch['owner']==binding and launch['phase']==phase and launch['mode']==mode,'CHILD_CURRENT_LAUNCH_OWNER'
+ base=container_evidence_path(root,launch['base']);job=container_evidence_path(root,launch['jobHome']);assert base==target and job.is_relative_to(target),'CHILD_PRIVATE_PATH'
+ entry=R.load(container_evidence_path(root,str(PurePosixPath(launch['jobHome'])/'CHILD-ENTRY.json')))
  assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==argv and process['source']==R.CFG['frozenSource'],'CHILD_PROCESS_ROUTE'
  assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']==phase and launch['mode']==mode and type(entry['pid'])is int and entry['pid']>0,'CHILD_CURRENT_RUN_OWNER'
- assert Path(launch['base'])==target and Path(launch['jobHome']).is_relative_to(target)and entry['environment']['PQM_V330_JOB_HOME']==launch['jobHome'],'CHILD_PRIVATE_PATH'
+ assert entry['environment']['PQM_V330_JOB_HOME']==launch['jobHome'],'CHILD_PRIVATE_PATH'
  return p
 def backend_controls(out):
  from rc1_children import n09,environment
@@ -36,14 +49,14 @@ def verify_backend(out,binding):
  out=Path(out);index=R.load(out/'n09-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedPriorPASS']is False
  assert Counter((r['mode'],r['script'])for r in index['index'])==Counter((m,s)for m in('production','sandbox')for s in R.load(H/'rc1-control-inventory.json')['n09']if not(m=='production'and s=='filesystem_checks.py')),'EXACT_NATIVE_N09_CHILD_ROUTING'
  for row in index['index']:
-  p=child_proof(out,row['path'],binding,[str(H/'rc1_control_child.py'),row['script']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);ids=R.load(H/'rc1-control-inventory.json')['n09'][row['script']];exact(data['outcomes'],ids);assert len(ids)==row['actualCases']and data['status']==N09_STATUS[row['script']],'N09_STATUS_CONTRADICTION'
+  p=child_proof(out,row['path'],binding,['/execution/rc1_control_child.py',row['script']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);ids=R.load(H/'rc1-control-inventory.json')['n09'][row['script']];exact(data['outcomes'],ids);assert len(ids)==row['actualCases']and data['status']==N09_STATUS[row['script']],'N09_STATUS_CONTRADICTION'
   clean=R.load(p.parent/'CLEANUP.json')
   if row['script']=='filesystem_checks.py':assert clean['onlyOwnWorkRemoved']is True and data['actualPlatform'].startswith('linux')and data['UID10001']is True
   else:assert clean['fixtureRemoved']is True and clean['serverStopped']is True and data['mode']==row['mode']
  small=R.load(out/'small-backend-index.json');assert small['binding']==binding and small['actualExecutions']is True
  assert Counter((r['mode'],r['kind'])for r in small['children'])==Counter((m,s)for m in('production','sandbox')for s in('fencing','repeats'))
  for row in small['children']:
-  p=child_proof(out,row['path'],binding,[str(H/'rc1_control_child.py'),row['kind']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);assert data['status']=='PASS'and data['testsRun']==len(SMALL[row['kind']]);exact(data['outcomes'],SMALL[row['kind']])
+  p=child_proof(out,row['path'],binding,['/execution/rc1_control_child.py',row['kind']],row['mode'],'resource-flow');assert R.sha(p)==row['sha256'];data=R.load(p);assert data['status']=='PASS'and data['testsRun']==len(SMALL[row['kind']]);exact(data['outcomes'],SMALL[row['kind']])
   cleanup=R.load(p.parent/'CONTROL-CLEANUP.json');assert cleanup['fixtureRemoved']is True and cleanup['onlyOwnSyntheticFixture']is True and cleanup['kind']==row['kind'],'SMALL_CONTROL_CLEANUP_REQUIRED'
   if row['kind']=='fencing':assert data['actualForeignExpiredSupersededFencing']is True and data['staleSuccessCallbackCalls']==[],'FENCING_ACTUAL_RESULT'
   else:assert all(data[k]is True for k in('actualFieldNoop','actualNoteNoop','actualMetadataNoop','actualActiveProtocolRefusal','actualCAS409')),'REPEAT_ACTUAL_RESULT'
@@ -81,9 +94,9 @@ def verify_ui(out,binding):
  all_indications=[]
  for row in index['index']:
   p=safe(out,row['path']);assert R.sha(p)==row['sha256'];d=R.load(p);exact(d['checks'],R.load(H/'rc1-control-inventory.json')['ui']);host=R.load(p.parent/'HOST-PROCESS.json');assert len(d['checks'])==row['actualCount']and not d['pageErrors']and type(host['exitCode'])is int and host['exitCode']==0 and host['readerStopped']is True and d['status']=='PASS_CURRENT_NATIVE_UI_CONTROLS'and d['mode']==row['mode']
-  process=R.load(p.parent.parent/'launch/PROCESS.json');launch=R.load(p.parent.parent/'LAUNCH-CONTEXT.json');entry=R.load(p.parent/'job/CHILD-ENTRY.json');assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==[str(H/'rc1_ui/browser_accept.py'),row['mode'],'native-current']and process['source']==R.CFG['frozenSource'],'UI_CURRENT_PROCESS_ROUTING'
+  process=R.load(p.parent.parent/'launch/PROCESS.json');launch=R.load(p.parent.parent/'LAUNCH-CONTEXT.json');entry=R.load(p.parent/'job/CHILD-ENTRY.json');assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==['/execution/rc1_ui/browser_accept.py',row['mode'],'native-current']and process['source']==R.CFG['frozenSource'],'UI_CURRENT_PROCESS_ROUTING'
   assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==row['mode'],'UI_CURRENT_CHILD_OWNER'
-  for value in entry['environment'].values():assert Path(value).resolve(strict=True).is_relative_to(p.parent)and not Path(value).is_symlink(),'UI_CHILD_PRIVATE_PATH'
+  for value in entry['environment'].values():assert container_evidence_path(out,value).is_relative_to(p.parent),'UI_CHILD_PRIVATE_PATH'
   assert R.load(p.parent/'CLEANUP.json')['ownedFixtureRemoved']is True and R.load(p.parent/'CLEANUP.json')['serverStopped']is True,'UI_CHILD_CLEANUP'
   assert R.sha(p.parent/'INDICATIONS.json')==row['indicationsSHA256'];actual=R.load(p.parent/'INDICATIONS.json');assert {r['kind']for r in actual}=={'saving','background','bulk-row'}
   for r in actual:
@@ -102,7 +115,7 @@ def final(root,binding,execution):
  assert R.load(root/'PHASE-resource-category.json')['status']=='PASS'and R.load(root/'PHASE-postidentity.json')['status']=='PASS'
  assert R.load(root/'host/BROWSER-LIFECYCLE.json')['backendThreadStopped']is True
  from rc1_binding import superseded
- replacements=superseded(flow)
+ replacements=superseded(flow,root.parent/'source')
  contract=R.load(H/'rc1-approved.json');outcomes=[]
  assert R.sha(H/'rc1-approved.json')=='fd05daccac3472fe7f07b224bd73e23455afb2f63006240721549899807ad7af','RC1_CRITERIA_PIN'
  from validation.v330_ci_driver_v4 import validate_selfcheck
