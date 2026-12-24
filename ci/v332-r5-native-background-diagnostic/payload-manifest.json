@@ -1,0 +1,30 @@
+{
+  "scope": "ONE_SANDBOX_DIAGNOSTIC_PREPARATION_ONLY_NOT_RELEASE",
+  "files": [
+    {
+      "path": "contract.json",
+      "bytes": 2887,
+      "sha256": "e136dd662b116cf39cd80ecdec56bb66081cb962ab229e85ddef4dad9fa3b49d"
+    },
+    {
+      "path": "diagnostic.py",
+      "bytes": 7638,
+      "sha256": "4d5881a8d431d90eef2f783d23445e3aec68d6957f74bfcc73c743703795effd"
+    },
+    {
+      "path": "host.py",
+      "bytes": 18748,
+      "sha256": "12a1881b740d1764d9cf87b7c6342a3aae54d66c6863815714e7e4f5d7ece683"
+    },
+    {
+      "path": "observe.py",
+      "bytes": 6298,
+      "sha256": "edda4a80c1546ff6f7c0276d04bbe769c11b4bd14777aea70b1505843ec1d18b"
+    },
+    {
+      "path": "scenario.json",
+      "bytes": 1874,
+      "sha256": "c6af20463d26fade659205f9e1c2e136122d14a388a2c6b71b7a1eb86983677f"
+    }
+  ]
+}

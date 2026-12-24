@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "scope": "ONE_SANDBOX_DIAGNOSTIC_PREPARATION_ONLY_NOT_RELEASE",
+  "publishedCICommit": "f8975f4281a831e519e5d8fa92c174aa7f5d1240",
+  "publishedCITree": "e964c302fb0e9091f8cf08caaffc9e48746181bd",
+  "productFiles": 1453,
+  "validationFiles": 42,
+  "sourceFiles": 1495,
+  "frozenSource": {
+    "productTree": "df518ade061d3b45fa6bdcc988bd9d24cab1b350",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "585fe9b3a665205ca23fcb5e395fa67ef66fb0b5"
+  },
+  "executionTree": "ab10205d3fcfc3cc1f8e45e1d46c67505dbb8fa7",
+  "executionManifestSHA256": "6b3c1321683777068ef78a09ca4686b08c2032f2004ac80af9e4452b22928aba",
+  "sourceIdentitySHA256": "4fc8960d39b58ea22206f1af8b43d272e5105bccf8a15e20c5d060c90e9b5d92",
+  "sourceBaseAS": "5cb0d8cd3bbc3f82e5c9a4dbea0f7aefc7a3bf33",
+  "serverSHA256": "30c00cf04d855e260dc31e7608a4e4110a569212a7fc4bb75c82d4d784a6a006",
+  "image": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+    "layers": 51
+  },
+  "profile": {
+    "cpus": "2",
+    "memory": "4g",
+    "swap": "4g",
+    "tmpfs": "2g",
+    "shm": "1g"
+  },
+  "deadlineSeconds": 720,
+  "mode": "sandbox",
+  "submissionID": "v330-92002101",
+  "pdfSHA256": "0356e4fda7ccff256d84d9486360d26fa8cb6fa1cb5045fac9b8b61aa3991d67",
+  "requiredEvidence": [
+    "ENTRY.json",
+    "READY-TO-OBSERVE.json",
+    "RUNTIME.json",
+    "ANALYSIS-RETURNED.json",
+    "ANALYSIS-BEFORE-GUARD.json",
+    "FILES-BEFORE-GUARD.json",
+    "START.json",
+    "TERMINAL.json",
+    "STORED-BEFORE.json",
+    "STORED-AFTER.json",
+    "BINDING.json",
+    "OBSERVATION-HEALTH.json",
+    "CLEANUP.json",
+    "SOURCE-POST.json",
+    "observation.jsonl",
+    "DIAGNOSTIC-RESULT.json"
+  ],
+  "publicationPaths": [
+    "ci/v332-r5-native-background-diagnostic/contract.json",
+    "ci/v332-r5-native-background-diagnostic/scenario.json",
+    "ci/v332-r5-native-background-diagnostic/observe.py",
+    "ci/v332-r5-native-background-diagnostic/diagnostic.py",
+    "ci/v332-r5-native-background-diagnostic/host.py",
+    "ci/v332-r5-native-background-diagnostic/payload-manifest.json",
+    ".github/workflows/pqm-v332-r5-native-background-diagnostic.yml"
+  ],
+  "branch": "codex/v332-r5-native-background-diagnostic-20261224",
+  "workflow": ".github/workflows/pqm-v332-r5-native-background-diagnostic.yml",
+  "productionAutomaticallyAllowed": false,
+  "continuation": false,
+  "rootCause": "UNKNOWN",
+  "release": "NO_GO"
+}

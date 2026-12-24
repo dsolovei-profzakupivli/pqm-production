@@ -1,0 +1,49 @@
+{
+  "submissionID": "v330-92002101",
+  "supplierCode": "92002101",
+  "supplierName": "Незалежний постачальник 1",
+  "applicationFields": {
+    "submission_id": "v330-92002101",
+    "protocol_number": "INDEPENDENT-BULK",
+    "protocol_date": "",
+    "publication_date": "",
+    "protocol_officer": "Тестова УО",
+    "protocol_remarks": "",
+    "protocol_decision": "",
+    "marketplace_decision": "",
+    "compliance_status": "",
+    "compliance_comments": "",
+    "manager_name": "Незалежний Керівник",
+    "manager_name_source": "manual",
+    "manager_name_source_submission_id": "",
+    "document_package": "",
+    "contract_details": "",
+    "authority_review": "",
+    "mvs_seal_review": "",
+    "document_check_status": "",
+    "document_check_summary": "",
+    "document_checked_at": "",
+    "document_check_result_json": "{\"category_results\": {\"experience\": {\"checks\": [{\"key\": \"contract_experience\", \"status\": \"neutral\", \"detail\": \"RC1 prior category\"}], \"status\": \"neutral\", \"checked_at\": \"2026-12-22\"}}}",
+    "generated_protocol_number": "",
+    "generated_protocol_date": "",
+    "generated_protocol_decision": "",
+    "protocol_generated_at": "",
+    "notes": "Перша підтверджена",
+    "review_officer": "",
+    "updated_at": "2026-12-24T10:00:43.698959+00:00",
+    "updated_by": "v330.officer"
+  },
+  "sourceOriginal": {
+    "run": 51557158614,
+    "artifact": 17757033695,
+    "receipt": "evidence/containers/resource-browser/gate/rc1-ui/sandbox/actual/HOST-FINAL.json",
+    "failureSHA256": "2fb66198d7c7b101ba2deff2acb88ef852d8acfcf13cadcc996faf73d72ab09f"
+  },
+  "pdfSHA256": "0356e4fda7ccff256d84d9486360d26fa8cb6fa1cb5045fac9b8b61aa3991d67",
+  "pdfBytes": 431,
+  "selection": {
+    "0": [
+      "mvs"
+    ]
+  }
+}

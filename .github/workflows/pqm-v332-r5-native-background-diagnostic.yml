@@ -1,0 +1,117 @@
+{
+  "name": "PQM V33.2-R5 — one native Sandbox OCR/background diagnostic ONLY",
+  "on": {
+    "push": {
+      "branches": [
+        "codex/v332-r5-native-background-diagnostic-20261224"
+      ]
+    }
+  },
+  "concurrency": {
+    "group": "pqm-v332-r5-native-background-single",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "diagnostic": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "permissions": {
+        "contents": "read",
+        "actions": "read",
+        "packages": "read"
+      },
+      "env": {
+        "DIAGNOSTIC_MANIFEST_SHA": "0d236c9ce2a341d794b6eb8882d1dc8f895f29fd3b03363547516cc641ceccff",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "EXPECTED_CI_SHA": "${{ github.sha }}",
+        "EXPECTED_CI_TREE": ""
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Create owned persistent evidence before checkout",
+          "run": "set -euo pipefail\numask 077\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUNNER_TEMP'])/('pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])\nr.mkdir();(r/'evidence/host').mkdir(parents=True)\nd=json.loads('{\"image\": \"ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba\", \"source\": {\"productTree\": \"df518ade061d3b45fa6bdcc988bd9d24cab1b350\", \"validationTree\": \"52c28d449c3722c5137957ab58431f1f71b401c5\", \"compositeTree\": \"585fe9b3a665205ca23fcb5e395fa67ef66fb0b5\"}}');d.update(run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],ciSHA=os.environ['GITHUB_SHA'])\n(r/'evidence/BOOTSTRAP-OWNER.json').write_text(json.dumps(d))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('RUN_ROOT='+str(r)+chr(10))\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-r5-native-background-diagnostic-20261224'\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true'\nPY\n",
+          "env": {
+            "CREATED": "${{ github.event.created }}"
+          },
+          "timeout-minutes": 1
+        },
+        {
+          "name": "Checkout one exact diagnostic child",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 2,
+            "filter": "blob:none",
+            "sparse-checkout": "ci/v331-r2\nci/v332-r5-native-background-diagnostic",
+            "persist-credentials": false
+          },
+          "timeout-minutes": 4
+        },
+        {
+          "name": "Bind actual diagnostic SHA/tree to current run",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'evidence/BOOTSTRAP-OWNER.json').read_bytes())\nassert d['run']==os.environ['GITHUB_RUN_ID']and d['attempt']==os.environ['GITHUB_RUN_ATTEMPT']and d['ciSHA']==os.environ['GITHUB_SHA']\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nassert head==d['ciSHA'];d['ciTree']=tree\nwith(r/'OWNER.json').open('x')as f:json.dump(d,f)\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
+          "timeout-minutes": 1
+        },
+        {
+          "name": "Source-only prepare and unchanged image verification",
+          "id": "prepare",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" prepare --root \"$RUN_ROOT\"\n",
+          "env": {
+            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          },
+          "timeout-minutes": 15
+        },
+        {
+          "name": "One native Sandbox background-current diagnostic",
+          "id": "native",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" run --root \"$RUN_ROOT\"\n",
+          "timeout-minutes": 16
+        },
+        {
+          "name": "Always collect current inspect/logs/exit and own container",
+          "id": "collect",
+          "if": "${{ always() }}",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" collect --root \"$RUN_ROOT\"\n",
+          "timeout-minutes": 7
+        },
+        {
+          "name": "Always seal existing persistent evidence",
+          "id": "seal",
+          "if": "${{ always() }}",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" export --root \"$RUN_ROOT\"\n",
+          "timeout-minutes": 2
+        },
+        {
+          "name": "Always upload one diagnostic evidence directory",
+          "id": "upload",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "pqm-v332-r5-native-background-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.RUN_ROOT }}/evidence/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          },
+          "timeout-minutes": 3
+        },
+        {
+          "name": "Final diagnostic accounting; never release GO",
+          "if": "${{ always() }}",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" final --root \"$RUN_ROOT\"\n",
+          "env": {
+            "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
+            "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
+            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}"
+          },
+          "timeout-minutes": 2
+        }
+      ]
+    }
+  }
+}
