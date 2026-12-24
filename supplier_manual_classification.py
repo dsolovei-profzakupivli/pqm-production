@@ -101,6 +101,27 @@ def _clean_code(value) -> str:
     return code
 
 
+def stored_code(con, value) -> str:
+    """Address an existing historical literal, never trim or alias its identity.
+
+    General input validation remains strict. Only an exact primary registry key
+    with ASCII boundary spaces (not controls or internal whitespace) is readable
+    and manually classifiable; a new malformed key can never be created here.
+    """
+    try:
+        return _clean_code(value)
+    except ValueError:
+        if (not isinstance(value, str) or len(value) > 64 or value == value.strip(' ')
+                or not value.strip(' ') or any(ord(c) < 32 for c in value)):
+            raise
+        _clean_code(value.strip(' '))
+        for table in ('submissions', 'supplier_registry_summary', 'registry_contracts'):
+            if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                if con.execute(f'SELECT 1 FROM {table} WHERE supplier_code=? LIMIT 1', (value,)).fetchone():
+                    return value
+        raise ValueError('Некоректний текстовий код постачальника')
+
+
 def _json_value(row) -> dict | None:
     if not row or not row["is_active"]:
         return None
@@ -121,7 +142,7 @@ def _automatic_value(automatic: dict) -> dict:
 
 def current_record(con, supplier_code: str):
     return con.execute("SELECT * FROM supplier_manual_classifications WHERE supplier_code=?",
-                       (_clean_code(supplier_code),)).fetchone()
+                       (stored_code(con, supplier_code),)).fetchone()
 
 
 def build_index(con) -> dict[str, dict]:
@@ -247,7 +268,7 @@ def detail(automatic: dict, manual_row: dict | None) -> dict:
 
 
 def history(con, supplier_code: str) -> list[dict]:
-    code = _clean_code(supplier_code)
+    code = stored_code(con, supplier_code)
     rows = con.execute("""SELECT revision,action,old_value_json,new_value_json,changed_by,
       changed_officer_id,changed_officer_name,changed_at
       FROM supplier_manual_classification_events WHERE supplier_code=? ORDER BY revision DESC""", (code,))
@@ -261,7 +282,7 @@ def history(con, supplier_code: str) -> list[dict]:
 
 
 def is_known(con, supplier_code: str) -> bool:
-    code = _clean_code(supplier_code)
+    code = stored_code(con, supplier_code)
     for table in ("submissions", "supplier_edr_profiles", "supplier_registry_summary", "registry_contracts"):
         if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             if con.execute(f"SELECT 1 FROM {table} WHERE supplier_code=? LIMIT 1", (code,)).fetchone():
@@ -286,7 +307,7 @@ def preview_many(con, supplier_codes: list[str], subject_type: str = "", residen
     if not cancel and (subject_type not in SUBJECT_TYPES or residency not in RESIDENCIES):
         raise ValueError("Невідомий тип суб'єкта або статус резидентства")
     group = derive_group(subject_type, residency) if not cancel else None
-    codes = [_clean_code(code) for code in supplier_codes]
+    codes = [stored_code(con, code) for code in supplier_codes]
     if len(codes) != len(set(codes)):
         raise ValueError("У списку є повторні коди постачальників")
     with supplier_classification._classification_snapshot(con):
@@ -339,7 +360,7 @@ def save_many(con, decisions: list[dict], *, actor: str, officer_id: int,
     for item in decisions:
         if not isinstance(item, dict):
             raise ValueError("Некоректний список рішень")
-        code = _clean_code(item.get("supplier_code"))
+        code = stored_code(con, item.get("supplier_code"))
         if code in seen:
             raise ValueError("Постачальник повторюється у списку")
         seen.add(code)

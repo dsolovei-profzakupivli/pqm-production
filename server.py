@@ -3543,6 +3543,9 @@ def application_history(params: dict) -> dict:
         args.extend(review_officers)
     code = params.get('code', [''])[0].strip()
     exact_code = params.get('code_exact') == ['1']
+    submission_id = params.get('submission_id', [''])[0]
+    if submission_id:
+        where.append('s.id=?'); args.append(submission_id)
     remarks = params.get('remarks', [''])[0].strip().casefold()
     if remarks:
         where.append(f'INSTR(CASEFOLD({HISTORY_REMARKS_SQL}),?)>0'); args.append(remarks)
@@ -3756,7 +3759,7 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
         "items": items, "protocol_number": protocol_number, "protocol_date": protocol_date,
         "date_from": date_from, "date_to": date_to, "officer": next(iter(officers)),
     }
-    with db() as con:
+    with formed_protocols.generation_files(DB_PATH,PROTOCOLS_DIR,GENERATED_DOCUMENTS_DIR) as files, db() as con:
         con.execute('BEGIN IMMEDIATE')
         assert_protocol_scope(con,[item['id'] for item in items],role,officer_id)
         key_for = application_officers.protocol_card_keys(con)
@@ -3766,7 +3769,7 @@ def generate_protocol(payload: dict, user='LOCAL', role='admin', officer_id=None
             if (key_for(effective) != item["protocol_card_officer_key"]
                     or label_for(effective) != item["protocol_officer"]):
                 raise ValueError("УО протоколу змінилася. Повторіть перевірку готовності протоколу.")
-        return formed_protocols.create(con,items,document_payload,PROTOCOLS_DIR,build_protocol_docx,user)
+        return formed_protocols.create(con,items,document_payload,PROTOCOLS_DIR,build_protocol_docx,user,files=files)
 
 
 def assert_protocol_scope(con,ids,role,officer_id):
@@ -6975,8 +6978,8 @@ def require_supplier_classification_schema(con):
 
 
 def supplier_classification_details(supplier_code: str) -> dict:
-    code = supplier_manual_classification._clean_code(supplier_code)
     with db() as con:
+        code = supplier_manual_classification.stored_code(con, supplier_code)
         if not supplier_manual_classification.is_known(con, code):
             raise KeyError(code)
         automatic = supplier_classification.resolve_one(con, code)
@@ -7014,12 +7017,13 @@ def card_known_manager(con, code: str, profile) -> dict:
 def supplier_profile(supplier_code: str) -> dict:
     """Full local PQM/Bids/registry card for one supplier."""
     import nazk_registry_evidence
-    try:
-        code = supplier_manual_classification._clean_code(urllib.parse.unquote(supplier_code or ""))
-    except ValueError as exc:
-        raise KeyError(supplier_code) from exc
-    numeric_code = bool(re.fullmatch(r"[0-9]+", code))
+    code = urllib.parse.unquote(supplier_code or "")
     with db() as con:
+        try:
+            code = supplier_manual_classification.stored_code(con, code)
+        except ValueError as exc:
+            raise KeyError(supplier_code) from exc
+        numeric_code = bool(re.fullmatch(r"[0-9]+", code))
         con.create_function("PQM_TIMESTAMP_US", 1, _timestamp_us, deterministic=True)
         latest_submission_name = latest_supplier_submission_name(con,code)
         summary = con.execute("SELECT * FROM supplier_registry_summary WHERE supplier_code=?", (code,)).fetchone()
@@ -7273,7 +7277,10 @@ def supplier_profile(supplier_code: str) -> dict:
                             edr_officer=verification.get("officer") or "",
                             verification_event_type=verification.get("event_type") or "")
     classification_details = supplier_classification_details(code)
-    return {"code": code, "latest_submission_name": latest_submission_name, "summary": dict(summary) if summary else {}, "edr_profile": profile_data,
+    with db() as con:
+        refresh_row=con.execute("SELECT revision,acknowledged_revision FROM nazk_refresh_required_v33 WHERE supplier_code=?",(code,)).fetchone()
+        refresh_required=bool(refresh_row and refresh_row[0]>refresh_row[1])
+    return {"nazk_refresh_required":refresh_required,"code": code, "latest_submission_name": latest_submission_name, "summary": dict(summary) if summary else {}, "edr_profile": profile_data,
             "supplier_classification": classification_details,
             "edr_canonical": canonical_edr,
             "supplier_note": dict(supplier_note) if supplier_note else {"supplier_code": code, "note": "", "updated_at": None, "updated_by": ""},
@@ -9954,6 +9961,45 @@ def _violation_protocol_filename(item: dict, gate: dict) -> str:
     return filename
 
 
+def _current_violation_protocol_bytes(filename: str) -> bytes:
+    """Only an exact, unambiguous current report binding authorizes this route."""
+    import stat
+    if (not filename or filename.startswith('.') or Path(filename).name != filename
+            or any(c in filename for c in '/\\:') or filename != filename.rstrip(' .')
+            or any(ord(c) < 32 or ord(c) == 127 for c in filename)
+            or Path(filename).suffix.lower() != '.docx'):
+        raise FileNotFoundError('Немає актуального зареєстрованого документа')
+    root = PROTOCOLS_DIR.absolute(); target = root / filename
+    formed_protocols.GenerationFiles._safe_chain(target)
+    identity = lambda value: (value.st_dev, value.st_ino)
+    parent_identity = identity(root.stat())
+    query = '''SELECT r.report_id,v.authority_code FROM violation_report_reviews r
+      JOIN violation_reports v ON v.id=r.report_id
+      WHERE r.generated_protocol_filename=? COLLATE BINARY LIMIT 2'''
+    with db() as con:
+        binding = [tuple(row) for row in con.execute(query,(filename,)).fetchall()]
+        if len(binding) != 1 or not violation_report_owned_by_pqm({'authority_code':binding[0][1]}):
+            raise FileNotFoundError('Немає актуального зареєстрованого документа')
+        flags = os.O_RDONLY | getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_BINARY',0) | getattr(os,'O_NONBLOCK',0)
+        with os.fdopen(os.open(target,flags),'rb') as handle:
+            before = os.fstat(handle.fileno())
+            if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+                raise FileNotFoundError('Непідтверджений тип або alias документа')
+            raw = handle.read()
+            after = os.fstat(handle.fileno()); current = target.lstat()
+            formed_protocols.GenerationFiles._safe_chain(target)
+            if (identity(root.stat()) != parent_identity or identity(current) != identity(after)
+                    or before.st_nlink != after.st_nlink
+                    or (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns) !=
+                       (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)):
+                raise FileNotFoundError('Документ або його шлях змінився під час читання')
+        # A second completed SELECT observes a committed pointer change during
+        # the read; no history lookup, caching, replay, transaction/DDL changes.
+        if [tuple(row) for row in con.execute(query,(filename,)).fetchall()] != binding:
+            raise FileNotFoundError('Актуальна реєстрація документа змінилася')
+    return raw
+
+
 def _violation_protocol_download_filename(stored_filename: str) -> str:
     with db() as con:
         row = con.execute("SELECT generated_protocol_metadata_json FROM violation_report_reviews "
@@ -9971,7 +10017,7 @@ def _violation_protocol_download_filename(stored_filename: str) -> str:
 
 
 def generate_violation_protocol(report_id: str, payload: dict, generated_by: str = CURRENT_USER,
-                                *, prepare_only: bool = False) -> dict:
+                                *, prepare_only: bool = False, files=None) -> dict:
     # violation_report_detail performs the mandatory fail-closed fresh Prozorro read.
     require_local_violation_report_owned(report_id)
     item = violation_report_detail(report_id, refresh=True)
@@ -10096,7 +10142,9 @@ def generate_violation_protocol(report_id: str, payload: dict, generated_by: str
     if output.exists():
         output = output.with_name(f"{output.stem}__{uuid.uuid4().hex[:8]}{output.suffix}")
         filename = output.name
+    if files: output=files.reserve('violation',item['id'],Path(filename))
     temporary = PROTOCOLS_DIR / f".{safe_report}.{uuid.uuid4().hex}.tmp.docx"
+    if files: temporary=files.reserve('violation',item['id'],Path(temporary.name))
     renderer_module = Path(sys.modules[build_violation_protocol_docx.__module__].__file__).resolve()
     SERVER_LOG.info(
         "violation_protocol_generate endpoint=/api/violation-reports/%s/protocol/generate "
@@ -10109,12 +10157,17 @@ def generate_violation_protocol(report_id: str, payload: dict, generated_by: str
         build_violation_protocol_docx(gate["protocol_type"], temporary, values,
             normalize_justification_text(review.get("decision_justification")),
             item.get("evidence_documents") or [], supplier_documents,
-            flags)
+            flags,files=files)
         if not temporary.is_file():
             raise RuntimeError("Генератор не створив DOCX")
-        os.replace(temporary, output)
+        if files: files.capture(temporary)
+        if files: files.publish(temporary,output)
+        else: os.replace(temporary, output)
+        if files: files.capture(output)
     except ProtocolContextValidationError as exc:
-        temporary.unlink(missing_ok=True)
+        if files: files.capture(output,exc)
+        if files: files.capture(temporary,exc)
+        else: temporary.unlink(missing_ok=True)
         unresolved = unresolved_declension_items(exc.missing, declined_names, item)
         if unresolved:
             try:
@@ -10124,10 +10177,14 @@ def generate_violation_protocol(report_id: str, payload: dict, generated_by: str
             raise DeclensionValidationError(unresolved) from exc
         raise
     except PermissionError as exc:
-        temporary.unlink(missing_ok=True)
+        if files: files.capture(output,exc)
+        if files: files.capture(temporary,exc)
+        else: temporary.unlink(missing_ok=True)
         raise ValueError("Не вдалося зберегти нову версію протоколу: перевірте доступ до папки документів.") from exc
-    except Exception:
-        temporary.unlink(missing_ok=True)
+    except Exception as primary:
+        if files: files.capture(output,primary)
+        if files: files.capture(temporary,primary)
+        else: temporary.unlink(missing_ok=True)
         raise
     # Generation creates/updates the current document only. Internal completion
     # is a separate explicit UO action.
@@ -10158,14 +10215,9 @@ def generate_violation_protocol(report_id: str, payload: dict, generated_by: str
                   VALUES (?,?,?,?,?,?,?)""",
                   (report["id"], "protocol_generated", field,
                    None if old is None else str(old), str(new), now, generated_by))
-    previous_filename = str(previous["generated_protocol_filename"] or "")
-    if previous_filename and previous_filename != filename:
-        previous_path = PROTOCOLS_DIR / Path(previous_filename).name
-        try:
-            previous_path.unlink(missing_ok=True)
-        except PermissionError:
-            SERVER_LOG.warning("Previous generated protocol remains locked report=%s file=%s",
-                               safe_report, previous_path.name)
+    # N09: prior committed versions remain bound by their existing history.
+    # Only the current operation's unregistered files may be removed by the
+    # outer transaction scope; regeneration never deletes an older document.
     return {**gate, "filename": filename,
             "download_filename": download_filename,
             "download_url": "/api/protocol/files/" + urllib.parse.quote(filename),
@@ -13198,16 +13250,13 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/api/protocol/files/"):
             filename = urllib.parse.unquote(parsed.path[len("/api/protocol/files/"):])
-            protocols_dir = PROTOCOLS_DIR
-            target = (protocols_dir / filename).resolve()
-            if not target.is_relative_to(protocols_dir) or '_formed' in target.relative_to(protocols_dir).parts:
-                return self.send_json({'error':'Використайте посилання чинного сформованого протоколу'},404)
-            if protocols_dir not in target.parents or not target.is_file():
-                return self.send_error(404)
-            raw = target.read_bytes()
+            try:
+                raw = _current_violation_protocol_bytes(filename)
+            except (OSError,ValueError,RuntimeError):
+                return self.send_json({'error':'Немає актуального зареєстрованого документа'},404)
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-            download_name = _violation_protocol_download_filename(target.name)
+            download_name = _violation_protocol_download_filename(filename)
             self.send_header("Content-Disposition", "attachment; filename=protocol.docx; filename*=UTF-8''" + urllib.parse.quote(download_name, safe=''))
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
@@ -13243,7 +13292,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             return self.send_json(remarks_catalog(force=query.get("refresh") == ["1"],
                 include_inactive=self.auth_role == 'admin' and query.get('all') == ['1']))
         if nazk_v33.enabled() and parsed.path == '/api/nazk-refresh-required':
-            with db() as con: return self.send_json(nazk_v33.notice(con))
+            with db() as con:
+                return self.send_json({**nazk_v33.notice(con),'supplier_codes':sorted(nazk_v33.notice_snapshot(con))})
         if parsed.path == "/api/reference-status":
             refs = reference_status(DB_PATH)
             refs["nazk"]["manual_operation"] = scheduler_execution_snapshot("nazk_registry")
@@ -14232,10 +14282,10 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 payload=self.read_json()
                 if payload:raise ValueError('Дія не приймає template key, path або document context від клієнта')
                 schema=pqm_schema_metadata()
-                with db() as con:
+                with formed_protocols.generation_files(DB_PATH,PROTOCOLS_DIR,GENERATED_DOCUMENTS_DIR) as files, db() as con:
                     con.execute('BEGIN IMMEDIATE')
                     item=operational_tasks.detail(con,generate_request.group(1))
-                    document=task_documents.generate(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user)
+                    document=task_documents.generate(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user,files=files)
                     docs=task_documents.documents(con,item['id'])
                     event=dict(con.execute('SELECT * FROM operational_task_events WHERE task_id=? ORDER BY id DESC LIMIT 1',(item['id'],)).fetchone())
                     event['metadata']=json.loads(event['metadata'])
@@ -14248,10 +14298,10 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 payload=self.read_json()
                 if payload:raise ValueError('Дія не приймає template key, path або document context від клієнта')
                 schema=pqm_schema_metadata()
-                with db() as con:
+                with formed_protocols.generation_files(DB_PATH,PROTOCOLS_DIR,GENERATED_DOCUMENTS_DIR) as files, db() as con:
                     con.execute('BEGIN IMMEDIATE')
                     item=operational_tasks.detail(con,generate_authority.group(1))
-                    document=task_documents.generate_authority(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user)
+                    document=task_documents.generate_authority(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user,files=files)
                     docs=task_documents.documents(con,item['id'])
                     event=dict(con.execute('SELECT * FROM operational_task_events WHERE task_id=? ORDER BY id DESC LIMIT 1',(item['id'],)).fetchone())
                     event['metadata']=json.loads(event['metadata'])
@@ -14264,12 +14314,12 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 payload=self.read_json()
                 if payload:raise ValueError('Дія не приймає template key, path або document context від клієнта')
                 schema=pqm_schema_metadata()
-                with db() as con:
+                with formed_protocols.generation_files(DB_PATH,PROTOCOLS_DIR,GENERATED_DOCUMENTS_DIR) as files, db() as con:
                     con.execute('BEGIN IMMEDIATE')
                     item=operational_tasks.detail(con,generate_amcu.group(1))
                     termination=generate_amcu.group(2)=='termination-exclusion-protocol'
                     generator=task_documents.generate_termination if termination else task_documents.generate_amcu
-                    document=generator(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user)
+                    document=generator(con,item,schema,GENERATED_DOCUMENTS_DIR,self.auth_user,files=files)
                     docs=[doc for doc in task_documents.documents(con,item['id'])
                           if doc['document_type']==(task_documents.TERMINATION_PROTOCOL_KEY if termination else task_documents.AMCU_PROTOCOL_KEY)]
                     event=dict(con.execute('SELECT * FROM operational_task_events WHERE task_id=? ORDER BY id DESC LIMIT 1',(item['id'],)).fetchone())
@@ -14291,7 +14341,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         if historical_proof:
             try:
                 with db() as con:
-                    result = nazk_v33.clarify_historical_evidence(con,historical_proof.group(1),self.read_json(),self.auth_user)
+                    result = nazk_v33.clarify_historical_evidence(con,historical_proof.group(1),self.read_json(),self.auth_user,
+                        reconcile_related=bool(self.auth_access['permissions'].get('tasks.manage')))
                 return self.send_json(result)
             except ValueError as exc:return self.send_json({'error':str(exc)},400)
         coverage_preview = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/proof-coverage", parsed.path)
@@ -14517,7 +14568,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             report_id = urllib.parse.unquote(parsed.path[len("/api/violation-reports/"):-len("/protocol/generate")]).rstrip("/")
             payload = self.read_json()
             try:
-                return self.send_json(generate_violation_protocol(report_id, payload, self.auth_user))
+                with formed_protocols.generation_files(DB_PATH,PROTOCOLS_DIR,GENERATED_DOCUMENTS_DIR) as files:
+                    result=generate_violation_protocol(report_id,payload,self.auth_user,files=files)
+                return self.send_json(result)
             except DeclensionValidationError as exc:
                 return self.send_json(exc.payload(), 422)
             except ProtocolContextValidationError as exc:

@@ -1045,3 +1045,17 @@ html[data-theme="dark"] #suppliersView :is(.supplier-registry-check,#supplierReg
 #googleReaderDialog .google-reader-field-totals{font-size:11px;margin:0}
 #googleReaderDialog .google-reader-pages{margin:5px 0 0}
 #googleReaderDialog :is(#googleReaderPhase,#googleReaderLastSuccess){margin:2px 0}
+
+/* V33.2-R2: page-local inline error states; no table geometry changes. */
+.save-state[data-inline-state="error"],.save-state[data-inline-state="conflict"]{color:var(--red)}
+.save-state[data-inline-state="error"] i,.save-state[data-inline-state="conflict"] i{background:var(--red)}
+.save-state[data-inline-state="unknown"],.save-state[data-inline-state="draft"]{color:var(--amber)}
+.save-state[data-inline-state="unknown"] i,.save-state[data-inline-state="draft"] i{background:var(--amber)}
+.save-state[data-inline-state]{cursor:pointer}
+.cell-inline-draft{box-shadow:inset 0 0 0 2px var(--amber)}
+.cell-inline-draft[data-inline-state="error"],.cell-inline-draft[data-inline-state="conflict"]{box-shadow:inset 0 0 0 2px var(--red)}
+.inline-save-popover{position:fixed;inset:70px 16px auto auto;margin:0;width:min(360px,calc(100vw - 32px));max-height:60vh;overflow:auto;padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.inline-save-popover section+section{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.inline-save-popover p{margin:6px 0;overflow-wrap:anywhere}
+.inline-save-popover section>div{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:1250px){.applications-toolbar .save-state[data-inline-state]:not([data-inline-state="saved"]){display:flex;flex:0 0 9px}}

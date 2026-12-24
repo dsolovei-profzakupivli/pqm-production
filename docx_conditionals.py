@@ -258,7 +258,7 @@ def plan(root, fields, document_type, *, validate_scalars=True):
     return blocks, scalars
 
 
-def render_conditionals(source, output, context, fields, document_type):
+def render_conditionals(source, output, context, fields, document_type, *, files=None):
     """Apply the canonical conditional grammar while retaining legacy scalars.
 
     This is the migration bridge for approved DOCX templates whose scalar
@@ -291,7 +291,7 @@ def render_conditionals(source, output, context, fields, document_type):
             if not len(cell) or etree.QName(cell[-1]).localname != 'p':
                 cell.append(etree.Element('{'+NS['w']+'}p'))
     output.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp = tempfile.mkstemp(suffix='.docx', dir=output.parent)
+    fd, temp = files.tempfile(output) if files else tempfile.mkstemp(suffix='.docx', dir=output.parent)
     os.close(fd)
     try:
         with ZipFile(temp, 'w') as archive:
@@ -303,9 +303,10 @@ def render_conditionals(source, output, context, fields, document_type):
                     if root is not None and etree.tostring(root) != original_trees[info.filename]
                     else raw,
                 )
-        os.replace(temp, output)
+        if files: files.publish(temp,output)
+        else: os.replace(temp, output)
     finally:
-        if os.path.exists(temp):
+        if not files and os.path.exists(temp):
             os.unlink(temp)
     return output
 
@@ -340,7 +341,7 @@ def retained_scalar_keys(source, fields, document_type, context):
     return keys
 
 
-def render(source, output, context, fields, document_type, aliases=None):
+def render(source, output, context, fields, document_type, aliases=None, *, files=None):
     """Flat canonical context; validate everything before atomic output creation."""
     source, output = Path(source), Path(output)
     if source.resolve() == output.resolve():
@@ -413,7 +414,7 @@ def render(source, output, context, fields, document_type, aliases=None):
             if not len(cell) or etree.QName(cell[-1]).localname != 'p':
                 cell.append(etree.Element('{'+NS['w']+'}p'))
     output.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp = tempfile.mkstemp(suffix='.docx', dir=output.parent)
+    fd, temp = files.tempfile(output) if files else tempfile.mkstemp(suffix='.docx', dir=output.parent)
     os.close(fd)
     try:
         with ZipFile(temp, 'w') as archive:
@@ -429,8 +430,9 @@ def render(source, output, context, fields, document_type, aliases=None):
                 if name in part_map:continue
                 info=ZipInfo(name);info.compress_type=ZIP_DEFLATED
                 archive.writestr(info,etree.tostring(root,xml_declaration=True,encoding='UTF-8',standalone=True))
-        os.replace(temp, output)
+        if files: files.publish(temp,output)
+        else: os.replace(temp, output)
     finally:
-        if os.path.exists(temp):
+        if not files and os.path.exists(temp):
             os.unlink(temp)
     return output

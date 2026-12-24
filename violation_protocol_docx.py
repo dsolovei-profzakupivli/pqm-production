@@ -843,6 +843,7 @@ def build_violation_protocol_docx(
     customer_documents: list[dict[str, Any]] | None = None,
     supplier_documents: list[dict[str, Any]] | None = None,
     flags: dict[str, bool] | None = None,
+    *, files=None,
 ) -> Path:
     """Create a protocol by editing a copy and atomically publishing it.
 
@@ -858,7 +859,9 @@ def build_violation_protocol_docx(
         raise ValueError(f"Невідомий або відсутній шаблон протоколу: {protocol_type}")
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output.with_name(f".{output.stem}.{uuid.uuid4().hex}.tmp.docx")
+    if files:
+        fd, name = files.tempfile(output); os.close(fd); temporary = Path(name)
+    else: temporary = output.with_name(f".{output.stem}.{uuid.uuid4().hex}.tmp.docx")
     try:
         document_type = template_catalog.RUNTIME_TYPES.get(protocol_type, protocol_type)
         render_conditionals(
@@ -870,6 +873,7 @@ def build_violation_protocol_docx(
             )},
             _condition_fields(),
             document_type,
+            files=files,
         )
         document = Document(temporary)
         if protocol_type != "decline_individual_review":
@@ -949,14 +953,16 @@ def build_violation_protocol_docx(
         unresolved = [p.text for p in _all_paragraphs(document) if "{{" in p.text or "}}" in p.text]
         if unresolved:
             raise ValueError("У DOCX залишилися незаповнені плейсхолдери")
+        if files: files.begin_write(temporary)
         document.save(temporary)
         try:
-            os.replace(temporary, output)
+            if files: files.publish(temporary,output)
+            else: os.replace(temporary, output)
         except PermissionError as exc:
             raise PermissionError(
                 f"Не вдалося оновити файл «{output.name}». "
                 "Закрийте його у Microsoft Word або іншій програмі та повторіть формування."
             ) from exc
     finally:
-        temporary.unlink(missing_ok=True)
+        if not files: temporary.unlink(missing_ok=True)
     return output

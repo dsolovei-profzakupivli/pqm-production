@@ -100,7 +100,7 @@ const PqmSupplierClassification = (() => {
         <div class="supplier-classification-manual" data-manual-present="${Boolean(manual)}"><dt>Ручне рішення</dt><dd>${manualLabel}</dd></div>
         <div class="supplier-classification-effective" data-classification-tone="${presentationState(data)}"><dt>Ефективний тип</dt><dd><span title="${esc(effective.registration_country_name||'')}">${esc(historyLabel(effective))}</span></dd></div>
         <div><dt>Підсумкова група</dt><dd>${esc(effective.google_group_label)}</dd></div>
-        <div><dt>Цільовий аркуш</dt><dd>${esc(effective.target_sheet || 'Не визначено')}</dd></div>
+        <div><dt>Цільовий аркуш</dt><dd>${esc(effective.subject_type==='nonexistent'?'Не підлягає синхронізації з Google':(effective.target_sheet || 'Не визначено'))}</dd></div>
         <div><dt>Ревізія</dt><dd>${Number(effective.revision)}</dd></div></dl>
         <p class="supplier-classification-reason"><strong>Причина автоматичної класифікації</strong><br>${esc(automatic.reason_label || 'Потрібна перевірка типу постачальника')}</p>
         ${allowed('classification') ? fields(effective.subject_type, effective.residency) : ''}
@@ -142,6 +142,7 @@ const PqmSupplierClassification = (() => {
     notify({ state: 'ready', classification: response?.item?.supplier_code === current.code ? response.classification : undefined });
     if (state === current && dialog.open) dialog.close();
     toast(message, 'success');
+    window.dispatchEvent(new CustomEvent('pqm:classification-applied',{detail:{code:current.code}}));
     statsSignature = '';
     invalidateRegistryStats();
     if (!$('#applicationsView').hidden) void loadRows();
@@ -240,7 +241,9 @@ const PqmSupplierClassification = (() => {
     action.className = 'ghost supplier-classification-action';
     const canEdit = allowed('classification');
     const label = compact && !canEdit ? 'Переглянути класифікацію' : 'Тип постачальника';
-    action.textContent = compact ? (canEdit ? '✎' : 'ⓘ') : label;
+    action.textContent = canEdit ? '✎' : 'ⓘ';
+    action.classList.add('pqm-icon-control');
+    action.title=label;action.setAttribute('aria-label',label);
     if (compact) {
       action.title = label;
       action.setAttribute('aria-label', label);

@@ -51,6 +51,63 @@
     if(!overflow&&box.classList.contains('is-expanded')){box.classList.remove('is-expanded');button.setAttribute('aria-expanded','false');button.textContent='Розгорнути'}
   }
   const compactResize=new ResizeObserver(entries=>entries.forEach(({target})=>measureCompact(target)));
+  // F21: reserve the actual viewport interval, including notices and service UI.
+  const viewportPanels=['edrMonitoringView','suppliersView','applicationsView','operationalTasksView','frameworkAnalyticsView','referencesView'];
+  const viewportObserved=new WeakSet();
+  const viewportResize=new ResizeObserver(()=>queueInstall());
+  function placeContextNotice(){
+    const notice=$('#nazkRefreshRequiredNotice');if(!notice)return;
+    const visible=id=>{const e=$('#'+id);return e&&!e.hidden?e:null};
+    const view=viewportPanels.map(visible).find(Boolean)||visible('historyView');
+    if(!view)return;
+    const host=view.id==='operationalTasksView'?$('#operationalHeadingActions'):view.id==='edrMonitoringView'?view.querySelector('.module-heading>div:first-child'):view.querySelector('.module-heading,.page-heading');
+    if(host&&notice.parentElement!==host){notice.open=false;host.prepend(notice);if(view.id!=='operationalTasksView')host.append(notice)}
+  }
+  function fitTableViewport(){
+    placeContextNotice();
+    const scale=Number(getComputedStyle(document.body).zoom)||1;
+    const banner=$('#sandboxWarning');
+    const bottom=banner?.getClientRects().length?Math.min(innerHeight,banner.getBoundingClientRect().top):innerHeight;
+    for(const id of viewportPanels){
+      const panel=$('#'+id);if(!panel||panel.hidden)continue;
+      if(id==='referencesView'&&!['referenceNazk','referenceAmcu'].some(key=>!$('#'+key)?.hidden)){
+        panel.removeAttribute('data-v332-viewport');panel.style.removeProperty('--pqm-table-available-height');continue;
+      }
+      panel.setAttribute('data-v332-viewport','');
+      panel.querySelectorAll('.table-card>.table-scroll,.supplier-table-card>.supplier-table-scroll,.data-module-table>.table-scroll,.reference-records-scroll').forEach((records,index)=>{
+        if(!records.id)records.id=`pqmTableRecords-${id}-${index}`;
+      });
+      const height=Math.max(0,(bottom-panel.getBoundingClientRect().top)/scale)+'px';
+      if(panel.style.getPropertyValue('--pqm-table-available-height')!==height)panel.style.setProperty('--pqm-table-available-height',height);
+      for(const node of [panel,...panel.children,banner,$('.topbar'),$('#nazkRefreshRequiredNotice')]){
+        if(node&&!viewportObserved.has(node)){viewportObserved.add(node);viewportResize.observe(node)}
+      }
+    }
+  }
+  function installTableText(){
+    document.querySelectorAll('#edrMonitoringView:not([hidden]) [data-edr-column="supplier_name"]').forEach(cell=>{
+      const chip=cell.querySelector(':scope>.manual-classification-chip'),action=cell.querySelector(':scope>.supplier-classification-action');
+      if(chip&&action){const line=document.createElement('span');line.className='pqm-edr-type-line';chip.before(line);line.append(chip,action)}
+    });
+    document.querySelectorAll('main[data-v332-viewport]:not([hidden]) tbody').forEach(body=>{
+      if(!body.getClientRects().length)return;
+      const walk=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),nodes=[];
+      while(walk.nextNode()){
+        const node=walk.currentNode,parent=node.parentElement;
+        if(node.textContent.trim().length>32&&['TD','STRONG','A','DIV','SPAN','SMALL'].includes(parent.tagName)&&!parent.closest('.pqm-expandable,button,summary')){
+          const range=document.createRange();range.selectNodeContents(node);
+          const line=parseFloat(getComputedStyle(parent).lineHeight)||parseFloat(getComputedStyle(parent).fontSize)*1.4;
+          if(range.getBoundingClientRect().height>line*3+1)nodes.push(node);
+        }
+      }
+      for(const text of nodes){
+        const parent=text.parentElement,anchor=parent.closest('a'),unit=anchor&&anchor.textContent.trim()===text.textContent.trim()?anchor:text;
+        const wrap=document.createElement('span'),content=document.createElement('span'),toggle=document.createElement('button');
+        wrap.className='pqm-expandable';content.className='pqm-expandable-text';toggle.type='button';toggle.className='pqm-expand-toggle';toggle.hidden=true;toggle.textContent='Розгорнути';toggle.setAttribute('aria-expanded','false');
+        unit.before(wrap);content.append(unit);wrap.append(content,toggle);
+      }
+    });
+  }
   function installCompactText(){
     for(const text of compactObserved){if(!text.isConnected){compactResize.unobserve(text);compactObserved.delete(text)}}
     document.querySelectorAll('.pqm-expandable-text').forEach(text=>{
@@ -59,12 +116,15 @@
         const box=text.parentElement,button=box.querySelector('.pqm-expand-toggle');
         if(!text.id)text.id='pqm-compact-text-'+(++compactTextId);
         button.setAttribute('aria-controls',text.id);
-        button.onclick=()=>{const expanded=box.classList.toggle('is-expanded');button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Згорнути':'Розгорнути'};
+        button.onclick=event=>{event.stopPropagation();const expanded=box.classList.toggle('is-expanded');button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Згорнути':'Розгорнути'};
+        button.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')event.stopPropagation()};
       }
       measureCompact(text);
     });
   }
   function install(){
+    fitTableViewport();
+    installTableText();
     installCompactText();
     paintStatusCards();
     const history=$('#historyView');if(history&&!history.hidden){const scale=Number(getComputedStyle(document.body).zoom)||1;const height=Math.max(240,(innerHeight-history.getBoundingClientRect().top-36)/scale)+'px';if(history.style.height!==height)history.style.height=height}
@@ -73,8 +133,10 @@
       const header=dialog.querySelector('header');if(header&&typeof installViewportDrag==='function')installViewportDrag(dialog,dialog,header);
     });
   }
-  install();let queued=false;
-  new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;install()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
+  let queued=false;
+  function queueInstall(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;install()})}
+  install();
+  new MutationObserver(queueInstall).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
   window.addEventListener('resize',install);
   document.fonts?.ready.then(install);
 })();

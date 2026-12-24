@@ -107,6 +107,8 @@ def states(con,codes):
     for table in ('submissions','registry_contracts'):
         for part in chunks(codes):
             known.update(r[0] for r in con.execute(f"SELECT DISTINCT supplier_code FROM {table} WHERE supplier_code IN ({','.join('?' for _ in part)})",part))
+    suspect={code for code,value in automatic.items() if not str(value.get('classification_source')or'').startswith('submissions/') or value.get('classification_reason')=='identifier_text_conflict'}
+    legacy_variants=({r[0].strip(' ') for r in con.execute("SELECT DISTINCT supplier_code FROM submissions WHERE supplier_code<>TRIM(supplier_code)") if isinstance(r[0],str) and r[0].strip(' ') in suspect} if suspect else set())
     output={}
     for code in codes:
         profile=profiles.get(code,{})
@@ -120,9 +122,9 @@ def states(con,codes):
         values['L']=text(verification.get('verification_officer_raw') or profile.get('edr_officer'))
         route={key:effective.get(key) for key in ('target_sheet','google_sheet_group','manual_classification_revision','classification_source','classification_status')}
         guard={'values':values,'route':route,'manager':{k:manager.get(k) for k in ('id','manager_name','updated_at','source')},
-               'event':event,'history':history.get(code,[]),'known':code in known}
+               'event':event,'history':history.get(code,[]),'known':code in known,'identity_variants':code in legacy_variants}
         output[code]={'profile':profile,'values':values,'manager':manager,'route':route,
-                      'history':history.get(code,[]),'known':code in known,'guard':digest(guard)}
+                      'history':history.get(code,[]),'known':code in known,'classification':effective,'identity_error':bool(code in legacy_variants and effective.get('automatic_classification_reason') in ('country_missing_or_unknown','identifier_not_literal_text','identifier_text_conflict')),'guard':digest(guard)}
     return output
 
 def source_rows(source):
@@ -181,9 +183,20 @@ def plan_row(row,state,officer_identity=None):
     if not state['known']: item['status']='unusable';item['reason']='Код не зіставлено з постачальником PQM';return item
     if row['error']: conflict('B',row['error'])
     if row['duplicate']: conflict('B','Неоднозначний код: повтор у робочих аркушах')
-    if state['route']['target_sheet']!=row['sheet']: conflict('B','Аркуш не відповідає підсумковій класифікації постачальника')
+    effective=state.get('classification') or {}
+    item['classification_context']={key:effective.get(key) for key in ('entity_type','automatic_entity_type','automatic_subject_nature','classification_status','classification_source','google_sheet_group','target_sheet')}
+    item['classification_context']['actual_sheet']=row['sheet']
+    if state.get('identity_error'):
+        conflict('B','Ідентифікатор має інший історичний текстовий ключ у заявках; потрібна адресна перевірка, дані не об’єднано')
+        item['classification_context']['reason_code']='historical_identifier_variant'
+    elif state['route']['target_sheet']!=row['sheet']:
+        group=effective.get('google_sheet_group')
+        reason='Категорія не має цільового аркуша Google' if group=='nonexistent' else 'Класифікацію постачальника не визначено' if not state['route']['target_sheet'] else 'Аркуш не відповідає підсумковій класифікації постачальника'
+        conflict('B',reason)
+        item['classification_context']['reason_code']='no_target_sheet' if group=='nonexistent' else 'classification_unresolved' if not state['route']['target_sheet'] else 'sheet_mismatch'
     newdate=date_info(row['values']['I']);olddate=date_info(old['I']);priority=relation(newdate,olddate)
     item['verification_precision']={'pqm':olddate['known'],'google':newdate['known']}
+    item['verification_dates']={'pqm':olddate.get('stamp',''),'google':newdate.get('stamp','')}
     if newdate['kind']=='invalid': conflict('I','Некоректна дата перевірки Google')
     if olddate['kind']=='invalid': conflict('I','Неможливо підтвердити поточну дату перевірки PQM')
     try: values['E']=edr.canonical_edr_status(values['E'])
@@ -462,9 +475,18 @@ def conflicts_xlsx(plan):
         for cell in tab[tab.max_row]:
             cell.data_type='s';cell.alignment=Alignment(vertical='top',wrap_text=True)
         tab.cell(tab.max_row,1).number_format='@'
+        context=item.get('classification_context') or {}
+        if context:
+            tab.cell(tab.max_row,6).value=values[5]+' · Фактичний аркуш: '+str(context.get('actual_sheet') or '∅')+'; автоматичний тип: '+str(context.get('automatic_entity_type') or '∅')+'; підсумковий тип: '+str(context.get('entity_type') or '∅')+'; група: '+str(context.get('google_sheet_group') or '∅')+'; очікуваний аркуш: '+str(context.get('target_sheet') or 'немає')
+        if values[2]==LABELS['I']:
+            for column,side in ((4,'pqm'),(5,'google')):
+                value=(item.get('verification_dates') or {}).get(side)
+                if value:
+                    parsed=datetime.fromisoformat(value)
+                    tab.cell(tab.max_row,column).value=parsed.strftime('%d.%m.%Y, %H:%M') if (item.get('verification_precision') or {}).get(side) else parsed.strftime('%d.%m.%Y')
         url=values[-1]
         if url.startswith('https://docs.google.com/spreadsheets/'):
-            tab.cell(tab.max_row,7).hyperlink=url;tab.cell(tab.max_row,7).style='Hyperlink'
+            tab.cell(tab.max_row,7).value='Відкрити рядок';tab.cell(tab.max_row,7).hyperlink=url;tab.cell(tab.max_row,7).style='Hyperlink'
     for cell in tab[1]:cell.font=Font(bold=True)
     for key,width in zip('ABCDEFGHI',(18,38,28,38,38,55,48,38,38)):tab.column_dimensions[key].width=width
     tab.freeze_panes='A2';tab.auto_filter.ref=tab.dimensions

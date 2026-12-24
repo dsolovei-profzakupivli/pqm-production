@@ -212,6 +212,15 @@ def get(con: sqlite3.Connection, check_id: int) -> dict:
            ORDER BY recorded_at DESC,id DESC""", (check_id,)
     )]
     for evidence in result["evidence"]:
+        processed = con.execute("SELECT event_at,event_by,details_json FROM supplier_nazk_check_events WHERE check_id=? AND event_type='information_processed_v332' AND json_extract(details_json,'$.evidence_id')=? ORDER BY id DESC LIMIT 1", (check_id, evidence['id'])).fetchone()
+        evidence['processing'] = ({**json.loads(processed['details_json']).get('information', {}), 'processed_at': processed['event_at'], 'processed_by': processed['event_by']} if processed else {})
+        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nazk_v33_proofs'").fetchone():
+            evidence['proofs'] = [dict(r) for r in con.execute('SELECT id,kind,certificate_date,source_id,fingerprint FROM nazk_v33_proofs WHERE evidence_id=? ORDER BY id', (evidence['id'],))]
+            import nazk_v33
+            facts = nazk_v33.check_records(con, check_id) or result['registry_records']
+            evidence['covered_source_ids'] = [str(r['source_id']) for r in facts if any(nazk_v33.proof_covers(p,r) for p in evidence['proofs'])]
+        else:
+            evidence['proofs'] = []
         evidence["source_response_id"] = evidence.get("legacy_task_response_id")
         evidence["provenance"] = {
             "canonical_evidence_id": evidence.get("id"),

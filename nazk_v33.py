@@ -328,7 +328,7 @@ def historical_context(con, task_id):
             'records': [{**r, 'fact_fingerprint': fingerprint(r)} for r in records]}
 
 
-def clarify_historical_evidence(con, task_id, payload, actor):
+def clarify_historical_evidence(con, task_id, payload, actor, *, reconcile_related=False):
     """Protected append-only supplement. Caller enforces admin correction permission."""
     if not isinstance(payload,dict):
         raise ValueError('Потрібен об’єкт параметрів уточнення')
@@ -342,9 +342,14 @@ def clarify_historical_evidence(con, task_id, payload, actor):
         raise ValueError('Дані змінилися. Оновіть картку перед уточненням.')
     ident = tax(payload.get('historical_tax_id'))
     reason = str(payload.get('reason') or '').strip()
-    if (not ident or len(set(ident)) == 1 or payload.get('identity_verified') is not True
-            or payload.get('same_person_confirmed') is not True or not reason or len(reason) > 2000):
-        raise ValueError('Документально підтвердьте ту саму історичну особу, РНОКПП та підставу уточнення')
+    if not ident or len(set(ident)) == 1:
+        raise ValueError('Зазначте коректний історичний РНОКПП')
+    if payload.get('same_person_confirmed') is not True:
+        raise ValueError('Підтвердьте ту саму історично перевірену особу')
+    if payload.get('identity_verified') is not True:
+        raise ValueError('Підтвердьте РНОКПП, належність документа та його реквізити')
+    if not reason or len(reason) > 2000:
+        raise ValueError('Зазначте підставу уточнення (до 2000 символів)')
     if any(key!=ident for key in proof_identity_keys(con,context['check_id'])):
         raise ValueError('Для зміни особи раніше підтверджених доказів спочатку виконайте захищену адміністративну корекцію РНОКПП')
     evidence_id = payload.get('original_evidence_id')
@@ -404,7 +409,38 @@ def clarify_historical_evidence(con, task_id, payload, actor):
     import operational_tasks as ops
     ops._event(con, task_id, 'historical_evidence_clarified', actor, metadata=details)
     con.execute('UPDATE operational_tasks SET version=version+1,updated_at=? WHERE id=?', (now(), task_id))
+    if reconcile_related:
+        reconcile_historical_task(con, context['check_id'], actor)
     return ops.detail(con, task_id)
+
+
+def reconcile_historical_task(con, origin_check_id, actor):
+    """Only fully covered same-person live tasks; no registry job or new cycle."""
+    import operational_tasks as ops
+    origin = dict(con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?', (origin_check_id,)).fetchone())
+    current = manager(con, origin['supplier_code'])
+    if not current or not trusted_tax(current) or not same_person(origin, current, con):
+        return
+    for raw in list(con.execute("SELECT * FROM operational_tasks WHERE supplier_code=? AND task_type='nazk_check' AND status NOT IN ('completed','cancelled')", (origin['supplier_code'],))):
+        task = dict(raw); context = json.loads(task['source_context']); cid = context.get('nazk_check_id')
+        if cid == origin_check_id or context.get('identity_review_required'):
+            continue
+        row = con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?', (cid,)).fetchone()
+        if not row or not same_person(dict(row), current, con):
+            continue
+        records = {str(r['source_id']): r for r in check_records(con, cid)}
+        records.update({str(r['source_id']): r for r in matches(con, current['manager_name'])})
+        if not records:
+            continue
+        covered = coverage(con, origin['supplier_code'], current, list(records.values()))
+        prior = historical_coverage(con, covered, cid, task['created_at'])
+        if not prior or not any(x['check_id'] == origin_check_id for refs in prior['records'].values() for x in refs):
+            continue
+        context.update(historical_coverage=prior, nazk_uncovered_record_ids=[])
+        con.execute('UPDATE operational_tasks SET source_context=?,resolution_text=? WHERE id=? AND version=?',
+                    (packed(context), 'Покрито належним історичним доказом', task['id'], task['version']))
+        transition_task(con, task, 'cancelled', 'covered_by_historical_evidence', actor)
+        event(con, cid, 'cycle_covered_by_historical_evidence', actor, prior)
 
 
 def preview_coverage(con, task_id, payload):
@@ -706,6 +742,100 @@ def require_refuted(con, check_id):
         raise ValueError('Не всі записи належно спростовані: ' + ', '.join(uncovered))
     capture(con, check_id, list(records.values()))
     return covered
+
+
+def record_information(con, task_id, payload, actor, evidence_id=None):
+    """One canonical document + processing event; task completion stays explicit."""
+    import operational_tasks as ops
+    import nazk_evidence
+    if not con.in_transaction:
+        con.execute('BEGIN IMMEDIATE')
+    task = ops.detail(con, task_id)
+    if task['task_type'] != 'nazk_check' or task['status'] in ops.TERMINAL:
+        raise ValueError('Завершений цикл доступний лише для перегляду та захищеного уточнення')
+    if payload.get('expected_version') != task['version']:
+        raise ValueError('Картка змінилася; оновіть дані перед збереженням')
+    source = payload.get('information_source')
+    result = payload.get('information_result')
+    if source not in ('certificate', 'nazk_reply', 'court_review', 'other'):
+        raise ValueError('Оберіть джерело інформації')
+    if payload.get('source') not in ('supplier', 'nazk', 'other'):
+        raise ValueError('Зазначте, ким надано документ')
+    if result not in ('neutral', 'refutes', 'confirms', 'insufficient'):
+        raise ValueError('Оберіть результат опрацювання')
+    cid = task['nazk_check_id']
+    current = manager(con, task['supplier_code'])
+    check = dict(con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?', (cid,)).fetchone())
+    if (not same_person(check, current, con) or not task.get('task_person_is_current')
+            or payload.get('expected_manager_id') != current['id']
+            or payload.get('expected_tax_id') != (check.get('person_tax_id') or '')
+            or payload.get('expected_manager_tax_id') != (current.get('manager_tax_id') or '')):
+        raise ValueError('Дані особи змінилися; перегляньте картку повторно')
+    selected = payload.get('record_ids') or []
+    if not isinstance(selected, list) or any(not isinstance(i, str) for i in selected):
+        raise ValueError('Некоректний перелік записів НАЗК')
+    records = {str(r['source_id']): r for r in matches(con, current['manager_name'])}
+    if not set(selected).issubset(records):
+        raise ValueError('Запис не належить поточній перевірці')
+    information = {'information_source': source, 'information_result': result,
+                   'certificate_date': str(payload.get('certificate_date') or ''),
+                   'record_ids': sorted(set(selected)), 'court_case_number': str(payload.get('court_case_number') or ''),
+                   'proof_kind': 'certificate' if source == 'certificate' else 'person_mismatch'}
+    old = None
+    if evidence_id is not None:
+        row = con.execute('SELECT * FROM supplier_nazk_check_evidence WHERE id=? AND check_id=?', (evidence_id, cid)).fetchone()
+        if not row:
+            raise KeyError(evidence_id)
+        old = dict(row)
+    values = {k: str(payload.get(k) or '').strip() for k in ('source', 'response_date', 'incoming_number', 'reference_url', 'document_reference', 'summary', 'comment')}
+    if values['reference_url'] and not re.fullmatch(r'https?://[^\s]+', values['reference_url']):
+        raise ValueError('Зазначте коректне HTTP(S) посилання на документ')
+    # A legacy received-at date is not the issue date of a certificate.
+    if old and source == 'certificate':
+        values['response_date'] = old['evidence_date'] or ''
+    supporting = payload.get('supporting_documents', [])
+    if not isinstance(supporting, list) or len(supporting) > 100:
+        raise ValueError('Некоректний перелік документів висновку')
+    documents = [{'kind': {'certificate':'certificate','nazk_reply':'nazk_reply','court_review':'court_decision','other':'other'}[source],
+                  'date': information['certificate_date'] if source == 'certificate' else values['response_date'],
+                  'number': values['incoming_number'], 'url': values['reference_url']}]
+    for document in supporting:
+        if not isinstance(document, dict) or set(document) != {'kind','date','number','url'}:
+            raise ValueError('Зазначте вид, дату, номер та URL додаткового документа')
+        if any(not isinstance(document[k],str) for k in document):
+            raise ValueError('Реквізити документа мають бути текстом')
+        doc={k:value.strip() for k,value in document.items()}
+        if (doc['kind'] not in ('certificate','nazk_reply','court_decision','mvs_extract','other')
+                or not re.fullmatch(r'https?://[^\s]+', doc['url']) or len(doc['url'])>4000
+                or len(doc['number'])>500 or (doc['date'] and not day(doc['date']))):
+            raise ValueError('Перевірте вид, фактичну дату, номер і HTTP(S) URL додаткового документа')
+        if doc not in documents:
+            documents.append(doc)
+    information['documents'] = documents
+    data = {**payload, **values, 'proof_kind': information['proof_kind'], 'evidence_type': source}
+    previous = con.execute("SELECT details_json FROM supplier_nazk_check_events WHERE check_id=? AND event_type='information_processed_v332' AND json_extract(details_json,'$.evidence_id')=? ORDER BY id DESC LIMIT 1", (cid, evidence_id)).fetchone() if old else None
+    mapping = {'source':'source','response_date':'evidence_date','incoming_number':'document_number','reference_url':'evidence_url','document_reference':'uploaded_document_name','summary':'short_summary','comment':'comment','information_result':'information_result'}
+    if old and previous and json.loads(previous[0]).get('information') == information and all(str(old.get(v) or '') == str(data.get(k) or '') for k,v in mapping.items()):
+        return task
+    if result == 'refutes':
+        if payload.get('document_verified') is not True or payload.get('identity_verified') is not True:
+            raise ValueError('Свідомо підтвердьте особу, належність документа та результат опрацювання')
+        if source == 'certificate' and (not day(payload.get('certificate_date')) or not values['incoming_number']):
+            raise ValueError('Зазначте фактичну дату видачі та номер довідки НАЗК')
+        if source != 'certificate' and (not selected or not values['comment']):
+            raise ValueError('Оберіть конкретні записи та зазначте обґрунтування')
+    if old:
+        before, after = nazk_evidence.update_evidence(con, cid, evidence_id, data, actor)
+    else:
+        evidence_id = nazk_evidence.add_evidence(con, cid, data, actor, post_close=False, source_task_id=task_id)
+        before = None
+    if result == 'refutes':
+        capture(con, cid, list(records.values()))
+        add_proof(con, cid, data, actor, evidence_id)
+    event(con, cid, 'information_processed_v332', actor, {'evidence_id': evidence_id, 'information': information, 'before': before})
+    ops._event(con, task_id, 'response_information_edited' if old else 'response_received', actor, metadata={'evidence_id': evidence_id})
+    con.execute('UPDATE operational_tasks SET version=version+1,updated_at=? WHERE id=?', (now(), task_id))
+    return ops.detail(con, task_id)
 
 
 def record_response(con, task_id, payload, actor):

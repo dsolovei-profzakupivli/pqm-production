@@ -429,7 +429,7 @@ def amcu_readiness(con,item,schema):
     return result
 
 
-def generate_amcu(con,item,schema,storage,actor,_document_type=AMCU_PROTOCOL_KEY):
+def generate_amcu(con,item,schema,storage,actor,_document_type=AMCU_PROTOCOL_KEY,*,files=None):
     """Generate only the artifact/version; never completes the task or excludes a supplier."""
     key=_document_type
     config,fields,context,metadata=(prepared_termination if key==TERMINATION_PROTOCOL_KEY else prepared_amcu)(con,item,schema)
@@ -443,8 +443,10 @@ def generate_amcu(con,item,schema,storage,actor,_document_type=AMCU_PROTOCOL_KEY
       protocol_number=str(context['decision.number']))
     filename=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',filename).strip(' .')
     storage=Path(storage);storage_name=docid+'/'+filename;target=storage/storage_name
+    if files: target=files.reserve('task',docid,Path(storage_name))
     try:
-        render(source,target,context,fields,key,aliases=config.get('placeholder_aliases'))
+        render(source,target,context,fields,key,aliases=config.get('placeholder_aliases'),files=files)
+        if files: files.capture(target)
         if reference!=hashlib.sha256(source.read_bytes()).hexdigest():
             raise ValueError('Шаблон змінився під час generation. Повторіть дію.')
         con.execute('''INSERT INTO generated_documents
@@ -456,13 +458,15 @@ def generate_amcu(con,item,schema,storage,actor,_document_type=AMCU_PROTOCOL_KEY
            json.dumps(metadata,ensure_ascii=False)))
         operational_tasks._event(con,item['id'],key+'_generated',actor,
           metadata={'document_id':docid,'filename':filename,'template_reference':reference})
-    except Exception:
-        target.unlink(missing_ok=True);raise
+    except BaseException as primary:
+        if files: files.capture(target,primary)
+        else: target.unlink(missing_ok=True)
+        raise
     return public_document(con.execute('SELECT * FROM generated_documents WHERE id=?',(docid,)).fetchone())
 
 
-def generate_termination(con,item,schema,storage,actor):
-    return generate_amcu(con,item,schema,storage,actor,_document_type=TERMINATION_PROTOCOL_KEY)
+def generate_termination(con,item,schema,storage,actor,*,files=None):
+    return generate_amcu(con,item,schema,storage,actor,_document_type=TERMINATION_PROTOCOL_KEY,files=files)
 
 def _prepared_template(con,item,schema,document_type):
     config=template_runtime.registered(document_type)
@@ -499,7 +503,7 @@ def readiness(con,item,schema):
     result['authority_request']=authority
     return result
 
-def _generate_template(con,item,schema,storage,actor,document_type,event_type):
+def _generate_template(con,item,schema,storage,actor,document_type,event_type,*,files=None):
     """Caller holds BEGIN IMMEDIATE until commit, including task identity read."""
     config,fields,context,metadata=_prepared_template(con,item,schema,document_type)
     if document_type==AUTHORITY_KEY:
@@ -515,8 +519,10 @@ def _generate_template(con,item,schema,storage,actor,document_type,event_type):
     filename=config['output_name_pattern'].format(supplier_code=code,date=day,version=version)
     filename=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',filename).strip(' .')
     storage=Path(storage);storage_name=docid+'/'+filename;target=storage/storage_name
+    if files: target=files.reserve('task',docid,Path(storage_name))
     try:
-        render(source,target,context,fields,document_type)
+        render(source,target,context,fields,document_type,files=files)
+        if files: files.capture(target)
         if reference!=hashlib.sha256(source.read_bytes()).hexdigest():raise ValueError('Шаблон змінився під час generation. Повторіть дію.')
         con.execute('''INSERT INTO generated_documents
           (id,task_id,supplier_code,document_type,template_key,template_reference,filename,storage_name,
@@ -526,17 +532,18 @@ def _generate_template(con,item,schema,storage,actor,document_type,event_type):
              config['generation_provider'],'generated',day,version,hashlib.sha256(target.read_bytes()).hexdigest(),
              json.dumps(metadata,ensure_ascii=False)))
         operational_tasks._event(con,item['id'],event_type,actor,metadata={'document_id':docid,'filename':filename,'template_reference':reference})
-    except Exception:
-        target.unlink(missing_ok=True)
+    except BaseException as primary:
+        if files: files.capture(target,primary)
+        else: target.unlink(missing_ok=True)
         raise
     row=con.execute('SELECT * FROM generated_documents WHERE id=?',(docid,)).fetchone()
     return public_document(row)
 
-def generate(con,item,schema,storage,actor):
-    return _generate_template(con,item,schema,storage,actor,KEY,'supplier_request_generated')
+def generate(con,item,schema,storage,actor,*,files=None):
+    return _generate_template(con,item,schema,storage,actor,KEY,'supplier_request_generated',files=files)
 
-def generate_authority(con,item,schema,storage,actor):
-    return _generate_template(con,item,schema,storage,actor,AUTHORITY_KEY,'nazk_authority_request_generated')
+def generate_authority(con,item,schema,storage,actor,*,files=None):
+    return _generate_template(con,item,schema,storage,actor,AUTHORITY_KEY,'nazk_authority_request_generated',files=files)
 
 def download(con,task_id,doc_id,storage):
     row=con.execute('SELECT * FROM generated_documents WHERE id=? AND task_id=?',(doc_id,task_id)).fetchone()

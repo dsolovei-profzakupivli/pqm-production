@@ -698,7 +698,7 @@ def list_registry(db_path, source, query):
     q = (query.get("search", [""])[0] or "").strip()
     page = max(1, int(query.get("page", [1])[0])); size = min(200, max(1, int(query.get("size", [50])[0])))
     table = "nazk_registry" if source == "nazk" else "amcu_registry"
-    cols = "full_name,offense_name,court_case_number,sentence_date,punishment_start,decision_url,punishment,raw_json" if source == "nazk" else """offender_name,offender_code,decision_no,decision_date,authority,court_case_no,
+    cols = "source_id,full_name,offense_name,court_case_number,sentence_date,punishment_start,decision_url,punishment,raw_json" if source == "nazk" else """offender_name,offender_code,decision_no,decision_date,authority,court_case_no,
       EXISTS(SELECT 1 FROM supplier_registry_summary srs WHERE srs.supplier_code=amcu_registry.offender_code) in_supplier_registry,
       COALESCE((SELECT MAX(srs.active_count) FROM supplier_registry_summary srs WHERE srs.supplier_code=amcu_registry.offender_code),0) active_qualifications,
       EXISTS(SELECT 1 FROM submissions s WHERE s.supplier_code=amcu_registry.offender_code) has_application"""

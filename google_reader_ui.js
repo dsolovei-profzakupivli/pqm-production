@@ -8,6 +8,7 @@
   const number = value => Number(value || 0).toLocaleString('uk-UA');
   const phases = {idle:'Сформуйте Preview обраного аркуша.',loading:'Читання всього аркуша Google Sheets…',ready:'Preview готовий. Перегляньте зміни перед підтвердженням.',applying:'Застосування погодженого плану…',completed:'Apply завершено.',failed:'Операція завершилася помилкою. Підтверджені результати збережено.',canceled:'Preview скасовано.'};
   let current = {phase:'idle'}, page = 1, timer, generation = 0;
+  const readbackCycles=new Set();
   const sheet = () => byId('googleReaderSheet').value;
   const payload = () => ({sheet:sheet(),cycle_id:current.cycle_id,preview_revision:current.revision});
   const post = (path, body) => request(`${API}/supplier-edr-sync${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -16,14 +17,16 @@
     return `${formatReaderDate(value.at)} · успішно ${number(value.successful)}; оновлено ${number(value.updated)}; без змін ${number(value.unchanged)}; конфлікти ${number(value.conflicts)}; застарілі ${number(value.skipped_stale)}`;
   }
   function formatReaderDate(value,known) {
-    const raw=String(value||'');if(!raw)return '∅';
-    const day=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if(day)return `${day[3]}.${day[2]}.${day[1]}`;
-    const date=new Date(raw);if(!Number.isFinite(date.getTime()))return raw;
-    if(known===false)return new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',year:'numeric'}).format(date);
-    const text=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date);
-    const millis=raw.match(/\.([0-9]+)(?:Z|[+-]\d{2}:\d{2})?$/);
-    return text+(millis?` · мілісекунди .${millis[1]}`:'');
+    const raw=String(value??'');if(!raw)return '∅';
+    const day=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(day)return `${day[3]}.${day[2]}.${day[1]}`;
+    const uk=raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(uk)return raw;
+    const serial=/^[0-9]+(?:\.[0-9]+)?$/.test(raw)&&Number(raw)>=2&&Number(raw)<=2958465;
+    if(/^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(raw)&&!serial)return 'Дата не визначена';
+    const date=serial?new Date(Date.UTC(1899,11,30)+Math.round(Number(raw)*86400000)):new Date(raw);
+    if(!Number.isFinite(date.getTime()))return 'Дата не визначена';
+    const timeZone=serial?'UTC':'Europe/Kyiv',options={timeZone,day:'2-digit',month:'2-digit',year:'numeric'};
+    if(known!==false&&(!serial||Number(raw)%1))Object.assign(options,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    return new Intl.DateTimeFormat('uk-UA',options).format(date);
   }
   function renderLast(sheets) {
     for (const [name,id] of [['ФОП','readerLastFop'],['ЮО','readerLastLegal']]) {
@@ -61,11 +64,13 @@
     byId('googleReaderPage').textContent=`${page} / ${pages} · ${number(items.length)} постачальників`;
     byId('googleReaderPrev').disabled=page<=1;byId('googleReaderNext').disabled=page>=pages;
     byId('googleReaderRows').innerHTML=items.slice((page-1)*20,page*20).map(item=>{
-      const valueText=(key,value,side)=>key==='I'?formatReaderDate(value,item.verification_precision?.[side]):value||'∅';
+      const valueText=(key,value,side)=>key==='I'?formatReaderDate(item.verification_dates?.[side]||value,item.verification_precision?.[side]):key==='J'?displayDateOnly(value)||'∅':value||'∅';
       const changes=Object.entries(item.changes||{}).map(([key,value])=>`<li><strong>${esc(labels[key]||key)}:</strong> <span title="${esc(item.before?.[key]||'')}">${esc(valueText(key,item.before?.[key],'pqm'))}</span> → <span title="${esc(value||'')}">${esc(valueText(key,value,'google'))}</span></li>`).join('');
-      const conflicts=(item.conflicts||[]).map(conflict=>`<li><strong>${esc(labels[conflict.field]||'Код / аркуш')}:</strong> ${esc(conflict.reason)}<br>PQM: <span title="${esc(conflict.pqm||'')}">${esc(valueText(conflict.field,conflict.pqm,'pqm'))}</span> · Google: <span title="${esc(conflict.google||'')}">${esc(valueText(conflict.field,conflict.google,'google'))}</span></li>`).join('');
+      const context=item.classification_context;
+      const classificationText=context?`Аркуш Google: ${context.actual_sheet||'∅'} · автоматичний тип: ${context.automatic_entity_type||'∅'} · підсумковий тип: ${context.entity_type||'∅'} · група: ${context.google_sheet_group||'∅'} · очікуваний аркуш: ${context.target_sheet||'немає'}`:'';
+      const conflicts=(item.conflicts||[]).map(conflict=>`<li><strong>${esc(labels[conflict.field]||'Код / аркуш')}:</strong> ${esc(conflict.reason)}${conflict.field==='B'&&context?`<br>${esc(classificationText)}`:'<br>PQM:'} <span title="${esc(conflict.pqm||'')}">${esc(conflict.field==='B'&&context?'':valueText(conflict.field,conflict.pqm,'pqm'))}</span>${conflict.field==='B'&&context?'':' · Google:'} <span title="${esc(conflict.google||'')}">${esc(conflict.field==='B'&&context?'':valueText(conflict.field,conflict.google,'google'))}</span></li>`).join('');
       const url=String(item.url||'');
-      return `<article class="google-reader-item"><header><strong>${esc(item.code)} · ${esc(item.name)}</strong><span>Preview · ${esc(states[item.status]||item.status)}</span></header><p class="google-reader-verification"><span title="${esc(item.before?.I||'')}">Перевірка PQM: ${esc(formatReaderDate(item.before?.I,item.verification_precision?.pqm))}</span> · <span title="${esc(item.source?.I||'')}">Google: ${esc(formatReaderDate(item.source?.I,item.verification_precision?.google))}</span></p>${outcomes.get(item.code)?`<p><strong>Apply:</strong> ${esc(outcomes.get(item.code))}</p>`:''}${changes||conflicts?`<p class="muted">${conflicts?'Виявлені розбіжності':current.result?'Погоджений Preview':'Заплановані зміни'}</p><ul>${changes}${conflicts}</ul>`:`<p>${esc(item.reason||'Бізнес-поля не потребують запису')}</p>`}${url.startsWith('https://docs.google.com/spreadsheets/')?`<a href="${esc(url)}" target="_blank" rel="noopener">Відкрити рядок Google Sheets</a>`:''}</article>`;
+      return `<article class="google-reader-item"><header><strong>${esc(item.code)} · ${esc(item.name)}</strong><span>Preview · ${esc(states[item.status]||item.status)}</span></header><p class="google-reader-verification"><span title="${esc(item.before?.I||'')}">Перевірка PQM: ${esc(formatReaderDate(item.verification_dates?.pqm||item.before?.I,item.verification_precision?.pqm))}</span> · <span title="${esc(item.source?.I||'')}">Google: ${esc(formatReaderDate(item.verification_dates?.google||item.raw_source?.I||item.source?.I,item.verification_precision?.google))}</span></p>${outcomes.get(item.code)?`<p><strong>Apply:</strong> ${esc(outcomes.get(item.code))}</p>`:''}${changes||conflicts?`<p class="muted">${conflicts?'Виявлені розбіжності':current.result?'Погоджений Preview':'Заплановані зміни'}</p><ul>${changes}${conflicts}</ul>`:`<p>${esc(item.reason||'Бізнес-поля не потребують запису')}</p>`}${url.startsWith('https://docs.google.com/spreadsheets/')?`<a href="${esc(url)}" target="_blank" rel="noopener">Відкрити рядок Google Sheets</a>`:''}</article>`;
     }).join('')||'<p class="muted">Немає записів за цими умовами.</p>';
   }
   function render(data) {
@@ -84,7 +89,7 @@
     const error=[data.error,...(result?.error_items||[]).slice(0,20).map(item=>`${item.code}: ${item.error}`)].filter(Boolean).join('\n');
     byId('googleReaderError').hidden=!error;byId('googleReaderError').textContent=error;
     byId('googleReaderPreview').disabled=busy;
-    byId('googleReaderApply').textContent=data.phase==='completed'?'Оновлення завершено':summary.update?`Оновити ${number(summary.update)} постачальників · без змін ${number(summary.unchanged)}`:`Підтвердити ${number(summary.unchanged)} без змін`;
+    byId('googleReaderApply').textContent=data.phase==='completed'?'Оновлення завершено':summary.update?`Оновити ${number(summary.update)} ${pqmCountWord(summary.update,['постачальника','постачальників','постачальників'])} · без змін ${number(summary.unchanged)}`:`Підтвердити ${number(summary.unchanged)} без змін`;
     byId('googleReaderApply').disabled=!ready||!(summary.update+summary.unchanged);
     byId('googleReaderCancel').disabled=!ready;
     byId('googleReaderExport').hidden=!summary.conflict||!data.revision;
@@ -102,7 +107,10 @@
     clearTimeout(timer);
     if(dialog.open&&['loading','applying'].includes(data.phase)) timer=setTimeout(()=>refresh().catch(showError),700);
     else if(['completed','failed'].includes(data.phase)) await loadSupplierEdrStatus();
-    if(['completed','failed'].includes(data.phase)) await window.PqmNazkRefreshNotice?.refresh();
+    if(['completed','failed'].includes(data.phase)){
+      if(data.result?.updated&&!readbackCycles.has(data.cycle_id)){await window.PqmReaderApplied(data);readbackCycles.add(data.cycle_id)}
+      else await window.PqmNazkRefreshNotice?.refresh();
+    }
   }
   function showError(error){byId('googleReaderError').textContent=error.message;byId('googleReaderError').hidden=false;}
   previewSupplierEdrSync=async function(){
@@ -135,33 +143,29 @@
   dialog.addEventListener('close',()=>{++generation;clearTimeout(timer);});
 })();
 
-// Display-only polling. This never starts a registry update, task or scheduler.
+// One persisted watermark, shared by all views. Reads never start a NAZK job.
 (async()=>{
   if(window.PqmBoot&&!await window.PqmBoot.afterAuthorization())return;
   if(window.PqmNazkRefreshNotice)return;
-  const shell=document.getElementById('applicationShell');
-  if(!shell)return;
-  const banner=document.createElement('section');banner.id='nazkRefreshRequiredNotice';
-  banner.className='request-warning';banner.hidden=true;banner.style.setProperty('display','none','important');banner.setAttribute('role','status');
-  const title=document.createElement('strong');title.textContent='Необхідно оновити реєстр НАЗК';
-  const message=document.createElement('p');banner.append(title,message);
-  const header=shell.querySelector('.topbar');if(header)header.after(banner);else shell.prepend(banner);
-  let sequence=0,seenRevision=-1;
-  async function refresh(){
-    const requested=++sequence;
-    try{
-      const response=await fetch('/api/nazk-refresh-required',{credentials:'same-origin',cache:'no-store'});
-      if(!response.ok)return;
-      const data=await response.json();
-      if(requested!==sequence||data.revision<seenRevision)return;
-      seenRevision=data.revision;
-      message.textContent=`Під час синхронізації актуалізовано інформацію про керівників ${Number(data.suppliers)} постачальників. Оновіть реєстр НАЗК для актуалізації операційних задач.`;
-      banner.hidden=!data.required;
-      if(data.required)banner.style.removeProperty('display');else banner.style.setProperty('display','none','important');
-      banner.dataset.suppliers=String(data.suppliers);
-    }catch{/* Retain the last displayed warning on a read/network failure. */}
+  const shell=document.getElementById('applicationShell');if(!shell)return;
+  const banner=document.createElement('details');banner.id='nazkRefreshRequiredNotice';banner.className='nazk-refresh-notice v332r1-context-notice';banner.hidden=true;banner.setAttribute('role','status');
+  const summary=document.createElement('summary');summary.textContent='Необхідно оновити НАЗК';summary.className='v332r1-notice-summary';
+  const detail=document.createElement('div');detail.className='v332r1-notice-detail';const title=document.createElement('strong');title.textContent='Необхідно оновити реєстр НАЗК';const message=document.createElement('p');detail.append(title,message);banner.append(summary,detail);
+  shell.querySelector('.module-heading')?.append(banner);
+  const indicator=document.createElement('button');indicator.type='button';indicator.id='nazkRefreshRequiredIndicator';indicator.className='pqm-icon-control';indicator.hidden=true;indicator.title='Необхідно оновити реєстр НАЗК';indicator.setAttribute('aria-label',indicator.title);indicator.textContent='НАЗК !';
+  shell.querySelector('.service-nav')?.prepend(indicator);indicator.onclick=()=>{showModule('references');setReferenceTab('nazk')};
+  // One context presentation follows the active workspace; state remains canonical.
+  let sequence=0,seenRevision=-1,state=null,inflight=null;
+  function paint(data){
+    const text=`Під час синхронізації актуалізовано інформацію про керівників ${Number(data.suppliers)} ${pqmCountWord(data.suppliers,['постачальника','постачальників','постачальників'])}. Оновіть реєстр НАЗК для актуалізації операційних задач.`;
+    message.textContent=text;banner.hidden=!data.required;banner.dataset.suppliers=String(data.suppliers);indicator.hidden=!data.required;if(!data.required)banner.open=false;
+    const body=document.getElementById('supplierProfileBody'),code=body?.dataset.supplierCode;let note=body?.querySelector('[data-nazk-supplier-notice]');const needed=Boolean(code&&(data.supplier_codes||[]).includes(code));
+    if(needed&&!note){note=document.createElement('p');note.dataset.nazkSupplierNotice='1';note.className='request-warning';body.prepend(note)}if(note){note.hidden=!needed;note.textContent='Необхідно оновити реєстр НАЗК. Поточний пошук у локальному реєстрі не є новим успішним оновленням.'}
   }
-  window.PqmNazkRefreshNotice={refresh};
-  await refresh();window.addEventListener('focus',refresh);
-  setInterval(()=>{if(!document.hidden)void refresh()},10000);
+  function refresh(){
+    if(inflight)return inflight;
+    inflight=(async()=>{const requested=++sequence;try{const response=await fetch('/api/nazk-refresh-required',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return;const data=await response.json();if(requested!==sequence||data.revision<seenRevision)return;seenRevision=data.revision;state=data;paint(data)}catch{/* Preserve the last confirmed warning on read failure. */}finally{inflight=null}})();return inflight;
+  }
+  window.PqmNazkRefreshNotice={refresh,get state(){return state}};
+  await refresh();window.addEventListener('focus',refresh);setInterval(()=>{if(!document.hidden)void refresh()},10000);
 })();

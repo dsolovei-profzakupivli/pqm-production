@@ -239,7 +239,7 @@ def build_protocol_docx_legacy(payload: dict, output_path: Path) -> Path:
     return output_path
 
 
-def build_protocol_docx(payload: dict, output_path: Path) -> Path:
+def build_protocol_docx(payload: dict, output_path: Path, *, files=None) -> Path:
     """Template first; retain an explicit, logged legacy fallback during acceptance."""
     import logging
     import os
@@ -252,19 +252,20 @@ def build_protocol_docx(payload: dict, output_path: Path) -> Path:
         raise ValueError('Некоректний PQM_PROTOCOL_ENGINE')
     if mode != 'legacy':
         try:
-            return build_from_template(payload, output_path)
+            return build_from_template(payload, output_path,files=files)
         except TemplateError:
             if mode == 'template_only':
                 raise
             logging.getLogger('pqm').warning('Application protocol template unavailable/invalid; using legacy generator')
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(suffix='.docx', dir=output_path.parent)
+    fd, temporary = files.tempfile(output_path) if files else tempfile.mkstemp(suffix='.docx', dir=output_path.parent)
     os.close(fd)
     try:
         build_protocol_docx_legacy(payload, Path(temporary))
-        os.replace(temporary, output_path)
+        if files: files.publish(temporary,output_path)
+        else: os.replace(temporary, output_path)
     finally:
-        if os.path.exists(temporary):
+        if not files and os.path.exists(temporary):
             os.unlink(temporary)
     return output_path

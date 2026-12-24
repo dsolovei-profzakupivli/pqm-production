@@ -1,4 +1,24 @@
 /* Personal colour palette and shared themed components. */
+/* V33.2: existing document form and persisted system notice, both themes. */
+.nazk-refresh-notice[hidden],#nazkRefreshRequiredIndicator[hidden]{display:none!important}
+.nazk-refresh-notice{margin:8px 16px;padding:8px 12px;border:1px solid var(--amber);border-radius:8px;background:var(--amber2);color:var(--ink)}
+.nazk-refresh-notice p{margin:3px 0}
+#nazkRefreshRequiredIndicator{width:auto;min-width:48px;padding-inline:6px;color:var(--amber);white-space:nowrap;flex:0 0 auto}
+.v332-information-form{grid-column:1/-1;min-width:0;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px}
+.v332-information-form [data-nazk-coverage]{width:100%;min-width:0;grid-column:1/-1;border-color:var(--line)}
+.v332-information-form .request-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.v332-information-form .v331-record-choices{max-height:none;overflow-x:auto;overflow-y:visible;min-width:0}
+.v332-information-form input,.v332-information-form select,.v332-information-form textarea{background:var(--control-bg);color:var(--ink);border-color:var(--control-border);max-width:100%}
+.v332-information-form input[type=checkbox]{width:auto}
+.nazk-information-entry{padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.nazk-information-entry summary{cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+.nazk-information-entry small{display:block;color:var(--muted)}
+.supplier-history-exact{display:block}
+#referenceNazk .reference-toolbar{flex-wrap:wrap}
+#referenceNazk .reference-toolbar>div:first-child{flex:0 1 300px;min-width:200px;max-width:100%}
+#referenceNazk .reference-toolbar>div:first-child :is(strong,small){white-space:normal;overflow-wrap:anywhere}
+#referenceNazk .reference-toolbar .pqm-clear-wrap{flex:1 1 300px;min-width:180px}
+@media(max-width:650px){.v332-information-form .request-form-grid{grid-template-columns:minmax(0,1fr)}}
 @media screen {
 :root{
   --surface:#fff;--border:var(--line);
@@ -342,3 +362,9 @@ html[data-pqm-environment="sandbox"] #schedulerJobs>.scheduler-job{background:va
 .v331-operational-dialog .operational-table summary{color:var(--ink);background:var(--surface)}
 .v331-operational-dialog .operational-table ::-webkit-scrollbar-thumb,#googleReaderRows::-webkit-scrollbar-thumb{background:var(--scroll-thumb)}
 .v331-operational-dialog .operational-table ::-webkit-scrollbar-track,#googleReaderRows::-webkit-scrollbar-track{background:var(--scroll-track)}
+
+/* R1 context notice and ordinary cancellation use the shared paired tokens. */
+.v332r1-context-notice>summary{color:var(--ink);background:var(--amber2);border:1px solid var(--amber)}
+.v332r1-context-notice>.v332r1-notice-detail{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+#operationalTaskKpis>.task-cancelled-kpi{background:var(--soft);color:var(--ink);border-left-color:var(--muted)}
+#operationalTaskKpis>.task-cancelled-kpi.active{border-color:var(--blue);border-left-color:var(--blue)}

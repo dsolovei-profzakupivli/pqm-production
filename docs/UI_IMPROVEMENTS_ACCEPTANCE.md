@@ -1,5 +1,10 @@
 # UI improvements: sandbox-first acceptance
 
+V33.2-R1 and subsequent table changes must satisfy
+`docs/TABLE_VIEWPORT_CONTRACT.md`, including actual footer geometry, hit testing,
+sticky headers, records-only scrolling and notice/banner transitions. Versioned
+checks supplement historical receipts; they do not rewrite their assertions.
+
 Baseline: `45ac2dcf76b23651f6e580768c681f76e336b97a`.
 No deployment, restart, rollback, runtime test writes, sync, importer or Google
 writes are performed by the preparation tools.

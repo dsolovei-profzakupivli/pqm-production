@@ -1529,6 +1529,8 @@ def _v329_add_response(con,task_id,payload,actor):
 
 
 def add_response(con,task_id,payload,actor):
+    if isinstance(payload,dict) and 'information_source' in payload:
+        return nazk_v33.record_information(con,task_id,payload,actor)
     return _v329_add_response(con,task_id,payload,actor)
 
 
@@ -1554,6 +1556,8 @@ def _v329_update_response(con,task_id,evidence_id,payload,actor):
 
 
 def update_response(con,task_id,evidence_id,payload,actor):
+    if isinstance(payload,dict) and 'information_source' in payload:
+        return nazk_v33.record_information(con,task_id,payload,actor,evidence_id)
     if nazk_v33.enabled() and con.execute('SELECT 1 FROM nazk_v33_proofs WHERE evidence_id=?',(evidence_id,)).fetchone():
         raise ValueError('Цей доказ уже використаний у рішенні УО; додайте новий документ зі збереженням історії')
     return _v329_update_response(con,task_id,evidence_id,payload,actor)

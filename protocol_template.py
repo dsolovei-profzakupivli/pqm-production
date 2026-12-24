@@ -154,7 +154,7 @@ def validate(root):
     return prototypes
 
 
-def build_from_template(payload, output_path, source=None):
+def build_from_template(payload, output_path, source=None, *, files=None):
     values, groups = context(payload)
     source = Path(source) if source is not None else template_path()
     try:
@@ -175,15 +175,16 @@ def build_from_template(payload, output_path, source=None):
         prototype.getparent().remove(prototype)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(suffix='.docx', dir=output_path.parent)
+    fd, temporary = files.tempfile(output_path) if files else tempfile.mkstemp(suffix='.docx', dir=output_path.parent)
     os.close(fd)
     try:
         with ZipFile(temporary, 'w') as archive:
             for name, (info, data) in parts.items():
                 archive.writestr(info, etree.tostring(root, xml_declaration=True, encoding='UTF-8', standalone=True)
                                  if name == 'word/document.xml' else data)
-        os.replace(temporary, output_path)
+        if files: files.publish(temporary,output_path)
+        else: os.replace(temporary, output_path)
     finally:
-        if os.path.exists(temporary):
+        if not files and os.path.exists(temporary):
             os.unlink(temporary)
     return output_path

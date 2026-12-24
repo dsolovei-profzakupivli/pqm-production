@@ -585,3 +585,69 @@ html[data-theme="dark"] #applicationFilterPanel .filter-section-heading .filter-
 .operational-document-history{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .operational-document-history>summary{cursor:pointer;font-weight:650}
 .operational-document-history .operational-document-version{padding:8px 0;min-width:0;overflow-wrap:anywhere}
+
+/* V33.2-R1: measured bounds, fixed controls, records-only scrolling. */
+body:has(main[data-v332-viewport]:not([hidden])){overflow:hidden}
+#applicationShell main[data-v332-viewport]{box-sizing:border-box;height:var(--pqm-table-available-height);min-height:0;max-height:var(--pqm-table-available-height);display:flex;flex-direction:column;overflow:hidden}
+#applicationShell main[data-v332-viewport][hidden]{display:none!important}
+#applicationShell main[data-v332-viewport]>:not(.table-card):not(.supplier-table-card):not(.data-module-table):not(.reference-panel){flex:0 0 auto}
+#applicationShell main[data-v332-viewport]>:is(.table-card,.supplier-table-card,.data-module-table){display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;overflow:hidden}
+#applicationShell main[data-v332-viewport] :is(.table-card,.supplier-table-card,.data-module-table)>:is(.table-scroll,.supplier-table-scroll){flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+#applicationShell main[data-v332-viewport] :is(.table-card,.supplier-table-card,.data-module-table)>footer{flex:0 0 auto}
+#referencesView[data-v332-viewport]>:is(#referenceNazk,#referenceAmcu){display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
+#referencesView[data-v332-viewport]>.reference-panel[hidden]{display:none!important}
+#referencesView[data-v332-viewport] :is(#referenceNazk,#referenceAmcu)>:not(.reference-table-wrap){flex:0 0 auto}
+#referencesView[data-v332-viewport] :is(#referenceNazk,#referenceAmcu)>.reference-table-wrap{display:flex;flex-direction:column;flex:1 1 0;min-height:0;max-height:none;overflow:hidden}
+#referencesView[data-v332-viewport] .reference-records-scroll{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
+#referencesView[data-v332-viewport] .reference-table-wrap>footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding:10px;border-top:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#frameworkAnalyticsView[data-v332-viewport]>.table-card{height:auto;min-height:0;max-height:none}
+/* Context details are out of flow; their single canonical state remains shared. */
+#applicationShell .module-heading>.v332r1-context-notice,#applicationShell .page-heading>.v332r1-context-notice{flex:0 0 auto;margin-left:auto}
+#applicationShell .v332r1-context-notice{position:relative;z-index:20;width:max-content;max-width:100%;margin:0;padding:0;border:0;background:none}
+#applicationShell .v332r1-context-notice>summary{box-sizing:border-box;width:auto;min-width:0;min-height:28px;padding:5px 9px;border-radius:6px;font:inherit;font-size:12px;line-height:1.25;cursor:pointer;list-style-position:inside;white-space:nowrap}
+.v332r1-context-notice>.v332r1-notice-detail{position:absolute;top:calc(100% + 6px);right:0;z-index:1100;box-sizing:border-box;width:min(400px,calc(100vw - 32px));padding:12px;border-radius:8px}
+main[data-v332-viewport] .pqm-expandable{display:block;min-width:0}
+main[data-v332-viewport] .pqm-expand-toggle{font:inherit;font-size:12px;line-height:1.2;padding:2px 0}
+/* Production-style compact rhythm; reserve heading space independently of notice. */
+#operationalTasksView[data-v332-viewport]{padding-top:8px;padding-bottom:8px}
+#operationalTasksView[data-v332-viewport]>.operational-task-heading{flex-wrap:nowrap;align-items:center;gap:12px;margin-bottom:8px;min-height:6em}
+#operationalTasksView .operational-task-heading h1{margin:0;line-height:1.15}
+#operationalTasksView .operational-task-heading .eyebrow{margin:0 0 2px;line-height:1.25}
+#operationalTasksView .operational-task-heading .muted{margin:2px 0 0;line-height:1.25}
+#operationalHeadingActions{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;flex:0 0 auto;min-width:max-content}
+#operationalTasksView #nazkPreviewTabs{margin:2px 0 4px}
+#operationalTasksView #nazkPreviewTabs>button{padding-top:6px;padding-bottom:6px}
+#operationalTasksView #operationalTaskKpis{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0 0 8px}
+#operationalTasksView #operationalTaskKpis>button{padding:4px 9px;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px}
+#operationalTasksView #operationalTaskKpis>button>span{font-size:12px;line-height:1.25}
+#operationalTasksView #operationalTaskKpis>button>strong{font-size:22px;line-height:1.2}
+#operationalTasksView>.operational-task-toolbar{min-width:0;gap:8px;padding:2px 12px;margin-bottom:8px}
+#operationalTasksView>.operational-task-toolbar>.search-wrap{flex:1 1 230px;min-width:160px;width:auto}
+#operationalTasksView>.operational-task-toolbar>select{flex:0 1 160px;min-width:100px;width:160px}
+#operationalTasksView>.operational-task-toolbar>button{flex:0 0 auto}
+#operationalTasksView .operational-task-table{table-layout:fixed}
+#operationalTasksView .operational-task-table :is(th,td){padding:4px 9px}
+#operationalTasksView .operational-task-table tbody td{line-height:1.3}
+#operationalTasksView .operational-task-table td small{margin-top:2px}
+#operationalTasksView #operationalBasisSort{padding:4px 7px;line-height:1.2}
+@media(max-height:740px){
+  #applicationShell main[data-v332-viewport]{padding-top:8px;padding-bottom:8px}
+  #applicationShell main[data-v332-viewport]>.module-heading{margin-bottom:8px}
+  #referencesView[data-v332-viewport]>.module-heading p{margin-top:4px;margin-bottom:4px}
+  #referencesView[data-v332-viewport]>.reference-tabs{margin-bottom:8px}
+  #referencesView[data-v332-viewport]>:is(#referenceNazk,#referenceAmcu){padding:8px}
+  #referencesView[data-v332-viewport] .reference-toolbar{margin-bottom:8px;padding-top:6px;padding-bottom:6px}
+  #referencesView[data-v332-viewport] .reference-table-wrap>footer{padding-top:4px;padding-bottom:4px}
+}
+
+@media(min-height:741px){
+  #applicationShell main[data-v332-viewport]:not(#operationalTasksView){padding-top:16px;padding-bottom:16px}
+  #applicationShell main[data-v332-viewport]:not(#operationalTasksView)>.module-heading{margin-bottom:12px}
+  #applicationShell main[data-v332-viewport]:not(#operationalTasksView)>.module-heading h1{margin:0}
+  #applicationShell main[data-v332-viewport]:not(#operationalTasksView)>.module-heading .eyebrow{margin:0 0 3px}
+  #applicationShell main[data-v332-viewport]:not(#operationalTasksView)>.module-heading .muted{margin:4px 0 0}
+}
+
+#edrMonitoringBody .pqm-edr-type-line{display:flex;align-items:center;gap:6px;min-width:0}
+#edrMonitoringBody .pqm-edr-type-line>.manual-classification-chip{margin:0;min-width:0}
+#edrMonitoringBody .pqm-edr-type-line>.supplier-classification-action{flex:0 0 auto}

@@ -4,6 +4,7 @@ function historyDateCell(value){
   const formatted=displayDate(value),parts=formatted.split(', ');
   return `<span class="history-date-line">${esc(parts[0])}</span>${parts[1]?`<span class="history-date-line">${esc(parts[1])}</span>`:''}`;
 }
+let historyExactSubmissionId=new URLSearchParams(location.search).get('view')==='history'?(new URLSearchParams(location.search).get('submission_id')||''):'';
 let historyPage=1,historyPages=1,historyRequest=0,historyTimer,historyItems=[];
 let historySorts=[{key:'date',direction:'desc'}];
 let historyReviewOfficerNames=[],historyReviewOfficerSelection=new Set();
@@ -36,6 +37,7 @@ async function loadApplicationHistory(){
   $('#historyTotal').textContent='…';
   await ensureHistoryColumns();
   q.set('sorts',JSON.stringify(historySorts));
+  if(historyExactSubmissionId)q.set('submission_id',historyExactSubmissionId);
   document.querySelectorAll('[data-history]').forEach(el=>q.set(el.dataset.history,el.value.trim()));
   if(q.get('code'))q.set('code_exact','1');
   [...historyReviewOfficerSelection].forEach(value=>q.append('review_officer',value));
@@ -57,6 +59,7 @@ function resetHistoryReviewOfficers(){
   renderHistoryReviewOfficers();
 }
 function openSupplierHistory(code){
+  historyExactSubmissionId='';
   clearTimeout(historyTimer);
   showModule('history');
   resetHistoryReviewOfficers();
@@ -76,7 +79,7 @@ $('#historyReviewOfficerOptions').onchange=event=>{
 };
 document.addEventListener('click',event=>{if(event.target.closest('#historyReviewOfficerFilter'))return;if(historyReviewOfficerMenuOpen){historyReviewOfficerMenuOpen=false;renderHistoryReviewOfficers()}});
 $('#historyReviewOfficerSearch').onkeydown=event=>{if(event.key==='Escape'){historyReviewOfficerMenuOpen=false;renderHistoryReviewOfficers()}};
-$('#historyReset').onclick=()=>{resetHistoryReviewOfficers();document.querySelectorAll('[data-history]').forEach(el=>el.value='');historyPage=1;syncHistorySupplierCardButton();loadApplicationHistory()};
+$('#historyReset').onclick=()=>{historyExactSubmissionId='';resetHistoryReviewOfficers();document.querySelectorAll('[data-history]').forEach(el=>el.value='');historyPage=1;syncHistorySupplierCardButton();loadApplicationHistory()};
 $('#historyPrev').onclick=()=>{if(historyPage>1){historyPage--;loadApplicationHistory()}};
 $('#historyNext').onclick=()=>{if(historyPage<historyPages){historyPage++;loadApplicationHistory()}};
 $('#historyRows').onclick=e=>{const b=e.target.closest('[data-history-docs]');if(b){const x=historyItems[Number(b.dataset.historyDocs)];openHistoryDocuments(mapRow(x),x.document_groups||{supplier:x.documents||[],decision:x.decision_documents||[],registry:x.registry_documents||[]})}};
