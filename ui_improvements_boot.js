@@ -53,7 +53,7 @@
     try{await navigator.clipboard.writeText(button.dataset.copyFrameworkNumber);toast('Номер відбору скопійовано')}
     catch{toast('Не вдалося скопіювати номер відбору','error')}
   });
-  const counts=new Map();let refreshing=false;
+  const counts=new Map();let refreshing=false,refreshFinished=Promise.resolve();
   const expiredResponseAuthority='40996564';
   let taskCounterNavigation=null;
   PqmUi.clearRequestCounterFilter=()=>{
@@ -81,7 +81,9 @@
   }
   function paint(){for(const [id,value] of counts){const permission=id==='operationalTasksNav'?'tasks.read':'appeals.read';badge(id,currentMe?.permissions?.[permission]?value:0)}}
   async function refresh(){
-    if(refreshing||document.hidden||!currentMe)return;
+    if(refreshing)return refreshFinished;
+    if(document.hidden||!currentMe)return;
+    let finish;refreshFinished=new Promise(resolve=>{finish=resolve});
     refreshing=true;const me=currentMe;
     try{await Promise.all([
       ['tasks.read','operationalTasksNav','/operational-tasks/summary'],
@@ -92,8 +94,9 @@
         const value=Number.isInteger(result.count)&&result.count>=0?result.count:null;counts.set(id,value);badge(id,value);
       }
       catch{counts.set(id,null);badge(id,null)}
-    }))}finally{refreshing=false}
+    }))}finally{refreshing=false;finish()}
   }
+  PqmUi.refreshActionCounts=async()=>{await refreshFinished;await refresh()};
   new MutationObserver(paint).observe(document.getElementById('mainNav'),{childList:true,subtree:true});
   // Keep viewing separate from completion: only server state determines counts.
   authReady.then(()=>{clearState();refresh();setInterval(refresh,60000)});

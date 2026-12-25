@@ -1059,3 +1059,50 @@ html[data-theme="dark"] #suppliersView :is(.supplier-registry-check,#supplierReg
 .inline-save-popover p{margin:6px 0;overflow-wrap:anywhere}
 .inline-save-popover section>div{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:1250px){.applications-toolbar .save-state[data-inline-state]:not([data-inline-state="saved"]){display:flex;flex:0 0 9px}}
+/* F22–F36: compact evidence forms and content-sized operational layouts. */
+.pqm-identity-form{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.pqm-identity-form h4{margin:0 0 8px}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) .request-form-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) .request-form-grid>label{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ink)}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) :is(input,select,textarea){min-width:0;box-sizing:border-box;max-width:100%}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) label.pqm-confirm{display:flex;flex-direction:row;align-items:flex-start;gap:7px;line-height:1.4;margin:9px 0}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) .pqm-confirm input{flex:0 0 auto;width:15px;height:15px;margin:2px 0 0}
+:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) .violation-inline-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+:is([data-form-error],[data-historical-error],[data-information-error]){color:var(--red);overflow-wrap:anywhere;white-space:normal}
+.pqm-field-error{display:block;color:var(--red);line-height:1.4;font-weight:400}
+[aria-invalid="true"]{outline:2px solid var(--red);outline-offset:1px}
+[data-document-preview]{margin:0;overflow-wrap:anywhere}
+.v332-supporting-documents{margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.v332-supporting-documents>summary{cursor:pointer;font-weight:600}
+.pqm-table-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.pqm-table-heading>.system-width-button{flex:0 0 auto;margin:0 0 0 auto}
+#operationalTaskDialog.v331-operational-dialog .pqm-amcu-layout{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:12px;min-width:0}
+#operationalTaskDialog .pqm-amcu-layout>.operational-amcu-decision-cards{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;align-content:start;gap:8px;margin:0;padding:0;border:0;background:transparent;min-width:0}
+#operationalTaskDialog .pqm-amcu-layout>.operational-amcu-overview{display:flex;flex-direction:column;gap:8px;margin:0;min-width:0;container-type:normal}
+#operationalTaskDialog .pqm-amcu-layout>.operational-amcu-overview>section{flex:0 0 auto;width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:var(--surface);color:var(--ink);border-color:var(--line)}
+#operationalTaskDialog .pqm-amcu-layout .operational-amcu-decision-inner{display:block}
+#operationalTaskDialog .pqm-amcu-layout .operational-amcu-decision-cards>article{align-self:start;padding:9px 10px}
+#operationalTaskDialog .pqm-amcu-layout>.operational-targets{min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);box-sizing:border-box}
+#operationalTaskDialog .pqm-amcu-layout .operational-targets :is(th,td){box-sizing:border-box}
+#operationalTaskDialog .pqm-amcu-layout .operational-targets :is(th,td):first-child{width:88px}
+#operationalTaskDialog .pqm-amcu-layout .operational-targets :is(th,td):nth-child(2){width:auto;white-space:normal;overflow-wrap:anywhere}
+#operationalTaskDialog .pqm-amcu-layout .operational-targets :is(th,td):nth-child(3){width:155px}
+#operationalTaskDialog .pqm-amcu-layout .operational-targets :is(th,td):last-child{width:42px}
+.pqm-decision-reference{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pqm-protocol-content{display:flex;align-items:flex-start;gap:6px;margin-top:7px;min-width:0}
+.pqm-protocol-content>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pqm-protocol-content>.pqm-icon-control{flex:0 0 auto}
+#operationalTaskDialog .pqm-amcu-layout .operational-amcu-protocol-metadata{padding:0;border:0;margin-top:7px}
+.edr-classification-line{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;width:100%}
+.edr-classification-line .manual-classification-chip{display:block;width:auto;flex:1;min-width:0;margin:0}
+.edr-classification-line>.supplier-classification-action{flex:0 0 auto;margin:0;padding:2px 4px;min-height:22px;height:22px}
+@media(max-width:900px){#operationalTaskDialog.v331-operational-dialog .pqm-amcu-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){:is(.pqm-identity-form,.v331-historical-proof,.v332-information-form) .request-form-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* F37: one document list per evidence subgrid cell; rows stay individually interactive. */
+#requestDetailsBody .violation-document-list,
+#requestDetailsBody .violation-document-list>.violation-document-row{min-width:0}
+#requestDetailsBody .violation-document-list>.violation-document-row>span{min-width:0;overflow-wrap:anywhere}
+
+/* Multiple statements share the two existing content tracks; the subgrid is unchanged. */
+#requestDetailsBody .violation-evidence-side>.violation-statements-list{grid-row:3/-1;min-width:0}

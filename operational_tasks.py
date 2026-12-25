@@ -1285,18 +1285,24 @@ def list_tasks(con,params):
     officer_filter=value("officer")
     group=value("status_group") or "active"
     if group not in STATUS_GROUPS: raise ValueError("Невідома група статусів")
-    grouped=sorted(STATUS_GROUPS[group]); where.append("status IN (%s)" % ",".join("?" for _ in grouped)); args.extend(grouped)
+    grouped=sorted(STATUS_GROUPS[group]); where.append("t.status IN (%s)" % ",".join("?" for _ in grouped)); args.extend(grouped)
     search=value("search").casefold()
     if search:
-        search_predicates=["INSTR(CASEFOLD(COALESCE(supplier_name_snapshot,'')),?)>0"]
-        search_args=[search]
+        search_predicates=["INSTR(CASEFOLD(COALESCE(t.supplier_name_snapshot,'')),?)>0",
+            "INSTR(CASEFOLD(COALESCE(c.manager_name,json_extract(t.source_context,'$.person_name'),'')),?)>0",
+            "EXISTS(SELECT 1 FROM supplier_managers sm WHERE sm.supplier_code=t.supplier_code AND sm.is_current=1 AND INSTR(CASEFOLD(sm.manager_name),?)>0)"]
+        search_args=[search,search,search]
         search_digits=_digits(search)
         if search_digits:
-            search_predicates.append("INSTR(supplier_code,?)>0")
+            search_predicates.append("t.supplier_code=?" if re.fullmatch(r'[0-9]{10}',search) else "INSTR(t.supplier_code,?)>0")
             search_args.append(search_digits)
+        if re.fullmatch(r'[0-9]{10}',search):
+            search_predicates.extend(["c.person_tax_id=?",
+                "EXISTS(SELECT 1 FROM supplier_managers sm WHERE sm.supplier_code=t.supplier_code AND sm.is_current=1 AND sm.manager_tax_id=? AND NULLIF(sm.manager_tax_id_verified_at,'') IS NOT NULL AND NULLIF(sm.manager_tax_id_verified_by,'') IS NOT NULL)"])
+            search_args.extend([search,search])
         where.append("("+" OR ".join(search_predicates)+")")
         args.extend(search_args)
-    if value("date_from"): where.append("SUBSTR(created_at,1,10)>=?"); args.append(value("date_from"))
+    if value("date_from"): where.append("SUBSTR(t.created_at,1,10)>=?"); args.append(value("date_from"))
     clause=" WHERE "+" AND ".join(where) if where else ""
     projection="""SELECT t.*,(SELECT group_concat(name) FROM sqlite_master WHERE type='table') _ui_tables,
       COALESCE(nuo.full_name,c.responsible_officer_name,o.full_name) _assigned_officer_name,
@@ -1306,7 +1312,7 @@ def list_tasks(con,params):
       FROM operational_tasks t LEFT JOIN authorized_officers o ON o.id=t.assigned_officer_id
       LEFT JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id') AS INTEGER)
       LEFT JOIN authorized_officers nuo ON nuo.id=c.responsible_officer_id"""
-    qualified_clause=clause.replace("status", "t.status").replace("task_type", "t.task_type").replace("assigned_officer_id", "COALESCE(c.responsible_officer_id,t.assigned_officer_id)").replace("supplier_name_snapshot", "t.supplier_name_snapshot").replace("supplier_code", "t.supplier_code").replace("created_at", "t.created_at")
+    qualified_clause=clause
     officer_args=[]
     if officer_filter=="__unassigned__":
         qualified_clause+=" AND COALESCE(c.responsible_officer_id,t.assigned_officer_id) IS NULL AND NULLIF(TRIM(COALESCE(c.responsible_officer_name,'')),'') IS NULL"
@@ -1364,7 +1370,11 @@ def detail(con,task_id):
       LEFT JOIN authorized_officers nuo ON nuo.id=c.responsible_officer_id
       WHERE t.id=?""",(task_id,)).fetchone()
     if not row: raise KeyError(task_id)
-    return _task(con,row,True)
+    result=_task(con,row,True)
+    if result['task_type']=='nazk_check':
+        source=_raw_source_context(con,task_id)
+        result['identity_documents']=identity_document_choices(con,source.get('nazk_check_id'))
+    return result
 
 
 def update(con,task_id,payload,actor):
@@ -1633,6 +1643,41 @@ def identity_audit(con,task_id):
       "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected','historical_evidence_clarified','proof_identity_confirmed') ORDER BY id",(task_id,))]
 
 
+def identity_document_choices(con,check_id):
+    """Canonical references belonging to this check; no filename reconstruction."""
+    choices=[]
+    for r in con.execute('SELECT * FROM supplier_nazk_check_evidence WHERE check_id=? ORDER BY id',(check_id,)):
+        url=r['evidence_url'] or r['uploaded_document_url']
+        if url:choices.append({'kind':'evidence','id':r['id'],'url':url,'number':r['document_number'],'date':r['evidence_date'],'title':r['uploaded_document_name'] or r['short_summary'] or 'Наявний доказ'})
+    for r in con.execute('SELECT * FROM supplier_nazk_check_documents WHERE check_id=? ORDER BY id',(check_id,)):
+        if r['url']:choices.append({'kind':'document','id':r['id'],'url':r['url'],'number':r['document_number'],'date':r['document_date'],'title':r['title'] or 'Наявний документ'})
+    return choices
+
+
+def identity_document_reference(con,check_id,payload):
+    kind=payload.get('identity_source_kind') or 'other'
+    if kind not in {'existing','signature','other'}:raise ValueError('Оберіть джерело ідентифікації')
+    reference={'kind':kind}
+    if kind=='existing':
+        refs=[(k,payload.get(k))for k in ('identity_evidence_id','identity_document_id')if payload.get(k)is not None]
+        if len(refs)!=1 or type(refs[0][1])is not int:raise ValueError('Оберіть один наявний документ цієї перевірки')
+        key,ident=refs[0];source='evidence'if key=='identity_evidence_id'else'document'
+        item=next((x for x in identity_document_choices(con,check_id)if x['kind']==source and x['id']==ident),None)
+        if not item:raise ValueError('Документ не належить цій перевірці або недоступний')
+        reference.update(canonical_kind=source,canonical_id=ident)
+        url=item['url']
+    else:url=str(payload.get('identity_document_url')or'').strip()
+    try:
+        parsed=urlsplit(url)
+        valid=parsed.scheme in ('http','https')and bool(parsed.hostname)and not parsed.username and not parsed.password and not any(ch.isspace()for ch in url)
+    except ValueError:valid=False
+    if not valid:raise ValueError('Зазначте коректне посилання на документ ідентифікації')
+    if kind=='signature' and payload.get('signature_reviewed')is not True:raise ValueError('Підтвердьте ручну перевірку електронного підпису на сайті ЦЗО')
+    if kind=='signature':reference['signature_reviewed']=True
+    reference['url']=url
+    return reference
+
+
 def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
     if not con.in_transaction:con.execute('BEGIN IMMEDIATE')
     current=detail(con,task_id);payload=payload or {}
@@ -1669,7 +1714,9 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
     if administrative:
         # Storage-boundary invariant: inherited/direct callers and both runtime
         # modes must pass the same documentary checks before any business write.
-        document_url=str(payload.get('identity_document_url') or '')
+        document_ref=identity_document_reference(con,check_id,payload)
+        document_url=document_ref['url']
+        payload={**payload,'identity_document_url':document_url}
         if (payload.get('same_person_confirmed') is not True
                 or not re.fullmatch(r'https?://[^\s]+',document_url)
                 or not urlsplit(document_url).hostname):
@@ -1698,17 +1745,24 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
       metadata={'manager_id':manager_id,'unknown':unknown,'review_required':terminal,
                 '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source,
                     'same_person_confirmed':administrative and payload.get('same_person_confirmed') is True,
-                    'identity_document_url':str(payload.get('identity_document_url')or'') if administrative else ''}})
+                    'proof_identity_confirmed':payload.get('proof_identity_confirmed')is True,
+                    'identity_document_url':str(payload.get('identity_document_url')or'') if administrative else '',
+                    'document_reference':document_ref if administrative else None}})
     if administrative and old!=digits:
         nazk_v33.correct_proof_identity(con,check_id,digits,actor,payload)
     return detail(con,task_id)
 
 
 def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
+    before=detail(con,task_id)
     result=_v329_set_task_manager_tax_id(con,task_id,value,actor,payload=payload,administrative=administrative)
     if nazk_v33.enabled() and not administrative:
         nazk_v33.reconcile(con,result['supplier_code'],actor)
         result=detail(con,task_id)
+    old=before.get('identity_edit_context',{}).get('value')or''
+    current=result.get('identity_edit_context',{}).get('value')or''
+    changed=result['version']!=before['version']
+    result['identity_save_result']={'action':('filled'if not old and current else'corrected'if old!=current else'confirmed'if changed else'unchanged'),'changed':changed}
     return result
 
 

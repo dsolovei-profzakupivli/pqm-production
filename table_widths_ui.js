@@ -134,6 +134,8 @@ async function saveShared(key,settings,table){
 const dialog=document.createElement('dialog');dialog.className='system-width-dialog';dialog.innerHTML='<form><header><h2>Налаштування колонок</h2><button type="button" class="dialog-close">×</button></header><div class="system-width-fields"></div><footer><button type="button" class="ghost system-width-reset">Відновити стандартні</button><span></span><button type="button" class="ghost dialog-cancel">Скасувати</button><button class="primary">Зберегти</button></footer></form>';document.body.append(dialog);dialog.querySelectorAll('.dialog-close,.dialog-cancel').forEach(b=>b.onclick=()=>dialog.close());
 function isVisible(element){return !element.closest('[hidden]')&&getComputedStyle(element).display!=='none'&&getComputedStyle(element).visibility!=='hidden'&&element.getBoundingClientRect().width>0}
 function toolbarFor(table){
+  const localSection=table.closest('.operational-registry-list,.operational-targets,section,article,fieldset');
+  if(localSection?.querySelector(':scope > h2,:scope > h3,:scope > h4,:scope > legend'))return toolbarForFallback(table);
   const panel=table.closest('.admin-panel,.reference-panel');
   if(panel){
     const local=[...panel.querySelectorAll('.admin-framework-actions,.admin-officer-add,.reference-toolbar,.admin-template-heading')].find(isVisible);
@@ -156,15 +158,16 @@ function install(){
     const key=tableKey(table,i);table.dataset.systemTable=key;
     apply(table,saved[key]||{});
     if(document.body.dataset.authRole!=='admin'||!isVisible(table))return;
-    const toolbar=toolbarFor(table)||toolbarForFallback(table);if(!toolbar){toolbarForFallback(table);return}if(occupied.has(toolbar)){const fallback=toolbarForFallback(table);desired.push({table,key,toolbar:fallback});return;}
+    const toolbar=toolbarFor(table)||toolbarForFallback(table);if(!toolbar){toolbarForFallback(table);return}if(occupied.has(toolbar)){const fallback=toolbarForFallback(table,true);desired.push({table,key,toolbar:fallback});return;}
     occupied.add(toolbar);table.dataset.widthControl='1';desired.push({table,key,toolbar})
   });
   document.querySelectorAll('.system-width-button').forEach(button=>{const item=desired.find(x=>x.key===button.dataset.tableKey&&x.toolbar===button.parentElement);if(!item)button.remove()});
   desired.forEach(({table,key,toolbar})=>{if(toolbar.querySelector(`.system-width-button[data-table-key="${CSS.escape(key)}"]`))return;const button=document.createElement('button');button.type='button';button.className='ghost icon-button system-width-button';button.textContent='▥';button.title='Налаштувати колонки';button.setAttribute('aria-label','Налаштувати колонки');button.dataset.tableKey=key;button.onclick=()=>edit(table,key);toolbar.append(button)})
 }
-function toolbarForFallback(table){
- const heading=table.closest('.operational-registry-list')?.querySelector('h4');
- if(heading){heading.classList.add('v331-record-heading');return heading}
+function toolbarForFallback(table,separate=false){
+ const section=table.closest('.operational-registry-list,.operational-targets,section,article,fieldset');
+ const heading=section?.querySelector(':scope > h2,:scope > h3,:scope > h4,:scope > legend');
+ if(heading&&!separate){heading.classList.add('pqm-table-heading');return heading}
  let toolbar=table.previousElementSibling;
  if(!toolbar?.classList.contains('system-width-toolbar')){toolbar=document.createElement('div');toolbar.className='system-width-toolbar';table.before(toolbar)}
  return toolbar;

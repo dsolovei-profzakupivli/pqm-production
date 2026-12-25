@@ -193,7 +193,7 @@ def project_decree_fields(record):
         raw = {}
     for source, target in (("decreeNumber", "decree_number"), ("decreeDate", "decree_date")):
         value = raw.get(source)
-        item[target] = value if isinstance(value, str) else ""
+        item[target] = value if isinstance(value, str) else str(item.get(target) or "")
     return item
 
 
@@ -220,17 +220,41 @@ def _v329_registry_records(con, check_id):
     return sorted(result, key=lambda r: (r.get("sentence_date") or "", r["source_id"]))
 
 
+def current_presence(con, source_id):
+    if con.execute('SELECT 1 FROM nazk_registry WHERE source_id=?',(source_id,)).fetchone():
+        return True
+    # Only a confirmed complete successful snapshot can substantiate absence.
+    state=con.execute("SELECT last_success_receipt_json,pending_receipt_json FROM reference_sync_state WHERE source='nazk'").fetchone()
+    try:
+        receipt=json.loads(state[0] or '{}') if state else {}
+        pending=json.loads(state[1] or '{}') if state else {}
+    except (TypeError,ValueError):
+        receipt={}
+        pending={}
+    if pending.get('registry') and pending.get('owner')!=receipt.get('owner'):
+        return None
+    return False if receipt.get('registry') and isinstance(receipt.get('tasks'),dict) and receipt.get('completed_at') else None
+
+
+def record_projection(con,record,**metadata):
+    item=project_decree_fields(record)
+    item.update(metadata)
+    item['basis_date']=nazk_v33.basis_date(item)
+    item['basis_number']=item.get('court_case_number')if nazk_v33.day(item.get('sentence_date'))else item.get('decree_number')
+    return item
+
+
 def registry_records(con,check_id):
     if nazk_v33.enabled():
         records=nazk_v33.check_records(con,check_id)
         check=con.execute('SELECT workflow_status FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone()
         if records:
-            return [{**r,'registry_source':'cycle_snapshot','current_registry_present':bool(con.execute('SELECT 1 FROM nazk_registry WHERE source_id=?',(r['source_id'],)).fetchone())} for r in records]
+            return [record_projection(con,r,registry_source='cycle_snapshot',current_registry_present=current_presence(con,r['source_id'])) for r in records]
         if check and check[0] in ('completed','legacy_archived'):
             result=[]
             for link in con.execute('SELECT nazk_source_id FROM supplier_nazk_check_matches WHERE check_id=? ORDER BY nazk_source_id',(check_id,)):
                 snapshot=con.execute('SELECT payload_json FROM nazk_registry_evidence_sources WHERE source_id=?',(link[0],)).fetchone()
                 item=project_decree_fields(json.loads(snapshot[0])) if snapshot else {'source_id':link[0]}
-                result.append({**item,'registry_source':'historical_web_snapshot' if snapshot else 'missing_evidence','current_registry_present':False,'cycle_snapshot_verified':False})
+                result.append(record_projection(con,item,registry_source='historical_web_snapshot' if snapshot else 'missing_evidence',current_registry_present=current_presence(con,link[0]),cycle_snapshot_verified=False))
             return result
     return _v329_registry_records(con,check_id)
