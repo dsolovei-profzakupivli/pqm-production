@@ -42,6 +42,11 @@ def current_manager_rnokpp(con, supplier_code, manager):
         }
     if row["manager_tax_id_source"] == "operational_unknown":
         return {"value":"","source":"explicit_unknown","identity_confirmed":True}
+    return _fop_identifier(con, code, row["manager_name"])
+
+
+def _fop_identifier(con, code, manager_name):
+    """Existing document fallback, shared without storing a manager-level copy."""
     if len(code) != 10:
         return {"value": "", "source": "", "identity_confirmed": True}
     columns = {item[1] for item in con.execute("PRAGMA table_info(supplier_edr_profiles)")}
@@ -54,13 +59,42 @@ def current_manager_rnokpp(con, supplier_code, manager):
     ).fetchone()
     if not edr or str(edr["source_sheet"] or "").strip().casefold() != "фоп":
         return {"value": "", "source": "", "identity_confirmed": True}
-    if _normalized_person(edr["manager_name"]) != _normalized_person(row["manager_name"]):
+    if _normalized_person(edr["manager_name"]) != _normalized_person(manager_name):
         return {"value": "", "source": "", "identity_confirmed": False}
     return {
         "value": code,
         "source": "supplier_edr_profiles.fop_identifier",
         "identity_confirmed": True,
     }
+
+
+def trusted_nazk_rnokpp(con, manager):
+    """Verified manager identity or independently established current FOP identity.
+
+    Never promotes an arbitrary ten-digit value or manufactures verification
+    markers. A contradictory manager value/explicit unknown fails closed.
+    """
+    if not manager:
+        return {"value": "", "source": "missing_person"}
+    verified = nazk_v33.trusted_tax(manager)
+    code = str(manager.get("supplier_code") or "")
+    if not manager.get("is_current") or not nazk_v33.tax(code) or len(set(code)) == 1:
+        return {"value": verified, "source": "verified_manager" if verified else "identity_unconfirmed"}
+    import supplier_classification
+    import supplier_manual_classification
+    classification = supplier_manual_classification.apply_effective(
+        supplier_classification.resolve_one(con, code),
+        supplier_manual_classification.current_record(con, code))
+    if (classification.get("entity_type") != "individual_entrepreneur"
+            or classification.get("classification_status") != "resolved"):
+        return {"value": verified, "source": "verified_manager" if verified else "fop_not_established"}
+    own = _fop_identifier(con, code, manager.get("manager_name"))
+    if not own.get("value") or not own.get("identity_confirmed"):
+        return {"value": verified, "source": "verified_manager" if verified else "fop_identity_unconfirmed"}
+    raw = str(manager.get("manager_tax_id") or "").strip()
+    if manager.get("manager_tax_id_source") == "operational_unknown" or (raw and raw != own["value"]):
+        return {"value": "", "source": "conflicting_or_unknown_identity"}
+    return {"value": own["value"], "source": own["source"]}
 
 
 def current_name(con, supplier_code):

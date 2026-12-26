@@ -62,6 +62,23 @@ def trusted_tax(current):
     return tax(current.get('manager_tax_id')) if current and current.get('manager_tax_id_verified_at') and current.get('manager_tax_id_verified_by') else ''
 
 
+def trusted_person_tax(con, current):
+    from supplier_identity import trusted_nazk_rnokpp
+    return trusted_nazk_rnokpp(con, current)['value']
+
+
+def person_supplier_codes(con, person_name, ident):
+    if not ident:
+        return []
+    rows = con.execute("""SELECT * FROM supplier_managers WHERE is_current=1
+      AND NORMALIZE_NAME(manager_name)=? AND ((manager_tax_id=?
+        AND NULLIF(manager_tax_id_verified_at,'')IS NOT NULL
+        AND NULLIF(manager_tax_id_verified_by,'')IS NOT NULL) OR supplier_code=?)""",
+      (name(person_name), ident, ident))
+    return sorted({row['supplier_code'] for row in rows
+                   if trusted_person_tax(con, dict(row)) == ident})
+
+
 def day(value):
     text = str(value or '').strip()
     try:
@@ -187,6 +204,8 @@ def same_person(check, current, con=None):
     if not current or name(check.get('manager_name')) != name(current.get('manager_name')):
         return False
     left, right = tax(check.get('person_tax_id')), tax(current.get('manager_tax_id'))
+    if not right and con is not None:
+        right = trusted_person_tax(con, current)
     if left and right:
         return left == right or bool(con is not None and check.get('manager_id')==current['id'] and corrected_identity(con,current['id'],left))
     return check.get('manager_id') is not None and check['manager_id'] == current['id']
@@ -212,7 +231,7 @@ def proof_identity_keys(con, check_id):
 def coverage(con, code, current, records, *, override=None):
     if not current:
         return {str(r['source_id']): [] for r in records}
-    ident = trusted_tax(current)
+    ident = trusted_person_tax(con, current)
     effective_tax = proof_tax_sql()
     scopes = [("supplier_code=? AND manager_id=? AND "+effective_tax+"='' AND person_name=?",
                [code, current['id'], name(current['manager_name'])])]
@@ -487,15 +506,24 @@ def reconcile_historical_task(con, origin_check_id, actor):
     origin = dict(con.execute('SELECT * FROM supplier_nazk_checks WHERE id=?', (origin_check_id,)).fetchone())
     historical = con.execute('SELECT * FROM supplier_managers WHERE id=?', (origin['manager_id'],)).fetchone()
     identity = dict(historical) if historical else None
-    result = {'status': 'no_active_repeats', 'cancelled': [], 'remaining': [],
+    result = {'status': 'no_active_repeats', 'cancelled': [], 'remaining': [], 'identity_excluded': [],
               'candidate_count': 0, 'scan_complete': True, 'supplier_codes': []}
-    if not identity or not trusted_tax(identity) or not same_person(origin, identity, con):
+    if not identity or not trusted_person_tax(con, identity) or not same_person(origin, identity, con):
         return {**result, 'status': 'identity_not_established', 'scan_complete': False}
-    codes = [r[0] for r in con.execute("""SELECT DISTINCT supplier_code FROM supplier_managers
-      WHERE is_current=1 AND NORMALIZE_NAME(manager_name)=? AND manager_tax_id=?
-      AND NULLIF(manager_tax_id_verified_at,'')IS NOT NULL
-      AND NULLIF(manager_tax_id_verified_by,'')IS NOT NULL""",
-      (name(identity['manager_name']), trusted_tax(identity)))]
+    codes = person_supplier_codes(con, identity['manager_name'], trusted_person_tax(con, identity))
+    excluded = con.execute("""SELECT t.id task_id,m.*,c.manager_id check_manager_id,
+      c.manager_name check_manager_name,c.person_tax_id check_tax FROM operational_tasks t
+      JOIN supplier_managers m ON m.supplier_code=t.supplier_code AND m.is_current=1
+      JOIN supplier_nazk_checks c ON c.id=CAST(json_extract(t.source_context,'$.nazk_check_id')AS INTEGER)
+      WHERE t.task_type='nazk_check'AND t.status NOT IN('completed','cancelled')
+      AND NORMALIZE_NAME(m.manager_name)=?""", (name(identity['manager_name']),))
+    for raw in excluded:
+        row=dict(raw)
+        if row['supplier_code'] in codes or trusted_person_tax(con,row):continue
+        if same_person({'manager_id':row['check_manager_id'],'manager_name':row['check_manager_name'],
+                        'person_tax_id':row['check_tax']},row,con):
+            result['identity_excluded'].append({'task_id':row['task_id'],'supplier_code':row['supplier_code'],
+                                                'reason':'identity_not_established'})
     if not codes:
         return result
     tasks = list(con.execute("SELECT * FROM operational_tasks WHERE task_type='nazk_check' AND status NOT IN ('completed','cancelled') AND supplier_code IN ("+
@@ -648,10 +676,10 @@ def add_proof(con, check_id, payload, actor, evidence_id=None, *, qualification=
     proof_ids=[]
     for source, digest, proof_kind in values:
         current = manager(con, check['supplier_code'])
-        identity_tax = tax(check.get('person_tax_id')) if qualification else trusted_tax(current) if current and current['id'] == check['manager_id'] else ''
+        identity_tax = tax(check.get('person_tax_id')) if qualification else trusted_person_tax(con,current) if current and current['id'] == check['manager_id'] else ''
         if identity_tax_override is not None:
             historical=con.execute('SELECT *FROM supplier_managers WHERE id=?',(check['manager_id'],)).fetchone()
-            if not historical or trusted_tax(dict(historical))!=identity_tax_override or not same_person(check,dict(historical),con):
+            if not historical or trusted_person_tax(con,dict(historical))!=identity_tax_override or not same_person(check,dict(historical),con):
                 raise ValueError('Історичну ідентичність доказу не підтверджено')
             identity_tax=identity_tax_override
         con.execute('''INSERT OR IGNORE INTO nazk_v33_proofs(check_id,supplier_code,manager_id,person_name,tax_id,
@@ -741,7 +769,7 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
     if not uncovered:
         for task in live:
             cid = json.loads(task['source_context'])['nazk_check_id']
-            if records and trusted_tax(current):
+            if records and trusted_person_tax(con,current):
                 record_identity_review(con,task['id'],True,{str(r['source_id']):r for r in records},actor,
                     [proof for refs in covered.values()for proof in refs])
                 task=dict(con.execute('SELECT * FROM operational_tasks WHERE id=?',(task['id'],)).fetchone())
@@ -965,10 +993,10 @@ def information_edit_context(con,task_id,root_key,payload,*,allow_protected=Fals
     other_ids=set().union(*(v for k,v in graph['active_by_root'].items()if k!=root_key))if len(graph['active_by_root'])>1 else set()
     skip=ids-other_ids
     virtual=[{**p,'id':'preview:'+root_key+':'+str(i)}for i,p in enumerate(specs)]
-    proposed_tax=initial_identity['tax_id']if initial_identity else trusted_tax(person)
+    proposed_tax=initial_identity['tax_id']if initial_identity else trusted_person_tax(con,person)
     override={'check_id':cid,'root_key':root_key,'skip_ids':skip,'proofs':virtual,'tax_id':proposed_tax,
         'person_name':name(person['manager_name']),'manager_id':person['id'],'supplier_code':person['supplier_code']}
-    codes=[r[0]for r in con.execute("SELECT DISTINCT supplier_code FROM supplier_managers WHERE is_current=1 AND NORMALIZE_NAME(manager_name)=?AND manager_tax_id=?AND NULLIF(manager_tax_id_verified_at,'')IS NOT NULL AND NULLIF(manager_tax_id_verified_by,'')IS NOT NULL",(name(person['manager_name']),proposed_tax))]if proposed_tax else[]
+    codes=person_supplier_codes(con,person['manager_name'],proposed_tax)
     if task['supplier_code']not in codes:codes.append(task['supplier_code'])
     active=active_map(con,codes);impacts=[]
     for code in sorted(codes):
@@ -1016,7 +1044,7 @@ def edit_information(con,task_id,root_key,payload,actor,*,allow_protected=False,
     proof_ids=[]
     if data['information_result']=='refutes':
         capture(con,cid,list(context['records'].values()))
-        proof_ids=add_proof(con,cid,data,actor,eid,identity_tax_override=trusted_tax(context['person'])if task['status']=='completed'else None)
+        proof_ids=add_proof(con,cid,data,actor,eid,identity_tax_override=trusted_person_tax(con,context['person'])if task['status']=='completed'else None)
     event(con,cid,'information_processed_v332',actor,{'evidence_id':eid,'information':context['information'],'before':before,'proof_ids':proof_ids})
     if append:
         event(con,cid,'document_version_recorded',actor,{'canonical_root_key':root_key,'previous_key':current['canonical_current_key'],

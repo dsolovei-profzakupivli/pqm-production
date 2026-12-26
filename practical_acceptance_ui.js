@@ -33,5 +33,8 @@
   capture:()=>({fields:values(document.querySelectorAll('#suppliersView .supplier-filter-field input,#suppliersView .supplier-filter-field select')),page:supplierRegistryPage,risk:supplierRegistryRisk}),
   restoreState:s=>{restore(s.fields);restoreSupplierRegistryModel({supplierRegistryPage:s.page,supplierRegistryRisk:s.risk});renderSupplierScopeFilters()},resetPage:()=>{supplierRegistryPage=1},load:()=>loadQualifiedSuppliersFiltered(),refresh:()=>updateSupplierRegistrySelection(),boxes:'#supplierRegistryBody .supplier-registry-check'});
  const old=$('#supplierRegistrySelectionInfo');if(old)old.classList.add('pqm-visually-hidden');
- window.PqmPracticalSelection={frameworks,suppliers};
+ const edrHost=document.createElement('div');edrHost.className='pqm-edr-selection';const edrHeading=$('#edrMonitoringView .module-heading');edrHeading.append(edrHost);
+ const edr=selectionView({prefix:'edrRegistry',host:edrHost,selection:edrMonitoringSelected,total:()=>edrMonitoringTotal,capture:()=>({page:edrMonitoringPage}),restoreState:s=>{edrMonitoringPage=s.page},resetPage:()=>{edrMonitoringPage=1},load:()=>loadEdrMonitoring(),refresh:()=>updateEdrMonitoringSelection(),boxes:'#edrMonitoringBody .edr-monitoring-check'});
+ $('#edrMonitoringCounts').classList.add('pqm-visually-hidden');
+ window.PqmPracticalSelection={frameworks,suppliers,edr};
 })();

@@ -313,8 +313,8 @@
       <button type="button" id="historyReset" class="pqm-filter-reset" title="Скинути всі фільтри" aria-label="Скинути всі фільтри">×</button>
       </div>
     </section>
-    <div class="card history-table"><table><thead><tr><th>Постачальник</th><th>Код ЄДРПОУ / РНОКПП</th><th>Керівник</th><th>Дата заявки</th><th>Код ДК</th><th>Назва відбору</th><th>Рішення</th><th>УО протоколу</th><th>Реквізити договору</th><th>Зауваження</th><th>Заявка / документи</th></tr></thead><tbody id="historyRows"></tbody></table></div>
-    <footer class="pagination"><span id="historyCount"></span><button id="historyPrev" type="button">←</button><button id="historyNext" type="button">→</button></footer>
+    <div class="card history-table"><div class="history-body-scroll"><table><thead><tr><th>Постачальник</th><th>Код ЄДРПОУ / РНОКПП</th><th>Керівник</th><th>Дата заявки</th><th>Код ДК</th><th>Назва відбору</th><th>Рішення</th><th>УО протоколу</th><th>Реквізити договору</th><th>Зауваження</th><th>Заявка / документи</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+    <footer class="pagination"><span id="historyCount">—</span><div><button id="historyPrev" type="button" disabled>←</button><button id="historyNext" type="button" disabled>→</button></div></footer></div>
   </main>
   <main id="suppliersView" class="module-view" hidden>
     <section class="module-heading">

@@ -6439,6 +6439,9 @@ def list_edr_monitoring(params: dict) -> dict:
     started = time.perf_counter()
     projection = _edr_monitoring_rows()
     filtered = _filter_edr_monitoring_rows(projection, params)
+    if params.get("display_selected") == ["1"]:
+        display_codes = {str(code) for code in params.get("display_code", [])}
+        filtered = [row for row in projection if row["supplier_code"] in display_codes]
     kpi_population = _filter_edr_monitoring_rows(projection, params, include_freshness=False)
     kpis = {}
     for row in kpi_population: kpis[row["freshness"]] = kpis.get(row["freshness"], 0) + 1

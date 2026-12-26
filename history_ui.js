@@ -34,7 +34,7 @@ drawHistorySort();
 moduleNames.push('history');
 async function loadApplicationHistory(){
   const ticket=++historyRequest,q=new URLSearchParams({page:String(historyPage),size:'50'});
-  $('#historyTotal').textContent='…';
+  $('#historyTotal').textContent='…';$('#historyCount').textContent='Завантаження…';$('#historyPrev').disabled=true;$('#historyNext').disabled=true;
   await ensureHistoryColumns();
   q.set('sorts',JSON.stringify(historySorts));
   if(historyExactSubmissionId)q.set('submission_id',historyExactSubmissionId);
@@ -58,6 +58,7 @@ function resetHistoryReviewOfficers(){
   historyReviewOfficerMenuOpen=false;
   renderHistoryReviewOfficers();
 }
+function openSupplierHistorySeparate(code){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('view','history');url.searchParams.set('supplier_code',String(code??''));window.open(url.href,'_blank','noopener,noreferrer')}
 function openSupplierHistory(code){
   historyExactSubmissionId='';
   clearTimeout(historyTimer);
@@ -83,7 +84,7 @@ $('#historyReset').onclick=()=>{historyExactSubmissionId='';resetHistoryReviewOf
 $('#historyPrev').onclick=()=>{if(historyPage>1){historyPage--;loadApplicationHistory()}};
 $('#historyNext').onclick=()=>{if(historyPage<historyPages){historyPage++;loadApplicationHistory()}};
 $('#historyRows').onclick=e=>{const b=e.target.closest('[data-history-docs]');if(b){const x=historyItems[Number(b.dataset.historyDocs)];openHistoryDocuments(mapRow(x),x.document_groups||{supplier:x.documents||[],decision:x.decision_documents||[],registry:x.registry_documents||[]})}};
-if(new URLSearchParams(location.search).get('view')==='history'){showModule('history');loadApplicationHistory()}
+if(new URLSearchParams(location.search).get('view')==='history'){const code=new URLSearchParams(location.search).get('supplier_code');if(code!==null)document.querySelector('[data-history="code"]').value=code;syncHistorySupplierCardButton();showModule('history');loadApplicationHistory()}
 
 // Existing remarks catalogue: presentation/revision only, no copy of historical text.
 $('#refRemarksList').insertAdjacentHTML('beforebegin',`<div class="card history-filters"><input id="remarkRevisionSearch" placeholder="Пошук за пунктом або текстом…"><select id="remarkRevisionSort"><option value="point">За пунктом</option><option value="text">За текстом</option></select><label><input type="checkbox" id="remarkRevisionDuplicates"> Лише точні дублікати</label><label><input type="checkbox" id="remarkRevisionInactive"> Показати неактивні</label><span id="remarkRevisionCount"></span><div id="remarkSimilar" class="muted"></div></div>`);
