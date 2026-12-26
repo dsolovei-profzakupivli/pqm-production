@@ -37,7 +37,7 @@
     q('accessRole').innerHTML=roles.map(r=>option(r.code,r.label)).join('');
     q('accessUserRole').innerHTML=roles.filter(r=>r.active).map(r=>option(r.code,r.label)).join('');
     q('accessUser').innerHTML=option('','Новий користувач')+users.map(u=>option(u.username,u.display_name||u.username)).join('');
-    q('accessOfficer').innerHTML=option('','—')+(o.items||[]).map(o=>option(o.id,o.full_name)).join('');drawRole();
+    q('accessOfficer').innerHTML=option('','—')+(o.items||[]).map(o=>option(o.id,formatOfficerName(o.full_name))).join('');drawRole();
   }
   const prior=setAdminTab;setAdminTab=async function(name){
     const panel=q('adminAccountsPanel');

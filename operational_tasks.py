@@ -6,6 +6,7 @@ import nazk_v33
 import re
 import uuid
 import calendar
+import hashlib
 from urllib.parse import urlsplit
 import supplier_activity
 import edr_sync_v2
@@ -143,7 +144,155 @@ def migrate(con):
         INSERT INTO operational_task_responses SELECT * FROM operational_task_responses_legacy;
         DROP TABLE operational_task_responses_legacy;
         CREATE INDEX ix_operational_task_responses_task ON operational_task_responses(task_id,recorded_at,id);""")
+    con.execute("""CREATE TABLE IF NOT EXISTS operational_assignment_defaults (
+      kind TEXT PRIMARY KEY NOT NULL CHECK(kind IN ('nazk_check','amcu_exclusion','warning_block','violation_report')),
+      officer_id INTEGER REFERENCES authorized_officers(id),
+      revision INTEGER NOT NULL CHECK(revision>0), updated_at TEXT NOT NULL, updated_by TEXT NOT NULL)""")
     nazk_evidence.migrate(con)
+
+
+# Uses the caller's transaction and the existing authorization directory. No cache
+# of permissions and no startup reassignment of previously created work.
+default_accounts = lambda con: {}
+default_appeal_owned = lambda report: False
+DEFAULT_KINDS = {'nazk_check','amcu_exclusion','warning_block','violation_report'}
+
+
+def default_eligibility(con, kind, officer_id):
+    if kind not in DEFAULT_KINDS: raise ValueError('Невідомий тип розподілу')
+    if not officer_id: return {'eligible':False,'reason':'Не налаштовано'}
+    officer=con.execute('SELECT * FROM authorized_officers WHERE id=?',(officer_id,)).fetchone()
+    if not officer or not officer['active']:
+        return {'eligible':False,'reason':'УО неактивна або відсутня'}
+    import auth_access
+    linked=[(name,a) for name,a in default_accounts(con).items()
+            if str(a.get('officer_id')or '')==str(officer_id) and a.get('active',True)]
+    if not linked:return {'eligible':False,'reason':"Немає активного пов’язаного акаунта"}
+    permission='appeals.review' if kind=='violation_report' else 'tasks.manage'
+    for name,a in linked:
+        effective=auth_access.effective(con,name,a['role'])
+        if effective['active'] and effective['permissions'].get(permission):
+            return {'eligible':True,'reason':'','officer_id':int(officer_id),'full_name':officer['full_name']}
+    return {'eligible':False,'reason':'Немає ефективного повноваження '+permission}
+
+
+def default_settings(con):
+    out=[]
+    officers=[dict(r)for r in con.execute('SELECT id,full_name FROM authorized_officers WHERE active=1 ORDER BY full_name,id')]
+    for kind in sorted(DEFAULT_KINDS):
+        row=con.execute('SELECT * FROM operational_assignment_defaults WHERE kind=?',(kind,)).fetchone()
+        current=dict(row)if row else {'kind':kind,'officer_id':None,'revision':0}
+        current.update(default_eligibility(con,kind,current['officer_id']))
+        current['choices']=[{**o,**e}for o in officers for e in [default_eligibility(con,kind,o['id'])]if e['eligible']]
+        out.append(current)
+    return {'items':out}
+
+
+@nazk_evidence.correlated
+def save_default(con,payload,actor):
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт налаштувань')
+    con.execute('BEGIN IMMEDIATE')
+    kind=payload.get('kind');oid=payload.get('officer_id')or None
+    if kind not in DEFAULT_KINDS:raise ValueError('Невідомий тип розподілу')
+    current=con.execute('SELECT * FROM operational_assignment_defaults WHERE kind=?',(kind,)).fetchone()
+    revision=int(current['revision'])if current else 0
+    if type(payload.get('expected_revision'))is not int or payload['expected_revision']!=revision:raise ValueError('Налаштування вже змінено. Оновіть перегляд')
+    if oid:
+        if isinstance(oid,bool)or not str(oid).isdigit():raise ValueError('Оберіть УО')
+        oid=int(oid);eligibility=default_eligibility(con,kind,oid)
+        if not eligibility['eligible']:raise ValueError(eligibility['reason'])
+    if current and current['officer_id']==oid:return default_settings(con)
+    stamp=now_iso()
+    con.execute('INSERT INTO operational_assignment_defaults(kind,officer_id,revision,updated_at,updated_by)\n      VALUES (?,?,?,?,?) ON CONFLICT(kind) DO UPDATE SET officer_id=excluded.officer_id,\n      revision=excluded.revision,updated_at=excluded.updated_at,updated_by=excluded.updated_by',(kind,oid,revision+1,stamp,actor))
+    con.execute('INSERT INTO audit_log(submission_id,changed_at,changed_by,field_name,old_value,new_value)VALUES(NULL,?,?,?,?,?)',
+      (stamp,actor,'operational_default:'+kind,_json(dict(current)if current else {}),
+       _json({'officer_id':oid,'revision':revision+1,'operation_id':nazk_evidence.operation_id()})))
+    return default_settings(con)
+
+
+def _appeal_candidate(con,row):
+    raw=_loads(row['raw_json']);review=con.execute('SELECT *FROM violation_report_reviews WHERE report_id=?',(row['id'],)).fetchone()
+    review=dict(review)if review else {}
+    if (not default_appeal_owned(row) or raw.get('decisions')or review.get('completed_at')
+        or review.get('review_status')in {'reviewed','completed'}
+        or review.get('assigned_officer_id')or str(review.get('assigned_officer')or '').strip()):return None
+    return {'id':row['id'],'review':review,'raw_json':row['raw_json'],'status':row['status'],'authority_code':row['authority_code']}
+
+
+def default_candidates(con,kind):
+    if kind=='violation_report':
+        return [x for r in con.execute('SELECT *FROM violation_reports ORDER BY id')for x in [_appeal_candidate(con,r)]if x]
+    result=[]
+    for row in con.execute("SELECT *FROM operational_tasks WHERE task_type=? AND status NOT IN ('completed','cancelled') AND assigned_officer_id IS NULL ORDER BY id",(kind,)):
+        r=dict(row);check={}
+        if kind=='nazk_check':
+            cid=int(_loads(r['source_context']).get('nazk_check_id')or 0)
+            c=con.execute('SELECT *FROM supplier_nazk_checks WHERE id=?',(cid,)).fetchone()
+            if not c:continue
+            check=dict(c)
+            if check.get('responsible_officer_id')or str(check.get('responsible_officer_name')or '').strip():continue
+        result.append({'id':r['id'],'version':r['version'],'status':r['status'],'check':check})
+    return result
+
+
+def default_preview(con,payload):
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів перегляду')
+    kind=payload.get('kind')
+    if kind not in DEFAULT_KINDS:raise ValueError('Невідомий тип розподілу')
+    row=con.execute('SELECT *FROM operational_assignment_defaults WHERE kind=?',(kind,)).fetchone()
+    config=dict(row)if row else {'kind':kind,'officer_id':None,'revision':0}
+    eligible=default_eligibility(con,kind,config['officer_id'])
+    candidates=default_candidates(con,kind)
+    material={'config':config,'eligibility':eligible,'candidates':candidates}
+    token=hashlib.sha256(_json(material).encode()).hexdigest()
+    return {'kind':kind,'config_revision':config['revision'],**eligible,'count':len(candidates),
+            'ids':[r['id']for r in candidates],'preview_token':token}
+
+
+def _apply_default_assignment(con,kind,object_id,officer_id,actor,revision):
+    stamp=now_iso();meta={'default_kind':kind,'default_revision':revision,'operation_id':nazk_evidence.operation_id()}
+    if kind=='violation_report':
+        name=con.execute('SELECT full_name FROM authorized_officers WHERE id=?',(officer_id,)).fetchone()[0]
+        con.execute('INSERT INTO violation_report_reviews(report_id,assigned_officer_id,assigned_officer,updated_at,updated_by)\n          VALUES(?,?,?,?,?) ON CONFLICT(report_id)DO UPDATE SET assigned_officer_id=excluded.assigned_officer_id,\n          assigned_officer=excluded.assigned_officer,updated_at=excluded.updated_at,updated_by=excluded.updated_by',(object_id,officer_id,name,stamp,actor))
+        con.execute('INSERT INTO violation_report_review_events(report_id,event_type,field_name,old_value,new_value,changed_at,changed_by)\n          VALUES(?,?,?,?,?,?,?)',(object_id,'default_assigned','assigned_officer_id','',_json({'officer_id':officer_id,**meta}),stamp,actor))
+    else:
+        task=con.execute('SELECT source_context FROM operational_tasks WHERE id=?',(object_id,)).fetchone()
+        if kind=='nazk_check':nazk_evidence.set_responsible_officer(con,int(_loads(task[0])['nazk_check_id']),officer_id,actor,stamp)
+        con.execute('UPDATE operational_tasks SET assigned_officer_id=?,updated_at=?,version=version+1 WHERE id=?',(officer_id,stamp,object_id))
+        _event(con,object_id,'assigned',actor,'',str(officer_id),meta)
+
+
+@nazk_evidence.correlated
+def apply_default(con,payload,actor):
+    con.execute('BEGIN IMMEDIATE')
+    preview=default_preview(con,payload)
+    if payload.get('confirmed')is not True or payload.get('preview_token')!=preview['preview_token']:
+        raise ValueError('Перегляд застарів або не підтверджений. Сформуйте Preview повторно')
+    if not preview['eligible']:raise ValueError(preview['reason'])
+    for object_id in preview['ids']:
+        _apply_default_assignment(con,preview['kind'],object_id,preview['officer_id'],actor,preview['config_revision'])
+    return {**preview,'assigned_count':len(preview['ids'])}
+
+
+@nazk_evidence.correlated
+def creation_default(con,kind,object_id):
+    if kind not in DEFAULT_KINDS:return
+    row=con.execute('SELECT *FROM operational_assignment_defaults WHERE kind=?',(kind,)).fetchone()
+    if not row or not row['officer_id']:return
+    eligible=default_eligibility(con,kind,row['officer_id'])
+    # Never substitute an unavailable recipient. Configuration exposes its cause.
+    if not eligible['eligible']:return
+    if kind=='violation_report':
+        report=con.execute('SELECT *FROM violation_reports WHERE id=?',(object_id,)).fetchone()
+        if not report or not _appeal_candidate(con,report):return
+    else:
+        task=con.execute('SELECT *FROM operational_tasks WHERE id=?',(object_id,)).fetchone()
+        if not task or task['status']in TERMINAL or task['assigned_officer_id']:return
+        if kind=='nazk_check':
+            check=con.execute('SELECT responsible_officer_id,responsible_officer_name FROM supplier_nazk_checks WHERE id=?',
+                 (int(_loads(task['source_context']).get('nazk_check_id')or 0),)).fetchone()
+            if not check or check[0]or str(check[1]or '').strip():return
+    _apply_default_assignment(con,kind,object_id,int(row['officer_id']),'PQM: розподіл за замовчуванням',row['revision'])
 
 
 def _json(value):
@@ -357,10 +506,13 @@ def reconcile_irrelevant_nazk_managers(con,actor='PQM task builder',supplier_cod
 
 
 def _event(con, task_id, kind, actor="PQM task builder", old=None, new=None, metadata=None):
+    metadata=dict(metadata or {})
+    if nazk_evidence.operation_id():metadata['operation_id']=nazk_evidence.operation_id()
     con.execute("INSERT INTO operational_task_events(task_id,event_type,created_at,actor,old_value,new_value,metadata) VALUES (?,?,?,?,?,?,?)",
                 (task_id, kind, now_iso(), actor, old, new, _json(metadata or {})))
 
 
+@nazk_evidence.correlated
 def _create(con, key, task_type, code, priority, source, document, status="new", supplier_name=""):
     existing = con.execute("SELECT id FROM operational_tasks WHERE task_key=?", (key,)).fetchone()
     if existing: return existing[0], False
@@ -379,6 +531,7 @@ def _create(con, key, task_type, code, priority, source, document, status="new",
         if not check_id: raise ValueError("НАЗК-задачу не пов’язано з canonical check")
         con.executemany("INSERT OR IGNORE INTO supplier_nazk_check_channels(check_id,channel) VALUES (?,?)",
                         [(check_id,"supplier"),(check_id,"nazk")])
+    creation_default(con,task_type,task_id)
     return task_id, True
 
 
@@ -1538,6 +1691,7 @@ def _v329_add_response(con,task_id,payload,actor):
     return detail(con,task_id)
 
 
+@nazk_evidence.correlated
 def add_response(con,task_id,payload,actor):
     if isinstance(payload,dict) and 'information_source' in payload:
         return nazk_v33.record_information(con,task_id,payload,actor)
@@ -1565,12 +1719,25 @@ def _v329_update_response(con,task_id,evidence_id,payload,actor):
     return detail(con,task_id)
 
 
-def update_response(con,task_id,evidence_id,payload,actor):
+@nazk_evidence.correlated
+def update_response(con,task_id,evidence_id,payload,actor,*,canonical_root=None,allow_protected=False,reconcile_related=True):
+    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт реквізитів документа')
+    if canonical_root is not None:
+        if payload.get('canonical_root_key',canonical_root)!=canonical_root:raise ValueError('Canonical root не відповідає маршруту')
+        return nazk_v33.edit_information(con,task_id,canonical_root,payload,actor,allow_protected=allow_protected,reconcile_related=reconcile_related)
     if isinstance(payload,dict) and 'information_source' in payload:
         return nazk_v33.record_information(con,task_id,payload,actor,evidence_id)
     if nazk_v33.enabled() and con.execute('SELECT 1 FROM nazk_v33_proofs WHERE evidence_id=?',(evidence_id,)).fetchone():
         raise ValueError('Цей доказ уже використаний у рішенні УО; додайте новий документ зі збереженням історії')
     return _v329_update_response(con,task_id,evidence_id,payload,actor)
+
+
+def information_permission(con,task_id,root_key):
+    task=con.execute('SELECT task_type,status,source_context FROM operational_tasks WHERE id=?',(task_id,)).fetchone()
+    if not task or task['task_type']!='nazk_check':raise ValueError('НАЗК-задачу не знайдено')
+    cid=json.loads(task['source_context']).get('nazk_check_id')
+    document=nazk_evidence.canonical_document(con,cid,root_key)
+    return 'tasks.identity.correct'if document['used_for_final_decisions']or task['status']=='completed'else'tasks.manage'
 
 
 
@@ -1580,7 +1747,14 @@ def _v329_set_nazk_result(con,task_id,result,actor,comment=""):
     if current["task_type"]!="nazk_check" or current["status"] in TERMINAL: raise ValueError("Результат недоступний для цієї задачі")
     if result not in NAZK_RESULTS: raise ValueError("Оберіть результат перевірки")
     check_id=current.get("source_context",{}).get("nazk_check_id")
-    if result=='refuted':nazk_v33.require_refuted(con,check_id)
+    covered=nazk_v33.require_refuted(con,check_id)if result=='refuted'else{}
+    if covered:
+        refs=[]
+        for pid in sorted({str(pid)for ids in covered.values()for pid in ids}):
+            source_check=int(pid.split(':',1)[1])if pid.startswith('qualification:')else con.execute('SELECT check_id FROM nazk_v33_proofs WHERE id=?',(pid,)).fetchone()[0]
+            refs.append({'check_id':source_check,'proof_id':int(pid)if pid.isdigit()else pid})
+        context=_raw_source_context(con,task_id);context['used_proof_refs']=refs;context.pop('manual_completion_pending',None)
+        con.execute('UPDATE operational_tasks SET source_context=?WHERE id=?',(_json(context),task_id))
     factual=result if result in {"confirmed","refuted"} else ("needs_review" if result=="insufficient" else None)
     workflow="completed" if result in {"confirmed","refuted"} else ("not_current" if result=="not_current" else "in_progress")
     stamp=now_iso()
@@ -1640,29 +1814,32 @@ def identity_audit(con,task_id):
     # Only the separate, centrally authorized audit route exposes full values.
     detail(con,task_id)
     return [dict(row,metadata=_loads(row['metadata'])) for row in con.execute(
-      "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected','historical_evidence_clarified','proof_identity_confirmed') ORDER BY id",(task_id,))]
+      "SELECT * FROM operational_task_events WHERE task_id=? AND event_type IN ('manager_identity_corrected','manager_identity_admin_corrected','historical_evidence_clarified','proof_identity_confirmed','document_version_recorded') ORDER BY id",(task_id,))]
 
 
 def identity_document_choices(con,check_id):
     """Canonical references belonging to this check; no filename reconstruction."""
-    choices=[]
-    for r in con.execute('SELECT * FROM supplier_nazk_check_evidence WHERE check_id=? ORDER BY id',(check_id,)):
-        url=r['evidence_url'] or r['uploaded_document_url']
-        if url:choices.append({'kind':'evidence','id':r['id'],'url':url,'number':r['document_number'],'date':r['evidence_date'],'title':r['uploaded_document_name'] or r['short_summary'] or 'Наявний доказ'})
-    for r in con.execute('SELECT * FROM supplier_nazk_check_documents WHERE check_id=? ORDER BY id',(check_id,)):
-        if r['url']:choices.append({'kind':'document','id':r['id'],'url':r['url'],'number':r['document_number'],'date':r['document_date'],'title':r['title'] or 'Наявний документ'})
-    return choices
+    return nazk_evidence.identity_choices(con,check_id)
 
 
 def identity_document_reference(con,check_id,payload):
     kind=payload.get('identity_source_kind') or 'other'
-    if kind not in {'existing','signature','other'}:raise ValueError('Оберіть джерело ідентифікації')
+    if kind not in {'existing','signature','certificate','other'}:raise ValueError('Оберіть джерело ідентифікації')
     reference={'kind':kind}
     if kind=='existing':
         refs=[(k,payload.get(k))for k in ('identity_evidence_id','identity_document_id')if payload.get(k)is not None]
         if len(refs)!=1 or type(refs[0][1])is not int:raise ValueError('Оберіть один наявний документ цієї перевірки')
         key,ident=refs[0];source='evidence'if key=='identity_evidence_id'else'document'
         item=next((x for x in identity_document_choices(con,check_id)if x['kind']==source and x['id']==ident),None)
+        if not item:
+            graph=nazk_evidence.canonical_graph(con,check_id)
+            key=('e:'if source=='evidence'else'd:')+str(ident)
+            root=graph['root_of'].get(key)
+            # Stable canonical original IDs remain usable; arbitrary superseded
+            # children are not accepted as a current identity document.
+            if root==key:
+                current=nazk_evidence.canonical_document(con,check_id,root,graph)
+                item={'url':current.get('evidence_url')or current.get('uploaded_document_url')or current.get('url')}
         if not item:raise ValueError('Документ не належить цій перевірці або недоступний')
         reference.update(canonical_kind=source,canonical_id=ident)
         url=item['url']
@@ -1674,6 +1851,7 @@ def identity_document_reference(con,check_id,payload):
     if not valid:raise ValueError('Зазначте коректне посилання на документ ідентифікації')
     if kind=='signature' and payload.get('signature_reviewed')is not True:raise ValueError('Підтвердьте ручну перевірку електронного підпису на сайті ЦЗО')
     if kind=='signature':reference['signature_reviewed']=True
+    reference['title']=str(payload.get('identity_document_title')or'').strip()[:500]
     reference['url']=url
     return reference
 
@@ -1711,6 +1889,15 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
     unknown=payload.get('unknown') is True
     digits='' if unknown else _digits(value)
     if not unknown and (len(digits)!=10 or len(set(digits))==1):raise ValueError('Зазначте дійсний РНОКПП із 10 цифр або явно оберіть «Невідомо»')
+    initial_document=None
+    if not administrative and not old and digits:
+        if payload.get('identity_verified')is not True:raise ValueError('Свідомо підтвердьте документальну перевірку особи та РНОКПП')
+        initial_document=identity_document_reference(con,check_id,payload)
+        if initial_document['kind']=='other'and not initial_document.get('title')and not reason:
+            raise ValueError('Зазначте назву або коротке обґрунтування іншого документа')
+        correction_source='Ручне уточнення УО'
+        reason=reason or {'signature':'Первинне внесення за перевіреним електронним підписом',
+            'certificate':'Первинне внесення за довідкою НАЗК','existing':'Первинне внесення за наявним документом перевірки','other':'Первинне внесення за іншим документом'}[initial_document['kind']]
     if administrative:
         # Storage-boundary invariant: inherited/direct callers and both runtime
         # modes must pass the same documentary checks before any business write.
@@ -1734,7 +1921,7 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
     if digits==old and unknown==bool(source.get('rnokpp_unknown')) and correction_source==source.get('rnokpp_source','Ручне уточнення УО'):return current
     con.execute("""UPDATE supplier_managers SET manager_tax_id=?,manager_tax_id_source=?,
       manager_tax_id_verified_at=?,manager_tax_id_verified_by=?,updated_at=? WHERE id=?""",
-      (digits,'operational_unknown' if unknown else 'operational_manual',now_iso(),actor,now_iso(),manager_id))
+       (digits,'operational_unknown' if unknown else 'operational_manual',''if unknown else now_iso(),''if unknown else actor,now_iso(),manager_id))
     # Do not use the old helper that puts a full tax ID in an ordinary event.
     con.execute('UPDATE supplier_nazk_checks SET person_tax_id=?,updated_at=?,updated_by=? WHERE id=?',(digits,now_iso(),actor,check_id))
     source['rnokpp_unknown']=unknown
@@ -1746,13 +1933,14 @@ def _v329_set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,adminis
                 '_protected':{'old':old,'new':digits,'reason':reason,'source':correction_source,
                     'same_person_confirmed':administrative and payload.get('same_person_confirmed') is True,
                     'proof_identity_confirmed':payload.get('proof_identity_confirmed')is True,
-                    'identity_document_url':str(payload.get('identity_document_url')or'') if administrative else '',
-                    'document_reference':document_ref if administrative else None}})
+                    'identity_document_url':document_ref['url']if administrative else initial_document['url']if initial_document else'',
+                    'document_reference':document_ref if administrative else initial_document}})
     if administrative and old!=digits:
         nazk_v33.correct_proof_identity(con,check_id,digits,actor,payload)
     return detail(con,task_id)
 
 
+@nazk_evidence.correlated
 def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrative=False):
     before=detail(con,task_id)
     result=_v329_set_task_manager_tax_id(con,task_id,value,actor,payload=payload,administrative=administrative)

@@ -3,8 +3,38 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import hashlib
+import re
+import uuid
+from contextvars import ContextVar
+from contextlib import contextmanager
+from functools import wraps
 from datetime import datetime, timezone
 import nazk_registry_evidence
+
+_operation = ContextVar('pqm_evidence_operation', default='')
+
+
+def operation_id():
+    return _operation.get()
+
+
+@contextmanager
+def operation():
+    existing = operation_id()
+    token = _operation.set(existing or str(uuid.uuid4()))
+    try:
+        yield operation_id()
+    finally:
+        _operation.reset(token)
+
+
+def correlated(fn):
+    @wraps(fn)
+    def call(*args, **kwargs):
+        with operation():
+            return fn(*args, **kwargs)
+    return call
 
 
 def now_iso() -> str:
@@ -207,15 +237,9 @@ def get(con: sqlite3.Connection, check_id: int) -> dict:
             "original_task_id": channel.get("source_task_id"),
             "original_channel": channel_name,
         }
-    result["evidence"] = [dict(item) for item in con.execute(
-        """SELECT * FROM supplier_nazk_check_evidence WHERE check_id=?
-           ORDER BY recorded_at DESC,id DESC""", (check_id,)
-    )]
+    result["evidence"] = canonical_documents(con, check_id)
     for evidence in result["evidence"]:
-        processed = con.execute("SELECT event_at,event_by,details_json FROM supplier_nazk_check_events WHERE check_id=? AND event_type='information_processed_v332' AND json_extract(details_json,'$.evidence_id')=? ORDER BY id DESC LIMIT 1", (check_id, evidence['id'])).fetchone()
-        evidence['processing'] = ({**json.loads(processed['details_json']).get('information', {}), 'processed_at': processed['event_at'], 'processed_by': processed['event_by']} if processed else {})
         if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nazk_v33_proofs'").fetchone():
-            evidence['proofs'] = [dict(r) for r in con.execute('SELECT id,kind,certificate_date,source_id,fingerprint FROM nazk_v33_proofs WHERE evidence_id=? ORDER BY id', (evidence['id'],))]
             import nazk_v33
             facts = nazk_v33.check_records(con, check_id) or result['registry_records']
             evidence['covered_source_ids'] = [str(r['source_id']) for r in facts if any(nazk_v33.proof_covers(p,r) for p in evidence['proofs'])]
@@ -263,10 +287,12 @@ def get(con: sqlite3.Connection, check_id: int) -> dict:
 
 
 def event(con: sqlite3.Connection, check_id: int, event_type: str, actor: str, details: dict | None = None) -> None:
+    details = dict(details or {})
+    if operation_id(): details['operation_id'] = operation_id()
     con.execute(
         """INSERT INTO supplier_nazk_check_events
            (check_id,event_type,event_at,event_by,details_json) VALUES (?,?,?,?,?)""",
-        (check_id,event_type,now_iso(),actor,json.dumps(details or {},ensure_ascii=False)),
+        (check_id,event_type,now_iso(),actor,json.dumps(details,ensure_ascii=False)),
     )
 
 
@@ -395,3 +421,200 @@ def update_evidence(
     return old, dict(con.execute(
         "SELECT * FROM supplier_nazk_check_evidence WHERE id=?", (evidence_id,)
     ).fetchone())
+
+
+def canonical_graph(con, check_id):
+    """Typed explicit version edges only; neither filenames nor dates identify a root."""
+    evidence = {int(r['id']): dict(r) for r in con.execute(
+        'SELECT * FROM supplier_nazk_check_evidence WHERE check_id=? ORDER BY id', (check_id,))}
+    documents = {int(r['id']): dict(r) for r in con.execute(
+        'SELECT * FROM supplier_nazk_check_documents WHERE check_id=? ORDER BY id', (check_id,))}
+    nodes = {**{'e:'+str(i): r for i, r in evidence.items()},
+             **{'d:'+str(i): r for i, r in documents.items()}}
+    parent, heads, revisions, events, explicit_proofs = {}, {}, {}, {}, {}
+    processing, processing_proofs, edits = {}, {}, {}
+
+    def root(key):
+        seen = set()
+        while key in parent:
+            if key in seen:
+                raise ValueError('Циклічний зв’язок версій документа')
+            seen.add(key)
+            key = parent[key]
+        return key
+
+    for row in con.execute('SELECT * FROM supplier_nazk_check_events WHERE check_id=? ORDER BY id', (check_id,)):
+        row = dict(row)
+        try:
+            details = json.loads(row['details_json'] or '{}')
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(details, dict):
+            continue
+        kind = row['event_type']
+        if kind == 'information_processed_v332' and type(details.get('evidence_id')) is int:
+            if isinstance(details.get('before'),dict):
+                edits.setdefault(details['evidence_id'],[]).append({'before':details['before'],
+                    'processing':processing.get(details['evidence_id'],{}),'at':row['event_at'],
+                    'actor':row['event_by'],'operation_id':details.get('operation_id'),'event_id':row['id']})
+            processing[details['evidence_id']] = {**details.get('information', {}),
+                'processed_at': row['event_at'], 'processed_by': row['event_by']}
+            if isinstance(details.get('proof_ids'),list):
+                processing_proofs[details['evidence_id']]=(row['id'],set(details['proof_ids']))
+        if kind not in ('historical_evidence_clarified', 'document_version_recorded'):
+            continue
+        eid = details.get('evidence_id')
+        if type(eid) is not int or 'e:'+str(eid) not in nodes:
+            raise ValueError('Версію документа не підтверджено в цій перевірці')
+        child = 'e:'+str(eid)
+        if kind == 'document_version_recorded':
+            original = str(details.get('canonical_root_key') or '')
+            previous = str(details.get('previous_key') or '')
+            if original not in nodes or root(original) != original:
+                raise ValueError('Не підтверджено canonical root документа')
+            if previous != heads.get(original, original):
+                raise ValueError('Попередня версія документа не відповідає історії')
+        else:
+            e, d = details.get('original_evidence_id'), details.get('original_document_id')
+            if (type(e) is int) == (type(d) is int):
+                raise ValueError('Неоднозначний первинний документ уточнення')
+            original = ('e:'+str(e)) if type(e) is int else ('d:'+str(d))
+            if original not in nodes:
+                raise ValueError('Первинний документ не належить цій перевірці')
+            original = root(original)
+        if child == original or child in parent:
+            raise ValueError('Повторний або циклічний зв’язок версії документа')
+        parent[child] = original
+        heads[original] = child
+        revisions[original] = row['id']
+        events.setdefault(original, []).append({**row, 'details': details})
+        if isinstance(details.get('proof_ids'), list):
+            proof_ids = details['proof_ids']
+            if any(type(i) is not int for i in proof_ids):
+                raise ValueError('Некоректний зв’язок версії з доказом')
+            if proof_ids:
+                found = {r[0] for r in con.execute('SELECT id FROM nazk_v33_proofs WHERE check_id=? AND id IN ('+
+                    ','.join('?' for _ in proof_ids)+')', [check_id, *proof_ids])}
+                if found != set(proof_ids):
+                    raise ValueError('Доказ версії не належить цій перевірці')
+            explicit_proofs[original] = set(proof_ids)
+    roots = {key for key in nodes if key not in parent}
+    root_of = {key: root(key) for key in nodes}
+    proofs = ([dict(r) for r in con.execute('SELECT * FROM nazk_v33_proofs WHERE check_id=? ORDER BY id', (check_id,))]
+              if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nazk_v33_proofs'").fetchone() else [])
+    active_by_root = {}
+    for key in roots:
+        head=heads.get(key,key)
+        processed=processing_proofs.get(int(head[2:])) if head.startswith('e:') else None
+        if processed and processed[0]>revisions.get(key,0):
+            if not processed[1].issubset({p['id']for p in proofs}):
+                raise ValueError('Опрацювання посилається на сторонній доказ')
+            active_by_root[key]=processed[1]
+        elif key in explicit_proofs:
+            active_by_root[key] = explicit_proofs[key]
+        else:
+            active_by_root[key] = {p['id'] for p in proofs if p.get('evidence_id') is not None
+                and root_of.get('e:'+str(p['evidence_id'])) == key}
+    active_ids = set().union(*active_by_root.values()) if active_by_root else set()
+    active_ids.update(p['id'] for p in proofs if p.get('evidence_id') is None)
+    check=dict(con.execute('SELECT *FROM supplier_nazk_checks WHERE id=?',(check_id,)).fetchone())
+    manager=con.execute('SELECT *FROM supplier_managers WHERE id=?',(check['manager_id'],)).fetchone()
+    return {'check_id': check_id, 'check':check,'manager':dict(manager)if manager else{},'edits':edits,
+            'nodes': nodes, 'root_of': root_of, 'roots': roots,
+            'heads': heads, 'revisions': revisions, 'events': events, 'processing': processing,
+            'proofs': proofs, 'active_by_root': active_by_root, 'active_proof_ids': active_ids}
+
+
+def canonical_document(con, check_id, root_key, graph=None):
+    graph = graph or canonical_graph(con, check_id)
+    if not re.fullmatch(r'[ed]:[1-9][0-9]*', str(root_key)) or root_key not in graph['roots']:
+        raise ValueError('Документ не належить цій перевірці')
+    current_key = graph['heads'].get(root_key, root_key)
+    row = dict(graph['nodes'][current_key])
+    versions = [key for key in graph['nodes'] if graph['root_of'][key] == root_key]
+    token = hashlib.sha256(json.dumps({'root': root_key, 'head': current_key,
+        'event': graph['revisions'].get(root_key, 0), 'row': row}, ensure_ascii=False,
+        sort_keys=True).encode()).hexdigest()
+    if current_key.startswith('d:'):
+        row = {**row, 'evidence_date': row.get('document_date'), 'evidence_url': row.get('url'),
+               'uploaded_document_name': row.get('title'), 'short_summary': '', 'comment': '',
+               'recorded_at': row.get('created_at'), 'recorded_by': row.get('created_by'),
+               'information_result': 'refutes' if row.get('document_type') in
+                   ('qualification_certificate', 'documentary_refutation') else 'neutral'}
+    active = graph['active_by_root'].get(root_key, set())
+    row['proofs'] = [{k: p[k] for k in ('id','kind','certificate_date','source_id','fingerprint')}
+        for p in graph['proofs'] if p['id'] in active]
+    row['processing'] = graph['processing'].get(row['id'], {}) if current_key.startswith('e:') else {}
+    if not row['processing'] and row['proofs']:
+        certificate = next((p for p in row['proofs'] if p['kind'] == 'certificate'), None)
+        row['processing'] = {'information_source': 'certificate' if certificate else 'other',
+            'information_result': 'refutes', 'certificate_date': certificate['certificate_date'] if certificate else '',
+            'record_ids': sorted({str(p['source_id']) for p in row['proofs'] if p['source_id']})}
+    row.update(canonical_root_key=root_key, canonical_current_key=current_key,
+        canonical_version=token, canonical_kind='evidence' if current_key.startswith('e:') else 'document',
+        canonical_id=int(current_key[2:]), canonical_root_id=int(root_key[2:]),
+        canonical_version_count=len(versions)+sum(len(graph['edits'].get(int(key[2:]),[]))for key in versions if key.startswith('e:')), canonical_versions=[{
+            'document':dict(graph['nodes'][key]),'key': key, 'date': graph['nodes'][key].get('evidence_date', graph['nodes'][key].get('document_date')),
+            'number': graph['nodes'][key].get('document_number'),
+            'url': graph['nodes'][key].get('evidence_url') or graph['nodes'][key].get('uploaded_document_url') or graph['nodes'][key].get('url'),
+            'actor': graph['nodes'][key].get('recorded_by', graph['nodes'][key].get('created_by')),
+            'at': graph['nodes'][key].get('recorded_at', graph['nodes'][key].get('created_at')),
+            'current': key == current_key} for key in versions])
+    usage=document_usage(con,check_id,root_key,graph)
+    row['used_for_final_decisions']=bool(usage)or graph['check']['workflow_status']=='completed'
+    row['canonical_edit_context']={k:graph['check'][k]for k in ('manager_id','person_tax_id')}
+    row['canonical_edit_context']['manager_tax_id']=graph['manager'].get('manager_tax_id')or''
+    row['canonical_edit_history']=[e for key in versions if key.startswith('e:')for e in graph['edits'].get(int(key[2:]),[])]
+    return row
+
+
+def canonical_documents(con, check_id):
+    graph = canonical_graph(con, check_id)
+    return [canonical_document(con, check_id, key, graph) for key in
+            sorted(graph['roots'], key=lambda key: (key[0], int(key[2:]))) ]
+
+
+def effective_proof_ids(con, check_id, graph=None):
+    return (graph or canonical_graph(con, check_id))['active_proof_ids']
+
+
+def identity_choices(con, check_id):
+    return [{'kind': row['canonical_kind'], 'id': row['canonical_id'],
+        'url': row.get('evidence_url') or row.get('uploaded_document_url') or row.get('url'),
+        'number': row.get('document_number'), 'date': row.get('processing', {}).get('certificate_date') or row.get('evidence_date'),
+        'title': row.get('uploaded_document_name') or row.get('short_summary') or row.get('title') or 'Наявний документ',
+        'canonical_root_key': row['canonical_root_key'], 'canonical_version': row['canonical_version']}
+        for row in canonical_documents(con, check_id)
+        if row.get('evidence_url') or row.get('uploaded_document_url') or row.get('url')]
+
+
+def document_usage(con,check_id,root_key,graph=None):
+    graph=graph or canonical_graph(con,check_id)
+    ids={str(i)for i in graph['active_by_root'].get(root_key,set())}
+    if root_key.startswith('d:'):ids.add('qualification:'+str(check_id))
+    if 'usage_rows'not in graph:
+        all_ids={str(p['id'])for p in graph['proofs']}|{'qualification:'+str(check_id)}
+        marks=','.join('?'for _ in all_ids)
+        graph['usage_rows']=[dict(r)for r in con.execute("""SELECT t.id,t.supplier_code,t.status,t.version,t.source_context
+          FROM operational_tasks t WHERE t.task_type='nazk_check'AND
+          ((?AND CAST(json_extract(t.source_context,'$.nazk_check_id')AS INTEGER)=?)OR
+           (t.status IN ('completed','cancelled')AND EXISTS(SELECT 1 FROM json_tree(t.source_context)j WHERE j.key='proof_id'AND CAST(j.atom AS TEXT)IN ("""+
+          marks+')))) ORDER BY t.id',[graph['check']['workflow_status']=='completed',check_id,*sorted(all_ids)])]
+        graph['coverage_events']={}
+        for raw in con.execute("SELECT check_id,details_json FROM supplier_nazk_check_events WHERE event_type='cycle_covered_by_documentary_results'AND EXISTS(SELECT 1 FROM json_tree(details_json)j WHERE j.path LIKE '$.coverage%'AND CAST(j.atom AS TEXT)IN ("+marks+'))',[*sorted(all_ids)]):
+            graph['coverage_events'].setdefault(raw['check_id'],[]).append(json.loads(raw['details_json']).get('coverage',{}))
+        if graph['coverage_events']:
+            cids=list(graph['coverage_events']);found={r['id']for r in graph['usage_rows']}
+            graph['usage_rows'].extend(dict(r)for r in con.execute("SELECT id,supplier_code,status,version,source_context FROM operational_tasks WHERE task_type='nazk_check'AND status IN ('completed','cancelled')AND CAST(json_extract(source_context,'$.nazk_check_id')AS INTEGER)IN ("+','.join('?'for _ in cids)+')',cids)if r['id']not in found)
+    result=[]
+    for row in graph['usage_rows']:
+        context=json.loads(row['source_context']);refs=[]
+        for values in(context.get('historical_coverage')or{}).get('records',{}).values():refs.extend(values)
+        refs.extend(context.get('used_proof_refs')or[])
+        for saved in graph['coverage_events'].get(context.get('nazk_check_id'),[]):
+            refs.extend({'proof_id':p}for values in saved.values()for p in values)
+        used=[r for r in refs if str(r.get('proof_id'))in ids]
+        origin=context.get('nazk_check_id')==check_id and graph['check']['workflow_status']=='completed'
+        if origin or used:result.append({'task_id':row['id'],'supplier_code':row['supplier_code'],
+            'status':row['status'],'version':row['version'],'proof_refs':used,'source_check':origin})
+    return result

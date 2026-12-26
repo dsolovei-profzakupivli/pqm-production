@@ -16,7 +16,7 @@
     for (const officer of officers) {
       const value = String(officer?.value ?? '').trim();
       if (!value) continue;
-      const name = String(officer.full_name ?? '').trim() || `УО · ID ${value}`;
+      const name = String(typeof formatOfficerName==='function'?formatOfficerName(officer.full_name):officer.full_name??'').trim() || `УО · ID ${value}`;
       options.set(value, `${name}${officer.historical_snapshot ? ' · Історична УО' : ''}`);
     }
     options.set('__unassigned__', 'Не призначено');

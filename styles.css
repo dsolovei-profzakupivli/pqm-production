@@ -1106,3 +1106,77 @@ html[data-theme="dark"] #suppliersView :is(.supplier-registry-check,#supplierReg
 
 /* Multiple statements share the two existing content tracks; the subgrid is unchanged. */
 #requestDetailsBody .violation-evidence-side>.violation-statements-list{grid-row:3/-1;min-width:0}
+
+/* F38–F55: scoped work surfaces use the shared light/dark palette. */
+a.pqm-icon-control,a.pqm-icon-control:is(:hover,:focus,:visited){text-decoration:none}
+.pqm-icon-control:focus-visible{outline:2px solid var(--focus-ring,var(--blue));outline-offset:2px}
+#operationalTaskDialog.pqm-nazk-card .operational-history span{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+#operationalTaskDialog.pqm-nazk-card .v331-tax-actions{display:inline-flex;flex-wrap:nowrap;gap:4px}
+#operationalTaskDialog.pqm-nazk-card .v331-tax-actions .pqm-icon-control{width:28px;min-width:28px;height:28px;padding:3px;font-size:17px;line-height:1}
+#operationalTaskDialog.pqm-nazk-card .operational-responses{display:block;align-self:start}
+#operationalTaskDialog.pqm-nazk-card .operational-response{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);color:var(--ink);border-color:var(--line)}
+#operationalTaskDialog.pqm-nazk-card .operational-response>.nazk-information-entry{grid-column:2}
+#operationalTaskDialog.pqm-nazk-card .operational-response>.pqm-document-versions{grid-column:2}
+#operationalTaskDialog.pqm-nazk-card .operational-response>.operational-edit-response{grid-column:1;grid-row:1}
+#operationalTaskDialog.pqm-nazk-card .operational-response small{color:var(--muted)}
+#operationalTaskDialog.pqm-nazk-card .operational-workspace{display:block;padding:0;overflow:visible}
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns>section{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns>.operational-result-row{grid-column:2;grid-row:1;width:auto;margin:0}
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns .operational-inline-form{width:100%;box-sizing:border-box}
+#operationalTaskDialog.pqm-nazk-card .v332-information-form>.request-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#operationalTaskDialog.pqm-nazk-card .v332-information-form>.request-form-grid>.wide{grid-column:1/-1}
+#operationalTaskDialog.pqm-nazk-card .v332-information-form :is(input,select,textarea){min-width:0;width:100%;box-sizing:border-box}
+#operationalTaskDialog.pqm-nazk-card .v332-information-form input[type=checkbox]{width:auto}
+#operationalTaskDialog.pqm-nazk-card .pqm-result-chip{display:block;width:max-content;max-width:100%;padding:5px 10px;border:1px solid var(--amber);border-radius:6px;color:var(--amber);background:var(--amber2)}
+#operationalTaskDialog.pqm-nazk-card .pqm-result-chip[data-result=refuted]{color:var(--green);background:var(--green2);border-color:var(--green)}
+#operationalTaskDialog.pqm-nazk-card .pqm-result-chip[data-result=confirmed]{color:var(--red);background:var(--red2);border-color:var(--red)}
+#operationalTaskDialog.pqm-nazk-card .pqm-proposed-refuted{color:var(--green)}
+#operationalTaskDialog.pqm-nazk-card .pqm-terminal-registry{padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--surface);color:var(--ink)}
+#operationalTaskDialog.pqm-nazk-card .pqm-formed-requests{padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--surface);color:var(--ink);width:auto}
+#operationalTaskDialog.pqm-nazk-card .pqm-formed-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#operationalTaskDialog.pqm-nazk-card .pqm-formed-groups>section:only-child{grid-column:1/-1}
+#operationalTaskDialog.pqm-nazk-card .pqm-formed-groups>section{min-width:0;overflow-wrap:anywhere}
+#operationalTaskDialog.pqm-nazk-card .pqm-document-impact{margin:8px 0;padding:8px;border:1px solid var(--amber);background:var(--amber2);color:var(--ink)}
+#operationalTaskDialog.pqm-nazk-card .pqm-document-impact :is(ul,li),#operationalTaskDialog.pqm-nazk-card .pqm-document-versions{overflow-wrap:anywhere}
+#operationalTaskDialog.pqm-nazk-card .pqm-initial-identity{padding:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#adminOfficersPanel{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}
+#adminOfficersPanel[hidden]{display:none}
+#adminOfficersPanel>.pqm-officer-directory,#operationalDefaultAssignments{min-width:0}
+#operationalDefaultAssignments{padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#operationalDefaultAssignments>section{padding:10px 0;border-top:1px solid var(--line)}
+#operationalDefaultAssignments :is(label,select){display:block;max-width:100%;width:100%}
+#adminOfficersPanel>:not(.pqm-officer-directory):not(#operationalDefaultAssignments){grid-column:1/-1}
+.pqm-online-users{position:relative;flex:none;color:var(--ink)}
+.pqm-online-users[hidden]{display:none!important}
+.pqm-online-users summary{cursor:pointer;white-space:nowrap;font-size:12px;list-style:none;padding:6px;border-radius:6px}
+.pqm-online-list{position:absolute;right:0;top:100%;width:260px;max-height:320px;overflow:auto;padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:100}
+.pqm-online-list p{margin:6px 0}.pqm-online-list small{color:var(--muted)}
+#referenceNazk .pqm-reference-statistics{padding:0;margin:0 0 0 auto;flex:0 1 auto;border:0;background:transparent;position:relative}
+#referenceNazk .pqm-reference-statistics>details>summary{font-size:12px;cursor:pointer}
+#referenceNazk .pqm-reference-statistics>details[open]{position:absolute;right:0;top:0;width:500px;max-width:80vw;padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:20}
+@media(max-width:900px){#adminOfficersPanel,#operationalTaskDialog.pqm-nazk-card .pqm-active-columns,#operationalTaskDialog.pqm-nazk-card .pqm-formed-groups{grid-template-columns:1fr}#operationalTaskDialog.pqm-nazk-card .v332-information-form>.request-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns>.operational-responses{grid-column:1;grid-row:1;width:auto;margin:0}
+#operationalTaskDialog.pqm-nazk-card .pqm-active-columns>.operational-responses>.operational-add-response{display:block;margin-left:auto}
+@media(max-width:900px){#operationalTaskDialog.pqm-nazk-card .pqm-active-columns>.operational-result-row{grid-column:1;grid-row:2}}
+
+.pqm-reference-heading{display:flex;align-items:center;gap:12px;min-height:28px;color:var(--ink);margin:0 0 4px;font-size:13px}
+.pqm-reference-heading>small{color:var(--amber)}
+#referenceNazk .pqm-reference-heading>.pqm-reference-statistics{padding:0;margin:0;position:relative;border:0;background:transparent}
+#referenceNazk .pqm-reference-heading .pqm-reference-statistics>details>summary{font-size:13px;font-weight:700}
+#referenceNazk .pqm-reference-heading .pqm-reference-statistics>details[open]{position:static;width:auto;max-width:none;padding:0;border:0;box-shadow:none;background:transparent}
+#referenceNazk .pqm-reference-heading .pqm-reference-statistics>details[open]>:not(summary){background:var(--surface);color:var(--ink);padding:6px 10px;margin:0;border-inline:1px solid var(--line)}
+#referenceNazk .pqm-reference-heading:has(details[open]){display:block}
+
+#referencesView :is(#referenceNazk,#referenceAmcu) .reference-toolbar>.pqm-clear-wrap{display:block;flex:1 1 280px;min-width:180px;max-width:none;height:34px;max-height:34px;align-self:center;margin:0}
+#referencesView :is(#referenceNazk,#referenceAmcu) .reference-toolbar .pqm-clear-wrap>input{display:block;flex:none;width:100%;min-width:0;height:34px;max-height:34px;box-sizing:border-box}
+#referencesView :is(#referenceNazk,#referenceAmcu) .reference-toolbar :is(input,select,button){height:34px;box-sizing:border-box;margin-top:0;margin-bottom:0}
+#referencesView :is(#referenceNazk,#referenceAmcu) .reference-date-filter{display:inline-flex;align-items:center;gap:5px;height:34px;margin:0}
+
+/* F53: supplied original brand image; existing column and row geometry retained. */
+.pqm-clarity-mark{display:block;width:18px;height:18px;max-width:100%;object-fit:contain;border-radius:2px;flex:none}
+#applicationsTable th[data-column-key="clarity"]>.pqm-clarity-mark{margin-inline:auto}
+#operationalTaskDialog .operational-supplier-action>.pqm-clarity-documents{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;min-height:0;padding:0;box-sizing:border-box;background:var(--control-bg);color:var(--ink);border:1px solid var(--control-border);text-decoration:none}
+#operationalTaskDialog .operational-supplier-action>.pqm-clarity-documents:hover{background:var(--control-hover)}
+#operationalTaskDialog .operational-supplier-action>.pqm-clarity-documents:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}

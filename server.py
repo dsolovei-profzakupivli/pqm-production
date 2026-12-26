@@ -392,6 +392,7 @@ AUTH_ROLES = {"admin", "officer", "viewer"}
 
 AUTH_SESSIONS: dict[str, dict] = {}
 AUTH_SESSIONS_LOCK = threading.Lock()
+AUTH_BASIC_ACTIVITY: dict[str, float] = {}
 AUTH_SESSION_TTL = 12 * 60 * 60
 AUTH_ONLINE_WINDOW = 90
 AUTH_COOKIE = "pqm_session"
@@ -445,6 +446,33 @@ def configured_auth_accounts() -> dict[str, dict]:
     raise RuntimeError("PQM_USERS_JSON має містити object або масив users")
 
 
+def presence_users():
+    """One in-memory activity projection for cookie and successful Basic auth."""
+    now=time.time();result={}
+    with AUTH_SESSIONS_LOCK:
+        for token,session in list(AUTH_SESSIONS.items()):
+            if session['expires_at']<=now:
+                AUTH_SESSIONS.pop(token,None);continue
+            name=str(session.get('username')or '');seen=float(session.get('last_seen')or 0)
+            if name:result[name]=max(result.get(name,0),seen)
+        for name,seen in list(AUTH_BASIC_ACTIVITY.items()):
+            if now-seen>AUTH_ONLINE_WINDOW:AUTH_BASIC_ACTIVITY.pop(name,None)
+            else:result[name]=max(result.get(name,0),seen)
+    return result
+
+
+def online_accounts(con):
+    now=time.time();seen=presence_users();accounts=auth_access.accounts(con,configured_auth_accounts());items=[]
+    for name,last in seen.items():
+        account=accounts.get(name)
+        if not account or not account.get('active',True)or now-last>AUTH_ONLINE_WINDOW:continue
+        if not auth_access.effective(con,name,account['role'])['active']:continue
+        officer=con.execute('SELECT full_name FROM authorized_officers WHERE id=?',(account.get('officer_id'),)).fetchone()
+        display=formatted_officer_name(officer[0])if officer else name
+        items.append({'username':name,'display_name':display})
+    return {'count':len(items),'items':sorted(items,key=lambda item:item['display_name'].casefold()),'window_seconds':AUTH_ONLINE_WINDOW}
+
+
 def configured_basic_auth_users() -> dict[str, str]:
     """Read Basic Auth users from the environment without writing credentials to disk."""
     return {name: account["secret"] for name, account in configured_auth_accounts().items()}
@@ -461,6 +489,9 @@ def auth_accounts() -> dict[str, dict]:
         pass
     return accounts
 
+
+operational_tasks.default_accounts=lambda con:auth_access.accounts(con,configured_auth_accounts())
+operational_tasks.default_appeal_owned=lambda report:violation_report_owned_by_pqm(report)
 
 def mutation_allowed(role: str, method: str, path: str) -> bool:
     if path in {"/api/account", "/api/account/avatar"} or path == "/api/chats" or re.fullmatch(r"/api/chats/\d+/(?:messages|read|messages/\d+/marks)", path):
@@ -597,6 +628,7 @@ def authorized_officers(active_only: bool = False) -> list[dict]:
 def officer_usage_count(officer_id: int, full_name: str) -> int:
     """Count subject references; creation/deactivation audit is intentionally preserved."""
     queries = (
+        ("operational_assignment_defaults", "officer_id", officer_id),
         ("violation_report_reviews", "assigned_officer_id", officer_id),
         ("violation_report_reviews", "assigned_officer", full_name),
         ("application_fields", "protocol_officer", full_name),
@@ -7576,6 +7608,8 @@ def save_violation_report(payload: dict) -> bool:
         tender_pretty_id, contract_pretty_id = _resolve_violation_tender(tender_id, contract_id)
     period = payload.get("defendantPeriod") or {}
     with db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        actual_new=con.execute('SELECT 1 FROM violation_reports WHERE id=?',(payload.get('id'),)).fetchone() is None
         con.execute("""INSERT INTO violation_reports (
           id,report_id,status,date_created,date_published,date_modified,tender_id,tender_pretty_id,
           contract_id,contract_pretty_id,author_name,author_code,defendant_name,defendant_code,
@@ -7604,10 +7638,11 @@ def save_violation_report(payload: dict) -> bool:
             json.dumps(decision.get("documents") or [], ensure_ascii=False), json.dumps(payload, ensure_ascii=False), now_iso()))
         # Only reports first seen after this schema exists are eligible for a
         # durable winner snapshot. Existing historical rows are not backfilled.
-        if existing is None:
+        if actual_new:
             con.execute("""INSERT OR IGNORE INTO violation_winner_decision_snapshots
               (report_id,decision_json,created_at) VALUES (?,NULL,?)""",
               (str(payload.get("id") or ""), now_iso()))
+            operational_tasks.creation_default(con,"violation_report",str(payload.get("id")or ""))
     return True
 
 
@@ -7736,6 +7771,9 @@ def start_nazk_registry_refresh(*, trigger: str = "manual", expected_revision=No
             _finish_scheduler_lease("nazk_registry", owner, "error", str(error), require_current=True)
         finally:
             heartbeat.__exit__(None, None, None)
+    bound_started_at=now_iso()
+    bound_actor=str(actor or ('Планове оновлення' if trigger!='manual' else 'Невідомо'))
+    bound_trigger=str(trigger)
     def completed():
         try:
             state = reference_status(DB_PATH).get("nazk", {})
@@ -7749,7 +7787,7 @@ def start_nazk_registry_refresh(*, trigger: str = "manual", expected_revision=No
                 receipt=json.loads(raw[0] or '{}') if raw else {}
                 if receipt.get('owner')!=owner or not receipt.get('registry'):
                     raise RuntimeError('NAZK refresh receipt does not match the completed run')
-                receipt.update(completed_at=now_iso(),tasks=counts.get('task_statistics',{}),task_receipts=counts.get('task_receipts',{}))
+                receipt.update(completed_at=now_iso(),started_at=bound_started_at,actor=bound_actor,trigger=bound_trigger,result='ok',tasks=counts.get('task_statistics',{}),task_receipts=counts.get('task_receipts',{}))
                 con.execute("UPDATE reference_sync_state SET last_success_receipt_json=? WHERE source='nazk'",(json.dumps(receipt,ensure_ascii=False),))
                 if notice_snapshot is not None:nazk_v33.acknowledge_notice(con,notice_snapshot)
             if not _finish_scheduler_lease("nazk_registry", owner, "error" if error else "ok", error,
@@ -12279,14 +12317,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                                 (chat_id, self.auth_user)).fetchone())
 
     def online_users(self) -> dict[str, float]:
-        now = time.time(); result = {}
-        with AUTH_SESSIONS_LOCK:
-            for token, session in list(AUTH_SESSIONS.items()):
-                if session["expires_at"] <= now:
-                    AUTH_SESSIONS.pop(token, None); continue
-                username = str(session.get("username") or ""); last_seen = float(session.get("last_seen") or 0)
-                if username and last_seen > result.get(username, 0): result[username] = last_seen
-        return result
+        return presence_users()
 
     def chat_users(self, con, usernames=None):
         online, now = self.online_users(), time.time()
@@ -12335,7 +12366,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             if session and session["expires_at"] > time.time() and accounts.get(session["username"], {}).get("active", False):
                 seen_now = time.time(); session["last_seen"] = seen_now
                 if (seen_now - float(session.get("last_seen_persisted") or 0) >= 60
-                        and not (self.command == "GET" and (path == "/api/operational-tasks/nazk-preview"
+                        and not (self.command == "GET" and (path in {"/api/operational-tasks/nazk-preview","/api/admin/online-users"}
                              or re.fullmatch(r"/api/chats/\d+/messages",path)))
                         # This POST is semantically read-only and must not persist
                         # auth last-seen metadata as a side effect of the evidence check.
@@ -12373,6 +12404,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         self.auth_user = username
         self.auth_role = account["role"]
         self.auth_officer_id = account.get("officer_id")
+        with AUTH_SESSIONS_LOCK:AUTH_BASIC_ACTIVITY[username]=time.time()
         return True
 
     def _authorize_supplier_registry_integration(self) -> bool:
@@ -12463,6 +12495,15 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
         with db() as con:
             self.auth_access = auth_access.effective(con, self.auth_user, self.auth_role)
         permission = auth_access.permission_key(self.command, path)
+        canonical_edit = re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/responses/([ed])([1-9][0-9]*)(/preview)?',path)
+        if canonical_edit and self.command in {'POST','PATCH'} and self.auth_access['active'] and any(
+                self.auth_access['permissions'].get(key)for key in ('tasks.manage','tasks.identity.correct')):
+            try:
+                with db()as con:permission=operational_tasks.information_permission(con,canonical_edit.group(1),canonical_edit.group(2)+':'+canonical_edit.group(3))
+            except (ValueError,KeyError)as exc:
+                length=int(self.headers.get('Content-Length','0'))
+                if 0<length<=1024*1024:self.rfile.read(length)
+                return self.send_json({'error':str(exc)},400)
         personal_layout_write = (self.auth_role == 'viewer' and self.command in {'POST', 'PATCH'}
                                  and re.fullmatch(r'/api/application-profiles(?:/[^/]+)?', path))
         if not self.auth_access['active'] or (permission and not self.auth_access['permissions'].get(permission, False)
@@ -12680,18 +12721,13 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", row["content_type"])
             self.send_header("Cache-Control", "private, max-age=300")
             self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw); return
+        if parsed.path == '/api/admin/online-users':
+            if self.auth_role!='admin':return self.send_json({'error':'Тільки адміністратор'},403)
+            with db()as con:result=online_accounts(con)
+            return self.send_json(result)
         if parsed.path == "/api/admin/users":
             now = time.time()
-            online_users: dict[str, float] = {}
-            with AUTH_SESSIONS_LOCK:
-                for token, session in list(AUTH_SESSIONS.items()):
-                    if session["expires_at"] <= now:
-                        AUTH_SESSIONS.pop(token, None)
-                        continue
-                    last_seen = float(session.get("last_seen") or 0)
-                    username = str(session.get("username") or "")
-                    if username and last_seen > online_users.get(username, 0):
-                        online_users[username] = last_seen
+            online_users=presence_users()
             with db() as con:
                 rows = con.execute("""SELECT u.username,u.role,u.officer_id,u.active,u.created_at,u.updated_at,u.last_seen_at,
                   p.display_name,COALESCE(ur.role_code,u.role) role_code,o.full_name officer_name
@@ -13030,6 +13066,9 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json({"error": "Постачальника не знайдено"}, 404)
         if parsed.path == "/api/admin/frameworks":
             return self.send_json(framework_service_directory())
+        if parsed.path == '/api/admin/operational-defaults':
+            with db()as con:result=operational_tasks.default_settings(con)
+            return self.send_json(result)
         if parsed.path == "/api/admin/officers":
             query = urllib.parse.parse_qs(parsed.query)
             return self.send_json({"items": authorized_officers(query.get("active") == ["1"])})
@@ -13127,6 +13166,8 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     if item['task_type']=='nazk_check':
                         item['identity_correction_allowed']=bool(self.auth_access['permissions'].get('tasks.identity.correct'))
                         item['identity_audit_allowed']=bool(self.auth_access['permissions'].get('tasks.identity.audit'))
+                        item['information_permissions']={'ordinary':bool(self.auth_access['permissions'].get('tasks.manage')),
+                            'protected':bool(self.auth_access['permissions'].get('tasks.identity.correct'))}
                         item['document_generation']=task_documents.readiness(con,item,pqm_schema_metadata())
                         item['document_generation']['can_manage']=bool(self.auth_access['permissions'].get('tasks.manage'))
                     elif item['task_type']=='amcu_exclusion':
@@ -13599,6 +13640,16 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
 
     def _do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in {'/api/admin/operational-defaults','/api/admin/operational-defaults/preview','/api/admin/operational-defaults/apply'}:
+            payload=self.read_json()
+            if self.auth_role!='admin':return self.send_json({'error':'Тільки адміністратор'},403)
+            try:
+                with db()as con:
+                    if parsed.path.endswith('/preview'):result=operational_tasks.default_preview(con,payload)
+                    elif parsed.path.endswith('/apply'):result=operational_tasks.apply_default(con,payload,self.auth_user)
+                    else:result=operational_tasks.save_default(con,payload,self.auth_user)
+                return self.send_json(result)
+            except(ValueError,TypeError)as exc:return self.send_json({'error':str(exc)},400)
         if parsed.path == '/api/framework-registry/export-count':
             payload=self.read_json()
             if not isinstance(payload,dict) or not isinstance(payload.get('filters',{}),dict):return self.send_json({'error':'Неприпустимі фільтри'},400)
@@ -14346,6 +14397,15 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json(result)
             except ValueError as exc:return self.send_json({'error':str(exc)},400)
         coverage_preview = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/proof-coverage", parsed.path)
+        information_preview = re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/responses/([ed])([1-9][0-9]*)/preview',parsed.path)
+        if information_preview:
+            try:
+                with db()as con:result=nazk_v33.information_preview(con,information_preview.group(1),
+                    information_preview.group(2)+':'+information_preview.group(3),self.read_json(),
+                    allow_protected=bool(self.auth_access['permissions'].get('tasks.identity.correct')))
+                return self.send_json(result)
+            except PermissionError as exc:return self.send_json({'error':str(exc)},403)
+            except (ValueError,KeyError)as exc:return self.send_json({'error':str(exc)},400)
         if coverage_preview:
             try:
                 with db() as con:result=nazk_v33.preview_coverage(con,coverage_preview.group(1),self.read_json())
@@ -15150,15 +15210,19 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     if session["username"] == username: AUTH_SESSIONS.pop(token, None)
             return self.send_json({"saved": True})
         operational_response = re.fullmatch(
-            r"/api/operational-tasks/([a-f0-9]{32})/responses/(\d+)", parsed.path)
+            r"/api/operational-tasks/([a-f0-9]{32})/responses/([ed]?[1-9][0-9]*)", parsed.path)
         if operational_response:
             try:
                 with db() as con:
-                    result=operational_tasks.update_response(
-                        con,operational_response.group(1),int(operational_response.group(2)),
-                        self.read_json(),self.auth_user)
+                    token=operational_response.group(2);canonical=token[0]in'ed'
+                    result=operational_tasks.update_response(con,operational_response.group(1),
+                        int(token[1:]if canonical else token),self.read_json(),self.auth_user,
+                        canonical_root=token[0]+':'+token[1:]if canonical else None,
+                        allow_protected=bool(self.auth_access['permissions'].get('tasks.identity.correct')),
+                        reconcile_related=bool(self.auth_access['permissions'].get('tasks.manage')))
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Інформацію не знайдено"},404)
+            except PermissionError as exc:return self.send_json({'error':str(exc)},403)
             except ValueError as exc: return self.send_json({"error":str(exc)},400)
         operational_extract = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/amcu-decisions/(.+)", parsed.path)
         if operational_extract:
