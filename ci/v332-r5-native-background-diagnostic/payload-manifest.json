@@ -2,8 +2,8 @@
   "files": [
     {
       "path": "contract.json",
-      "bytes": 4572,
-      "sha256": "17a02ce649e7d1457f25e2359b324f02452327b3fff121df5ba9106695487b39"
+      "bytes": 3478,
+      "sha256": "0f9952e9ed16990d139f41cf27a8b468579078d771288b42ad9df1cb7c78f8e8"
     },
     {
       "path": "diagnostic.py",
@@ -12,8 +12,8 @@
     },
     {
       "path": "host.py",
-      "bytes": 25298,
-      "sha256": "108d384e785bb3d5dac2cd6a97e2087fc244ce2051381eb806b80061fabe43f3"
+      "bytes": 25385,
+      "sha256": "6769b0b7b94e97cfb394e054cbe59420bf0b2101e9c8a30ee9404ee1aace0f28"
     },
     {
       "path": "observe.py",
@@ -22,8 +22,8 @@
     },
     {
       "path": "scenario.json",
-      "bytes": 1874,
-      "sha256": "b3f66de0ce7ef967b89c4c997cb6b56cbe791e87be4b3efca69961ada8e6cca6"
+      "bytes": 1878,
+      "sha256": "8e197895d2995e5ddc50d6cf8ca57c653a20cd3d1102b09302ea896935858097"
     }
   ]
 }

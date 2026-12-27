@@ -3,7 +3,7 @@
   "on": {
     "push": {
       "branches": [
-        "codex/v332-final-positive-historical-gate-20261227"
+        "codex/v332-final-collector-identity-20261227"
       ]
     }
   },
@@ -26,9 +26,9 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ github.sha }}",
         "EXPECTED_CI_TREE": "",
-        "R2_EXECUTION_SHA": "eaed7b61a700d5a0d07f96ae3a39d9d7d50dec0f30c9fea6ba92e2dd9a812039",
+        "R2_EXECUTION_SHA": "35f0688d848b61798c6bee29456a35da050a953b92c526e8eb2916b0ae52d610",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "DIAGNOSTIC_MANIFEST_SHA": "ed09ce5375a3acb205a1491567a1b6449cff2653868bc2a1d2e348a0553bdb17"
+        "DIAGNOSTIC_MANIFEST_SHA": "8c510f0ece03cc55dbae099c6632a9664cbea2f52a006d090ae8ab63fc02fb8c"
       },
       "defaults": {
         "run": {
@@ -38,7 +38,7 @@
       "steps": [
         {
           "name": "Create owned persistent evidence before checkout",
-          "run": "set -euo pipefail\numask 077\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUNNER_TEMP'])/('pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])\nr.mkdir();(r/'evidence/host').mkdir(parents=True)\nd=json.loads('{\"image\": \"ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba\", \"source\": {\"productTree\": \"119cc0da184b7dfb45b97dcfaf2ae975583d0e5e\", \"validationTree\": \"52c28d449c3722c5137957ab58431f1f71b401c5\", \"compositeTree\": \"b4aea239eb84221d3986c3f04600c0b43d990502\"}}');d.update(run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],ciSHA=os.environ['GITHUB_SHA'])\n(r/'evidence/BOOTSTRAP-OWNER.json').write_text(json.dumps(d))\n(r/'final-upload').mkdir(mode=0o700)\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('RUN_ROOT='+str(r)+chr(10))\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-final-positive-historical-gate-20261227'\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true'\nPY\n",
+          "run": "set -euo pipefail\numask 077\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUNNER_TEMP'])/('pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])\nr.mkdir();(r/'evidence/host').mkdir(parents=True)\nd=json.loads('{\"image\": \"ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba\", \"source\": {\"productTree\": \"119cc0da184b7dfb45b97dcfaf2ae975583d0e5e\", \"validationTree\": \"52c28d449c3722c5137957ab58431f1f71b401c5\", \"compositeTree\": \"b4aea239eb84221d3986c3f04600c0b43d990502\"}}');d.update(run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],ciSHA=os.environ['GITHUB_SHA'])\n(r/'evidence/BOOTSTRAP-OWNER.json').write_text(json.dumps(d))\n(r/'final-upload').mkdir(mode=0o700)\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('RUN_ROOT='+str(r)+chr(10))\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-final-collector-identity-20261227'\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true'\nPY\n",
           "env": {
             "CREATED": "${{ github.event.created }}"
           },
@@ -151,7 +151,7 @@
           "name": "Create owned evidence root before checkout",
           "id": "bootstrap",
           "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree':'119cc0da184b7dfb45b97dcfaf2ae975583d0e5e','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'b4aea239eb84221d3986c3f04600c0b43d990502'}}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-final-positive-historical-gate-20261227'\nassert os.environ['PQM_APPROVED_OPERATION']=='v332-r5-rc1-consolidated-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"",
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree':'119cc0da184b7dfb45b97dcfaf2ae975583d0e5e','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'b4aea239eb84221d3986c3f04600c0b43d990502'}}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-final-collector-identity-20261227'\nassert os.environ['PQM_APPROVED_OPERATION']=='v332-r5-rc1-consolidated-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"",
           "env": {
             "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
             "PQM_APPROVED_OPERATION": "v332-r5-rc1-consolidated-linux"

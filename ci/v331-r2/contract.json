@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "8cdd0edd491fd33cbee76ae10e7c097311bdf4a3",
+  "futureCIParent": "39764f45ff8fc028f0d6a77c3419a630c64e06b2",
   "repository": "dsolovei-profzakupivli/pqm-production",
   "branch": "codex/v332-r5-rc1-consolidated-linux-20261223",
   "frozenSource": {

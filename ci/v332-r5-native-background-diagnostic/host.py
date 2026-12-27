@@ -130,7 +130,8 @@ def validate_job(gate):
   assert item['index']==0 and item['url']=='https://example.invalid/rc1/document'
   if item.get('downloaded'):
    pdf=load(gate/'PDF-BYTES.json');b=base64.b64decode(pdf['base64'],validate=True)
-   assert len(b)==pdf['bytes']==431 and hashlib.sha256(b).hexdigest()==pdf['sha256']==CFG['pdfSHA256']==item['content_sha256']
+   assert type(CFG['pdfBytes'])is int and CFG['pdfBytes']>0 and len(b)==pdf['bytes']==CFG['pdfBytes']==item['size']
+   assert hashlib.sha256(b).hexdigest()==pdf['sha256']==CFG['pdfSHA256']==item['content_sha256']
  before=load(gate/'STORED-BEFORE.json');after=load(gate/'STORED-AFTER.json');stored=json.loads(after['document_check_result_json'])
  confirmed=terminal['status']=='complete'and stored.get('document_check_job_id')==terminal['jobID']and after['updated_by']=='PQM manual document check'
  assert binding['newCompletedResult']is confirmed
