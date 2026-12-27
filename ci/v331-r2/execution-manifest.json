@@ -148,8 +148,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 58137,
-      "sha256": "d6e506234ee5430b6657055ef311e891e67280dab0a45443690bc40e52352d45"
+      "bytes": 58129,
+      "sha256": "b228392b1e1bd22f273eafad4b3b5a4610c6679bc1dcb01447ebcd2d4383ae74"
     },
     {
       "path": "f03-policy.json",
@@ -158,8 +158,8 @@
     },
     {
       "path": "f03_identity.py",
-      "bytes": 15283,
-      "sha256": "922aea49680bb6972346bc2b0ed499341787cbeaac2a362795477345b3b7de2b"
+      "bytes": 20134,
+      "sha256": "9cdf3a4b74a136119adaa01ca14ad31ebe50f056b2c37263e4f31eeb25f896f5"
     },
     {
       "path": "final-historical-proof.json",
@@ -324,7 +324,7 @@
     {
       "path": "rc1-historical-pins.json",
       "bytes": 12094,
-      "sha256": "268f116033fd27151c7ae88dad863dd0da5d63ce208289668f71834792722633"
+      "sha256": "3d16a0cf5d0819610e867452c5578e3dfb26748dd0f74c19fccbcf62642993cb"
     },
     {
       "path": "rc1_accounting.py",

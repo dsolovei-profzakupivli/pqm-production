@@ -1,6 +1,6 @@
 """F1 exact original F03 identity predicates; no change to shared assertions/accounting."""
 from collections import Counter
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 import hashlib,json
 F03='__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates'
 TREES={'productTree':'119cc0da184b7dfb45b97dcfaf2ae975583d0e5e','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'b4aea239eb84221d3986c3f04600c0b43d990502'}
@@ -67,8 +67,71 @@ def verify_identity(bundle,*,mode,test_sha256):
 
 def load(p):return json.loads(Path(p).read_bytes())
 def file_sha(p):return sha(Path(p).read_bytes())
-def verify_group(target,group,owner,*,strict_linux=True):
- target=Path(target);raw=load(target/'results.json');ids=group['requiredIDs'];policy=load(Path(__file__).parent/'f03-policy.json')
+def logical_path(value):
+ assert isinstance(value,str)and '\\'not in value,'F03_LOGICAL_PATH_TYPE'
+ p=PurePosixPath(value)
+ assert p.is_absolute()and p.root=='/'and '..'not in p.parts and str(p)==value,'F03_LOGICAL_PATH_CANONICAL'
+ return p
+
+def mount_mapping(owner,context,inspect,root_owner):
+ assert context['owner']==root_owner==owner and context['phase']==context['case']['id']=='methods','F03_MOUNT_OWNER_CONTEXT'
+ assert inspect['Config']['Image']==owner['image']and inspect['Config']['User']=='10001:10001'and inspect['HostConfig']['ReadonlyRootfs']is True,'F03_MOUNT_RUNTIME'
+ mounts=inspect['Mounts'];want={'/evidence','/candidate','/execution','/work','/gate-inputs/closure'}
+ assert len(mounts)==len(want)and {m['Destination']for m in mounts}==want and all(m['Type']=='bind'for m in mounts),'F03_EXACT_MOUNT_INVENTORY'
+ by={m['Destination']:m for m in mounts};evidence=logical_path(by['/evidence']['Source']);root=evidence.parent.parent.parent
+ assert evidence==root/'evidence/containers/methods'and root.name=='pqm-v332-r1-'+owner['run']+'-'+owner['attempt'],'F03_OWNED_MOUNT_ROOT'
+ assert owner['run'].isdigit()and owner['attempt']=='1','F03_RUN_ATTEMPT_PATH_BINDING'
+ for destination,relative in [('/work','work'),('/candidate','source'),('/gate-inputs/closure','closure')]:
+  assert logical_path(by[destination]['Source'])==root/relative,'F03_MOUNT_SOURCE_IDENTITY'
+ logical_path(by['/execution']['Source'])
+ for destination,m in by.items():assert m['RW']is(destination in('/evidence','/work'))and m['Propagation']=='rprivate','F03_MOUNT_ACCESS'
+ assert len(inspect['Id'])==64 and all(c in '0123456789abcdef'for c in inspect['Id']),'F03_CONTAINER_ID'
+ return {'hostRoot':str(root),'hostGate':str(evidence/'gate'),'containerGate':'/evidence/gate','containerId':inspect['Id']}
+
+def physical_path(root,path):
+ root=Path(root);path=Path(path)
+ assert root.is_absolute()and path.is_absolute()and '..'not in root.parts and '..'not in path.parts and path.is_relative_to(root),'F03_PHYSICAL_ROOT'
+ for p in [root,*[root.joinpath(*path.relative_to(root).parts[:i])for i in range(1,len(path.relative_to(root).parts)+1)]]:
+  assert not p.is_symlink()and not getattr(p,'is_junction',lambda:False)()and p.resolve(strict=True)==p and p.resolve().is_relative_to(root),'F03_PHYSICAL_ALIAS'
+ return path
+
+def host_context(gate,owner):
+ gate=Path(gate);root=gate.parent.parent.parent.parent
+ physical_path(root,gate)
+ assert load(root/'OWNER.json')==load(root/'evidence/original-run-root/OWNER.json')==owner,'F03_HOST_ROOT_OWNER'
+ folder=gate.parent
+ inspect=load(folder/'container-inspect.json');assert len(inspect)==1,'F03_ONE_INSPECT'
+ context={'kind':'host','readbackGate':str(gate),'context':load(folder/'CONTEXT.json'),'inspect':inspect[0],'rootOwner':load(root/'OWNER.json')}
+ mapping=mount_mapping(owner,context['context'],context['inspect'],context['rootOwner'])
+ assert str(gate)==mapping['hostGate'],'F03_HOST_MOUNT_DESTINATION'
+ for name in ('container-inspect-after-logs.json','container-inspect-always.json','container-inspect-always-after-logs.json'):
+  f=folder/name
+  if f.is_file():
+   other=load(f);assert len(other)==1 and mount_mapping(owner,context['context'],other[0],context['rootOwner'])==mapping,'F03_FRESH_MOUNT_DRIFT'
+ return context
+
+def archive_context(gate,owner,context,inspect,root_owner):
+ mapping=mount_mapping(owner,context,inspect,root_owner)
+ return {'kind':'archive','readbackGate':str(gate),'context':context,'inspect':inspect,'rootOwner':root_owner}
+
+def case_target(target,group,owner,path_context):
+ target=Path(target);relative=PurePosixPath('native')/(group['mode']+'-current');logical=PurePosixPath('/evidence/gate')/relative
+ assert group['mode']in('production','sandbox')and group['group']=='current','F03_CASE_MODE'
+ if path_context is None:
+  assert str(target)==str(logical),'F03_CONTAINER_CASE_PATH'
+  physical_path(Path('/evidence/gate'),target)
+ else:
+  assert path_context['kind']in('host','archive'),'F03_PATH_CONTEXT_KIND'
+  mapping=mount_mapping(owner,path_context['context'],path_context['inspect'],path_context['rootOwner'])
+  gate=Path(path_context['readbackGate'])
+  assert target==gate.joinpath(*relative.parts)and target.relative_to(gate).as_posix()==str(relative),'F03_EXACT_RELATIVE_CASE'
+  if path_context['kind']=='host':assert str(gate)==mapping['hostGate'],'F03_HOST_MOUNT_DESTINATION'
+  if path_context['kind']=='host'or hasattr(gate,'resolve'):physical_path(gate,target)
+  else:assert str(gate)==mapping['containerGate'],'F03_ARCHIVE_LOGICAL_ROOT'
+ return logical
+
+def verify_group(target,group,owner,*,strict_linux=True,path_context=None):
+ target=Path(target);logical=case_target(target,group,owner,path_context);raw=load(target/'results.json');ids=group['requiredIDs'];policy=load(Path(__file__).parent/'f03-policy.json')
  assert group['group']=='current'and group['mode']in('production','sandbox')and len(ids)==25 and ids.count(F03)==1
  assert raw['testsRun']==raw['expectedCount']==len(ids)and type(raw['testsRun'])is int and raw['complete']is True
  assert Counter(raw['expectedIds'])==Counter(raw['collectedIds'])==Counter(r['id']for r in raw['outcomes'])==Counter(ids),'ORIGINAL25_EXACT_INVENTORY'
@@ -84,20 +147,20 @@ def verify_group(target,group,owner,*,strict_linux=True):
  if code:
   primary=clean['primaryFailure'];assert primary['type']=='SystemExit'and primary['traceback'].rstrip().endswith('SystemExit: 1'),'ONLY_PRESERVED_EXPECTED_PRIMARY_FAILURE'
  else:assert clean['primaryFailure']is None
- runtime=Path(own['runtime']);database=Path(ctx['database']);assert database.is_absolute()and database.is_relative_to(runtime/'tmp'),'SAME_OWNED_DATABASE'
- assert Path(launch['base'])==target and Path(ctx['environment']['PQM_V330_JOB_HOME'])==target and all(s['pid']==ctx['pid']and s['database']==ctx['database']for s in bundle['committed']),'SAME_CASE_DB_READBACK'
+ runtime=logical_path(own['runtime']);database=logical_path(ctx['database']);assert database.is_absolute()and database.is_relative_to(runtime/'tmp'),'SAME_OWNED_DATABASE'
+ assert logical_path(launch['base'])==logical and logical_path(ctx['environment']['PQM_V330_JOB_HOME'])==logical and all(s['pid']==ctx['pid']and s['database']==ctx['database']for s in bundle['committed']),'SAME_CASE_DB_READBACK'
  if strict_linux:
-  assert ctx['actualLinux']is True and ctx['uid']==ctx['gid']==10001 and runtime.is_relative_to(Path(launch['tmp']))and runtime.name.startswith('pqm-v330-child-'),'ACTUAL_LINUX_PRIVATE_RUNTIME'
+  assert ctx['actualLinux']is True and ctx['uid']==ctx['gid']==10001 and runtime.is_relative_to(logical_path(launch['tmp']))and runtime.name.startswith('pqm-v330-child-'),'ACTUAL_LINUX_PRIVATE_RUNTIME'
   assert ctx['environment']['HOME']==launch['home']and all(ctx['environment'][k]==str(runtime/'tmp')for k in('TMP','TEMP','TMPDIR'))and entry['phase']=='methods','UNCHANGED_PRIVATE_ENVIRONMENT'
-  assert own['jobScript']=='/execution/adapters/f03_observed.py'and process['argv']==['/execution/adapters/transport_child.py','/execution/adapters/f03_observed.py',group['mode'],str(target/'results.json')],'EXACT_OBSERVER_DISPATCH'
+  assert own['jobScript']=='/execution/adapters/f03_observed.py'and process['argv']==['/execution/adapters/transport_child.py','/execution/adapters/f03_observed.py',group['mode'],str(logical/'results.json')],'EXACT_OBSERVER_DISPATCH'
  proof=verify_identity(bundle,mode=group['mode'],test_sha256=policy['F1']['originalTestFileSHA256']);proof.update(kind='F03_IDENTITY_CONFIRMATION_V1',actualLinux=ctx['actualLinux'],owner=ctx['owner'],pid=ctx['pid'],database=ctx['database'],originalGroupSHA256=bundle['originalGroupSHA256'],observerSHA256=file_sha(Path(__file__).parent/'adapters/f03_observed.py'))
  assert load(target/'F03-IDENTITY.json')==proof,'IDENTITY_RECEIPT_RECOMPUTED'
  return {'status':'PASS','kind':'F03_APPLICABILITY_V1','mode':group['mode'],'originalTestsRun':25,'originalCounts':dict(Counter(r['status']for r in raw['outcomes'])),'originalChildExitCode':code,'identityConfirmationID':group['mode']+'|F03.created-response-identity-v1','identityConfirmation':'PASS','originalFAILReclassified':False,'rawResultSHA256':file_sha(target/'results.json'),'bundleSHA256':file_sha(target/'F03-BUNDLE.json'),'identitySHA256':file_sha(target/'F03-IDENTITY.json')}
 
-def verify_methods(gate,proof,owner):
+def verify_methods(gate,proof,owner,*,path_context=None):
  from validation.v330_gate_accounting_v3 import actual
  from validation.v330_gate_artifacts_v3 import inventory
- gate=Path(gate);plan=load(gate/'PLAN.json');report=load(gate/'GATE-RESULT.json');manifest=load(gate/'ARTIFACTS.json');groups=proof['groups'];counts=Counter();extra=[]
+ gate=Path(gate);path_context=host_context(gate,owner)if path_context is None else path_context;plan=load(gate/'PLAN.json');report=load(gate/'GATE-RESULT.json');manifest=load(gate/'ARTIFACTS.json');groups=proof['groups'];counts=Counter();extra=[]
  assert report['status']=='PASS'and report['sourceUnchanged']is True and manifest['complete']is True,'AMENDED_METHODS_NOT_COMPLETE'
  assert [(j['name'],j['expected'])for j in plan['jobs']]==[(j['name'],j['ids'])for j in proof['confirmationIDs']['methods']]
  assert len(report['jobs'])==len(plan['jobs'])==len(groups)==16
@@ -106,7 +169,7 @@ def verify_methods(gate,proof,owner):
   assert row['name']==want['name']=='r2-'+name and row['expected']==want['expected']==group['requiredIDs']and row['kind']==want['kind']==expected_kind and row['status']=='PASS'and type(row['exitCode'])is int and row['exitCode']==0
   assert want['relativeResult']==name+'.json'and(gate/(row['name']+'.log')).is_file()
   if group['group']=='current':
-   treated=verify_group(target,group,owner);assert load(gate/want['relativeResult'])==treated;extra.append(treated['identityConfirmationID'])
+   treated=verify_group(target,group,owner,path_context=path_context);assert load(gate/want['relativeResult'])==treated;extra.append(treated['identityConfirmationID'])
   else:
    actual(original,group['requiredIDs'],process['exitCode']);assert load(gate/want['relativeResult'])==original
    own=load(target/'OWNER.json');clean=load(target/'CLEANUP.json');assert own['synthetic']is True and own['runtimeRemoved']is True and own['source']=='/candidate'and clean['status']=='PASS'and clean['runtimeRemoved']is True and not clean['primaryFailure']

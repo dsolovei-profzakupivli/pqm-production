@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "4d3780e15de7f38958f2bc34911814b88e88823f",
+  "futureCIParent": "899f17bd28c892c56c5140d9bc308b82c4eab76b",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-final-bootstrap-binding-gate-20261227",
+  "branch": "codex/v332-final-f03-paths-gate-20261227",
   "frozenSource": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
