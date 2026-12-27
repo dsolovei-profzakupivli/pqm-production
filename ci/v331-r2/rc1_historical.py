@@ -16,7 +16,9 @@ def current_identity(source):
  import r2_runtime as R
  raw=Path(source);assert raw.is_absolute()and '..'not in raw.parts and raw==raw.resolve(strict=True)and not raw.is_symlink()and not getattr(raw,'is_junction',lambda:False)(),'HISTORICAL_CANONICAL_SOURCE_ROOT'
  proof=R.source(source,posix=False);rule=load(H/'inputs/allowed-current-delta.json');cfg=load(H/'contract.json');ident=load(H/'source-identity.json');original=load(H/'inputs/original-source-identity.json')
- assert proof==cfg['frozenSource']|{'files':1495,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
+ assert proof==cfg['frozenSource']|{'files':1496,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
+ from final_preconditions import require
+ require(raw.parent,load(raw.parent/'OWNER.json'),sha(H/'execution-manifest.json'))
  delta_contract(original,ident,cfg,rule)
  verify_pins(H,load(H/'rc1-historical-pins.json'))
  selected_symbols(lambda kind,relative:raw/relative if kind=='source'else H/relative)
@@ -24,7 +26,7 @@ def current_identity(source):
 def delta_contract(original,ident,cfg,rule):
  approved=load(H/'inputs/HISTORICAL748-INDEPENDENT.json')['trees']
  assert cfg['frozenSource']==rule['trees']==approved=={k:ident[k]for k in approved},'UNAPPROVED_R5_IDENTITY'
- assert len(ident['productEntries'])==1453 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
+ assert len(ident['productEntries'])==1454 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
  by={r['path']:r for r in ident['productEntries']};old={r['path']:r for r in original['productEntries']};actual=[{'path':n,'base':r,'current':by[n]}for n,r in old.items()if by[n]!=r]
  assert actual==rule['delta']and ident['validationEntries']==original['validationEntries'],'UNAPPROVED_COMBINED_DELTA'
  return {'status':'PASS_EXACT_ALLOWED_DELTA','paths':len(actual)}

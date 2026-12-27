@@ -1,6 +1,5 @@
 {
-  "schema": 1,
-  "scope": "Diagnostic-only final source bindings; remaining execution assertions unchanged; ordinary Gate NOT_READY",
+  "scope": "Final exact CI-only positive fixture plus conditional historical proof; original Gate unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -24,8 +23,8 @@
     },
     {
       "path": "adapters/browser_check.py",
-      "bytes": 14921,
-      "sha256": "5c4d2eb8afff25ae6db772694e570fdd4f669631ee3dbbc1966501aac5ef6d14"
+      "bytes": 15814,
+      "sha256": "646d7f6cbc680505bcf8b2a29f254501ba6b28ac5aad4719fefbbc17da9afff0"
     },
     {
       "path": "adapters/browser_home.py",
@@ -140,7 +139,27 @@
     {
       "path": "contract.json",
       "bytes": 57804,
-      "sha256": "6796f5c2b32ff18ca25d780345d12bd102f4777190c76a3eec82e2d3f7bce53e"
+      "sha256": "0b2316f065b57208825f5ac5bbe7e45bede2a6f03d1344bc5abefe56faf8b12c"
+    },
+    {
+      "path": "final-historical-proof.json",
+      "bytes": 198891,
+      "sha256": "c3fbd1ba3bbcd6763f0a0744bf494b29fb8558d26d45610f51eeccb5acb504be"
+    },
+    {
+      "path": "final_precondition_runtime.py",
+      "bytes": 2910,
+      "sha256": "597ceaa6a7eaf97dc9e9c7ad503adbbe16cfba8fb3c60524d75391b7769c96de"
+    },
+    {
+      "path": "final_preconditions.py",
+      "bytes": 7808,
+      "sha256": "80ad0e6ada9f0d39b455a89efc8d93d18876bc2e802ecb2bca02031683017e8a"
+    },
+    {
+      "path": "fixtures/background-positive.pdf.b64",
+      "bytes": 1402158,
+      "sha256": "cd35b1d6bb9d81b3e16ec8e5c3f8ee3a9f018ce7f4a4dbe36c797519811d8e1f"
     },
     {
       "path": "image-evidence.json",
@@ -148,9 +167,29 @@
       "sha256": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c"
     },
     {
+      "path": "inputs/CONTRACT-UPDATE-INDEPENDENT.json",
+      "bytes": 3466,
+      "sha256": "db9995d125e675716faec09fe4c8daff6b0851c6bc5e3b6142b23abd4196bccd"
+    },
+    {
+      "path": "inputs/HISTORICAL748-INDEPENDENT.json",
+      "bytes": 1300053,
+      "sha256": "c213120fb21be162e18ec51edb7e71b7dd63502c87fa4f04dbcc42d2f2e57be7"
+    },
+    {
+      "path": "inputs/Independent-Native-Readback.py",
+      "bytes": 17204,
+      "sha256": "0dee1f90c2a59b83a9abb96e1cbeddb8bd2b67ebced236ddd96105700bf0e984"
+    },
+    {
+      "path": "inputs/ORIGINAL10-INDEPENDENT-RESOLUTION.json",
+      "bytes": 14576,
+      "sha256": "fbb829696fd32956ce07e5aedc8f572f8dd4b9348fcf8364bfc1d61d6730c8c7"
+    },
+    {
       "path": "inputs/allowed-current-delta.json",
-      "bytes": 262587,
-      "sha256": "e9bd58bc567621a3fde6c188b15ec01db2bdebbf9cf94ee11a61bde4c8e4cee5"
+      "bytes": 269577,
+      "sha256": "2894a37cf418b8519c7341a694ecc6cd532ece66d82d87c55a16a22eec37db72"
     },
     {
       "path": "inputs/archive-contract.json",
@@ -161,21 +200,6 @@
       "path": "inputs/archive-package/payload/ci/v331-r2/execution-manifest.json",
       "bytes": 6548,
       "sha256": "5f82f0a82ea9c31216a01a81cdf86c60e7a4b01d01c86c6c8cefa820355c808b"
-    },
-    {
-      "path": "inputs/CONTRACT-UPDATE-INDEPENDENT.json",
-      "bytes": 3466,
-      "sha256": "db9995d125e675716faec09fe4c8daff6b0851c6bc5e3b6142b23abd4196bccd"
-    },
-    {
-      "path": "inputs/HISTORICAL748-INDEPENDENT.json",
-      "bytes": 1315200,
-      "sha256": "c9cf21f02326465f1daf96bb7044ef46707a38f63e920b72c2263be9e776d315"
-    },
-    {
-      "path": "inputs/Independent-Native-Readback.py",
-      "bytes": 17204,
-      "sha256": "0dee1f90c2a59b83a9abb96e1cbeddb8bd2b67ebced236ddd96105700bf0e984"
     },
     {
       "path": "inputs/n09-derivation.json",
@@ -206,11 +230,6 @@
       "path": "inputs/original-source-identity.json",
       "bytes": 392620,
       "sha256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed"
-    },
-    {
-      "path": "inputs/ORIGINAL10-INDEPENDENT-RESOLUTION.json",
-      "bytes": 14576,
-      "sha256": "fbb829696fd32956ce07e5aedc8f572f8dd4b9348fcf8364bfc1d61d6730c8c7"
     },
     {
       "path": "inputs/original_union.py",
@@ -249,8 +268,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 50340,
-      "sha256": "1ed926d946d0ece737cab4ef3d59bc19d4385ff46ad25671e817ae8e4ea4665c"
+      "bytes": 50526,
+      "sha256": "7584b60e0eccc69c8ca9667cd0bb1df927b0d39670336c10b161b8a31f9ad3a7"
     },
     {
       "path": "r2_job_context.py",
@@ -285,7 +304,7 @@
     {
       "path": "rc1-historical-pins.json",
       "bytes": 11393,
-      "sha256": "60088b598aab88146bd9b2a96f470d69804128fb069efb5a46a723805e0cc693"
+      "sha256": "4d28af72f2a9c64871c2a5d35e9ce468325c3289f1b327c793b5e5797d7195de"
     },
     {
       "path": "rc1_accounting.py",
@@ -319,8 +338,8 @@
     },
     {
       "path": "rc1_historical.py",
-      "bytes": 9225,
-      "sha256": "9c6a4383144f7abf7e1a84437d1b9dd0544b284e6cbaddd2dbbf7182d9ba0b7e"
+      "bytes": 9447,
+      "sha256": "67dc856dd39bbd7645dc162bf8df9b163d5e3eeb37060a7232f6b788835405e2"
     },
     {
       "path": "rc1_n09/download_checks.py",
@@ -365,7 +384,7 @@
     {
       "path": "rc1_ui/browser_accept.py",
       "bytes": 24357,
-      "sha256": "dcc3c3b1eab99e0beb794a3a4ec3f7dc585ff41b9db87cedf4c683df65d3eddb"
+      "sha256": "f8b10f8195ba3e56150d8da576cd16087abe8c71f96c47e13cf8661ba8b671aa"
     },
     {
       "path": "rc1_ui/fixture_host.py",
@@ -374,8 +393,8 @@
     },
     {
       "path": "rc1_writers.py",
-      "bytes": 24995,
-      "sha256": "b8feb952d28e28d1a1b6710c2ea590f6f53f5e69523402e69e99a4e824081ec3"
+      "bytes": 25442,
+      "sha256": "40db8316a6eb8582dc87f85e543287c6040beda04830c9031f9b7ae5b62ac7be"
     },
     {
       "path": "source-delta.json",

@@ -38,7 +38,7 @@ def prepare(root):
  assert git('rev-parse','HEAD^{tree}').decode().strip()==os.environ['EXPECTED_CI_TREE']
  assert git('show','-s','--format=%P','HEAD').decode().strip()==CFG['publishedCICommit']
  assert git('rev-parse',CFG['publishedCICommit']+'^{tree}').decode().strip()==CFG['publishedCITree']
- delta=git('diff','--name-status',CFG['publishedCICommit'],'HEAD').decode().splitlines();assert sorted(delta)==sorted('M\t'+n for n in CFG['publicationPaths'])
+ delta=git('diff','--name-status',CFG['publishedCICommit'],'HEAD').decode().splitlines();assert sorted(delta)==sorted(CFG['publicationDelta'])
  assert not any(os.environ.get(k)for k in('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS_VERIFY')),'NO_REMOTE_DOCKER_OVERRIDES'
  assert call(root,['docker','context','show']).stdout.strip()=='default'
  endpoint=json.loads(call(root,['docker','context','inspect','default','--format','{{json .Endpoints.docker.Host}}']).stdout)

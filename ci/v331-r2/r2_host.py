@@ -89,7 +89,7 @@ def materialize(root):
                 h, n = row.split(b'\t')
                 mode, kind, oid = h.decode().split()
                 entries.append({'path': n.decode(), 'mode': mode, 'oid': oid})
-        assert len(entries) == 1452
+        assert len(entries) == 1454
 
     def hydrate(rows, dest):
         label = 'source-hydration' if dest == src else 'historical-closure-' + dest.name
@@ -187,10 +187,14 @@ def required(phase):
 
 def semantic(folder,phase=None):
  try:
-  folder=Path(folder);phase=phase or load(folder/'PLAN.json')['phase'];assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
+  folder=Path(folder);phase=phase or load(folder/'PLAN.json')['phase']
+  if folder.name=='gate' and folder.parent.name in ('methods','akvatinta','interruption'):
+   from final_preconditions import verify
+   return verify(folder,sys.modules[__name__])
+  assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
   plan=load(folder/'PLAN.json');assert plan['phase']==phase
   want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
-  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
+  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
   assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
   assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
   if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
@@ -321,7 +325,7 @@ def collect(root):
  owned(root)
  try:prepared=load(root/'evidence/PHASE-prepare.json')
  except (OSError,ValueError):prepared=None
- expected_source=CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
+ expected_source=CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
  if not isinstance(prepared,dict)or prepared.get('status')!='PASS'or prepared.get('owner')!=current(root)or prepared.get('source')!=expected_source:
   preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
  if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
@@ -445,7 +449,7 @@ def platform_preflight(root):
  persist_preflight(root,{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
 
 def completion_lifecycle(root):
- owner=current(root);proof=CFG['frozenSource']|{'files':1495,'identitySHA256':CFG['sourceIdentitySHA256']}
+ owner=current(root);proof=CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
  for folder,role in((base/'resource-flow','resource-flow'),(backend,'preview-backend')):
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')

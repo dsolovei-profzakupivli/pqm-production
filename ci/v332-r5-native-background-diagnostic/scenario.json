@@ -39,7 +39,7 @@
     "receipt": "evidence/containers/resource-browser/gate/rc1-ui/sandbox/actual/HOST-FINAL.json",
     "failureSHA256": "2fb66198d7c7b101ba2deff2acb88ef852d8acfcf13cadcc996faf73d72ab09f"
   },
-  "pdfSHA256": "0356e4fda7ccff256d84d9486360d26fa8cb6fa1cb5045fac9b8b61aa3991d67",
+  "pdfSHA256": "26a9b24253d9f627a7c78e274a74dd10ec902aa2aff8377a6fb0efeb3d4f6544",
   "pdfBytes": 431,
   "selection": {
     "0": [

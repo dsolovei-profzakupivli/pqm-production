@@ -107,8 +107,9 @@ class Writers:
   document={'id':'rc1-mvs-input','title':'Витяг МВС RC1.txt','url':'https://example.invalid/rc1/document','format':'text/plain'}
   content='Власний синтетичний документ RC1. Не офіційний доказ.'.encode()
   if pdf:
-   from pypdf import PdfWriter
-   writer=PdfWriter();writer.add_blank_page(width=300,height=200);buffer=io.BytesIO();writer.write(buffer);content=buffer.getvalue()
+   import base64
+   content=base64.b64decode((Path(__file__).resolve().parent/'fixtures/background-positive.pdf.b64').read_bytes(),validate=False)
+   assert len(content)==1051617 and hashlib.sha256(content).hexdigest()=='26a9b24253d9f627a7c78e274a74dd10ec902aa2aff8377a6fb0efeb3d4f6544','EXACT_POSITIVE_PDF_FIXTURE'
    document.update(title='Власний синтетичний витяг МВС RC1.pdf',format='application/pdf')
   with self.S.db()as con:
    con.execute('UPDATE submissions SET documents_json=? WHERE id=?',(json.dumps([document]),self.pending_ids['background']))
@@ -118,7 +119,7 @@ class Writers:
   attribute='external_read_open'if self.S.SANDBOX_MODE else'urlopen';native=getattr(boundary,attribute)
   def opener(request,*args,**kwargs):
    if getattr(request,'full_url',str(request))==document['url']:
-    result=io.BytesIO(content);result.headers={'Content-Length':str(len(content))};return result
+    result=io.BytesIO(content);result.headers={'Content-Length':str(len(content)),'Content-Type':document['format']};return result
    return native(request,*args,**kwargs)
   setattr(boundary,attribute,opener)
   self.restore_document_transport=lambda:setattr(boundary,attribute,native)
