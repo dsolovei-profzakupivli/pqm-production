@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "contract.json",
-      "bytes": 2887,
-      "sha256": "e136dd662b116cf39cd80ecdec56bb66081cb962ab229e85ddef4dad9fa3b49d"
+      "bytes": 3143,
+      "sha256": "f3cdd907c451632fbd116b2914cbb2f79911a2b16dd6b27a591f4f0c241b834c"
     },
     {
       "path": "diagnostic.py",
@@ -13,8 +13,8 @@
     },
     {
       "path": "host.py",
-      "bytes": 18748,
-      "sha256": "12a1881b740d1764d9cf87b7c6342a3aae54d66c6863815714e7e4f5d7ece683"
+      "bytes": 25315,
+      "sha256": "ec95a32c374599693e0df43c1344bf02e84fa806be2845facbdcf0056f374305"
     },
     {
       "path": "observe.py",

@@ -3,7 +3,7 @@
 Uses unchanged release source/exec/image bindings. No release Gate phases.
 """
 from pathlib import Path
-import argparse,base64,hashlib,json,os,re,shutil,subprocess,sys,time,traceback
+import argparse,base64,hashlib,json,os,re,shutil,stat,subprocess,sys,tarfile,time,traceback
 HERE=Path(__file__).resolve().parent;CFG=json.loads((HERE/'contract.json').read_bytes());H=HERE.parent/'v331-r2'
 sys.dont_write_bytecode=True;sys.path.insert(0,str(H));import r2_host as Stock
 def load(p):return json.loads(Path(p).read_bytes())
@@ -38,7 +38,7 @@ def prepare(root):
  assert git('rev-parse','HEAD^{tree}').decode().strip()==os.environ['EXPECTED_CI_TREE']
  assert git('show','-s','--format=%P','HEAD').decode().strip()==CFG['publishedCICommit']
  assert git('rev-parse',CFG['publishedCICommit']+'^{tree}').decode().strip()==CFG['publishedCITree']
- delta=git('diff','--name-status',CFG['publishedCICommit'],'HEAD').decode().splitlines();assert sorted(delta)==sorted('A\t'+n for n in CFG['publicationPaths'])
+ delta=git('diff','--name-status',CFG['publishedCICommit'],'HEAD').decode().splitlines();assert sorted(delta)==sorted('M\t'+n for n in CFG['publicationPaths'])
  assert not any(os.environ.get(k)for k in('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS_VERIFY')),'NO_REMOTE_DOCKER_OVERRIDES'
  assert call(root,['docker','context','show']).stdout.strip()=='default'
  endpoint=json.loads(call(root,['docker','context','inspect','default','--format','{{json .Endpoints.docker.Host}}']).stdout)
@@ -55,7 +55,7 @@ def prepare(root):
  for raw in git('ls-tree','-r','-z',base['baseAS']).split(b'\0'):
   if raw:
    h,n=raw.split(b'\t');mode,kind,oid=h.decode().split();assert kind=='blob'and mode in('100644','100755');rows.append({'path':n.decode(),'mode':mode,'oid':oid})
- assert len(rows)==1452;src=root/'source';src.mkdir()
+ assert len(rows)==CFG['productFiles'];src=root/'source';src.mkdir()
  raw=subprocess.run(['git','cat-file','--batch'],cwd=workspace,env=Stock.git_environment(),input=('\n'.join(r['oid']for r in rows)+'\n').encode(),capture_output=True,check=True).stdout;at=0
  for r in rows:
   end=raw.index(b'\n',at);oid,kind,size=raw[at:end].decode().split();size=int(size);b=raw[end+1:end+1+size];at=end+2+size
@@ -158,29 +158,112 @@ def collect(root):
    if removed.returncode:errors.append('OWN_CONTAINER_REMOVE_FAILED');status='INCOMPLETE'
   save(root/'evidence/COLLECTION.json',{'evidenceOutcome':status,'errors':errors,'owner':owner(),'release':'NO_GO','rootCause':'UNKNOWN_UNTIL_HUMAN_READBACK','nativeBackgroundStatusNotConvertedToPASS':True})
  return 0 if status=='COMPLETE'else 2
+def uploader_identity(root):
+ d=load(root/'UPLOADER.json');assert d['owner']==owner(),'UPLOAD_OWNER'
+ assert type(d['uid'])is int and type(d['gid'])is int and d['uid']>0 and d['gid']>=0 and d['uid']!=10001,'REAL_RUNNER_NOT_CONTAINER_USER'
+ assert root.stat().st_uid==d['uid'] and root.stat().st_gid==d['gid'],'UPLOADER_ROOT_OWNERSHIP'
+ return d
+
+def uploader_root(root):
+ raw=Path(root);r=raw.resolve(strict=True);base=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+ assert sys.platform.startswith('linux')and os.geteuid()>0 and raw==r and r.parent==base and not raw.is_symlink()
+ assert r.name=='pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+ assert load(r/'OWNER.json')==owner();d=uploader_identity(r)
+ assert os.getuid()==d['uid']and os.getgid()==d['gid'],'ACTUAL_UPLOADER_IDENTITY'
+ return r
+
+def native_readback(e):
+ m=load(e/'MANIFEST.json');s=load(e/'SEAL.json')
+ assert m['owner']==s['owner']==owner(),'NATIVE_SEAL_OWNER'
+ assert sha(e/'MANIFEST.json')==s['manifestSHA256']and(e/'SEAL.sha256').read_text().split()==[sha(e/'SEAL.json'),'SEAL.json']
+ files={p.relative_to(e).as_posix():p for p in e.rglob('*')if p.is_file()};rows=m['files']
+ assert len(rows)==len({r['path']for r in rows})==s['files']
+ assert set(files)=={r['path']for r in rows}|{'MANIFEST.json','SEAL.json','SEAL.sha256'}
+ for r in rows:assert sha(files[r['path']])==r['sha256']and files[r['path']].stat().st_size==r['bytes']
+ return files,m,s
+
+def archive_readback(path,expected_owner):
+ records={};controls={}
+ with tarfile.open(path,'r:gz')as t:
+  for member in t:
+   name=member.name;p=Path(name)
+   assert member.isfile()and not p.is_absolute()and '..'not in p.parts and name.startswith('evidence/'),'ARCHIVE_MEMBER_BOUNDARY'
+   name=name[len('evidence/'):];assert name and name not in records,'ARCHIVE_DUPLICATE'
+   h=hashlib.sha256();size=0;chunks=[]
+   with t.extractfile(member)as stream:
+    while True:
+     b=stream.read(1024*1024)
+     if not b:break
+     size+=len(b);h.update(b)
+     if name in('MANIFEST.json','SEAL.json','SEAL.sha256'):chunks.append(b)
+   assert size==member.size;records[name]={'bytes':size,'sha256':h.hexdigest()}
+   if chunks:controls[name]=b''.join(chunks)
+ m=json.loads(controls['MANIFEST.json']);s=json.loads(controls['SEAL.json'])
+ assert m['owner']==s['owner']==expected_owner and records['MANIFEST.json']['sha256']==s['manifestSHA256']
+ assert controls['SEAL.sha256'].decode().split()==[records['SEAL.json']['sha256'],'SEAL.json']
+ rows=m['files'];assert len(rows)==len({r['path']for r in rows})==s['files']
+ assert set(records)=={r['path']for r in rows}|{'MANIFEST.json','SEAL.json','SEAL.sha256'}
+ for r in rows:assert records[r['path']]=={'bytes':r['bytes'],'sha256':r['sha256']},'ARCHIVE_MEMBER_DIGEST'
+ return {'manifestSHA256':s['manifestSHA256'],'sealSHA256':records['SEAL.json']['sha256'],'members':len(records),'collection':s['collection']}
+
+def envelope_readback(root,*,uploaded=False):
+ folder=root/'upload-envelope';identity=uploader_identity(root)
+ assert folder.is_dir()and not folder.is_symlink()and folder.stat().st_uid==identity['uid']and folder.stat().st_gid==identity['gid']and stat.S_IMODE(folder.stat().st_mode)==0o700,'PRIVATE_UPLOAD_DIRECTORY'
+ expected=set(CFG['uploadEnvelopeFiles'])
+ if not uploaded:expected.remove('UPLOADER-READBACK.json')
+ assert {p.name for p in folder.iterdir()}==expected,'EXACT_UPLOAD_FILES'
+ for p in folder.iterdir():assert p.is_file()and not p.is_symlink()and p.stat().st_uid==identity['uid']and p.stat().st_gid==identity['gid']and stat.S_IMODE(p.stat().st_mode)==0o600,'UPLOAD_FILE_OWNERSHIP_MODE'
+ receipt=load(folder/'EXPORT-RECEIPT.json');archive=folder/'evidence.tar.gz';digest=sha(archive)
+ assert receipt['owner']==owner()and receipt['archiveSHA256']==digest and receipt['archiveBytes']==archive.stat().st_size
+ assert(folder/'evidence.tar.gz.sha256').read_text().split()==[digest,'evidence.tar.gz']
+ proof=archive_readback(archive,owner());assert proof==receipt['nativeSeal'],'ENVELOPE_NATIVE_SEAL_BINDING'
+ if uploaded:
+  r=load(folder/'UPLOADER-READBACK.json');assert r['owner']==owner()and r['status']=='PASS'and r['archiveSHA256']==digest and r['nativeSeal']==proof
+  assert r['uid']==identity['uid']and r['gid']==identity['gid']and r['actualUnprivilegedRead']is True,'UPLOADER_READ_BINDING'
+ return receipt
+
 def export(root):
- root=root_check(root);e=root/'evidence'
- collection=load(e/'COLLECTION.json')if(e/'COLLECTION.json').is_file()else{'evidenceOutcome':'INCOMPLETE','reason':'NO_COLLECTION_RECEIPT'}
+ root=root_check(root);e=root/'evidence';collection=load(e/'COLLECTION.json')if(e/'COLLECTION.json').is_file()else{'evidenceOutcome':'INCOMPLETE'}
  save(e/'EXPORT-STATUS.json',{'scope':'DIAGNOSTIC_EVIDENCE_ONLY','collection':collection['evidenceOutcome'],'release':'NO_GO','sourceUnchanged':'VERIFIED_PREPARE_AND_CHILD_PRE_POST'if(e/'container/gate/diagnostic/SOURCE-POST.json').is_file()else'NOT_VERIFIED'})
  rows=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':sha(p)}for p in sorted(e.rglob('*'))if p.is_file()and p.relative_to(e).as_posix()not in('MANIFEST.json','SEAL.json','SEAL.sha256')]
  save(e/'MANIFEST.json',{'scope':'ONE_NATIVE_DIAGNOSTIC_NOT_RELEASE_ACCEPTANCE','owner':owner(),'files':rows})
  save(e/'SEAL.json',{'owner':owner(),'manifestSHA256':sha(e/'MANIFEST.json'),'files':len(rows),'collection':collection['evidenceOutcome'],'release':'NO_GO'})
  (e/'SEAL.sha256').write_text(sha(e/'SEAL.json')+'  SEAL.json\n')
+ files,_,_=native_readback(e);folder=root/'upload-envelope';folder.mkdir(mode=0o700)
+ archive=folder/'evidence.tar.gz'
+ with tarfile.open(archive,'w:gz')as t:
+  for n,p in sorted(files.items()):t.add(p,arcname='evidence/'+n,recursive=False)
+ digest=sha(archive);proof=archive_readback(archive,owner())
+ save(folder/'EXPORT-RECEIPT.json',{'owner':owner(),'archiveSHA256':digest,'archiveBytes':archive.stat().st_size,'nativeSeal':proof,'collectionStatus':collection['evidenceOutcome'],'exportStatus':'COMPLETE','retentionStatus':'PACKAGED_PENDING_ACTUAL_UPLOAD','privateNativePermissionsChanged':False,'release':'NO_GO'})
+ (folder/'evidence.tar.gz.sha256').write_text(digest+'  evidence.tar.gz\n')
+ identity=uploader_identity(root)
+ for p in [folder,*folder.iterdir()]:os.chown(p,identity['uid'],identity['gid']);p.chmod(0o700 if p.is_dir()else 0o600)
+ envelope_readback(root)
  return 0 if collection['evidenceOutcome']=='COMPLETE'else 2
+
+def uploader(root):
+ root=uploader_root(root);receipt=envelope_readback(root);d=uploader_identity(root)
+ save(root/'upload-envelope/UPLOADER-READBACK.json',{'owner':owner(),'uid':os.getuid(),'gid':os.getgid(),'actualUnprivilegedRead':True,'archiveSHA256':receipt['archiveSHA256'],'nativeSeal':receipt['nativeSeal'],'status':'PASS','release':'NO_GO'})
+ (root/'upload-envelope/UPLOADER-READBACK.json').chmod(0o600);envelope_readback(root,uploaded=True)
+ return 0
+
 def final(root):
- root=root_check(root);e=root/'evidence';m=load(e/'MANIFEST.json');seal=load(e/'SEAL.json')
- assert sha(e/'MANIFEST.json')==seal['manifestSHA256']and(e/'SEAL.sha256').read_text().split()==[sha(e/'SEAL.json'),'SEAL.json']
- found={p.relative_to(e).as_posix():p for p in e.rglob('*')if p.is_file()};assert set(found)=={r['path']for r in m['files']}|{'MANIFEST.json','SEAL.json','SEAL.sha256'}
- for r in m['files']:assert sha(found[r['path']])==r['sha256']and found[r['path']].stat().st_size==r['bytes']
- assert load(e/'COLLECTION.json')['evidenceOutcome']=='COMPLETE'
- assert os.environ['UPLOAD_OUTCOME']=='success'and re.fullmatch('[1-9][0-9]*',os.environ['ARTIFACT_ID'])and re.fullmatch('[a-f0-9]{64}',os.environ['ARTIFACT_DIGEST'])
- outcome=load(e/'container/gate/diagnostic/DIAGNOSTIC-RESULT.json')['backgroundOutcome'];confirmed=load(e/'container/gate/diagnostic/BINDING.json')['newCompletedResult']
- save(root/'POSTUPLOAD.json',{'owner':owner(),'artifactID':os.environ['ARTIFACT_ID'],'artifactDigest':os.environ['ARTIFACT_DIGEST'],'evidence':'COMPLETE','backgroundOutcome':outcome,'release':'NO_GO','rootCause':'NOT_CLASSIFIED_AUTOMATICALLY','scope':'diagnostic upload receipt; remote download readback NOT_RUN'})
- print(json.dumps(load(root/'POSTUPLOAD.json')))
- return 1 if outcome=='error'else 0 if confirmed else 2
+ root=root_check(root);e=root/'evidence';identity=uploader_identity(root);errors=[];outcome='NOT_COMPLETED';confirmed=False
+ statuses={k:os.environ.get(k,'NOT_REPORTED')for k in('PREPARE_OUTCOME','NATIVE_OUTCOME','COLLECT_OUTCOME','EXPORT_OUTCOME','UPLOADER_OUTCOME','UPLOAD_OUTCOME')}
+ try:
+  native_readback(e);receipt=envelope_readback(root,uploaded=True)
+  assert load(e/'COLLECTION.json')['evidenceOutcome']=='COMPLETE','COLLECTION_INCOMPLETE'
+  assert statuses['UPLOAD_OUTCOME']=='success'and re.fullmatch('[1-9][0-9]*',os.environ.get('ARTIFACT_ID',''))and re.fullmatch('[a-f0-9]{64}',os.environ.get('ARTIFACT_DIGEST','')),'UPLOAD_METADATA_REQUIRED'
+  outcome=load(e/'container/gate/diagnostic/DIAGNOSTIC-RESULT.json')['backgroundOutcome'];confirmed=load(e/'container/gate/diagnostic/BINDING.json')['newCompletedResult']
+ except BaseException:errors.append(traceback.format_exc())
+ code=1 if outcome=='error'or statuses['NATIVE_OUTCOME']=='failure'else 2 if errors or not confirmed or any(v!='success'for v in statuses.values())else 0
+ record={'owner':owner(),'stepOutcomes':statuses,'executionStatus':outcome,'collectionStatus':load(e/'COLLECTION.json').get('evidenceOutcome')if(e/'COLLECTION.json').is_file()else'NOT_OBTAINED','exportStatus':statuses['EXPORT_OUTCOME'],'retentionStatus':'UPLOADED_PENDING_REMOTE_READBACK'if statuses['UPLOAD_OUTCOME']=='success'else'NOT_UPLOADED','artifactID':os.environ.get('ARTIFACT_ID'),'artifactDigest':os.environ.get('ARTIFACT_DIGEST'),'errors':errors,'exitCode':code,'primaryFailurePreserved':code!=0 if statuses['NATIVE_OUTCOME']=='failure'else True,'release':'NO_GO','rootCause':'NOT_CLASSIFIED_AUTOMATICALLY','remoteArtifactReadback':'NOT_RUN','finalReceiptUpload':'PENDING_SEPARATE_ALWAYS_STEP'}
+ target=root/'final-upload/FINAL.json';save(target,record);os.chown(target,identity['uid'],identity['gid']);target.chmod(0o600)
+ print(json.dumps(record));return code
+
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('operation',choices=['prepare','run','collect','export','final']);p.add_argument('--root',type=Path,required=True);a=p.parse_args()
- try:code={'prepare':prepare,'run':execute,'collect':collect,'export':export,'final':final}[a.operation](a.root)
+ p=argparse.ArgumentParser();p.add_argument('operation',choices=['prepare','run','collect','export','uploader','final']);p.add_argument('--root',type=Path,required=True);a=p.parse_args()
+ try:code={'prepare':prepare,'run':execute,'collect':collect,'export':export,'uploader':uploader,'final':final}[a.operation](a.root)
  except BaseException:
   error=traceback.format_exc()
   try:

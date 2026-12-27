@@ -5,11 +5,11 @@
   "repository": "dsolovei-profzakupivli/pqm-production",
   "branch": "codex/v332-r5-rc1-consolidated-linux-20261223",
   "frozenSource": {
-    "productTree": "df518ade061d3b45fa6bdcc988bd9d24cab1b350",
+    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "585fe9b3a665205ca23fcb5e395fa67ef66fb0b5"
+    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
   },
-  "sourceIdentitySHA256": "4fc8960d39b58ea22206f1af8b43d272e5105bccf8a15e20c5d060c90e9b5d92",
+  "sourceIdentitySHA256": "426087e95acbb675580e288c9ffc4a34a4f5bc13dc1a25ea1468dd31c7decb22",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -284,7 +284,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1495,
+  "sourceFiles": 1496,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",

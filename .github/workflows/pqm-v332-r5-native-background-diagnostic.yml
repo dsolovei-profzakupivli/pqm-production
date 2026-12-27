@@ -1,9 +1,9 @@
 {
-  "name": "PQM V33.2-R5 — one native Sandbox OCR/background diagnostic ONLY",
+  "name": "PQM V33.2 final — one native background diagnostic / private upload envelope",
   "on": {
     "push": {
       "branches": [
-        "codex/v332-r5-native-background-diagnostic-20261224"
+        "codex/v332-final-background-envelope-20261227"
       ]
     }
   },
@@ -21,7 +21,7 @@
         "packages": "read"
       },
       "env": {
-        "DIAGNOSTIC_MANIFEST_SHA": "0d236c9ce2a341d794b6eb8882d1dc8f895f29fd3b03363547516cc641ceccff",
+        "DIAGNOSTIC_MANIFEST_SHA": "a884468eaf110839acbb4736366aed1a286995686276c0e4e2a4b25d2623114a",
         "PYTHONDONTWRITEBYTECODE": "1",
         "EXPECTED_CI_SHA": "${{ github.sha }}",
         "EXPECTED_CI_TREE": ""
@@ -34,7 +34,7 @@
       "steps": [
         {
           "name": "Create owned persistent evidence before checkout",
-          "run": "set -euo pipefail\numask 077\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUNNER_TEMP'])/('pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])\nr.mkdir();(r/'evidence/host').mkdir(parents=True)\nd=json.loads('{\"image\": \"ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba\", \"source\": {\"productTree\": \"df518ade061d3b45fa6bdcc988bd9d24cab1b350\", \"validationTree\": \"52c28d449c3722c5137957ab58431f1f71b401c5\", \"compositeTree\": \"585fe9b3a665205ca23fcb5e395fa67ef66fb0b5\"}}');d.update(run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],ciSHA=os.environ['GITHUB_SHA'])\n(r/'evidence/BOOTSTRAP-OWNER.json').write_text(json.dumps(d))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('RUN_ROOT='+str(r)+chr(10))\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-r5-native-background-diagnostic-20261224'\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true'\nPY\n",
+          "run": "set -euo pipefail\numask 077\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUNNER_TEMP'])/('pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])\nr.mkdir();(r/'evidence/host').mkdir(parents=True)\nd=json.loads('{\"image\": \"ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba\", \"source\": {\"productTree\": \"119cc0da184b7dfb45b97dcfaf2ae975583d0e5e\", \"validationTree\": \"52c28d449c3722c5137957ab58431f1f71b401c5\", \"compositeTree\": \"b4aea239eb84221d3986c3f04600c0b43d990502\"}}');d.update(run=os.environ['GITHUB_RUN_ID'],attempt=os.environ['GITHUB_RUN_ATTEMPT'],ciSHA=os.environ['GITHUB_SHA'])\n(r/'evidence/BOOTSTRAP-OWNER.json').write_text(json.dumps(d))\n(r/'final-upload').mkdir(mode=0o700)\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('RUN_ROOT='+str(r)+chr(10))\nassert os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v332-final-background-envelope-20261227'\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true'\nPY\n",
           "env": {
             "CREATED": "${{ github.event.created }}"
           },
@@ -54,7 +54,7 @@
         },
         {
           "name": "Bind actual diagnostic SHA/tree to current run",
-          "run": "set -euo pipefail\npython3 - <<'PY'\nimport json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'evidence/BOOTSTRAP-OWNER.json').read_bytes())\nassert d['run']==os.environ['GITHUB_RUN_ID']and d['attempt']==os.environ['GITHUB_RUN_ATTEMPT']and d['ciSHA']==os.environ['GITHUB_SHA']\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nassert head==d['ciSHA'];d['ciTree']=tree\nwith(r/'OWNER.json').open('x')as f:json.dump(d,f)\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'evidence/BOOTSTRAP-OWNER.json').read_bytes())\nassert d['run']==os.environ['GITHUB_RUN_ID']and d['attempt']==os.environ['GITHUB_RUN_ATTEMPT']and d['ciSHA']==os.environ['GITHUB_SHA']\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nassert head==d['ciSHA'];d['ciTree']=tree\nwith(r/'OWNER.json').open('x')as f:json.dump(d,f)\nassert os.getuid()>0 and os.getuid()!=10001\n(r/'UPLOADER.json').write_text(json.dumps({'owner':d,'uid':os.getuid(),'gid':os.getgid()}))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
           "timeout-minutes": 1
         },
         {
@@ -87,15 +87,22 @@
           "timeout-minutes": 2
         },
         {
-          "name": "Always upload one diagnostic evidence directory",
+          "name": "Read exact upload envelope as actual unprivileged uploader",
+          "id": "uploader",
+          "if": "${{ always() }}",
+          "run": "set -euo pipefail\npython3 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" uploader --root \"$RUN_ROOT\"\n",
+          "timeout-minutes": 1
+        },
+        {
+          "name": "Always upload only readable sealed envelope",
           "id": "upload",
           "if": "${{ always() }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
           "with": {
             "name": "pqm-v332-r5-native-background-${{ github.run_id }}-${{ github.run_attempt }}",
-            "path": "${{ env.RUN_ROOT }}/evidence/",
+            "path": "${{ env.RUN_ROOT }}/upload-envelope/",
             "if-no-files-found": "error",
-            "include-hidden-files": true,
+            "include-hidden-files": false,
             "retention-days": 30
           },
           "timeout-minutes": 3
@@ -103,11 +110,30 @@
         {
           "name": "Final diagnostic accounting; never release GO",
           "if": "${{ always() }}",
-          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" final --root \"$RUN_ROOT\"\n",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" DIAGNOSTIC_MANIFEST_SHA=\"$DIAGNOSTIC_MANIFEST_SHA\" PYTHONDONTWRITEBYTECODE=\"$PYTHONDONTWRITEBYTECODE\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" PREPARE_OUTCOME=\"$PREPARE_OUTCOME\" NATIVE_OUTCOME=\"$NATIVE_OUTCOME\" COLLECT_OUTCOME=\"$COLLECT_OUTCOME\" EXPORT_OUTCOME=\"$EXPORT_OUTCOME\" UPLOADER_OUTCOME=\"$UPLOADER_OUTCOME\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v332-r5-native-background-diagnostic/host.py\" final --root \"$RUN_ROOT\"\n",
           "env": {
             "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
             "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}"
+            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
+            "PREPARE_OUTCOME": "${{ steps.prepare.outcome }}",
+            "NATIVE_OUTCOME": "${{ steps.native.outcome }}",
+            "COLLECT_OUTCOME": "${{ steps.collect.outcome }}",
+            "EXPORT_OUTCOME": "${{ steps.seal.outcome }}",
+            "UPLOADER_OUTCOME": "${{ steps.uploader.outcome }}"
+          },
+          "timeout-minutes": 2,
+          "id": "final"
+        },
+        {
+          "name": "Always preserve final accounting receipt separately",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "pqm-v332-final-background-final-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.RUN_ROOT }}/final-upload/",
+            "if-no-files-found": "error",
+            "include-hidden-files": false,
+            "retention-days": 30
           },
           "timeout-minutes": 2
         }

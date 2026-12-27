@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "V33.2-R5 RC1 UI fixture startup successor; exact35/2 unchanged",
+  "scope": "Diagnostic-only final source bindings; remaining execution assertions unchanged; ordinary Gate NOT_READY",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -140,7 +140,7 @@
     {
       "path": "contract.json",
       "bytes": 57804,
-      "sha256": "6e94dfeee680dfb8ffc1caf87702e0f938144ee7df9956174ad060b4b19c0438"
+      "sha256": "6796f5c2b32ff18ca25d780345d12bd102f4777190c76a3eec82e2d3f7bce53e"
     },
     {
       "path": "image-evidence.json",
@@ -265,7 +265,7 @@
     {
       "path": "r2_runtime.py",
       "bytes": 15260,
-      "sha256": "38afb357a6d996b0ad1d5748b90b71908ee5d538704bb4f7f71ab20ff78a0a1b"
+      "sha256": "b34961b5d22faa271cdd4312328cd43b765a02bc80afd27de0a0f0967abb47b0"
     },
     {
       "path": "r2_scenarios.py",
@@ -379,18 +379,18 @@
     },
     {
       "path": "source-delta.json",
-      "bytes": 28214,
-      "sha256": "3c51e87ca87f131c83713c503648b63b9a277843c645e27388eba0a58e8bfed8"
+      "bytes": 16162,
+      "sha256": "1eedad5b8c182cb016167fa7618b4796e0bdff22fc7a520302b3f94ce06483ca"
     },
     {
       "path": "source-identity.json",
-      "bytes": 403105,
-      "sha256": "4fc8960d39b58ea22206f1af8b43d272e5105bccf8a15e20c5d060c90e9b5d92"
+      "bytes": 403166,
+      "sha256": "426087e95acbb675580e288c9ffc4a34a4f5bc13dc1a25ea1468dd31c7decb22"
     },
     {
       "path": "source.patch.b64",
-      "bytes": 739789,
-      "sha256": "636d7479c4a9fced48490aad76ec6f0563bb3ec3b738dec6726cb43272971480"
+      "bytes": 419017,
+      "sha256": "e3836a0de7102fe2d05225c337dd6529d03373b06522b0c28e5884758ae3c367"
     },
     {
       "path": "v332_execution.py",
