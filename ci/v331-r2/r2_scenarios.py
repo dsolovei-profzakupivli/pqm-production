@@ -123,6 +123,8 @@ def category(out):
  import test_v331r2_current as t
  with S.db()as con:con.execute("DELETE FROM nazk_registry WHERE source_id='resource-49999'")
  h=t.Current('test_H02_confirmed_historical_identity_cross_supplier')
+ from h2_payload import bind as bind_h2
+ bind_h2(h,out)
  h.base=f.memory();h.service,h.thread,h.url=f.http_service()
  try:h.setUp();getattr(h,h._testMethodName)()
  finally:h.service.shutdown();h.service.server_close();h.thread.join(10);h.base.close()

@@ -56,7 +56,7 @@
     "f03_identity.py": "826bc8b077388c18e01723d8f6387ac0c3a73191eaf6e0bebc3a2bf49f29563a",
     "background_closed.py": "fcd4dcadfbb8f73a914e30b6e109aa45b0ea3f865666d36a4d54362f8b9b6dfc",
     "adapters/f03_observed.py": "db4c67d5ba063442d9fa594d5b23e6489b68bd86b49fb6c9947a22afb20f700f",
-    "final_preconditions.py": "955219155e78f7baaba6c41b065f4204052c38ad7bf96d511617eb6c78b69ef5",
+    "final_preconditions.py": "de92a4d2350c204620d2ea043fff0269c5b0bbaaa70d3a7bf171a3c5ffa8b878",
     "final_precondition_runtime.py": "29cc08013d7edde212798ab5faeeede169ad54e968a6f4642affb36a4a7fbf53",
     "final-historical-proof.json": "67c58ee422676fe9d9fd048820a41a6cf05430c1107d2ac20d710b6f9178d8d2",
     "browser_applicability.py": "562e4b684ddb01a0ae7737159dc8eebd212f3512582874142efd419468f7f058",
@@ -66,7 +66,12 @@
     "c1_runtime.py": "10d67eca85f88336f5ba543f3d8c01b877e30f755a231e0c72b3b650dfde516f",
     "c1_remote.py": "4c4e23167011294189414c5f62871c0f9588fe84b4e39710ee90a7729a2d1727",
     "t1_receipt.py": "c7f70f7f0ae0422b231c09198443f893c7009fbeaad541d367ef0720a57cec92",
-    "adapters/t1_browser.py": "08b1a58807578bf9b4c7cd02a0d61a771572378b9d1e9b2c1687a6057d2a1299"
+    "adapters/t1_browser.py": "08b1a58807578bf9b4c7cd02a0d61a771572378b9d1e9b2c1687a6057d2a1299",
+    "c2_prior.py": "4de509006d2eab3a45f12f36cae45588fa754a867ca3b7cf320bb4dc38bb0896",
+    "c2_completion.py": "f36be64290fc41ab5273d2d69aa011d23eaf32d8cc77e510094deb7b1e9b3364",
+    "c2_remote.py": "222bfc7e0ba504e0cbfbc0b6ba070a172e31ee1f317bcdb8823e634e872e97b1",
+    "c2-policy.json": "f09e024f4344642521cebc816d58ac8db8f918009e8a009d3c68fcb73bab300c",
+    "h2_payload.py": "31e4674a21f84af551098b62c36ea7c79323944d6d7bf1df9f4a786cf6ebbbc9"
   },
   "functions": {
     "r2_host.py": {
@@ -86,8 +91,8 @@
       "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
       "driver": "d46f16e5425b3d5a9160bdaf3365dec1682b2321cae0deea3407fa4cc20f8863",
       "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
-      "phase": "73b74720b2d2bbf42a5bfb350901f29a624bcdc631b6e5f211153051a6511db2",
-      "collect": "67fc8702ba52b7a43d88f9989ece517f2292c6acaa393f5867c89cb56d023227",
+      "phase": "bb347a6f63f31f2dfac7793269f7f689203ada10870139eb1176dc546639dc79",
+      "collect": "388d86ec4fb7ac9c525cfd2218239258b4fe306c0396485955ec4b9b74da5460",
       "boundary_path": "222701ba0f95f7373443271384ac2b3b2cee31d00ef78229eed1d324f5a1479a",
       "exclusive_boundary_json": "8b55a3a3672b4c202324e1c3aee0eb981dd077cf2b1d01f5aa0d646786911ebc",
       "measure_preflight": "d291a3dabe95ca2a57608071a94d574276d54be917e9f40e56afbd73684ed2ca",
@@ -97,11 +102,11 @@
       "early_evidence": "8021e33a69ad587d62e5d6015f64fa458cfcf3a9dcfcf48dae101f5fdd6542bb",
       "persist_preflight": "9ae40b6aa9d8c23abce6adee0292e38ec5047fd66de7f61a81a36244271ddd22",
       "platform_preflight": "f3adca1127cc7b9c5838e4f291cbaf9ff0b90750d8a7d0bd59a61d247f603caa",
-      "completion_lifecycle": "4aa121d67a9ccedfad1d4980916cb2e1927a731d25253a115ffa91b91fbbe2be",
+      "completion_lifecycle": "a4c0112ef7153e773dbb9c9c6465e31694be84f6a231e9137abbdcdabf2d923e",
       "prior_metadata": "5e4a96fda06896cb3de69a1b96d6f9b01dd4056f2e28d176f7d11cbc8a478834",
       "import_prior": "4d511d8762551decfa367138d5a4477ce6e694b1aea42e42c8abf96a20fb0bd5",
       "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a",
-      "final": "df952ca94b4c4aac6a8c341100df787270abe7707be8f38f7e1e827ce8fa02ae",
+      "final": "679f5ec5da245641ff260e9f8d99efdc9795d428b82ba1d3dafdf5a3c59de71f",
       "main": "5ae6af05a6835abc3790e42145eef14ef72b10ab7582bee5bd7951b9c45cbce1"
     },
     "r2_runtime.py": {
@@ -129,7 +134,7 @@
       "interrupt_worker": "41381e97369560c50ccb7409150973406272f74e36861cc9f3a9ef8a44dcf222",
       "restore_owned_snapshot": "e25693fa2150f7b20416e650f6ac7f16d65922620672f8791697dddfbc9c547a",
       "interrupt_readback": "ec9682556329716a65db680bbf2e39347a5053dc01a7f909f8ed96d3bc5d7d6e",
-      "category": "eadcc878702877b2c27f48412f03e3f78302c0a2e80ca9c2e87b937fb88fc72a",
+      "category": "7e6c44f19ad82fb4f488cae7fbf78d42e0d2e3dfd0fda165ae864b9b11a0c756",
       "preview_backend": "8335b3de60d21f8b691986819bfc9153da6cfe641d1bcb86e0f432a1823fad01",
       "main": "1a93d7587cac7e40c3697e073e9f1f877cf933b5bdb5894042b9df7077883a84"
     }

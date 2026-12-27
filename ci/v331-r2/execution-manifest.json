@@ -177,14 +177,34 @@
       "sha256": "10d67eca85f88336f5ba543f3d8c01b877e30f755a231e0c72b3b650dfde516f"
     },
     {
+      "path": "c2-policy.json",
+      "bytes": 19615,
+      "sha256": "f09e024f4344642521cebc816d58ac8db8f918009e8a009d3c68fcb73bab300c"
+    },
+    {
+      "path": "c2_completion.py",
+      "bytes": 11551,
+      "sha256": "f36be64290fc41ab5273d2d69aa011d23eaf32d8cc77e510094deb7b1e9b3364"
+    },
+    {
+      "path": "c2_prior.py",
+      "bytes": 8933,
+      "sha256": "4de509006d2eab3a45f12f36cae45588fa754a867ca3b7cf320bb4dc38bb0896"
+    },
+    {
+      "path": "c2_remote.py",
+      "bytes": 8342,
+      "sha256": "222bfc7e0ba504e0cbfbc0b6ba070a172e31ee1f317bcdb8823e634e872e97b1"
+    },
+    {
       "path": "closure.json",
       "bytes": 71946,
       "sha256": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130"
     },
     {
       "path": "contract.json",
-      "bytes": 70793,
-      "sha256": "7d28774c561f7c5649cddf54dfe387b72f83d90ca9b6d196f552c87d8214a95c"
+      "bytes": 71302,
+      "sha256": "fbe7b3e6765db51fb658cdcac603354233f55b2844a4cfb581b94aa4611fe427"
     },
     {
       "path": "f03-policy.json",
@@ -208,8 +228,8 @@
     },
     {
       "path": "final_preconditions.py",
-      "bytes": 7117,
-      "sha256": "955219155e78f7baaba6c41b065f4204052c38ad7bf96d511617eb6c78b69ef5"
+      "bytes": 7219,
+      "sha256": "de92a4d2350c204620d2ea043fff0269c5b0bbaaa70d3a7bf171a3c5ffa8b878"
     },
     {
       "path": "fixtures/background-positive.pdf.b64",
@@ -217,29 +237,14 @@
       "sha256": "cd35b1d6bb9d81b3e16ec8e5c3f8ee3a9f018ce7f4a4dbe36c797519811d8e1f"
     },
     {
+      "path": "h2_payload.py",
+      "bytes": 4293,
+      "sha256": "31e4674a21f84af551098b62c36ea7c79323944d6d7bf1df9f4a786cf6ebbbc9"
+    },
+    {
       "path": "image-evidence.json",
       "bytes": 313610,
       "sha256": "7c234a7bc78537a598620f8732d6e78e135bde02d621d70c2e563838df77793c"
-    },
-    {
-      "path": "inputs/CONTRACT-UPDATE-INDEPENDENT.json",
-      "bytes": 3466,
-      "sha256": "db9995d125e675716faec09fe4c8daff6b0851c6bc5e3b6142b23abd4196bccd"
-    },
-    {
-      "path": "inputs/HISTORICAL748-INDEPENDENT.json",
-      "bytes": 1300053,
-      "sha256": "c213120fb21be162e18ec51edb7e71b7dd63502c87fa4f04dbcc42d2f2e57be7"
-    },
-    {
-      "path": "inputs/Independent-Native-Readback.py",
-      "bytes": 17204,
-      "sha256": "0dee1f90c2a59b83a9abb96e1cbeddb8bd2b67ebced236ddd96105700bf0e984"
-    },
-    {
-      "path": "inputs/ORIGINAL10-INDEPENDENT-RESOLUTION.json",
-      "bytes": 14576,
-      "sha256": "fbb829696fd32956ce07e5aedc8f572f8dd4b9348fcf8364bfc1d61d6730c8c7"
     },
     {
       "path": "inputs/allowed-current-delta.json",
@@ -255,6 +260,21 @@
       "path": "inputs/archive-package/payload/ci/v331-r2/execution-manifest.json",
       "bytes": 6548,
       "sha256": "5f82f0a82ea9c31216a01a81cdf86c60e7a4b01d01c86c6c8cefa820355c808b"
+    },
+    {
+      "path": "inputs/CONTRACT-UPDATE-INDEPENDENT.json",
+      "bytes": 3466,
+      "sha256": "db9995d125e675716faec09fe4c8daff6b0851c6bc5e3b6142b23abd4196bccd"
+    },
+    {
+      "path": "inputs/HISTORICAL748-INDEPENDENT.json",
+      "bytes": 1300053,
+      "sha256": "c213120fb21be162e18ec51edb7e71b7dd63502c87fa4f04dbcc42d2f2e57be7"
+    },
+    {
+      "path": "inputs/Independent-Native-Readback.py",
+      "bytes": 17204,
+      "sha256": "0dee1f90c2a59b83a9abb96e1cbeddb8bd2b67ebced236ddd96105700bf0e984"
     },
     {
       "path": "inputs/n09-derivation.json",
@@ -285,6 +305,11 @@
       "path": "inputs/original-source-identity.json",
       "bytes": 392620,
       "sha256": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed"
+    },
+    {
+      "path": "inputs/ORIGINAL10-INDEPENDENT-RESOLUTION.json",
+      "bytes": 14576,
+      "sha256": "fbb829696fd32956ce07e5aedc8f572f8dd4b9348fcf8364bfc1d61d6730c8c7"
     },
     {
       "path": "inputs/original_union.py",
@@ -323,8 +348,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 54436,
-      "sha256": "e21b07d31fc1b634e1dce3170b355e43b000a356d2e0226be1ea483fce0af58d"
+      "bytes": 54941,
+      "sha256": "fff15dfb6fc81cae82b4999cd0b41b9d39074629a618b59399204d51778af63a"
     },
     {
       "path": "r2_job_context.py",
@@ -343,8 +368,8 @@
     },
     {
       "path": "r2_scenarios.py",
-      "bytes": 14938,
-      "sha256": "a288631cd1a0b009067550e48dc8421c1877d1ca70b329cbec80ca588b04b34a"
+      "bytes": 14996,
+      "sha256": "a62f1430e1314a2d72a7eadd6eb903294b8a57dc08dcbdde83f1ad390d23af4a"
     },
     {
       "path": "rc1-approved.json",
@@ -358,8 +383,8 @@
     },
     {
       "path": "rc1-historical-pins.json",
-      "bytes": 12835,
-      "sha256": "480cc0df761c8921996e73117eac97edf3796c2f797237a26911d8f2dbbb5fe7"
+      "bytes": 13286,
+      "sha256": "86a4583bfc73bba3caca93e4b1244cc2e4975f5658902c8c87e7e5b6964515e4"
     },
     {
       "path": "rc1_accounting.py",
@@ -393,8 +418,8 @@
     },
     {
       "path": "rc1_historical.py",
-      "bytes": 9606,
-      "sha256": "f630562135eafc177d2d56f1a893a66a8b853b9a214b8c85a10c0ee103bdfd4c"
+      "bytes": 9757,
+      "sha256": "59246743b9af3a8010a068d1915fe43bc9b83af256ec608d4b2816af110ff6a7"
     },
     {
       "path": "rc1_n09/download_checks.py",

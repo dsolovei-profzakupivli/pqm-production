@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "a49eb2157859b26befb54889d9295b7715ba0a33",
+  "futureCIParent": "4d7bf99c2dbcb1e6caed1e3cf39f4be6b20aebc2",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-final-t1-c1-n-completion-20261227",
+  "branch": "codex/v332-final-h02-c2-completion-20261227",
   "frozenSource": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1186,8 +1186,8 @@
       "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
       "driver": "d46f16e5425b3d5a9160bdaf3365dec1682b2321cae0deea3407fa4cc20f8863",
       "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
-      "phase": "73b74720b2d2bbf42a5bfb350901f29a624bcdc631b6e5f211153051a6511db2",
-      "collect": "67fc8702ba52b7a43d88f9989ece517f2292c6acaa393f5867c89cb56d023227",
+      "phase": "bb347a6f63f31f2dfac7793269f7f689203ada10870139eb1176dc546639dc79",
+      "collect": "388d86ec4fb7ac9c525cfd2218239258b4fe306c0396485955ec4b9b74da5460",
       "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a"
     }
   },
@@ -1416,5 +1416,21 @@
     "notice210FullRawRecomputation": false,
     "freshLinuxT1Blocking": true,
     "sharedAssertionsAndResourcesUnchanged": true
+  },
+  "approvedC2": {
+    "version": "OWNER_APPROVED_H2_C2_V1",
+    "policy": "c2-policy.json",
+    "policySHA256": "f09e024f4344642521cebc816d58ac8db8f918009e8a009d3c68fcb73bab300c",
+    "priorRun": 52171449457,
+    "priorArtifact": 18000958213,
+    "current495PriorActual": 495,
+    "current495FreshThisRun": 0,
+    "freshPhases": [
+      "resource-category",
+      "resource-browser",
+      "postidentity"
+    ],
+    "originalCI": "FAILURE_PRESERVED",
+    "sameOwnerDefaultElsewhere": true
   }
 }

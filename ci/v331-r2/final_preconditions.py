@@ -12,6 +12,9 @@ def exact(d,ids,code):
 def require(root,owner,execution):
  from r2_host import initialize_validation,CFG
  initialize_validation(root)
+ if 'approvedC2'in CFG:
+  from c2_completion import require
+  return require(root,owner,execution)
  if 'approvedCompletion'in CFG:
   from c1_completion import require
   return require(root,owner,execution)

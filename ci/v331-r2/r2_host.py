@@ -335,7 +335,7 @@ def phase(root,name):
  owned(root);assert load(root/'evidence/PHASE-retention.json')['status']=='PASS'
  phases=CFG['mandatoryPhases']
  if 'approvedCompletion'in CFG:
-  from c1_completion import require,fresh_phases
+  require=completion_module().require;fresh_phases=completion_module().fresh_phases
   require(root,current(root),os.environ['R2_EXECUTION_SHA']);phases=fresh_phases()
  earlier=phases[:phases.index(name)]
  for p in earlier:assert load(root/'evidence'/('PHASE-'+p+'.json'))['status']=='PASS'
@@ -363,7 +363,11 @@ def phase(root,name):
   if primary is not None:raise primary
   assert not t.is_alive()and not errors and stop_error is None,'PREVIEW_BACKEND_SHUTDOWN'
  else:result=d.run_container(CFG['image']['image'],root/'evidence/containers'/name,root/'closure',p['memory'],p['cpus'])
- assert result['status']=='PASS';save(root/'evidence'/('PHASE-'+name+'.json'),{'status':'PASS','owner':current(root),'external':result})
+ assert result['status']=='PASS'
+ if name=='resource-category'and 'approvedC2'in CFG:
+  from h2_payload import verify as verify_h2
+  verify_h2(load(root/'evidence/containers/resource-category/gate/H2-REQUEST-BINDING.json'))
+ save(root/'evidence'/('PHASE-'+name+'.json'),{'status':'PASS','owner':current(root),'external':result})
 def collect(root):
  owned(root)
  try:prepared=load(root/'evidence/PHASE-prepare.json')
@@ -376,7 +380,7 @@ def collect(root):
  d=driver(root);report=d.collect_existing(root/'evidence/containers')
  if 'approvedCompletion'in CFG:
   try:
-   from c1_completion import require
+   require=completion_module().require
    require(root,current(root),os.environ['R2_EXECUTION_SHA'])
   except BaseException:
    import traceback
@@ -392,7 +396,7 @@ def collect(root):
  # phase copy. Byte-identical evidence is linked by path, not copied again.
  required_phases=CFG['mandatoryPhases']
  if 'approvedCompletion'in CFG:
-  from c1_completion import fresh_phases
+  fresh_phases=completion_module().fresh_phases
   required_phases=fresh_phases()
  if any(not(root/'evidence'/('PHASE-'+p+'.json')).is_file()for p in required_phases):
   index={sha(p):p.relative_to(root/'evidence').as_posix()for p in(root/'evidence').rglob('*')if p.is_file()};links=[]
@@ -506,7 +510,10 @@ def platform_preflight(root):
 def completion_lifecycle(root):
  owner=current(root);proof=CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
- for folder,role in((base/'resource-flow','resource-flow'),(backend,'preview-backend')):
+ if 'approvedC2'in CFG:
+  from c2_completion import prior_listener
+  prior_listener(root)
+ for folder,role in([]if 'approvedC2'in CFG else[(base/'resource-flow','resource-flow')])+[(backend,'preview-backend')]:
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')
   assert type(listen['exitCode'])is int and listen['exitCode']==0 and listen['profile']==server and listen['containerId']==external['containerId'],'E01_KERNEL_LISTENER_PROOF'
   assert server['requestQueueSize']==128 and server['uid']==10001 and server['constructorOnly']is True and server['class'].endswith('.ExclusiveThreadingHTTPServer'),'E01_SERVER_PROFILE'
@@ -552,9 +559,13 @@ def import_prior(root):
  observations={};proofs=verify_priors(root,observations=observations)
  save(root/'evidence/PRIOR-EVIDENCE.json',{'status':'PASS','currentOwner':current(root),'historicalComponentsOnly':True,'priors':proofs,'originalMetadata':observations,'priorZIPRetainedOutsideExportUntilFinal':True})
 
+def completion_module():
+ import importlib
+ return importlib.import_module('c2_completion'if 'approvedC2'in CFG else'c1_completion')
+
 def validate(root):
  if 'approvedCompletion'in CFG:
-  from c1_completion import validate
+  validate=completion_module().validate
   return validate(root,sys.modules[__name__])
  verify_preflight_boundary(root)
  owned(root);priors=verify_priors(root);record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['priors']==priors and record['historicalComponentsOnly']is True,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
@@ -585,7 +596,7 @@ def export(root):
  assert error is None,error
 def final(root):
  if 'approvedCompletion'in CFG:
-  from c1_completion import read
+  read=completion_module().read
   read(root,fresh=True)
  assert all(os.environ.get(k)=='success'for k in ('COLLECT_OUTCOME','SEAL_OUTCOME','UPLOAD_OUTCOME')),'CURRENT_COLLECTION_EXPORT_UPLOAD_OUTCOMES'
  observations={};fresh_priors=verify_priors(root,fresh=True,observations=observations);assert fresh_priors==load(root/'evidence/PRIOR-EVIDENCE.json')['priors'],'FRESH_PRIOR_PROOF_UNAVAILABLE_OR_CHANGED'
