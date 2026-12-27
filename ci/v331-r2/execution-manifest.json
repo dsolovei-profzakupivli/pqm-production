@@ -148,8 +148,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 58129,
-      "sha256": "b228392b1e1bd22f273eafad4b3b5a4610c6679bc1dcb01447ebcd2d4383ae74"
+      "bytes": 58137,
+      "sha256": "fd3405570c100bc96dc627a74031a7d7945090628542980775d848d38fb37636"
     },
     {
       "path": "f03-policy.json",
@@ -173,8 +173,8 @@
     },
     {
       "path": "final_preconditions.py",
-      "bytes": 6929,
-      "sha256": "f91d6a56c7cc42c16a7ec2544c3b1c74445ba66b3b592d9e2d6ca1e48f2812d2"
+      "bytes": 7003,
+      "sha256": "323348da8797aefbfacf3481c365530c64f8e3b4b60d4a8e8bfa20ee119ff754"
     },
     {
       "path": "fixtures/background-positive.pdf.b64",
@@ -288,8 +288,8 @@
     },
     {
       "path": "r2_host.py",
-      "bytes": 50526,
-      "sha256": "7584b60e0eccc69c8ca9667cd0bb1df927b0d39670336c10b161b8a31f9ad3a7"
+      "bytes": 53059,
+      "sha256": "feed64a7d68c2d3c25e72d426be55766cf2406864f267a56371402ea7c7bd1b5"
     },
     {
       "path": "r2_job_context.py",
@@ -324,7 +324,7 @@
     {
       "path": "rc1-historical-pins.json",
       "bytes": 12094,
-      "sha256": "3d16a0cf5d0819610e867452c5578e3dfb26748dd0f74c19fccbcf62642993cb"
+      "sha256": "514d1265ddb5119028aee0217912710d4cd76999e29e38620b2a3b8be292d9e6"
     },
     {
       "path": "rc1_accounting.py",

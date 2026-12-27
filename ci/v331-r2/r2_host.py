@@ -287,9 +287,38 @@ def docker_bound(args,*a,**kw):
      assert time.monotonic()<end,'PHASE_DEADLINE';time.sleep(.1)
     kw['timeout']=140
  return NATIVE_RUN(args,*a,**kw)
+VALIDATION_IMPORT_CONTEXT=None
+def initialize_validation(root):
+ """Only the exact owned frozen source may supply host validation modules."""
+ import atexit,importlib.machinery
+ from v332_union import source_imports,module_origin
+ global VALIDATION_IMPORT_CONTEXT
+ root=Path(root);owned(root)
+ assert root.is_absolute()and '..'not in root.parts and root==root.resolve(strict=True)and not root.is_symlink()and not getattr(root,'is_junction',lambda:False)(),'VALIDATION_OWNED_ROOT'
+ assert not os.environ.get('PYTHONPATH')and not os.environ.get('PYTHONHOME'),'UNTRUSTED_VALIDATION_IMPORT_ENV'
+ src=root/'source';directory=src/'validation'
+ assert src==src.resolve(strict=True)and not src.is_symlink()and not getattr(src,'is_junction',lambda:False)(),'VALIDATION_SOURCE_ROOT'
+ proof=source(src,posix=False);ident=load(HERE/'source-identity.json')
+ assert proof==CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1454 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1496'
+ entries={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
+ assert directory==directory.resolve(strict=True)and not directory.is_symlink()and not getattr(directory,'is_junction',lambda:False)(),'VALIDATION_PACKAGE_PATH'
+ assert sha(directory/'v330_ci_driver_v4.py')==CFG['driverSHA256'],'VALIDATION_DRIVER_PIN'
+ spec=importlib.machinery.PathFinder.find_spec('validation',sys.path)
+ if spec is not None:
+  assert spec.origin is None and list(spec.submodule_search_locations or[])and all(Path(p)==directory for p in spec.submodule_search_locations),'SHADOW_VALIDATION_IMPORT_PATH'
+ for name,module in list(sys.modules.items()):
+  if name=='validation'or name.startswith('validation.'):module_origin(name,module,src,entries)
+ if VALIDATION_IMPORT_CONTEXT is None:
+  context=source_imports(src,entries);context.__enter__();VALIDATION_IMPORT_CONTEXT=(root,current(root),context)
+  atexit.register(context.__exit__,None,None,None)
+ else:assert VALIDATION_IMPORT_CONTEXT[0]==root and VALIDATION_IMPORT_CONTEXT[1]==current(root),'FOREIGN_VALIDATION_CONTEXT_REUSE'
+ modules=[module_origin(n,m,src,entries)for n,m in sorted(sys.modules.items())if n=='validation'or n.startswith('validation.')]
+ assert all('validation.'+n in sys.modules for n in('v330_gate_accounting_v3','v330_gate_artifacts_v3','v330_ci_driver_v4')),'MANDATORY_VALIDATION_IMPORTS'
+ return {'source':proof,'packagePath':str(directory),'modules':[m for m in modules if m is not None]}
+
 def driver(root):
  global ROOT,D,D_ORIGINAL_VERIFY
- ROOT=root;sys.path.insert(0,str(root/'source'));import validation.v330_ci_driver_v4 as d
+ ROOT=root;initialize_validation(root);import validation.v330_ci_driver_v4 as d
  assert sha(Path(d.__file__))==CFG['driverSHA256'];D=d;D_ORIGINAL_VERIFY=d.verify;d.verify=semantic;d.subprocess.run=docker_bound;return d
 def selfcheck(root):
  d=driver(root);base=root/'evidence/containers';rows=[d.run_container(CFG['image']['image'],base/('selfcheck-'+s),root/'closure','64m','1',s)for s in ('success','fail','kill','oom')];proof={'status':'PASS'if all(x['status']=='PASS'for x in rows)else'FAIL','image':CFG['image']['image'],'results':rows};save(base/'RETENTION-SELF-CHECK.json',proof);d.validate_selfcheck(base,CFG['image']['image']);assert proof['status']=='PASS';save(root/'evidence/PHASE-retention.json',{'status':'PASS','owner':current(root)})
