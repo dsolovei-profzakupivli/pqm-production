@@ -3,7 +3,7 @@
     "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\v332r1_browser.py",
     "originSHA256": "9af3bd42b21f738e75ee9a66836189e0bb79b79b66aa456d1c18db7e9f9a0712",
     "adapter": "adapters/r1_browser.py",
-    "adapterSHA256": "44667150c81fd789842f783f3bb9008c078e0e65ad559e5e32495e97c4d24b89",
+    "adapterSHA256": "def8b01acacc9f7fa5212b7b4b090b2b09cb0eef990e82d4bc423e5f252a4603",
     "replacements": [
       {
         "before": "C=Path(__file__).resolve().parents[1]",
@@ -26,7 +26,8 @@
         "after": "'/usr/bin/chromium'"
       }
     ],
-    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION",
+    "ownerApprovedFinalUIBindings": "V332_EXACT_CURRENT_UI_REQUIREMENTS_V2"
   },
   {
     "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\validation\\v332r1_browser_fixture.py",
@@ -78,7 +79,7 @@
     "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\kpi_browser.py",
     "originSHA256": "c499fade5f8cc0ab09291b3ea8dfbaa8d5514c6acd0065e44ad39a0a426a420c",
     "adapter": "adapters/kpi_browser.py",
-    "adapterSHA256": "ffd55b9a110d66d1e9d21e11c9550857835bd0414763d28a6f67083f98355737",
+    "adapterSHA256": "e0a32004553e6334148cf65b3e1785201c6a2dcdbe9e78636f7f30f691e6d582",
     "replacements": [
       {
         "before": "C=R.parent/'pqm-v332-r1-local-20261222/candidate'",
@@ -105,7 +106,8 @@
         "after": "'/usr/bin/chromium'"
       }
     ],
-    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION"
+    "businessAssertions": "UNCHANGED_EXCEPT_EXPLICIT_PARENT_PHASE_SELECTION",
+    "ownerApprovedFinalUIBindings": "V332_EXACT_CURRENT_UI_REQUIREMENTS_V2"
   },
   {
     "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-independent-20261222\\extra_browser_fixture.py",
@@ -145,7 +147,7 @@
     "origin": "D:\\AI\\Codex\\Projects\\pqm-v332-local-20261222\\browser_check.py",
     "originSHA256": "d5962047e92b3dd4008c5a87b68ecd78a6b73bbc3cd6777a39106eb4460e2fc9",
     "adapter": "adapters/parent_browser.py",
-    "adapterSHA256": "e6e99553a15a03ead404db97e11c8f0e66c330d37a4e1462c98b2ad19ba01f9d",
+    "adapterSHA256": "6ae8d28e5444cf32034add2d5ada18e4d16a2713e8d8dd37b1a2be13b237666e",
     "selection": "prefix through reader-grammar, original final no-script-errors/source-binding/cleanup; excludes later obsolete banner block",
     "replacements": [
       [
@@ -164,6 +166,11 @@
         "'C:/Program Files/Google/Chrome/Application/chrome.exe'",
         "'/usr/bin/chromium'"
       ]
-    ]
+    ],
+    "ownerApprovedFinalUIBindings": "V332_EXACT_CURRENT_UI_REQUIREMENTS_V2",
+    "businessAssertionsUnchanged": false,
+    "onlyOwnerApprovedCurrentUIPredicatesReplaced": true,
+    "allOtherPredicateThresholdsAndTimeoutsUnchanged": true,
+    "currentUIOutcomeExplicitNotOriginalTwoControlPASS": true
   }
 ]

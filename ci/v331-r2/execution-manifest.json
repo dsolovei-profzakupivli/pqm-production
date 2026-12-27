@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "adapter-map-v332.json",
-      "bytes": 7243,
-      "sha256": "afd5e31e63c88793f98485c72c44dd46fa972d2b228733c05570db2fb97cc596"
+      "bytes": 7705,
+      "sha256": "7d200402a96429a0a4809698ee81f7e32a78ea822687700aff1f0887547ce6f8"
     },
     {
       "path": "adapter-map.json",
@@ -53,18 +53,18 @@
     },
     {
       "path": "adapters/f03_observed.py",
-      "bytes": 5831,
-      "sha256": "3cadd4ac990b86832a13ae7ec312085af19105393aceb0ee830435cbfcea1110"
+      "bytes": 9423,
+      "sha256": "db4c67d5ba063442d9fa594d5b23e6489b68bd86b49fb6c9947a22afb20f700f"
     },
     {
       "path": "adapters/kpi_browser.py",
-      "bytes": 7203,
-      "sha256": "ffd55b9a110d66d1e9d21e11c9550857835bd0414763d28a6f67083f98355737"
+      "bytes": 7127,
+      "sha256": "e0a32004553e6334148cf65b3e1785201c6a2dcdbe9e78636f7f30f691e6d582"
     },
     {
       "path": "adapters/parent_browser.py",
-      "bytes": 12280,
-      "sha256": "e6e99553a15a03ead404db97e11c8f0e66c330d37a4e1462c98b2ad19ba01f9d"
+      "bytes": 12394,
+      "sha256": "6ae8d28e5444cf32034add2d5ada18e4d16a2713e8d8dd37b1a2be13b237666e"
     },
     {
       "path": "adapters/positive_backend.py",
@@ -88,8 +88,8 @@
     },
     {
       "path": "adapters/r1_browser.py",
-      "bytes": 17878,
-      "sha256": "44667150c81fd789842f783f3bb9008c078e0e65ad559e5e32495e97c4d24b89"
+      "bytes": 19837,
+      "sha256": "def8b01acacc9f7fa5212b7b4b090b2b09cb0eef990e82d4bc423e5f252a4603"
     },
     {
       "path": "adapters/r1_fixture.py",
@@ -142,34 +142,39 @@
       "sha256": "fcd4dcadfbb8f73a914e30b6e109aa45b0ea3f865666d36a4d54362f8b9b6dfc"
     },
     {
+      "path": "browser_applicability.py",
+      "bytes": 38346,
+      "sha256": "562e4b684ddb01a0ae7737159dc8eebd212f3512582874142efd419468f7f058"
+    },
+    {
       "path": "closure.json",
       "bytes": 71946,
       "sha256": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130"
     },
     {
       "path": "contract.json",
-      "bytes": 58137,
-      "sha256": "fd3405570c100bc96dc627a74031a7d7945090628542980775d848d38fb37636"
+      "bytes": 70243,
+      "sha256": "0a5eda572af1ae769df360f7ae576d9880cab77b0201562142d8804838f19864"
     },
     {
       "path": "f03-policy.json",
-      "bytes": 6261,
-      "sha256": "2f4f8f3ae1842e5c649db7c9da9f06d01d03cae754b979af4fe610400af1818c"
+      "bytes": 7243,
+      "sha256": "1c36945c827265347014f69da473b3c3a7cb9590a7d3469497d9d27852915e10"
     },
     {
       "path": "f03_identity.py",
-      "bytes": 20134,
-      "sha256": "9cdf3a4b74a136119adaa01ca14ad31ebe50f056b2c37263e4f31eeb25f896f5"
+      "bytes": 20948,
+      "sha256": "826bc8b077388c18e01723d8f6387ac0c3a73191eaf6e0bebc3a2bf49f29563a"
     },
     {
       "path": "final-historical-proof.json",
-      "bytes": 199468,
-      "sha256": "02e48e7277c8c2162896bfe2ee9642e73fcf22e8b23df82ee3df156cd50b5dfa"
+      "bytes": 199626,
+      "sha256": "67c58ee422676fe9d9fd048820a41a6cf05430c1107d2ac20d710b6f9178d8d2"
     },
     {
       "path": "final_precondition_runtime.py",
-      "bytes": 3815,
-      "sha256": "d271a60e3494086e3ecf3732b2a6dcd176b51dfc314a33208299ed8ae5725c42"
+      "bytes": 3809,
+      "sha256": "29cc08013d7edde212798ab5faeeede169ad54e968a6f4642affb36a4a7fbf53"
     },
     {
       "path": "final_preconditions.py",
@@ -303,8 +308,8 @@
     },
     {
       "path": "r2_runtime.py",
-      "bytes": 15260,
-      "sha256": "b34961b5d22faa271cdd4312328cd43b765a02bc80afd27de0a0f0967abb47b0"
+      "bytes": 15452,
+      "sha256": "3112760e646de8c6a73d792416b36f29d40d30a539c32a91ceff388e959d280d"
     },
     {
       "path": "r2_scenarios.py",
@@ -323,8 +328,8 @@
     },
     {
       "path": "rc1-historical-pins.json",
-      "bytes": 12094,
-      "sha256": "514d1265ddb5119028aee0217912710d4cd76999e29e38620b2a3b8be292d9e6"
+      "bytes": 12195,
+      "sha256": "25b1b6074b2637ae697f853ee58eb48b69b7f85c696269a92d069c10bdbe04fb"
     },
     {
       "path": "rc1_accounting.py",
@@ -433,8 +438,8 @@
     },
     {
       "path": "v332_execution.py",
-      "bytes": 12619,
-      "sha256": "e95dc9053b0de03e0fb65088c9621439cb6a975c462453bcbf92738e26ea6c0d"
+      "bytes": 12984,
+      "sha256": "4a6597227c94b0c5d4d7274f3d053bc6b8fd28f7d049131d710430223c08d428"
     },
     {
       "path": "v332_union.py",

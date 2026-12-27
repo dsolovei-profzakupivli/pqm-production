@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "e4170cd0a920e38cb2b5726b9cd8d79340e36c68",
+  "futureCIParent": "15cd1b2c61741a6c22f7d618a260501c98faf965",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-final-validation-import-gate-20261227",
+  "branch": "codex/v332-final-current-requirements-f1v2-gate-20261227",
   "frozenSource": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1127,7 +1127,7 @@
       "sourceFiles": 1495
     },
     "unchangedFiles": {
-      "adapter-map-v332.json": "afd5e31e63c88793f98485c72c44dd46fa972d2b228733c05570db2fb97cc596",
+      "adapter-map-v332.json": "7d200402a96429a0a4809698ee81f7e32a78ea822687700aff1f0887547ce6f8",
       "adapter-map.json": "060971f7dbabeeeff107f6a8f32cd955c2a07e253a56dd286902748e79721fd0",
       "adapters/addressed_guards.py": "297ee49641bd7677f35b53fddc93bc6b32954519313f60be2eb27750e21b37fc",
       "adapters/akvatinta.py": "b6c5030993f77731ece866171709e6950d67ac79873932cb7f95613e57362410",
@@ -1137,13 +1137,13 @@
       "adapters/classification_controller.py": "6646d015d8e4b3e49f9900ad4e0350853ef0953cf042ed76a9e0df601a0d5d90",
       "adapters/extra_browser.py": "3804abdac03b02e1f429091c817ddfbba1181d3d8335d21ab6066d0bdd51d92c",
       "adapters/extra_fixture.py": "f36623da2eb6911279dc21615ad4ae092a9ccf5a6c402f21ea647623297f95ba",
-      "adapters/kpi_browser.py": "ffd55b9a110d66d1e9d21e11c9550857835bd0414763d28a6f67083f98355737",
-      "adapters/parent_browser.py": "e6e99553a15a03ead404db97e11c8f0e66c330d37a4e1462c98b2ad19ba01f9d",
+      "adapters/kpi_browser.py": "e0a32004553e6334148cf65b3e1785201c6a2dcdbe9e78636f7f30f691e6d582",
+      "adapters/parent_browser.py": "6ae8d28e5444cf32034add2d5ada18e4d16a2713e8d8dd37b1a2be13b237666e",
       "adapters/positive_backend.py": "06d9f84a53066c3ae717063abab23588c181679f708da9ae1d623988f7a5aaab",
       "adapters/positive_browser.py": "e2006022f5502aa3d013f295cf07fa5278ee4e081ad04e84604ad89a29f7c1b3",
       "adapters/preview_backend.py": "9a124a4614fba016641c7ab98704d8179020653d73b041e73d99691817d4477e",
       "adapters/preview_client.py": "fce6d205faed82b57177d9815764753f14d57c3d41b822e76cc60539564c59cd",
-      "adapters/r1_browser.py": "44667150c81fd789842f783f3bb9008c078e0e65ad559e5e32495e97c4d24b89",
+      "adapters/r1_browser.py": "def8b01acacc9f7fa5212b7b4b090b2b09cb0eef990e82d4bc423e5f252a4603",
       "adapters/r1_fixture.py": "b0ef6aad80ce1dfb692e3bc04a507f6ce30b36bddfca450a8853e2afc68ba9df",
       "adapters/reader_exact.py": "5f968cbbfa2686978629defdd82dd3794b88abbef0f996523c74f46b8e38a525",
       "adapters/resource_browser_home.py": "5d723b27fe414e204ca039dcd676950630a3a9eeac74d9693c0fd6056acc5e12",
@@ -1165,7 +1165,7 @@
       "source-delta.json": "a39e8d66ab9647cbe38d4d0c4e53e15581f513c7d0e975f557f06c7d972d48ad",
       "source-identity.json": "787497d9a10e6f37891abcfcd5ba7842150dc7f902145027999388da1df602ed",
       "source.patch.b64": "de10c9d6e99f97682e812d4aeae0ffa73acbd0ae8113efe20d1c6809343188e4",
-      "v332_execution.py": "e95dc9053b0de03e0fb65088c9621439cb6a975c462453bcbf92738e26ea6c0d"
+      "v332_execution.py": "4a6597227c94b0c5d4d7274f3d053bc6b8fd28f7d049131d710430223c08d428"
     },
     "hostFunctions": {
       "execution": "ba53d1907a4d859dbb25df245801f866997151ebd5ebb518ca04c7d3bf2851ce",
@@ -1217,11 +1217,189 @@
     "stressOwnResultPreserved": true
   },
   "F03Applicability": {
-    "version": "OWNER_APPROVED_F1_B0_V1",
-    "policySHA256": "2f4f8f3ae1842e5c649db7c9da9f06d01d03cae754b979af4fe610400af1818c",
-    "originalHistoricalInstances": 178,
+    "version": "OWNER_APPROVED_CURRENT_REQUIREMENTS_F1V2_B0",
+    "policySHA256": "1c36945c827265347014f69da473b3c3a7cb9590a7d3469497d9d27852915e10",
+    "currentApplicableHistoricalInstances": 178,
+    "unchangedOriginalHistoricalInstances": 176,
+    "currentF03Instances": 2,
     "additionalIdentityConfirmations": 2,
+    "retiredPositionalExecutions": 0,
     "originalF03FailuresPreserved": true,
     "closedBackgroundRun": 52086295874
+  },
+  "approvedBrowserApplicability": {
+    "version": "V332_EXACT_CURRENT_UI_REQUIREMENTS_V2",
+    "source": {
+      "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    },
+    "exactReplacedSlots": [
+      {
+        "ID": "production|parent_browser|confirmations-not-prefilled-light",
+        "currentRequirement": "One joint person/document consent unchecked; actual four-state UI/payload/committed DB",
+        "binding": "[data-information-document] in exact normal information form",
+        "proof": "DOM3 + DOM3Business",
+        "ownerDecision": "previous accepted DOM3 decision",
+        "retired": "two separate person/document checkbox DOM",
+        "originalResult": "audit only; never relabelled PASS"
+      },
+      {
+        "ID": "production|parent_browser|historical-reason-and-explicit-checkboxes-light",
+        "currentRequirement": "Protected canonical document clarification: reason/unchecked joint and impact consent/exact root current version person/immutable old evidence/authorization",
+        "binding": "exact canonical-root .operational-edit-response → .v332-information-form → actual preview + protected PATCH",
+        "proof": "protectedHistory; committed snapshots and explicit negative controls",
+        "ownerDecision": "latest exact PARENT-HISTORY-ENTRY decision",
+        "retired": "[data-historical-evidence] and former checkbox structure",
+        "originalResult": "audit only; original entry ERROR/predicate NOT_RUN retained"
+      },
+      {
+        "ID": "production|parent_browser|confirmations-not-prefilled-dark",
+        "currentRequirement": "One joint person/document consent unchecked; actual four-state UI/payload/committed DB",
+        "binding": "[data-information-document] in exact normal information form",
+        "proof": "DOM3 + DOM3Business",
+        "ownerDecision": "previous accepted DOM3 decision",
+        "retired": "two separate person/document checkbox DOM",
+        "originalResult": "audit only; never relabelled PASS"
+      },
+      {
+        "ID": "production|parent_browser|historical-reason-and-explicit-checkboxes-dark",
+        "currentRequirement": "Protected canonical document clarification: reason/unchecked joint and impact consent/exact root current version person/immutable old evidence/authorization",
+        "binding": "exact canonical-root .operational-edit-response → .v332-information-form → actual preview + protected PATCH",
+        "proof": "protectedHistory; committed snapshots and explicit negative controls",
+        "ownerDecision": "latest exact PARENT-HISTORY-ENTRY decision",
+        "retired": "[data-historical-evidence] and former checkbox structure",
+        "originalResult": "audit only; original entry ERROR/predicate NOT_RUN retained"
+      },
+      {
+        "ID": "production|parent_browser|exact-history-new-tab",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      },
+      {
+        "ID": "production|parent_browser|parent-card-stays-open",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      },
+      {
+        "ID": "production|parent_browser|history-documents-available",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      },
+      {
+        "ID": "sandbox|parent_browser|confirmations-not-prefilled-light",
+        "currentRequirement": "One joint person/document consent unchecked; actual four-state UI/payload/committed DB",
+        "binding": "[data-information-document] in exact normal information form",
+        "proof": "DOM3 + DOM3Business",
+        "ownerDecision": "previous accepted DOM3 decision",
+        "retired": "two separate person/document checkbox DOM",
+        "originalResult": "audit only; never relabelled PASS"
+      },
+      {
+        "ID": "sandbox|parent_browser|historical-reason-and-explicit-checkboxes-light",
+        "currentRequirement": "Protected canonical document clarification: reason/unchecked joint and impact consent/exact root current version person/immutable old evidence/authorization",
+        "binding": "exact canonical-root .operational-edit-response → .v332-information-form → actual preview + protected PATCH",
+        "proof": "protectedHistory; committed snapshots and explicit negative controls",
+        "ownerDecision": "latest exact PARENT-HISTORY-ENTRY decision",
+        "retired": "[data-historical-evidence] and former checkbox structure",
+        "originalResult": "audit only; original entry ERROR/predicate NOT_RUN retained"
+      },
+      {
+        "ID": "sandbox|parent_browser|confirmations-not-prefilled-dark",
+        "currentRequirement": "One joint person/document consent unchecked; actual four-state UI/payload/committed DB",
+        "binding": "[data-information-document] in exact normal information form",
+        "proof": "DOM3 + DOM3Business",
+        "ownerDecision": "previous accepted DOM3 decision",
+        "retired": "two separate person/document checkbox DOM",
+        "originalResult": "audit only; never relabelled PASS"
+      },
+      {
+        "ID": "sandbox|parent_browser|historical-reason-and-explicit-checkboxes-dark",
+        "currentRequirement": "Protected canonical document clarification: reason/unchecked joint and impact consent/exact root current version person/immutable old evidence/authorization",
+        "binding": "exact canonical-root .operational-edit-response → .v332-information-form → actual preview + protected PATCH",
+        "proof": "protectedHistory; committed snapshots and explicit negative controls",
+        "ownerDecision": "latest exact PARENT-HISTORY-ENTRY decision",
+        "retired": "[data-historical-evidence] and former checkbox structure",
+        "originalResult": "audit only; original entry ERROR/predicate NOT_RUN retained"
+      },
+      {
+        "ID": "sandbox|parent_browser|exact-history-new-tab",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      },
+      {
+        "ID": "sandbox|parent_browser|parent-card-stays-open",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      },
+      {
+        "ID": "sandbox|parent_browser|history-documents-available",
+        "currentRequirement": "F58 supplier-exact whole history/new tab/parent retained/actual corresponding document links/no foreign supplier",
+        "binding": "#supplierAllApplications → ?view=history&supplier_code=exact → actual API code_exact=1",
+        "proof": "supplierHistory; actual response/visible rows/dialog document hrefs",
+        "ownerDecision": "latest exact F58 normative route decision",
+        "retired": "qualification-specific submission_id restriction and .supplier-history-exact",
+        "originalResult": "audit only; no original qualification predicate PASS"
+      }
+    ],
+    "retiredPredicatesExecutedAgain": false,
+    "unchangedPredicates": "still mandatory; all failures blocking",
+    "normativeCurrentAccounting": "253 eligible /495 required unchanged;14 explicitly current UI parent slots;86 unchanged parent slots",
+    "generalWaiver": false,
+    "additionalRetirementsRequireExactRequirementAndOwnerDecision": true,
+    "proposalPendingOwnerMechanismApproval": false,
+    "status": "OWNER_APPROVED_IMPLEMENTED_CURRENT_UI",
+    "helper": "browser_applicability.py",
+    "helperSHA256": "562e4b684ddb01a0ae7737159dc8eebd212f3512582874142efd419468f7f058",
+    "replacementSlots": [
+      "production|parent_browser|confirmations-not-prefilled-light",
+      "production|parent_browser|historical-reason-and-explicit-checkboxes-light",
+      "production|parent_browser|confirmations-not-prefilled-dark",
+      "production|parent_browser|historical-reason-and-explicit-checkboxes-dark",
+      "production|parent_browser|exact-history-new-tab",
+      "production|parent_browser|parent-card-stays-open",
+      "production|parent_browser|history-documents-available",
+      "sandbox|parent_browser|confirmations-not-prefilled-light",
+      "sandbox|parent_browser|historical-reason-and-explicit-checkboxes-light",
+      "sandbox|parent_browser|confirmations-not-prefilled-dark",
+      "sandbox|parent_browser|historical-reason-and-explicit-checkboxes-dark",
+      "sandbox|parent_browser|exact-history-new-tab",
+      "sandbox|parent_browser|parent-card-stays-open",
+      "sandbox|parent_browser|history-documents-available"
+    ],
+    "originalTwoControlPASS": false,
+    "originalQualificationSpecificPASS": false,
+    "normative253495PartitionUnchanged": true,
+    "originalHistoricalInputsRebound": false
+  },
+  "approvedHistoricalCurrentRequirements": {
+    "version": "F03_CURRENT_REQUIREMENT_V2",
+    "policy": "f03-policy.json",
+    "policySHA256": "1c36945c827265347014f69da473b3c3a7cb9590a7d3469497d9d27852915e10",
+    "proof": "final-historical-proof.json",
+    "proofSHA256": "67c58ee422676fe9d9fd048820a41a6cf05430c1107d2ac20d710b6f9178d8d2",
+    "supersededPositionalExecuted": false,
+    "noCurrentFailuresTolerated": true,
+    "sourceProductValidationSharedAccountingUnchanged": true
   }
 }

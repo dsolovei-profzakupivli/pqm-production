@@ -2,6 +2,7 @@
 from pathlib import Path
 import ast,hashlib,json,os,queue,sqlite3,subprocess,sys,threading,traceback
 from playwright.sync_api import sync_playwright
+from browser_applicability import dom2_readiness
 R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate');mode=sys.argv[1];attempt=sys.argv[2] if len(sys.argv)>2 else 'a1';out=R/'evidence'/('kpi-browser-'+mode+'-'+attempt);out.mkdir(exist_ok=False)
 env={k:v for k,v in os.environ.items() if not k.startswith(('PQM_','RENDER','GOOGLE_')) and k!='NODE_OPTIONS'};env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PQM_V330_JOB_HOME=str(out/'backend'))
 py=sys.executable
@@ -42,7 +43,7 @@ try:
   page.wait_for_function("()=>document.getElementById('operationalTaskStatus').value==='cancelled'&&!document.getElementById('operationalTasksBody').textContent.includes('Завантаження')")
   check('counter-nav-cancelled-preserves-existing-filters',before==filters() and all(before.values()),{'before':before,'after':filters()})
   row=page.locator('#operationalTasksBody tr[data-task-id]');check('cancelled-matches-real-task',row.count()==1 and row.first.get_attribute('data-task-id')==ready['cancelled'])
-  row.first.click();page.locator('#operationalTaskDialog').wait_for(state='visible');page.wait_for_function("()=>document.getElementById('operationalTaskDialog').textContent.includes('Покрито належним історичним доказом')")
+  row.first.click();page.locator('#operationalTaskDialog').wait_for(state='visible');dom2_readiness(page,ctx,url,ready,out,report)
   history=page.locator('#operationalTaskBody details').filter(has=page.locator('summary')).filter(has_text='Історія задачі').last
   history.locator(':scope > summary').click();check('cancelled-history-actual-disclosure',history.get_attribute('open') is not None and len(history.inner_text())>30)
   page.locator('#operationalOpenSupplier').click();page.locator('#supplierProfileDialog').wait_for(state='visible')

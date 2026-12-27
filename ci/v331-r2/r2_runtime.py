@@ -156,7 +156,11 @@ def main():
    elif a.phase=='postidentity':ids=['r2-source-postidentity'];save(out/'SOURCE-INVENTORY.json',snapshot_source())
    else:
     command([HERE/'r2_scenarios.py',a.phase,out],out/'launch',CFG['resources'][0 if a.phase=='resource-flow'else 1 if a.phase=='resource-category'else 2]['deadlineSeconds']);d=load(out/'scenario.json');assert d['status']=='PASS';ids=[a.phase]
-   save(out/'phase-outcomes.json',report(ids));jobs=[{'name':'r2-'+a.phase,'kind':'unittest','expected':ids,'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0}]
+   phase_report=report(ids)
+   if a.phase=='browser-parent':
+    from browser_applicability import phase_applicability
+    phase_report['currentUIApplicability']=phase_applicability(out)
+   save(out/'phase-outcomes.json',phase_report);jobs=[{'name':'r2-'+a.phase,'kind':'unittest','expected':ids,'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0}]
   after=source();assert after==before
   for j in jobs:(out/(j['name']+'.log')).write_text('Actual native logs retained in native/ or launch/; no synthesized execution.\n')
   save(out/'PLAN.json',{'strictLinux':True,'phase':a.phase,'jobs':[{k:v for k,v in j.items()if k not in ('status','exitCode')}for j in jobs]})

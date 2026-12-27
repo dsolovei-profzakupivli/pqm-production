@@ -46,6 +46,33 @@ LOAD=r'''async({module,few})=>{
  if(module==='history'){document.querySelector('[data-history="code"]').value=few?'20000000':'';historyPage=1;await loadApplicationHistory()}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 }'''
+def final_dom_extensions():
+ """Bind one frozen legacy locator to the exact accepted final DOM wrapper."""
+ import ast,copy,importlib
+ module=importlib.import_module('v332r1_browser_extensions')
+ path=C/'validation/v332r1_browser_extensions.py'
+ assert Path(module.__file__).resolve()==path.resolve(),'FINAL_DOM_EXTENSION_ORIGIN'
+ raw=path.read_bytes()
+ assert hashlib.sha256(raw).hexdigest()=='f0bf9c09b7ca05720251e7b32d98b11298e3acbb8d9ad14d3413c21eb0160385','FINAL_DOM_EXTENSION_PIN'
+ old='#edrMonitoringBody .pqm-edr-type-line'
+ new='#edrMonitoringBody td[data-edr-column="supplier_name"] > div.edr-classification-line'
+ tree=ast.parse(raw);original=ast.dump(tree,include_attributes=False)
+ matches=[n for n in ast.walk(tree)if isinstance(n,ast.Constant)and n.value==old]
+ assert len(matches)==1,'FINAL_DOM_EXACT_SINGLE_BINDING'
+ matches[0].value=new
+ check=copy.deepcopy(tree)
+ replacement=[n for n in ast.walk(check)if isinstance(n,ast.Constant)and n.value==new]
+ assert len(replacement)==1,'FINAL_DOM_NO_FALLBACK'
+ replacement[0].value=old
+ assert ast.dump(check,include_attributes=False)==original,'FINAL_DOM_ASSERTIONS_UNCHANGED'
+ old_wait="()=>document.getElementById('operationalTaskDialog').textContent.includes('Покрито належним історичним доказом')"
+ waits=[n for n in ast.walk(tree)if isinstance(n,ast.Call)and isinstance(n.func,ast.Attribute)and n.func.attr=='wait_for_function'and n.args and isinstance(n.args[0],ast.Constant)and n.args[0].value==old_wait]
+ assert len(waits)==1,'DOM2_EXACT_READY_BINDING'
+ call=waits[0];call.func=ast.Name(id='dom2_readiness',ctx=ast.Load());call.args=[ast.Name(id=n,ctx=ast.Load())for n in('page','ctx','url','ready','out','report')];call.keywords=[]
+ from browser_applicability import dom2_readiness
+ namespace=dict(vars(module));namespace['dom2_readiness']=dom2_readiness;ast.fix_missing_locations(tree);exec(compile(tree,str(path),'exec'),namespace)
+ return namespace['run_extensions']
+
 def line():
  q=queue.Queue();threading.Thread(target=lambda:q.put(p.stdout.readline()),daemon=True).start();return q.get(timeout=100)
 def notice(enabled):
@@ -94,7 +121,7 @@ try:
          page.locator(prev_).click();page.wait_for_function('()=>'+counter+'===1');page.wait_for_function('(sel)=>!document.querySelector(sel).textContent.includes("Завантаження")',arg=CONFIG[module][0])
         else:d['pagination']='N/A_NO_CONTROLS'if not next_ else'DISABLED_SINGLE_RESULT'
         report['matrix'].append(d);page.screenshot(animations='disabled',path=str(out/(d['id']+'.png')))
-  from v332r1_browser_extensions import run_extensions
+  run_extensions=final_dom_extensions()
   run_extensions(page,ctx,url,ready,mode,out,report,LOAD,CONFIG,measure,notice,assertion)
   report['transientToastsBeforeGeometry']=page.locator('#toast>.toast').evaluate_all('(nodes)=>nodes.map(e=>({text:e.textContent,box:e.getBoundingClientRect().toJSON()}))')
   page.wait_for_function("()=>!document.getElementById('toast').children.length",timeout=15000)

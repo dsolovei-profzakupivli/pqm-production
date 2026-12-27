@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib,json,os,queue,subprocess,sys,threading,traceback
 from playwright.sync_api import sync_playwright
+from browser_applicability import joint_open_check, joint_business_proof, created_document_binding, protected_history_check, supplier_history_checks
 R=Path(os.environ['PQM_V330_R2_RUN_HOME']);C=Path('/candidate');mode,attempt=sys.argv[1:3]
 out=R/'evidence'/('browser-'+mode+'-'+attempt);out.mkdir(exist_ok=False)
 env={**os.environ,'PYTHONUTF8':'1','PYTHONIOENCODING':'utf8','PYTHONDONTWRITEBYTECODE':'1','PQM_V330_JOB_HOME':str(out/'backend'),'PQM_R2_TEST_MODE':mode}
@@ -28,13 +29,16 @@ try:
   page=ctx.new_page();page.on('pageerror',lambda e:report['scriptErrors'].append(str(e)));page.on('dialog',lambda d:d.accept())
   page.on('response',lambda r:report['http'].append({'url':r.url.removeprefix(url),'status':r.status})if'/api/'in r.url else None)
   page.goto(url,wait_until='networkidle');check('boot-ready',page.locator('html').get_attribute('data-pqm-boot')=='ready')
+  report['DOM3Business']=joint_business_proof(browser,mode,out,C,report['sourceBinding'])
   for theme in ('light','dark'):
    page.evaluate('(theme)=>PqmThemeUI.apply(theme)',theme)
    page.evaluate('(id)=>openOperationalTask(id)',ready['active']);page.locator('.operational-add-response').click()
    form=page.locator('.v332-information-form');form.wait_for()
    check('one-result-and-date-'+theme,form.locator('[data-op="information_result"]').count()==1 and form.locator('[data-op="certificate_date"]').is_visible()and not form.locator('[data-op="response_date"]').is_visible())
-   check('confirmations-not-prefilled-'+theme,not form.locator('[data-information-person]').is_checked()and not form.locator('[data-information-document]').is_checked())
-   geometry=form.evaluate('(e)=>{const b=e.getBoundingClientRect(),p=e.closest(".operational-workspace").getBoundingClientRect(),c=getComputedStyle(e);return {width:b.width,parent:p.width,background:c.backgroundColor,color:c.color,border:c.borderColor}}')
+   joint_open_check(form,report,theme,mode,ready,out)
+   report.setdefault('geometryContextBindings',[]).append(form.evaluate('e=>({form:e.getBoundingClientRect().toJSON(),originalWorkspace:e.closest(".operational-workspace").getBoundingClientRect().toJSON(),currentResponses:e.closest("section.operational-responses").getBoundingClientRect().toJSON(),exactLeftColumn:e.parentElement.matches(".pqm-active-columns > section.operational-responses")})'))
+   assert report['geometryContextBindings'][-1]['exactLeftColumn'],'EXACT_ACCEPTED_F48_FORM_COLUMN'
+   geometry=form.evaluate('(e)=>{const b=e.getBoundingClientRect(),p=e.closest("section.operational-responses").getBoundingClientRect(),c=getComputedStyle(e);return {width:b.width,parent:p.width,background:c.backgroundColor,color:c.color,border:c.borderColor}}')
    check('full-width-themed-form-'+theme,geometry['width']>=geometry['parent']*.9 and geometry['background']not in ('transparent','rgba(0, 0, 0, 0)')and geometry['background']!=geometry['color'],geometry)
    for source in ('nazk_reply','court_review','other','certificate'):
     form.locator('[data-op="information_source"]').select_option(source)
@@ -42,9 +46,12 @@ try:
     if source=='court_review':
      form.locator('[data-nazk-record]').first.check();check('court-known-fields-'+theme,bool(form.locator('[data-op="court_case_number"]').input_value())and bool(form.locator('[data-op="reference_url"]').input_value()))
    form.locator('[data-op="information_source"]').select_option('court_review')
+   documents=form.locator('details.v332-supporting-documents');assert documents.count()==1,'EXACT_SUPPORTING_DOCUMENTS_DISCLOSURE'
+   if documents.get_attribute('open')is None:documents.locator(':scope > summary').click()
    form.locator('[data-add-document]').click();supporting=form.locator('[data-supporting-document]').first
    supporting.locator('[data-doc-field="kind"]').select_option('mvs_extract');supporting.locator('[data-doc-field="date"]').fill('2026-12-22');supporting.locator('[data-doc-field="number"]').fill('MVS-'+theme);supporting.locator('[data-doc-field="url"]').fill('https://example.invalid/mvs-'+theme)
    form.locator('[data-add-document]').click();form.locator('[data-supporting-document]').last.locator('[data-remove-document]').click();check('add-remove-supporting-documents-'+theme,form.locator('[data-supporting-document]').count()==1)
+   if not form.locator('[data-op="comment"]').is_visible():form.locator('[data-comment-toggle]').check()
    form.locator('[data-op="comment"]').fill('OWN one shared researched conclusion')
    form.locator('[data-inline-save]').scroll_into_view_if_needed();check('save-accessible-at-100-percent-'+theme,form.locator('[data-inline-save]').bounding_box()['y']<790)
    page.screenshot(path=str(out/('unified-form-'+theme+'.png')))
@@ -55,21 +62,18 @@ try:
    check('one-conclusion-two-documents-'+theme,len(saved.value.json()['responses'][0]['processing']['documents'])==2 and saved.value.json()['responses'][0]['processing']['documents'][1]['kind']=='mvs_extract')
    page.locator('.nazk-information-entry').first.wait_for();check('saved-compact-'+theme,not page.locator('.nazk-information-entry').first.get_attribute('open'))
    page.screenshot(path=str(out/('document-'+theme+'.png')))
-   page.locator('.operational-edit-response').first.click();form=page.locator('.v332-information-form');form.wait_for();check('edit-same-document-'+theme,form.locator('[data-op="incoming_number"]').input_value()=='OWN-'+theme)
+   created_root=created_document_binding(page,ctx,url,ready,out,C,saved.value,theme,report)
+   edit=page.locator('#operationalTaskBody .operational-edit-response[data-canonical-root="'+created_root+'"]');assert edit.count()==1,'EXACT_CREATED_DOCUMENT_EDIT_CONTROL'
+   edit.click();form=page.locator('.v332-information-form');form.wait_for();check('edit-same-document-'+theme,form.locator('[data-op="incoming_number"]').input_value()=='OWN-'+theme)
    check('supporting-document-reopened-'+theme,form.locator('[data-doc-field="kind"]').input_value()=='mvs_extract'and form.locator('[data-doc-field="number"]').input_value()=='MVS-'+theme)
    form.locator('[data-inline-cancel]').click()
    page.locator('#operationalTaskDialog .detail-window-toggle').click()
    page.locator('.operational-add-response').click();check('floating-form-'+theme,page.locator('.v332-information-form').is_visible())
    page.locator('[data-inline-cancel]').click();page.locator('#operationalTaskDialog .dialog-close').first.click()
-   page.evaluate('(id)=>openOperationalTask(id)',ready['terminal']);page.locator('[data-historical-evidence]').click();page.locator('[data-op="reason"]').wait_for()
-   check('historical-reason-and-explicit-checkboxes-'+theme,page.locator('[data-op="reason"]').input_value()=='Документальне підтвердження раніше встановленого результату спростування'and not page.locator('[data-same-person]').is_checked()and not page.locator('[data-verified-document]').is_checked())
+   page.evaluate('(id)=>openOperationalTask(id)',ready['terminal'])
+   protected_history_check(page,ctx,url,ready,out,C,report,theme)
    page.locator('#operationalTaskDialog .dialog-close').first.click()
-  page.evaluate('(code)=>openSupplierProfile(code)',ready['category']);page.locator('.supplier-history-exact').first.wait_for()
-  parent_url=page.url;parent_code=page.locator('#supplierProfileBody').get_attribute('data-supplier-code')
-  with page.expect_popup()as child:page.locator('.supplier-history-exact').first.click()
-  child=child.value;child.wait_for_load_state('networkidle');check('exact-history-new-tab',child.locator('#historyRows tr').count()==1 and 'submission_id='+ready['submission']in child.url)
-  check('parent-card-stays-open',page.locator('#supplierProfileDialog').evaluate('(e)=>e.open')and page.url==parent_url and page.locator('#supplierProfileBody').get_attribute('data-supplier-code')==parent_code)
-  check('history-documents-available',child.locator('[data-history-docs]').count()==1);child.close()
+  supplier_history_checks(page,ctx,url,ready,out,C,report)
   page.locator('#supplierProfileBody .supplier-classification-action').click();dialog=page.locator('#supplierClassificationDialog');dialog.locator('[name="subject"]').select_option('nonexistent')
   dialog.locator('#supplierClassificationSave').click();page.wait_for_function("()=>!document.getElementById('supplierClassificationDialog').open")
   page.wait_for_function("()=>document.getElementById('supplierProfileBody').textContent.includes('Не підлягає синхронізації з Google')")

@@ -19,7 +19,7 @@ def methods(out,proof):
     except subprocess.TimeoutExpired:
      timed=True;child.kill();code=child.wait(timeout=10)
    R.save(folder/'PROCESS.json',{'argv':list(map(str,args)),'pid':child.pid,'exitCode':code,'timedOut':timed,'source':R.CFG['frozenSource']})
-   d=verify_group(target,group,R.load('/work/OWNER.json'));kind='f03-applicability-v1'
+   d=verify_group(target,group,R.load('/work/OWNER.json'));kind='f03-current-v2'
   else:
    R.command([R.HERE/'adapters/child.py',group['script'],*group['argvTail'],target/'results.json'],out/'launch'/name,180,env=env)
    d=load(target/'results.json');exact(d,group['requiredIDs'],0);kind='unittest'

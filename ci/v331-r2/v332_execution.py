@@ -21,11 +21,19 @@ def bound(d,source):
  expected={p.relative_to(source).as_posix():R.sha(p)for p in source.rglob('*')if p.is_file()}
  assert d['sourceBinding']==expected,'NATIVE_SOURCE_BINDING_NOT_EXACT'
 def checks(d,ids):
+ if ids==spec()['parent_browser'][d['mode']]:
+  from browser_applicability import verify_report
+  return verify_report(d,ids)
+ if ids==spec()['kpi_browser'][d['mode']]:
+  from browser_applicability import verify_dom2
+  verify_dom2(d['DOM2'],d['fixture']['cancelled'])
  key='fixtureExit'if 'fixtureExit'in d else'backendExit'
  assert d['status']=='PASS'and type(d[key])is int and d[key]==0,'BROWSER_NATIVE_FAILURE'
  assert not d.get('scriptErrors',[])and not d.get('pageErrors',[]),'BROWSER_SCRIPT_ERRORS'
  assert Counter(x['id']for x in d['checks'])==Counter(ids)and all(x['status']=='PASS'for x in d['checks']),'BROWSER_EXACT_OUTCOMES'
 def matrix(d,mode):
+ from browser_applicability import verify_dom2
+ verify_dom2(d['DOM2'],d['fixture']['cancelled'])
  expected=spec()['r1'][mode]
  assert d['status']=='PASS'and type(d['fixtureExit'])is int and d['fixtureExit']==0 and not d['scriptErrors'],'R1_BROWSER_NATIVE_FAILURE'
  assert Counter(x['id']for x in d['matrix'])==Counter(expected['matrix'])and all(x['PASS']is True for x in d['matrix']),'R1_MATRIX_EXACT'

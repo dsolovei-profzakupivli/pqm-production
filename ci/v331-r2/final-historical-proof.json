@@ -1,5 +1,5 @@
 {
-  "version": "FINAL_SOURCE_F1_B0_CONFIRMATION_V2",
+  "version": "FINAL_SOURCE_CURRENT_REQUIREMENTS_F1V2_B0_V3",
   "trees": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1825,7 +1825,7 @@
         "nazk_v33.reconcile",
         "nazk_v33.same_person"
       ],
-      "disposition": "BLOCKING_ORIGINAL_POSITIONAL_OUTCOME_PLUS_F1_SAME_EXECUTION_IDENTITY_CONFIRMATION",
+      "disposition": "BLOCKING_DIRECT_CURRENT_F03_IDENTITY_V2; POSITIONAL_SUBASSERTION_NOT_EXECUTED_SUPERSEDED",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3355,7 +3355,7 @@
         "nazk_v33.reconcile",
         "nazk_v33.same_person"
       ],
-      "disposition": "BLOCKING_ORIGINAL_POSITIONAL_OUTCOME_PLUS_F1_SAME_EXECUTION_IDENTITY_CONFIRMATION",
+      "disposition": "BLOCKING_DIRECT_CURRENT_F03_IDENTITY_V2; POSITIONAL_SUBASSERTION_NOT_EXECUTED_SUPERSEDED",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3747,10 +3747,13 @@
       "production|F03.created-response-identity-v1",
       "sandbox|F03.created-response-identity-v1"
     ],
-    "originalHistorical178Executed": true,
-    "originalExpectedPassCountWithObservedF03": 176,
-    "originalExpectedPreservedF03FailCount": 2,
-    "additionalIdentityConfirmations": 2
+    "currentHistorical178Executed": true,
+    "unchangedOriginalHistoricalPASS": 176,
+    "currentF03PASS": 2,
+    "retiredPositionalPredicates": "2_NOT_EXECUTED_SUPERSEDED",
+    "additionalIdentityConfirmations": 2,
+    "originalHistoricalFAILPreservedByReference": true,
+    "originalHistorical178Executed": false
   },
   "B0": {
     "policy": "f03-policy.json",

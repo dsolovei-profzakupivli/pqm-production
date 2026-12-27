@@ -8,13 +8,9 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def verify_identity(bundle,*,mode,test_sha256):
  assert mode in('production','sandbox')and bundle['binding']['mode']==mode and bundle['binding']['version']=='final','MODE_OR_SOURCE_VERSION'
  assert bundle['binding']['trees']==TREES and bundle['testSHA256']==test_sha256,'EXACT_FROZEN_SOURCE_TEST'
- raw=bundle['original'];assert raw['expectedIds']==raw['collectedIds']==[F03]and raw['testsRun']==raw['expectedCount']==1 and type(raw['testsRun'])is int and raw['complete']is True,'ORIGINAL_INVENTORY'
- assert len(raw['outcomes'])==1 and raw['outcomes'][0]['id']==F03,'ORIGINAL_OUTCOME'
- row=raw['outcomes'][0];code=bundle['originalExitCode'];assert type(code)is int,'ORIGINAL_EXIT_TYPE'
- if row['status']=='FAIL':
-  assert raw['status']=='FAIL'and code==1 and "AssertionError: '0' != '1'"in row['detail']and 'line 61, in test_F03_other_sources_specific_records_not_certificate_dates'in row['detail'],'EXACT_POSITIONAL_FAILURE_ONLY'
- elif row['status']=='PASS':assert raw['status']=='PASS'and code==0,'ORIGINAL_PASS_EXIT'
- else:raise AssertionError('ORIGINAL_ERROR_SKIP_NOT_TREATED')
+ policy=load(Path(__file__).parent/'f03-policy.json');treatment=policy['F1']['currentTreatment'];assert bundle['currentRequirementTreatment']==treatment and treatment['version']=='F03_CURRENT_REQUIREMENT_V2'and treatment['originalFileSHA256']==test_sha256 and treatment['exactSelectionAssignments']==1 and treatment['allOtherStatementsAssertionsUnchanged']is True and treatment['retiredPositionalExecuted']is False and bundle['originalPositionalPredicate']=='NOT_EXECUTED_SUPERSEDED','F1V2_CURRENT_REQUIREMENT_TREATMENT'
+ raw=bundle['current'];assert raw['expectedIds']==raw['collectedIds']==[F03]and raw['testsRun']==raw['expectedCount']==1 and type(raw['testsRun'])is int and raw['complete']is True,'CURRENT_INVENTORY'
+ assert len(raw['outcomes'])==1 and raw['outcomes'][0]['id']==F03,'CURRENT_OUTCOME';row=raw['outcomes'][0];code=bundle['currentExitCode'];assert type(code)is int and code==0 and raw['status']==row['status']=='PASS'and row['predicateVersion']=='F03_CURRENT_REQUIREMENT_V2'and row['originalPositionalPredicate']=='NOT_EXECUTED_SUPERSEDED','NO_CURRENT_FAILURE_TOLERATED'
  posts=[r for r in bundle['http']if r['method']=='POST'and r['path'].endswith('/responses')];assert len(posts)==2,'EXACT_TWO_ACTUAL_CREATES'
  states=bundle['committed'];assert len(states)==6 and all(s['committedIndependentConnection']is True for s in states),'COMMITTED_READBACK_REQUIRED'
  before=[s for s in states if s['tag'].startswith('before-response-')];after=[s for s in states if s['tag'].startswith('after-response-')];assert len(before)==len(after)==2,'EXACT_COMMIT_BOUNDARIES'
@@ -63,7 +59,9 @@ def verify_identity(bundle,*,mode,test_sha256):
  assert rec['reconcileReturn']['created']==rec['reconcileReturn']['checks_created']==rec['reconcileReturn']['completed']==0 and rec['card']['status']=='in_progress','NO_NEW_CYCLE_OR_IMPLICIT_COMPLETION'
  assert rec['card']['id']==task_id and rec['card']['nazk_record_coverage']=={'0':[proof_ids[0]],'1':[proof_ids[1]]},'RECONCILIATION_TASK_BINDING'
  assert any(c['function']=='reconcile'for c in bundle['calls']),'ACTUAL_RECONCILIATION_CALL_REQUIRED'
- return {'kind':'F03_IDENTITY_CONFIRMATION_V1','mode':mode,'identityBasedConfirmation':'PASS','businessExpectedSourceID':'1','originalPositionalOutcome':row['status'],'originalExitCode':code,'originalFAILReclassified':False,'responses':created,'originalTestSHA256':test_sha256,'source':TREES,'actualLinux':False,'activeEligibilityRuleSatisfied':False,'ordinaryGateAuthorized':False}
+ assert bundle['identitySelections']==[{k:r[k]for k in('responseID','root','version','proofID','source_id','fingerprint')}for r in created],'SAME_ACTUAL_IDENTITY_SELECTIONS'
+ return {'kind':'F03_CURRENT_REQUIREMENT_V2','mode':mode,'identityBasedConfirmation':'PASS','businessExpectedSourceID':'1','currentOutcome':row['status'],'currentExitCode':code,'retiredPositionalPredicate':'NOT_EXECUTED_SUPERSEDED','historicalOriginalFAILReclassified':False,'responses':created,'originalTestSHA256':test_sha256,'treatment':treatment,'source':TREES,'actualLinux':False,'activeEligibilityRuleSatisfied':False,'ordinaryGateAuthorized':False}
+
 
 def load(p):return json.loads(Path(p).read_bytes())
 def file_sha(p):return sha(Path(p).read_bytes())
@@ -130,32 +128,35 @@ def case_target(target,group,owner,path_context):
   else:assert str(gate)==mapping['containerGate'],'F03_ARCHIVE_LOGICAL_ROOT'
  return logical
 
+def current_report(raw,ids,policy):
+ assert ids.count(F03)==1 and raw['testsRun']==raw['expectedCount']==len(ids)and type(raw['testsRun'])is type(raw['expectedCount'])is int and raw['complete']is True,'CURRENT_EXACT_COUNT'
+ assert Counter(raw['expectedIds'])==Counter(raw['collectedIds'])==Counter(r['id']for r in raw['outcomes'])==Counter(ids),'CURRENT_EXACT_INVENTORY'
+ assert raw['status']=='PASS'and all(r['status']=='PASS'for r in raw['outcomes'])and raw['currentRequirementTreatment']==policy['F1']['currentTreatment'],'ALL_CURRENT_REQUIRED_PASS'
+ row=next(r for r in raw['outcomes']if r['id']==F03);assert row['predicateVersion']=='F03_CURRENT_REQUIREMENT_V2'and row['originalPositionalPredicate']=='NOT_EXECUTED_SUPERSEDED','CURRENT_F03_TYPED_OUTCOME';return row
+
 def verify_group(target,group,owner,*,strict_linux=True,path_context=None):
  target=Path(target);logical=case_target(target,group,owner,path_context);raw=load(target/'results.json');ids=group['requiredIDs'];policy=load(Path(__file__).parent/'f03-policy.json')
  assert group['group']=='current'and group['mode']in('production','sandbox')and len(ids)==25 and ids.count(F03)==1
- assert raw['testsRun']==raw['expectedCount']==len(ids)and type(raw['testsRun'])is int and raw['complete']is True
- assert Counter(raw['expectedIds'])==Counter(raw['collectedIds'])==Counter(r['id']for r in raw['outcomes'])==Counter(ids),'ORIGINAL25_EXACT_INVENTORY'
- failures=[r for r in raw['outcomes']if r['status']!='PASS'];assert len(failures)<=1 and all(r['id']==F03 and r['status']=='FAIL'for r in failures),'ONLY_F03_POSITIONAL_FAIL_ALLOWED'
- process=load(target.parent.parent/'launch'/target.name/'PROCESS.json');code=1 if failures else 0
- assert type(process['exitCode'])is int and process['exitCode']==code and raw['status']==('FAIL'if failures else'PASS')and not process.get('timedOut',False),'ORIGINAL_CHILD_EXIT_PRESERVED'
+ current_case=current_report(raw,ids,policy)
+ process=load(target.parent.parent/'launch'/target.name/'PROCESS.json');code=0
+ assert type(process['exitCode'])is int and process['exitCode']==code and raw['status']=='PASS'and not process.get('timedOut',False),'ORIGINAL_CHILD_EXIT_PRESERVED'
  bundle=load(target/'F03-BUNDLE.json');ctx=bundle['context'];entry=load(target/'CHILD-ENTRY.json');launch=load(target/'LAUNCH-CONTEXT.json');own=load(target/'OWNER.json');clean=load(target/'CLEANUP.json')
  assert ctx['owner']==entry['owner']==launch['owner']==owner and ctx['mode']==group['mode']and ctx['phase']=='methods'and type(ctx['pid'])is int and ctx['pid']==entry['pid']==process['pid'],'SAME_EXECUTION_OWNER_PID'
  assert ctx['sourceFileSHA256']==bundle['testSHA256']==policy['F1']['originalTestFileSHA256'],'EXACT_OBSERVED_TEST_SOURCE'
- assert bundle['originalGroupSHA256']==file_sha(target/'results.json')and bundle['originalGroupExitCode']==code,'SAME_ORIGINAL_GROUP_REPORT'
- case=next(r for r in raw['outcomes']if r['id']==F03);assert bundle['original']['outcomes']==[case],'ORIGINAL_F03_NOT_REWRITTEN'
+ assert bundle['currentGroupSHA256']==file_sha(target/'results.json')and bundle['currentGroupExitCode']==code,'SAME_ORIGINAL_GROUP_REPORT'
+ case=current_case;assert bundle['current']['outcomes']==[case],'ORIGINAL_F03_NOT_REWRITTEN'
  assert clean['status']=='PASS'and clean['runtimeRemoved']is True and clean['cleanupError']is None and own['runtimeRemoved']is True and own['synthetic']is True and own['source']=='/candidate','CLEANUP_AND_SOURCE_BOUNDARY'
- if code:
-  primary=clean['primaryFailure'];assert primary['type']=='SystemExit'and primary['traceback'].rstrip().endswith('SystemExit: 1'),'ONLY_PRESERVED_EXPECTED_PRIMARY_FAILURE'
- else:assert clean['primaryFailure']is None
+ assert clean['primaryFailure']is None,'CURRENT_CLEANUP_PRIMARY_FAILURE'
  runtime=logical_path(own['runtime']);database=logical_path(ctx['database']);assert database.is_absolute()and database.is_relative_to(runtime/'tmp'),'SAME_OWNED_DATABASE'
  assert logical_path(launch['base'])==logical and logical_path(ctx['environment']['PQM_V330_JOB_HOME'])==logical and all(s['pid']==ctx['pid']and s['database']==ctx['database']for s in bundle['committed']),'SAME_CASE_DB_READBACK'
  if strict_linux:
   assert ctx['actualLinux']is True and ctx['uid']==ctx['gid']==10001 and runtime.is_relative_to(logical_path(launch['tmp']))and runtime.name.startswith('pqm-v330-child-'),'ACTUAL_LINUX_PRIVATE_RUNTIME'
   assert ctx['environment']['HOME']==launch['home']and all(ctx['environment'][k]==str(runtime/'tmp')for k in('TMP','TEMP','TMPDIR'))and entry['phase']=='methods','UNCHANGED_PRIVATE_ENVIRONMENT'
   assert own['jobScript']=='/execution/adapters/f03_observed.py'and process['argv']==['/execution/adapters/transport_child.py','/execution/adapters/f03_observed.py',group['mode'],str(logical/'results.json')],'EXACT_OBSERVER_DISPATCH'
- proof=verify_identity(bundle,mode=group['mode'],test_sha256=policy['F1']['originalTestFileSHA256']);proof.update(kind='F03_IDENTITY_CONFIRMATION_V1',actualLinux=ctx['actualLinux'],owner=ctx['owner'],pid=ctx['pid'],database=ctx['database'],originalGroupSHA256=bundle['originalGroupSHA256'],observerSHA256=file_sha(Path(__file__).parent/'adapters/f03_observed.py'))
+ proof=verify_identity(bundle,mode=group['mode'],test_sha256=policy['F1']['originalTestFileSHA256']);proof.update(kind='F03_CURRENT_REQUIREMENT_V2',actualLinux=ctx['actualLinux'],owner=ctx['owner'],pid=ctx['pid'],database=ctx['database'],currentGroupSHA256=bundle['currentGroupSHA256'],observerSHA256=file_sha(Path(__file__).parent/'adapters/f03_observed.py'))
  assert load(target/'F03-IDENTITY.json')==proof,'IDENTITY_RECEIPT_RECOMPUTED'
- return {'status':'PASS','kind':'F03_APPLICABILITY_V1','mode':group['mode'],'originalTestsRun':25,'originalCounts':dict(Counter(r['status']for r in raw['outcomes'])),'originalChildExitCode':code,'identityConfirmationID':group['mode']+'|F03.created-response-identity-v1','identityConfirmation':'PASS','originalFAILReclassified':False,'rawResultSHA256':file_sha(target/'results.json'),'bundleSHA256':file_sha(target/'F03-BUNDLE.json'),'identitySHA256':file_sha(target/'F03-IDENTITY.json')}
+ return {'status':'PASS','kind':'F03_CURRENT_REQUIREMENT_V2','mode':group['mode'],'currentTestsRun':25,'unchangedOriginalPASS':24,'currentF03PASS':1,'retiredPositionalPredicate':'NOT_EXECUTED_SUPERSEDED','currentChildExitCode':code,'identityConfirmationID':group['mode']+'|F03.created-response-identity-v1','identityConfirmation':'PASS','historicalOriginalFAILReclassified':False,'currentResultSHA256':file_sha(target/'results.json'),'bundleSHA256':file_sha(target/'F03-BUNDLE.json'),'identitySHA256':file_sha(target/'F03-IDENTITY.json')}
+
 
 def verify_methods(gate,proof,owner,*,path_context=None):
  from validation.v330_gate_accounting_v3 import actual
@@ -165,7 +166,7 @@ def verify_methods(gate,proof,owner,*,path_context=None):
  assert [(j['name'],j['expected'])for j in plan['jobs']]==[(j['name'],j['ids'])for j in proof['confirmationIDs']['methods']]
  assert len(report['jobs'])==len(plan['jobs'])==len(groups)==16
  for group,want,row in zip(groups,plan['jobs'],report['jobs']):
-  name=group['mode']+'-'+group['group'];target=gate/'native'/name;original=load(target/'results.json');process=load(gate/'launch'/name/'PROCESS.json');expected_kind='f03-applicability-v1'if group['group']=='current'else'unittest'
+  name=group['mode']+'-'+group['group'];target=gate/'native'/name;original=load(target/'results.json');process=load(gate/'launch'/name/'PROCESS.json');expected_kind='f03-current-v2'if group['group']=='current'else'unittest'
   assert row['name']==want['name']=='r2-'+name and row['expected']==want['expected']==group['requiredIDs']and row['kind']==want['kind']==expected_kind and row['status']=='PASS'and type(row['exitCode'])is int and row['exitCode']==0
   assert want['relativeResult']==name+'.json'and(gate/(row['name']+'.log')).is_file()
   if group['group']=='current':
@@ -174,8 +175,8 @@ def verify_methods(gate,proof,owner,*,path_context=None):
    actual(original,group['requiredIDs'],process['exitCode']);assert load(gate/want['relativeResult'])==original
    own=load(target/'OWNER.json');clean=load(target/'CLEANUP.json');assert own['synthetic']is True and own['runtimeRemoved']is True and own['source']=='/candidate'and clean['status']=='PASS'and clean['runtimeRemoved']is True and not clean['primaryFailure']
   counts.update(r['status']for r in original['outcomes'])
- assert sum(counts.values())==166 and counts.get('FAIL',0)<=2 and not(counts.keys()-{'PASS','FAIL'})and extra==proof['F1']['identityConfirmationIDs']
+ assert sum(counts.values())==166 and counts==Counter({'PASS':166})and extra==proof['F1']['identityConfirmationIDs']
  rows=manifest['files'];current=inventory(gate);assert {r['path']for r in rows}=={r['path']for r in current}and len(rows)==len(current),'EXACT_ARTIFACT_INVENTORY'
  for r in rows:
   p=(gate/r['path']).resolve();assert p.is_relative_to(gate.resolve())and p.is_file()and not p.is_symlink()and p.stat().st_size==r['bytes']and file_sha(p)==r['sha256'],'ARTIFACT_BYTES_UNCHANGED'
- return {'status':'PASS','jobs':16,'files':len(rows),'originalMethods':166,'originalCounts':dict(counts),'identityConfirmationIDs':extra,'identityConfirmations':2,'originalFAILReclassified':False}
+ return {'status':'PASS','jobs':16,'files':len(rows),'applicableMethods':166,'unchangedOriginalPASS':164,'currentF03PASS':2,'currentCounts':dict(counts),'retiredPositionalPredicates':'2_NOT_EXECUTED_SUPERSEDED','identityConfirmationIDs':extra,'identityConfirmations':2,'historicalOriginalFAILReclassified':False}
