@@ -1,0 +1,111 @@
+{
+  "version": "F03-APPLICABILITY-V1-DRAFT",
+  "status": "OWNER_APPROVED_F1_B0_IMPLEMENTED_EXECUTION_ONLY",
+  "ownerBusinessDecision": "Response array position is not normative; source_id1 and specific record binding remain mandatory",
+  "frozenSource": {
+    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+  },
+  "productAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+  "F1": {
+    "name": "EXACT_F03_POSITIONAL_SUBASSERTION_ONLY",
+    "slots": [
+      "production|__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates",
+      "sandbox|__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates"
+    ],
+    "originalTestFile": "validation/test_v332_current.py",
+    "originalTestFileSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
+    "originalMethodASTSHA256": "4570fee1270f2f6f2c2a574594561275ab20df1c191be455beb100156d030819",
+    "activatedSourceOnly": {
+      "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    },
+    "rawOriginalAssertionsExecuted": true,
+    "rawOriginalOutcomePreserved": true,
+    "rawChildExitPreserved": true,
+    "fullHistoricalScope": 178,
+    "methodInstances": 166,
+    "akvatinta": 6,
+    "interruption": 6,
+    "extraIdentityConfirmations": 2,
+    "extraIdentityIDs": [
+      "production|F03.created-response-identity-v1",
+      "sandbox|F03.created-response-identity-v1"
+    ],
+    "originalHistoricalCountsIfObservedPositionalFailurePersists": {
+      "PASS": 176,
+      "FAIL": 2
+    },
+    "identityProofCountsRequired": {
+      "PASS": 2,
+      "FAIL": 0,
+      "ERROR": 0,
+      "SKIP": 0
+    },
+    "businessExpectedSourceID": "1",
+    "ordinaryHistoricalAccounting": {
+      "historical253": 253,
+      "current495": 495,
+      "unchanged": true
+    },
+    "identityProofRequired": [
+      "Same actual original F03 execution/process/database and current owner(run,attempt,CIsha,tree,executionSHA,mode,source)",
+      "HTTP POST creates identified by set difference of exact before/after response IDs, no sorting or response alteration",
+      "Created canonical root and current version identity recomputed from independently committed graph/rows",
+      "Evidence/proof/source1/selected fingerprint/actor/check/task binding",
+      "First source0 proof leaves record1 uncovered despite date2099; second selected source1 only",
+      "Previous response/proofs/raw rows/version history unchanged; exactly two independent roots, no loss/duplication",
+      "Actual reconciliation coverage correct, no new cycle or implicit primary completion",
+      "All original group25 IDs execute: only the named original F03 may have the exact positional mismatch; the other24 must PASS",
+      "All remaining historical original IDs including actual Linux interruption6 must PASS",
+      "Original child cleanup.primaryFailure may only be the preserved SystemExit1 explained by that exact F03 report; runtime removal/log/inspect/source guards must PASS"
+    ],
+    "failureTreatmentOutput": "ORIGINAL_POSITIONAL_FAIL_WITH_CONFIRMED_BUSINESS_IDENTITY; never original PASS",
+    "wrapperExit0Condition": "Only if complete exact raw inventories plus all ordinary original predicates and both identity confirmations pass; outer result means prerequisite satisfaction under approved amendment",
+    "forbidden": [
+      "Other IDs/modes/source trees",
+      "ERROR/SKIP/setup/incomplete/unexecuted assertions",
+      "Any other original assertion failure",
+      "Expected1->0 or sorting response",
+      "Runtime isolation/source/ownership weakening",
+      "A generic failure waiver or rewriting raw receipts"
+    ],
+    "activeRuleCurrentlyAccepts": false
+  },
+  "B0": {
+    "name": "CLOSED_BACKGROUND_SCOPE_HANDOFF_ONLY",
+    "neededForOwnerRequestedNoRepeatedBackgroundOperation": true,
+    "originalRun": 52086295874,
+    "attempt": 1,
+    "originalCI": "FAILURE_MUST_REMAIN",
+    "CIsha": "0b77babd00516795f5369c1cef549436704e7ad6",
+    "CItree": "b8dd8025d5b75ce88822efa61b579b640a27591a",
+    "acceptedNativeArtifact": 17966544488,
+    "nativeZIP_SHA256": "1e1e8936e7221e7edee25c035b0e2ce7589086902b29d5141e352a73ff9f8f8e",
+    "acceptedNativeFinalArtifact": 17966554494,
+    "nativeFinalZIP_SHA256": "34ade366875b8e087e2839849f867b29e36bd8a19899fe912356ca77084d893e",
+    "nativeManifestSHA256": "328a878759027554ec4f17549c702afd068c9ec35b702e2e74bc05b86ab51209",
+    "nativeSealSHA256": "169ef24250757cb7180be78b56b8f0658a4539099b3e1fef3214bc954d0482d1",
+    "source": {
+      "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    },
+    "acceptanceBasis": "Explicit owner acceptance of actual native background+collector/export/upload/original final0/full readback; whole run failure not reclassified",
+    "futureRequirement": "Fresh provider GET metadata/download/full immutable stream readback of exact two original artifacts, original native final0 and six original successful steps, unchanged source/isolation; attach fresh closure-reference proof, not a current-native execution receipt",
+    "mustRemainOriginalOwner": true,
+    "missingExpiredForeignOrDrift": "STOP; no local/synthetic fallback as actual proof",
+    "deniedReuse": [
+      "Failed ordinary artifact17965864815 or its partial historical outcomes",
+      "Current495/RC1/resource/browser/native249/retention continuation"
+    ],
+    "ordinaryCurrentPhasesRemainActualInNewRun": true,
+    "activeSameRunBackgroundGuardCurrentlyAcceptsPriorOwner": false
+  },
+  "activeGuardsRemainUnchanged": true,
+  "activationRequiresSeparateOwnerAmendmentApproval": false,
+  "nativeHostSHA256": "6769b0b7b94e97cfb394e054cbe59420bf0b2101e9c8a30ee9404ee1aace0f28",
+  "nativeArchiveReadbackSource": "ci/v332-r5-native-background-diagnostic/host.py"
+}

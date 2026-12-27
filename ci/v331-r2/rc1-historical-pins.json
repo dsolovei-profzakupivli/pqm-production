@@ -1,5 +1,5 @@
 {
-  "version": "V332R5_EXACT_253_495_V1",
+  "version": "V332_FINAL_EXACT_253_495_F1_B0_V2",
   "files": {
     "adapter-map-v332.json": "afd5e31e63c88793f98485c72c44dd46fa972d2b228733c05570db2fb97cc596",
     "adapter-map.json": "060971f7dbabeeeff107f6a8f32cd955c2a07e253a56dd286902748e79721fd0",
@@ -51,7 +51,14 @@
     "inputs/owner-w07-prerequisite.json": "7366ade74728b086fb6d71ffc64ee0c0d3cbb632b2549b8d50062710aa5f5f36",
     "inputs/ui-derivation.json": "e47a6859a223278a5509496b4da7dda5f592579a5d4b70dc722de5f9032df8d5",
     "inputs/archive-package/payload/ci/v331-r2/execution-manifest.json": "5f82f0a82ea9c31216a01a81cdf86c60e7a4b01d01c86c6c8cefa820355c808b",
-    "v332_union.py": "e1eadede9436cb638117dedcc9a895192fb33edbd1e518183000ef38aecb51f2"
+    "v332_union.py": "e1eadede9436cb638117dedcc9a895192fb33edbd1e518183000ef38aecb51f2",
+    "f03-policy.json": "2f4f8f3ae1842e5c649db7c9da9f06d01d03cae754b979af4fe610400af1818c",
+    "f03_identity.py": "922aea49680bb6972346bc2b0ed499341787cbeaac2a362795477345b3b7de2b",
+    "background_closed.py": "fcd4dcadfbb8f73a914e30b6e109aa45b0ea3f865666d36a4d54362f8b9b6dfc",
+    "adapters/f03_observed.py": "3cadd4ac990b86832a13ae7ec312085af19105393aceb0ee830435cbfcea1110",
+    "final_preconditions.py": "f91d6a56c7cc42c16a7ec2544c3b1c74445ba66b3b592d9e2d6ca1e48f2812d2",
+    "final_precondition_runtime.py": "d271a60e3494086e3ecf3732b2a6dcd176b51dfc314a33208299ed8ae5725c42",
+    "final-historical-proof.json": "02e48e7277c8c2162896bfe2ee9642e73fcf22e8b23df82ee3df156cd50b5dfa"
   },
   "functions": {
     "r2_host.py": {

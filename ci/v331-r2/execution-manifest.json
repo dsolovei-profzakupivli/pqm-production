@@ -1,5 +1,5 @@
 {
-  "scope": "Final exact CI-only positive fixture plus conditional historical proof; original Gate unchanged",
+  "scope": "Owner-approved F1 exact2originalF03 plus identity2, B0 exact accepted closed background; ordinary Gate unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -50,6 +50,11 @@
       "path": "adapters/extra_fixture.py",
       "bytes": 8035,
       "sha256": "f36623da2eb6911279dc21615ad4ae092a9ccf5a6c402f21ea647623297f95ba"
+    },
+    {
+      "path": "adapters/f03_observed.py",
+      "bytes": 5831,
+      "sha256": "3cadd4ac990b86832a13ae7ec312085af19105393aceb0ee830435cbfcea1110"
     },
     {
       "path": "adapters/kpi_browser.py",
@@ -132,29 +137,44 @@
       "sha256": "4de0648643b3bbcb666a2ac7eb9d238cc0b5717e0da4199d4f074ed98946c6fb"
     },
     {
+      "path": "background_closed.py",
+      "bytes": 5587,
+      "sha256": "fcd4dcadfbb8f73a914e30b6e109aa45b0ea3f865666d36a4d54362f8b9b6dfc"
+    },
+    {
       "path": "closure.json",
       "bytes": 71946,
       "sha256": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130"
     },
     {
       "path": "contract.json",
-      "bytes": 57804,
-      "sha256": "810001b7d689f8eeef246fce7bc3aef0b031fa139f63f258f718e36b2949b8a0"
+      "bytes": 58137,
+      "sha256": "53e84e4323fe07446c39ae0d1609e22c3e7087e8dc161ec91109407ed886f2da"
+    },
+    {
+      "path": "f03-policy.json",
+      "bytes": 6261,
+      "sha256": "2f4f8f3ae1842e5c649db7c9da9f06d01d03cae754b979af4fe610400af1818c"
+    },
+    {
+      "path": "f03_identity.py",
+      "bytes": 15283,
+      "sha256": "922aea49680bb6972346bc2b0ed499341787cbeaac2a362795477345b3b7de2b"
     },
     {
       "path": "final-historical-proof.json",
-      "bytes": 198891,
-      "sha256": "c3fbd1ba3bbcd6763f0a0744bf494b29fb8558d26d45610f51eeccb5acb504be"
+      "bytes": 199468,
+      "sha256": "02e48e7277c8c2162896bfe2ee9642e73fcf22e8b23df82ee3df156cd50b5dfa"
     },
     {
       "path": "final_precondition_runtime.py",
-      "bytes": 2910,
-      "sha256": "597ceaa6a7eaf97dc9e9c7ad503adbbe16cfba8fb3c60524d75391b7769c96de"
+      "bytes": 3815,
+      "sha256": "d271a60e3494086e3ecf3732b2a6dcd176b51dfc314a33208299ed8ae5725c42"
     },
     {
       "path": "final_preconditions.py",
-      "bytes": 7808,
-      "sha256": "80ad0e6ada9f0d39b455a89efc8d93d18876bc2e802ecb2bca02031683017e8a"
+      "bytes": 6929,
+      "sha256": "f91d6a56c7cc42c16a7ec2544c3b1c74445ba66b3b592d9e2d6ca1e48f2812d2"
     },
     {
       "path": "fixtures/background-positive.pdf.b64",
@@ -303,8 +323,8 @@
     },
     {
       "path": "rc1-historical-pins.json",
-      "bytes": 11393,
-      "sha256": "4d28af72f2a9c64871c2a5d35e9ce468325c3289f1b327c793b5e5797d7195de"
+      "bytes": 12094,
+      "sha256": "268f116033fd27151c7ae88dad863dd0da5d63ce208289668f71834792722633"
     },
     {
       "path": "rc1_accounting.py",

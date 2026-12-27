@@ -16,8 +16,11 @@ def require(root,owner,execution):
  assert len(r['confirmations'])==3
  background=load(root/'evidence/BACKGROUND-POSITIVE.json')
  assert sha(root/'evidence/BACKGROUND-POSITIVE.json')==r['backgroundProofSHA256']
- assert background['final']['owner']==owner and background['final']['exitCode']==0 and type(background['final']['exitCode'])is int
- b=background['binding'];assert b['terminalStatus']=='complete' and b['newCompletedResult']is True and b['requestedJobID']==b['storedJobID'] and b['actor']=='PQM manual document check'
+ from background_closed import read as closed_background
+ assert closed_background(root)==background,'B0_ACCEPTED_SCOPE_READBACK'
+ from f03_identity import verify_methods
+ fresh_methods=verify_methods(root/'evidence/containers/methods/gate',p,owner)
+ assert r['confirmations']['methods']['F1']==fresh_methods,'F1_METHODS_PROOF_CHANGED'
  for helper in p['newHelperProofs']:
   f=root/'source'/helper['path'];assert sha(f)==helper['fileSHA256']
   n=next(n for n in ast.parse(f.read_bytes()).body if isinstance(n,ast.FunctionDef)and n.name==helper['symbol'].split('.')[-1])
@@ -41,17 +44,16 @@ def verify(folder,S):
  assert load(gate/'SOURCE-PRE.json')==load(gate/'SOURCE-POST.json')==b['source']
  plan=load(gate/'PLAN.json');assert plan['phase']==phase and plan['preconditionProofSHA256']==sha(H/'final-historical-proof.json')
  assert [(r['name'],r['expected'])for r in plan['jobs']]==[(r['name'],r['ids'])for r in want]
- result=S.D_ORIGINAL_VERIFY(gate)
- for r in plan['jobs']:exact(load(gate/r['relativeResult']),r['expected'],0)
  if phase=='methods':
-  for group in p['groups']:
-   target=gate/'native'/(group['mode']+'-'+group['group']);own=load(target/'OWNER.json');clean=load(target/'CLEANUP.json')
-   assert own['synthetic']is True and own['runtimeRemoved']is True and own['source']=='/candidate'
-   assert clean['status']=='PASS' and clean['runtimeRemoved']is True and not clean['primaryFailure']
- elif phase=='akvatinta':
+  from f03_identity import verify_methods
+  result=verify_methods(gate,p,owner)
+ else:
+  result=S.D_ORIGINAL_VERIFY(gate)
+  for r in plan['jobs']:exact(load(gate/r['relativeResult']),r['expected'],0)
+ if phase=='akvatinta':
   from v332_execution import verify_native
   verify_native(gate,phase,S.ROOT/'source')
- else:
+ elif phase=='interruption':
   for mode in ('production','sandbox'):
    for kind in ('refresh','reconciliation','reader'):
     d=gate/(mode+'-'+kind);ready=load(d/'READY.json');killed=load(d/'KILLED.json');back=load(d/'READBACK.json')
@@ -66,12 +68,8 @@ def run(root):
  S.execution(os.environ['R2_EXECUTION_SHA'])
  root=Path(root);S.owned(root);assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'
  assert load(root/'evidence/PHASE-retention.json')['status']=='PASS'
- native=Path(os.environ['NATIVE_RUN_ROOT']).resolve(strict=True)
- assert native.parent==Path(os.environ['RUNNER_TEMP']).resolve() and native.name=='pqm-v332-r5-native-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
- final=load(native/'final-upload/FINAL.json');binding=load(native/'evidence/container/gate/diagnostic/BINDING.json')
- assert final['owner']==S.current(root) and type(final['exitCode'])is int and final['exitCode']==0 and final['executionStatus']=='complete' and not final['errors']
- assert binding['newCompletedResult']is True and binding['terminalStatus']=='complete' and binding['storedJobID']==binding['requestedJobID'] and binding['actor']=='PQM manual document check'
- S.save(root/'evidence/BACKGROUND-POSITIVE.json',{'final':final,'binding':binding,'source':native.as_posix(),'originalNativeFinalSHA256':sha(native/'final-upload/FINAL.json'),'separateArtifactRetained':True})
+ from background_closed import read as closed_background
+ closed_background(root,fetch=True)
  d=S.driver(root);oldcreate=S.create_adapter
  def create(args,phase,folder):
   command=oldcreate(args,phase,folder)
@@ -84,8 +82,9 @@ def run(root):
   p=S.profile(phase);folder=root/'evidence/containers'/phase
   result=d.run_container(S.CFG['image']['image'],folder,root/'closure',p['memory'],p['cpus'])
   assert result['status']=='PASS','ACTUAL_PRECONDITION_FAIL'
-  verify(folder,S)
+  assessment=verify(folder,S)
   receipts[phase]={'actualCount':sum(len(r['ids'])for r in proof['confirmationIDs'][phase]),'files':[{'path':q.relative_to(folder).as_posix(),'sha256':sha(q)}for q in sorted((folder/'gate').rglob('*'))if q.is_file()]}
+  if phase=='methods':receipts[phase]['F1']=assessment
  S.save(root/'evidence/FINAL-PRECONDITIONS.json',{'status':'PASS','owner':S.current(root),'source':S.source(root/'source',posix=False),'executionSHA256':os.environ['R2_EXECUTION_SHA'],'proofSHA256':sha(H/'final-historical-proof.json'),'backgroundProofSHA256':sha(root/'evidence/BACKGROUND-POSITIVE.json'),'confirmations':receipts,'elapsedSeconds':time.monotonic()-started,'ordinaryGateAuthorized':True,'historical253RelabeledCurrent':False})
  require(root,S.current(root),os.environ['R2_EXECUTION_SHA'])
 if __name__=='__main__':

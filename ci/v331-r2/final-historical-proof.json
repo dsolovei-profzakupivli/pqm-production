@@ -1,5 +1,5 @@
 {
-  "version": "FINAL_SOURCE_CONDITIONAL_CONFIRMATION_V1",
+  "version": "FINAL_SOURCE_F1_B0_CONFIRMATION_V2",
   "trees": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1825,7 +1825,7 @@
         "nazk_v33.reconcile",
         "nazk_v33.same_person"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_ORIGINAL_POSITIONAL_OUTCOME_PLUS_F1_SAME_EXECUTION_IDENTITY_CONFIRMATION",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3355,7 +3355,7 @@
         "nazk_v33.reconcile",
         "nazk_v33.same_person"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_ORIGINAL_POSITIONAL_OUTCOME_PLUS_F1_SAME_EXECUTION_IDENTITY_CONFIRMATION",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3740,5 +3740,20 @@
     "historical": 253,
     "current": 495
   },
-  "minimumMeaning": "178 existing executable assertions are required by this conservative proof: 140 affected plus26 inseparable group companions plus12 whose changed prerequisites cannot be established by existing exact-ID receipts. Not a mathematically minimal test subset. No whole253 rerun."
+  "minimumMeaning": "178 existing executable assertions are required by this conservative proof: 140 affected plus26 inseparable group companions plus12 whose changed prerequisites cannot be established by existing exact-ID receipts. Not a mathematically minimal test subset. No whole253 rerun.",
+  "F1": {
+    "policy": "f03-policy.json",
+    "identityConfirmationIDs": [
+      "production|F03.created-response-identity-v1",
+      "sandbox|F03.created-response-identity-v1"
+    ],
+    "originalHistorical178Executed": true,
+    "originalExpectedPassCountWithObservedF03": 176,
+    "originalExpectedPreservedF03FailCount": 2,
+    "additionalIdentityConfirmations": 2
+  },
+  "B0": {
+    "policy": "f03-policy.json",
+    "kind": "PRIOR_ACCEPTED_CLOSED_BACKGROUND_SCOPE"
+  }
 }

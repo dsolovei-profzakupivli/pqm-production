@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "39764f45ff8fc028f0d6a77c3419a630c64e06b2",
+  "futureCIParent": "0b77babd00516795f5369c1cef549436704e7ad6",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-r5-rc1-consolidated-linux-20261223",
+  "branch": "codex/v332-final-f03-applicability-gate-20261227",
   "frozenSource": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1215,5 +1215,13 @@
     "historicalCurrent": 495,
     "stockSourceAssertion151": "UNCHANGED",
     "stressOwnResultPreserved": true
+  },
+  "F03Applicability": {
+    "version": "OWNER_APPROVED_F1_B0_V1",
+    "policySHA256": "2f4f8f3ae1842e5c649db7c9da9f06d01d03cae754b979af4fe610400af1818c",
+    "originalHistoricalInstances": 178,
+    "additionalIdentityConfirmations": 2,
+    "originalF03FailuresPreserved": true,
+    "closedBackgroundRun": 52086295874
   }
 }

@@ -1,6 +1,6 @@
 """Original assertions in original transport; only group dispatch is addressed."""
 from pathlib import Path
-import argparse,os,sys,traceback
+import argparse,os,sys,traceback,subprocess
 import r2_runtime as R
 from final_preconditions import load,sha,exact
 from r2_job_context import transport_environment
@@ -9,9 +9,22 @@ def methods(out,proof):
  for group in proof['groups']:
   name=group['mode']+'-'+group['group'];target=out/'native'/name;target.mkdir(parents=True)
   env=transport_environment(target,'methods');env['PQM_R2_TEST_MODE']=group['mode']
-  R.command([R.HERE/'adapters/child.py',group['script'],*group['argvTail'],target/'results.json'],out/'launch'/name,180,env=env)
-  d=load(target/'results.json');exact(d,group['requiredIDs'],0);R.save(out/(name+'.json'),d)
-  jobs.append({'name':'r2-'+name,'kind':'unittest','expected':group['requiredIDs'],'relativeResult':name+'.json','status':'PASS','exitCode':0})
+  if group['group']=='current':
+   from f03_identity import verify_group
+   args=[R.HERE/'adapters/transport_child.py',R.HERE/'adapters/f03_observed.py',group['mode'],target/'results.json'];folder=out/'launch'/name;folder.mkdir(parents=True)
+   timed=False
+   with(folder/'stdout.log').open('xb')as stdout,(folder/'stderr.log').open('xb')as stderr:
+    child=subprocess.Popen([sys.executable,'-B',*map(str,args)],cwd=R.C,stdout=stdout,stderr=stderr,env=env)
+    try:code=child.wait(timeout=180)
+    except subprocess.TimeoutExpired:
+     timed=True;child.kill();code=child.wait(timeout=10)
+   R.save(folder/'PROCESS.json',{'argv':list(map(str,args)),'pid':child.pid,'exitCode':code,'timedOut':timed,'source':R.CFG['frozenSource']})
+   d=verify_group(target,group,R.load('/work/OWNER.json'));kind='f03-applicability-v1'
+  else:
+   R.command([R.HERE/'adapters/child.py',group['script'],*group['argvTail'],target/'results.json'],out/'launch'/name,180,env=env)
+   d=load(target/'results.json');exact(d,group['requiredIDs'],0);kind='unittest'
+  R.save(out/(name+'.json'),d)
+  jobs.append({'name':'r2-'+name,'kind':kind,'expected':group['requiredIDs'],'relativeResult':name+'.json','status':'PASS','exitCode':0})
  return jobs
 def main():
  p=argparse.ArgumentParser();p.add_argument('--phase',choices=['methods','akvatinta','interruption'],required=True);p.add_argument('--output',required=True);a=p.parse_args()
