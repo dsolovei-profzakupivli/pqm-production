@@ -10,8 +10,11 @@ def exact(d,ids,code):
  from validation.v330_gate_accounting_v3 import actual
  return actual(d,ids,code)
 def require(root,owner,execution):
- from r2_host import initialize_validation
+ from r2_host import initialize_validation,CFG
  initialize_validation(root)
+ if 'approvedCompletion'in CFG:
+  from c1_completion import require
+  return require(root,owner,execution)
  root=Path(root);p=load(H/'final-historical-proof.json');r=load(root/'evidence/FINAL-PRECONDITIONS.json')
  assert r['owner']==owner and r['executionSHA256']==execution and r['proofSHA256']==sha(H/'final-historical-proof.json'),'PRECONDITION_BINDING'
  assert r['status']=='PASS' and r['ordinaryGateAuthorized']is True and r['historical253RelabeledCurrent']is False

@@ -56,10 +56,17 @@
     "f03_identity.py": "826bc8b077388c18e01723d8f6387ac0c3a73191eaf6e0bebc3a2bf49f29563a",
     "background_closed.py": "fcd4dcadfbb8f73a914e30b6e109aa45b0ea3f865666d36a4d54362f8b9b6dfc",
     "adapters/f03_observed.py": "db4c67d5ba063442d9fa594d5b23e6489b68bd86b49fb6c9947a22afb20f700f",
-    "final_preconditions.py": "323348da8797aefbfacf3481c365530c64f8e3b4b60d4a8e8bfa20ee119ff754",
+    "final_preconditions.py": "955219155e78f7baaba6c41b065f4204052c38ad7bf96d511617eb6c78b69ef5",
     "final_precondition_runtime.py": "29cc08013d7edde212798ab5faeeede169ad54e968a6f4642affb36a4a7fbf53",
     "final-historical-proof.json": "67c58ee422676fe9d9fd048820a41a6cf05430c1107d2ac20d710b6f9178d8d2",
-    "browser_applicability.py": "562e4b684ddb01a0ae7737159dc8eebd212f3512582874142efd419468f7f058"
+    "browser_applicability.py": "562e4b684ddb01a0ae7737159dc8eebd212f3512582874142efd419468f7f058",
+    "c1_prior.py": "4d53ef2c310b5fc5d7e7a69423d57dc103eca0f81a7df2a0a3f74711d74f8f9a",
+    "c1-policy.json": "c92f295cfd5583bace70f025633304cfab485a13f38812921ff9ee9cec2693b5",
+    "c1_completion.py": "256a9271aa9ad9dedabf9db412af964739b1704faeb98ad50fbc4bc366ced3e5",
+    "c1_runtime.py": "10d67eca85f88336f5ba543f3d8c01b877e30f755a231e0c72b3b650dfde516f",
+    "c1_remote.py": "4c4e23167011294189414c5f62871c0f9588fe84b4e39710ee90a7729a2d1727",
+    "t1_receipt.py": "c7f70f7f0ae0422b231c09198443f893c7009fbeaad541d367ef0720a57cec92",
+    "adapters/t1_browser.py": "08b1a58807578bf9b4c7cd02a0d61a771572378b9d1e9b2c1687a6057d2a1299"
   },
   "functions": {
     "r2_host.py": {
@@ -72,15 +79,15 @@
       "preserve_prepare_failure": "a3169238514c8cb3fdba0c28ed7361e0c3a047211eafcf804ae5c7a857f97efc",
       "materialize": "84cd7fbc2bf59668fdde675c1f17ac20290c8a8837711f9492949d349604e7a3",
       "image": "66af6409300611c0bf54b2dd7898eebefa43387d9ad0c28e17034b4b78e8c483",
-      "required": "b60c2b2f6cf273ef82e53c60c34a859ac9062bfe1189266a86b95e94710dd825",
+      "required": "8254b4315d09efaa502ef649689660765b4b71be9ceda615eaf91d27c0840cc0",
       "kernel": "170242ea8ee40849f6032e5e669933560167a0774806a0ffaacf0afaf0caeeda",
       "profile": "ac09085044446b4664baab71cbf2c2fcd4cac164c0a8e7c859136a85d48e073d",
       "create_adapter": "0aa1fe449eb09b2e14a013d9a20a4f0c809e8ddae7dd3c6cfa3bee0633966073",
       "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
       "driver": "d46f16e5425b3d5a9160bdaf3365dec1682b2321cae0deea3407fa4cc20f8863",
       "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
-      "phase": "68e33d61b0489809283b8723243a06fe6f30601a42e1854e2fe69e14dc0bc712",
-      "collect": "20aea7726c05301981528b1a32108cd81669b630d6e248f40056b19a3f5e02d4",
+      "phase": "73b74720b2d2bbf42a5bfb350901f29a624bcdc631b6e5f211153051a6511db2",
+      "collect": "67fc8702ba52b7a43d88f9989ece517f2292c6acaa393f5867c89cb56d023227",
       "boundary_path": "222701ba0f95f7373443271384ac2b3b2cee31d00ef78229eed1d324f5a1479a",
       "exclusive_boundary_json": "8b55a3a3672b4c202324e1c3aee0eb981dd077cf2b1d01f5aa0d646786911ebc",
       "measure_preflight": "d291a3dabe95ca2a57608071a94d574276d54be917e9f40e56afbd73684ed2ca",
@@ -94,7 +101,7 @@
       "prior_metadata": "5e4a96fda06896cb3de69a1b96d6f9b01dd4056f2e28d176f7d11cbc8a478834",
       "import_prior": "4d511d8762551decfa367138d5a4477ce6e694b1aea42e42c8abf96a20fb0bd5",
       "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a",
-      "final": "bbbde53982a9e0b8e5a18476d03c70233414bb42f0486736e90b1cda5e91084d",
+      "final": "df952ca94b4c4aac6a8c341100df787270abe7707be8f38f7e1e827ce8fa02ae",
       "main": "5ae6af05a6835abc3790e42145eef14ef72b10ab7582bee5bd7951b9c45cbce1"
     },
     "r2_runtime.py": {
@@ -111,7 +118,7 @@
       "compatibility": "cc2159614b6f8bc99e0c94eeaa9521f9320c9cd5671be8ba8ceadad75cf0d71d",
       "upgrade": "18ca748dbe1f70772aa7de17fec243aec1afea45fcb93f344bce5e3b6fbecd9f",
       "methods": "20de0a8c9022f69d481013e208d25c66fb7ccc81f708123c195c5e9c72bfd411",
-      "browser": "23331ae04b448d574e4e9611a064fe8af576b79a8f77c20876e1febc9801e14c",
+      "browser": "b24e808c7890b39f909248eeee9fb305ed62edffb56341ecf1f43dbed53ffed0",
       "rollback": "a221d6b09c982a3121b23a9044216175e2b1dd48ec982973ea0c254b7d8a42c0",
       "interruption": "f8a534959d13d3aff2ffb5fbd339575e757e3f7d8050229f234c35c25ef24b21"
     },

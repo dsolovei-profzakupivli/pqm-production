@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "15cd1b2c61741a6c22f7d618a260501c98faf965",
+  "futureCIParent": "a49eb2157859b26befb54889d9295b7715ba0a33",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-final-current-requirements-f1v2-gate-20261227",
+  "branch": "codex/v332-final-t1-c1-n-completion-20261227",
   "frozenSource": {
     "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1168,7 +1168,7 @@
       "v332_execution.py": "4a6597227c94b0c5d4d7274f3d053bc6b8fd28f7d049131d710430223c08d428"
     },
     "hostFunctions": {
-      "execution": "ba53d1907a4d859dbb25df245801f866997151ebd5ebb518ca04c7d3bf2851ce",
+      "execution": "5685fc5913f948eabd4d89339b404887603dabf3de5e6ad2707fc855bcbe804a",
       "current": "e40beddd776640e618d440d1a75c4fab801a8503e5b59cad372e33bcb98298f3",
       "owned": "220d171256587c6ab4827613e12a535746004fcc5fa050a4ee927ac7091b1bb4",
       "git": "cf98ef0885f27e5dd44834bef4843be5fe87fae8aee89c475a54d9f5521fdee2",
@@ -1176,18 +1176,18 @@
       "prepare_event": "e81fead4a188ec5bef63ad08a91d2c2faad03fd1e47537928ae0c1c3b4bb9509",
       "prepare_stage": "93f4ec1c1c664d8e880c17db3f23807645b2159e843cddbf0d13d39103af8586",
       "preserve_prepare_failure": "a3169238514c8cb3fdba0c28ed7361e0c3a047211eafcf804ae5c7a857f97efc",
-      "materialize": "1ad9f682098a1a2ae3719ec1b3e56a86f7758c595a0974784128a91e2996e498",
+      "materialize": "84cd7fbc2bf59668fdde675c1f17ac20290c8a8837711f9492949d349604e7a3",
       "image": "66af6409300611c0bf54b2dd7898eebefa43387d9ad0c28e17034b4b78e8c483",
-      "required": "b60c2b2f6cf273ef82e53c60c34a859ac9062bfe1189266a86b95e94710dd825",
-      "semantic": "12cba043dba78fdec07b1a22c6cfad10e996ae92470e0926c2d5944d3d3f3f4a",
+      "required": "8254b4315d09efaa502ef649689660765b4b71be9ceda615eaf91d27c0840cc0",
+      "semantic": "e0f6fd217fff959b5e0899c14a07b2cebdc1130b36e21f95ddae66033a56c982",
       "kernel": "170242ea8ee40849f6032e5e669933560167a0774806a0ffaacf0afaf0caeeda",
       "profile": "ac09085044446b4664baab71cbf2c2fcd4cac164c0a8e7c859136a85d48e073d",
       "create_adapter": "0aa1fe449eb09b2e14a013d9a20a4f0c809e8ddae7dd3c6cfa3bee0633966073",
       "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
       "driver": "d46f16e5425b3d5a9160bdaf3365dec1682b2321cae0deea3407fa4cc20f8863",
       "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
-      "phase": "68e33d61b0489809283b8723243a06fe6f30601a42e1854e2fe69e14dc0bc712",
-      "collect": "4ad13d6eb64427244edbf5d166cf4fe9116a9b91216db61dab6f1b950a1a5482",
+      "phase": "73b74720b2d2bbf42a5bfb350901f29a624bcdc631b6e5f211153051a6511db2",
+      "collect": "67fc8702ba52b7a43d88f9989ece517f2292c6acaa393f5867c89cb56d023227",
       "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a"
     }
   },
@@ -1401,5 +1401,20 @@
     "supersededPositionalExecuted": false,
     "noCurrentFailuresTolerated": true,
     "sourceProductValidationSharedAccountingUnchanged": true
+  },
+  "approvedCompletion": {
+    "version": "OWNER_APPROVED_T1_C1_N_V1",
+    "policy": "c1-policy.json",
+    "policySHA256": "c92f295cfd5583bace70f025633304cfab485a13f38812921ff9ee9cec2693b5",
+    "priorRun": 52154168522,
+    "priorArtifact": 17994881096,
+    "priorActual": 358,
+    "freshRequired": 137,
+    "currentRequired": 495,
+    "originalPriorCIStatus": "FAILURE_PRESERVED",
+    "new495FreshClaimed": false,
+    "notice210FullRawRecomputation": false,
+    "freshLinuxT1Blocking": true,
+    "sharedAssertionsAndResourcesUnchanged": true
   }
 }

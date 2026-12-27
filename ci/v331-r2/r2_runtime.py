@@ -91,6 +91,9 @@ def methods(out):
  return addressed(out)
 
 def browser(out):
+ if 'approvedCompletion'in CFG:
+  from c1_runtime import run
+  return run(out)
  from v332_execution import browser as addressed
  return addressed(out, 'browser')
 

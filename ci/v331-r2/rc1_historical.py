@@ -81,6 +81,9 @@ def verify_original_archive(path,source,metadata,run):
   assert e.j('host/ALWAYS.json')['status']=='FAIL'and e.j('PREUPLOAD-VERDICT.json')['status']=='FAIL'and e.j('containers/resource-flow/gate/GATE-RESULT.json')['status']=='FAIL','ORIGINAL_PRIMARY_FAILURE_CHANGED'
  return {'status':'PASS_EXACT_253_REUSE_ELIGIBILITY_ONLY','source':load(H/'contract.json')['frozenSource'],'originalSource':old['frozenSource'],'originalRun':51147142058,'originalArtifact':17587206097,'zipSHA256':cfg['priorEvidence']['zipSHA256'],'verifiedOriginalActual':748,'reuseEligibleActual':253,'currentRequiredActual':495,'components':components,'currentOutcomesImported':0,'originalCIResourceCollectorExportFinal':'FAILURE_UNCHANGED','validationImportProvenance':provenance,'linuxAcceptanceGranted':False}
 def current_receipts(evidence,source,owner,execution):
+ if 'approvedCompletion'in load(H/'contract.json'):
+  from c1_completion import current_union
+  return current_union(Path(evidence).parent,owner,execution)
  from v332_execution import verify_native
  from rc1_accounting import exact
  current_identity(source);root=Path(evidence);actual=[]

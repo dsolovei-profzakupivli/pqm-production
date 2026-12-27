@@ -182,6 +182,9 @@ def image(root):
  assert shutil.disk_usage(root).free>=30*1024**3
  save(root/'evidence/host/IMAGE.json',{'status':'PASS','owner':current(root),'immutableImage':spec['image'],'runtime':spec,'gets':gets,'inspect':info,'builds':0,'registryWrites':0,'historicalOriginPreserved':chosen['originalProof']})
 def required(phase):
+ if phase=='browser'and 'approvedCompletion'in CFG:
+  from c1_completion import T1_ID
+  return [('r2-browser',[T1_ID])]
  if phase=='methods':return [('r2-'+mode+'-'+g,ids) for mode in ('production','sandbox') for g,ids in CFG['methodIDs'].items()]
  return [('r2-'+phase,load(HERE/'phase-ids.json')[phase])]
 
@@ -199,7 +202,13 @@ def semantic(folder,phase=None):
   assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
   if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
    from v332_execution import verify_native
-   verify_native(folder,phase,ROOT/'source')
+   if phase=='browser'and 'approvedCompletion'in CFG:
+    from c1_runtime import verify
+    verify(folder,current(ROOT))
+   else:verify_native(folder,phase,ROOT/'source')
+   if phase in('browser','browser-extra','browser-parent')and 'approvedCompletion'in CFG:
+    from c1_runtime import verify_home
+    verify_home(folder.parent,current(ROOT))
   if phase=='current-oauth':
    from rc1_oauth import verify as verify_oauth
    verify_oauth(folder)
@@ -323,7 +332,12 @@ def driver(root):
 def selfcheck(root):
  d=driver(root);base=root/'evidence/containers';rows=[d.run_container(CFG['image']['image'],base/('selfcheck-'+s),root/'closure','64m','1',s)for s in ('success','fail','kill','oom')];proof={'status':'PASS'if all(x['status']=='PASS'for x in rows)else'FAIL','image':CFG['image']['image'],'results':rows};save(base/'RETENTION-SELF-CHECK.json',proof);d.validate_selfcheck(base,CFG['image']['image']);assert proof['status']=='PASS';save(root/'evidence/PHASE-retention.json',{'status':'PASS','owner':current(root)})
 def phase(root,name):
- owned(root);assert load(root/'evidence/PHASE-retention.json')['status']=='PASS';earlier=CFG['mandatoryPhases'][:CFG['mandatoryPhases'].index(name)]
+ owned(root);assert load(root/'evidence/PHASE-retention.json')['status']=='PASS'
+ phases=CFG['mandatoryPhases']
+ if 'approvedCompletion'in CFG:
+  from c1_completion import require,fresh_phases
+  require(root,current(root),os.environ['R2_EXECUTION_SHA']);phases=fresh_phases()
+ earlier=phases[:phases.index(name)]
  for p in earlier:assert load(root/'evidence'/('PHASE-'+p+'.json'))['status']=='PASS'
  d=driver(root);p=profile(name)
  if name=='resource-browser':
@@ -359,7 +373,15 @@ def collect(root):
   preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
  if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
   preserve_prepare_failure(root,'VALIDATION_DRIVER_UNAVAILABLE');raise RuntimeError('PREPARE_DIAGNOSTICS_PRESERVED_DRIVER_UNAVAILABLE')
- d=driver(root);report=d.collect_existing(root/'evidence/containers');save(root/'evidence/host/ALWAYS.json',report)
+ d=driver(root);report=d.collect_existing(root/'evidence/containers')
+ if 'approvedCompletion'in CFG:
+  try:
+   from c1_completion import require
+   require(root,current(root),os.environ['R2_EXECUTION_SHA'])
+  except BaseException:
+   import traceback
+   report={'status':'FAIL','owner':current(root),'driverCollectionOriginal':report,'c1PriorStatus':'FAIL','traceback':traceback.format_exc(),'primaryOutcomesPreserved':True}
+ save(root/'evidence/host/ALWAYS.json',report)
  errors=[]
  for receipt in(root/'evidence/containers').rglob('EXTERNAL-RESULT.json'):
   state=load(receipt);id=state.get('containerId');name=state.get('container');assert re.fullmatch(r'pqm-v330-v3-[0-9a-f]{16}',name or'')and re.fullmatch('[0-9a-f]{64}',id or'')
@@ -368,7 +390,11 @@ def collect(root):
   NATIVE_RUN(['docker','rm',id],capture_output=True,check=True)
  # Retain original failed native jobs/owned DBs that aborted before the normal
  # phase copy. Byte-identical evidence is linked by path, not copied again.
- if any(not(root/'evidence'/('PHASE-'+p+'.json')).is_file()for p in CFG['mandatoryPhases']):
+ required_phases=CFG['mandatoryPhases']
+ if 'approvedCompletion'in CFG:
+  from c1_completion import fresh_phases
+  required_phases=fresh_phases()
+ if any(not(root/'evidence'/('PHASE-'+p+'.json')).is_file()for p in required_phases):
   index={sha(p):p.relative_to(root/'evidence').as_posix()for p in(root/'evidence').rglob('*')if p.is_file()};links=[]
   for p in(root/'work').rglob('*'):
    if not p.is_file():continue
@@ -527,6 +553,9 @@ def import_prior(root):
  save(root/'evidence/PRIOR-EVIDENCE.json',{'status':'PASS','currentOwner':current(root),'historicalComponentsOnly':True,'priors':proofs,'originalMetadata':observations,'priorZIPRetainedOutsideExportUntilFinal':True})
 
 def validate(root):
+ if 'approvedCompletion'in CFG:
+  from c1_completion import validate
+  return validate(root,sys.modules[__name__])
  verify_preflight_boundary(root)
  owned(root);priors=verify_priors(root);record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['priors']==priors and record['historicalComponentsOnly']is True,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
  platform=load(root/'evidence/PLATFORM-PREFLIGHT.json');assert platform['status']=='PASS'and platform['owner']==current(root),'CURRENT_PLATFORM_PREFLIGHT_REQUIRED'
@@ -555,6 +584,9 @@ def export(root):
  for p in [upload,*upload.iterdir()]:os.chown(p,int(os.environ['UPLOAD_UID']),int(os.environ['UPLOAD_GID']))
  assert error is None,error
 def final(root):
+ if 'approvedCompletion'in CFG:
+  from c1_completion import read
+  read(root,fresh=True)
  assert all(os.environ.get(k)=='success'for k in ('COLLECT_OUTCOME','SEAL_OUTCOME','UPLOAD_OUTCOME')),'CURRENT_COLLECTION_EXPORT_UPLOAD_OUTCOMES'
  observations={};fresh_priors=verify_priors(root,fresh=True,observations=observations);assert fresh_priors==load(root/'evidence/PRIOR-EVIDENCE.json')['priors'],'FRESH_PRIOR_PROOF_UNAVAILABLE_OR_CHANGED'
  verdict=validate(root);receipt=load(root/'export-receipt.json');assert receipt['owner']==current(root)and receipt['status']=='PASS'and receipt['archiveSHA256']==sha(root/'upload/evidence.tar.gz')and receipt['manifestSHA256']==sha(root/'evidence/MANIFEST.json')
@@ -584,4 +616,6 @@ def main():
  elif a.phase=='export':export(root)
  elif a.phase=='final':final(root)
  else:phase(root,a.phase)
-if __name__=='__main__':main()
+if __name__=='__main__':
+ sys.modules.setdefault('r2_host',sys.modules[__name__])
+ main()
