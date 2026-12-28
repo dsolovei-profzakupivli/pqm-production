@@ -1,14 +1,14 @@
 /* Permanent cat and fail-closed loading of the existing seasonal decoration. */
 (()=>{
   const root=document.documentElement;
-  if(root.dataset.pqmEnvironment!=='sandbox'||root.dataset.pqmCatController==='on')return;
+  if(!['sandbox','production'].includes(root.dataset.pqmEnvironment)||root.dataset.pqmCatController==='on')return;
   root.dataset.pqmCatController='on';root.dataset.halloween='off';root.dataset.pqmSeasonalState='off';
   const normal='/assets/pqm-seasonal/pqm-cat-no-hat.webp?sha256=fd3431e6c499bc211317e2350af288506a09f351622012f0bf713dce3b9601b5',hat='/assets/halloween-witch-cat.webp?sha256=62991ef629660918e07247008cbae56a1ebe7ef4a6beb87199d745f86acdb528';
   const key='pqm.halloween.cat.enabled.v1';
   let preferred=true,timer=null,loading=false,ready=false,failed=false,epoch=0,hatEpoch=-1;
   try{preferred=localStorage.getItem(key)!=='0'}catch{/* Ordinary cat is the default. */}
   root.dataset.pqmCat=preferred?'on':'off';
-  const title=document.querySelector('.sandbox-brand-copy strong');
+  const title=document.querySelector('.sandbox-brand-copy strong, .prod-brand-copy strong');
   if(!title)return;
   title.classList.add('halloween-title');title.style.position='relative';
   let cat=title.querySelector('img.halloween-cat');
@@ -48,7 +48,7 @@
     });
   };
   const fail=()=>{failed=true;root.dataset.pqmSeasonalState='failed';epoch++;hatEpoch=-1;ordinary()};
-  const resources={'halloween.css':'/halloween.css?sha256=5e0f623c65ccc9131158d03ba5148918960fd32d6dbfa05f0528e42a29f333c3','halloween_motion.css':'/halloween_motion.css?sha256=ac130bda0afe8f958a41d3a4e0ef3e90867f46f884381f29127506928f2d166b','halloween.js':'/halloween.js?sha256=7c54aa6da57061e941d28e88c446cbfcdbd8b029b73dd7533539d57384d1b3e7','halloween_motion.js':'/halloween_motion.js?sha256=2be4f7cc814674364640a78dcf74f0f9e17770d5ff85534571a26155e4d68612'};
+  const resources={'halloween.css':'/halloween.css?sha256=5e0f623c65ccc9131158d03ba5148918960fd32d6dbfa05f0528e42a29f333c3','halloween_motion.css':'/halloween_motion.css?sha256=ac130bda0afe8f958a41d3a4e0ef3e90867f46f884381f29127506928f2d166b','halloween.js':'/halloween.js?sha256=2ede81a688acc1aed2534ae66d3e29ff60233e76aa7f99d8fac8eaf21999a2dc','halloween_motion.js':'/halloween_motion.js?sha256=2be4f7cc814674364640a78dcf74f0f9e17770d5ff85534571a26155e4d68612'};
   function resource(name,kind){
     return new Promise((resolve,reject)=>{
       if(!allowed())return reject(Error('Season is closed'));

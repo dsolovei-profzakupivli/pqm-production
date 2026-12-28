@@ -1,5 +1,6 @@
 /* Sandbox decoration only. One bounded calendar timer, no API/profile writes. */
 (()=>{
+  if(document.documentElement.dataset.pqmEnvironment!=='sandbox'&&document.documentElement.dataset.pqmCatController!=='on'&&document.querySelector('script[data-pqm-production-winter]'))return;
   if(document.documentElement.dataset.pqmEnvironment==='sandbox'){
     try{if(!globalThis.PqmHalloweenSeason?.state(new Date()).available)return}catch{return}
   }

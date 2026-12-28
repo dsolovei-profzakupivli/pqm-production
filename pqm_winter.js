@@ -1,7 +1,23 @@
 /* PQM winter season and browser-local display preference. */
 (async()=>{
+  const productionEntry=document.currentScript?.hasAttribute('data-pqm-production-winter');
+  if(productionEntry&&document.documentElement.dataset.pqmEnvironment==='sandbox')return;
   if(window.PqmBoot&&!await window.PqmBoot.afterAuthorization())return;
   const root=document.documentElement;
+  if(productionEntry){
+    root.dataset.pqmEnvironment='production';
+    const load=(url,css=false)=>new Promise((resolve,reject)=>{
+      const node=document.createElement(css?'link':'script');node.dataset.pqmOptional='';
+      if(css){node.rel='stylesheet';node.href=url}else node.src=url;
+      node.onload=resolve;node.onerror=reject;document.head.append(node);
+    });
+    try{
+      await load('/pqm_cat.css?sha256=1f3695218a52925484bff20777c77c36928fcef2279e2b0c3f373161d199220d',true);
+      await load('/pqm_cat.js?sha256=47804a0b037d4c64949ab25e7a94f73781adcc141b82646c2faf9e101df108ab');
+      await load('/pqm_cat_eyes.js?sha256=b9d5f4c31a7960ab65ffaae7a8cbdc7dfc54ef285a534fee211d7304d9718e3e');
+    }catch{return}
+  }
+
   // Kyiv uses UTC+02:00 at both boundaries of this season.
   const seasonStart=Date.parse('2026-12-06T00:00:00+02:00');
   const seasonEnd=Date.parse('2027-01-15T00:00:00+02:00');
