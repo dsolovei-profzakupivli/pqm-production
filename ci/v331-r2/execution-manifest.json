@@ -1,5 +1,5 @@
 {
-  "scope": "Final allowed service-only cycle2; external observers private HOME; frozen source/assertions/resources/deadlines unchanged",
+  "scope": "Owner-approved deterministic inventory order binding only; source/assertions/resources/security/deadlines unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -258,8 +258,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 71174,
-      "sha256": "71739b695b1ce6b5dcebbc83e1fdf9b835638b11ce126c08183bc12dcbfb5f4d"
+      "bytes": 71585,
+      "sha256": "6b1d2abe508542feb7d6a67c0e6aeb22b737bde4806ed28eba573b9656953fab"
     },
     {
       "path": "f03-policy.json",
@@ -399,7 +399,7 @@
     {
       "path": "phase-ids.json",
       "bytes": 53113,
-      "sha256": "d080d437bb39317a62b49b0d62c65a5719e48b98bd3de76054e3a7bbdd77af6c"
+      "sha256": "39cae1a054d4b3c0bccabeb4c731552bbbe649c8eae81c33c499280561c0d616"
     },
     {
       "path": "r2_host.py",
@@ -574,7 +574,7 @@
     {
       "path": "v333-lanes.json",
       "bytes": 26282,
-      "sha256": "1ab56fccb2e76c22f6d547ec4048f49ac7611e835e629e4d3f039d2dcffc115a"
+      "sha256": "7f79e97a266228190aaf84aff2940ad8e24c124ddf5ee73d9e011a2693c6bb3d"
     },
     {
       "path": "v333_background.py",
