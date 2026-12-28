@@ -1,0 +1,22 @@
+{
+  "UTCRecorded": "2026-12-28T08:43:26.567945+00:00",
+  "Approved": true,
+  "Decision": "Owner accepted STOP161/161 and approved exact entrypoint path fix",
+  "ProductAS": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+  "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+  "ExecutionOnlyCommitPush": 1,
+  "NativeEntryChainCycles": 1,
+  "RequiredChain": [
+    "shell",
+    "/etc/secrets entry",
+    "startup_verify",
+    "import /app/server",
+    "server.main",
+    "initial registration catch_up=False",
+    "HTTP200"
+  ],
+  "GuardCriteriaChanges": false,
+  "LocalTechnicalCorrectionsAllowed": true,
+  "LiveStagingOrDeploymentReady": false,
+  "NoLiveMutationWithoutNewOwnerReadiness": true
+}

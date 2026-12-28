@@ -1,0 +1,9 @@
+{
+  "Commit": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+  "ApprovedReleaseSHA256": "a6fc8631da66e78aa16fdcbaf95d61203c1993015ea56cca3c4dc29287ab9b17",
+  "OwnerDecisionID": "PQM-V332-PRODUCTION-NORMAL-RESUME-20261228",
+  "BeforeAutomationSHA256": "99f6673ca1d632fbf58573f76922d605953e8c65fde4e139c6f8f0c59d64588e",
+  "TechnicalAcceptanceSHA256": "a76dc81783906ac9872de32d1a786a12bd96d6bc06a26eaf99dd6aa0cde01f3b",
+  "PracticalAcceptanceSHA256": "b33a8e230a51a06c293befa0c655d55cc06036e4bc0b4ee429b68e6d453d4175",
+  "Phase": "NORMAL_OPERATION_APPROVED"
+}

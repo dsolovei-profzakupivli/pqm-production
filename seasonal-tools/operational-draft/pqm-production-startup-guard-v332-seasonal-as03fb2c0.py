@@ -24,6 +24,7 @@ def main():
         assert not sys.argv[1:],'PQM_STOP unknown entry arguments'
         from pqm_prod_ops_v332_seasonal import startup_verify
     startup_verify()
+    sys.path.insert(0,'/app')
     import server
     serve_without_startup_catchup(server)
 

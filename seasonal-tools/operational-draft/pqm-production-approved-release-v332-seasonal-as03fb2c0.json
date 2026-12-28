@@ -1,5 +1,5 @@
 {
-  "Status": "PREPARATION_ONLY_NO_DEPLOYMENT_AUTHORIZATION",
+  "Status": "OWNER_APPROVED_EXACT_UI_ONLY_DEPLOYMENT",
   "Service": "srv-da7vmitg1s2s73fim0p0",
   "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
   "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
@@ -12,7 +12,7 @@
   "LinuxPrimaryReceiptSHA256": "df9f9b52f65fe2a0f5a20637656ee0c9d81338c8e9dd496e65c68e169627a684",
   "IndependentReleaseGOPath": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\PROTOCOL-UA.md",
   "IndependentReleaseGOSHA256": "38f47c27688c455978e89cdb3e627d458fcf69d8c8a49680ccbfcef22e9e2b84",
-  "OwnerDeploymentDecisionID": null,
+  "OwnerDeploymentDecisionID": "PQM-V332-SEASONAL-03FB2C0-20261228",
   "AcceptedProofs": {
     "CoherentBackup": {
       "Status": "PASS",
@@ -154,10 +154,14 @@
     "Status": "OWNER_ACCEPTED_SCOPED_GO"
   },
   "NativeSuccessorSmoke": {
-    "Status": "NOT_RUN",
-    "ReceiptSHA256": null,
+    "Status": "PASS",
     "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
-    "Tree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67"
+    "Tree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+    "ReceiptSHA256": "63302cf5dd44c695fa3a67a5252925d9b8a41a9cd7fc98a889a1393ce6efca5f",
+    "Run": 52253015346,
+    "Attempt": 1,
+    "Artifact": 18032706475,
+    "ArtifactSHA256": "46b3ee64e87e8d63d2305096d9055cf0340026cdb3ce4a10199d83b14a13fbe4"
   },
   "AcceptedNormalReceipt": {
     "Commit": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
@@ -167,5 +171,7 @@
   },
   "HistoricLinuxScope": "LinuxOrdinaryGate=SUCCESS and technical proof fields refer only to original4cbb acceptance. New source requires exact scoped92 + actual native smoke; no fresh full Gate claim.",
   "HistoricRecoveryScope": "Accepted recovery/projection proofs remain historical pre-migration evidence. No assertion that this is a fresh backup or currentRPO0.",
-  "OperationalCutover": "No DB/settings/normal-receipt writes. Three jobs/Google remain enabled; Writer0. Startup registration uses one-shot catch_up=False adapter; ordinary function restored immediately."
+  "OperationalCutover": "No DB/settings/normal-receipt writes. Three jobs/Google remain enabled; Writer0. Startup registration uses one-shot catch_up=False adapter; ordinary function restored immediately.",
+  "OwnerApprovalSHA256": "2f06e3d0df51d2c0d77fd618156e412c7436637923703aa96c030f405da4a1a4",
+  "RemoteIdentitySHA256": "896c47a8b89fe40d29d797fd762c93dc93e8fd90a94f864ed7c085dae9df7324"
 }

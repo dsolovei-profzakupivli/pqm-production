@@ -1,19 +1,19 @@
 {
   "Version": "V33.2 exact seasonal UI successor operational DRAFT",
-  "ExecutionAuthorized": false,
-  "Reason": "Preparation only; separate exact owner decision + actual native smoke + remote identity required",
+  "ExecutionAuthorized": true,
+  "Reason": "Exact conditional owner decision satisfied by actual native smoke and remote product identity",
   "Service": "srv-da7vmitg1s2s73fim0p0",
   "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
   "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
   "Validation42": "52c28d449c3722c5137957ab58431f1f71b401c5",
   "Composite1496": "5d9002ea60836ab584f84cc2647157b7091fe093",
-  "ApprovedReleaseSHA256": "f14d63859c87f48357b71bb09db095d624082987b2d07276ea1a7827bf5446ef",
+  "ApprovedReleaseSHA256": "1a6b541cf81244f54f69e4abc933fe17d3aec3b37c7942f757ae0030a140aa30",
   "ProductManifestSHA256": "ae546566bb5b713eb6adbbb8687ab41b1dcc1d20cd1a8e9c1fb5a08e74ff0d70",
   "OperationalPins": {
     "pqm-production-predeploy-v332-seasonal-as03fb2c0.py": "e233fcd9580668e0478012274de99ceee2a734ea5947b2cf5add38b4d8b12c98",
     "pqm-production-recovery-hold-v332-seasonal-as03fb2c0.py": "0ff7ed3fb06fe835f25ee46cddabbcba1be964e5d2932b16f3b2233cc6322086",
     "pqm-production-start-v332-seasonal-as03fb2c0.sh": "89973ce3bd8272ebe64746f0358861e816edba6435e95992f28aa2aca508458e",
-    "pqm-production-startup-guard-v332-seasonal-as03fb2c0.py": "58d7fcd02ea2fcc9637559364618de1e17eefb52fc5a4d043e0dce4c90a96eaa",
+    "pqm-production-startup-guard-v332-seasonal-as03fb2c0.py": "0a51198cd40d5a3f3d965d2a0918b13494b39e0b9e404f195d1814715f68620a",
     "pqm_prod_ops_v332_seasonal.py": "f5aae5804545d1572d9907cefa5d5f436583ec35e4a985f46eff4b17bb981281"
   },
   "CompileEntrypoints": [
@@ -70,5 +70,6 @@
       "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
       "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
     }
-  }
+  },
+  "EntrypointRepairOwnerApprovalSHA256": "7b888359d7e45a4e6089f8d268855ab8317fb09ca08c8a8d8e339204b5eff125"
 }
