@@ -3,8 +3,6 @@ from datetime import datetime,timezone
 import json,os,time,urllib.request,sqlite3,hashlib,ast
 assert os.name=='posix'and os.getuid()==10001
 assert not os.getenv('PYTHONPATH')and not os.getenv('PYTHONSAFEPATH')
-cmdline=Path('/proc/1/cmdline').read_bytes().split(b'\0');args=[x.decode()for x in cmdline if x]
-assert args==['python','-B','/app/server.py'],args
 until=time.monotonic()+100
 while True:
  try:
@@ -13,6 +11,8 @@ while True:
  except OSError:
   if time.monotonic()>until:raise
   time.sleep(.5)
+cmdline=Path('/proc/1/cmdline').read_bytes().split(b'\0');args=[x.decode()for x in cmdline if x]
+assert args==['python','-B','/app/server.py'],args
 assert health['sync']['scheduler_enabled']and health['sync']['scheduler_running']
 # Observe beyond the stock workers' ten-second startup delay on fresh synthetic data.
 time.sleep(12)
