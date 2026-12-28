@@ -7,13 +7,13 @@
   "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
   "Validation42": "52c28d449c3722c5137957ab58431f1f71b401c5",
   "Composite1496": "5d9002ea60836ab584f84cc2647157b7091fe093",
-  "ApprovedReleaseSHA256": "1a6b541cf81244f54f69e4abc933fe17d3aec3b37c7942f757ae0030a140aa30",
+  "ApprovedReleaseSHA256": "3f751530aebbf53c490e9bbbf75b59ddc4aa2b93055595faf192ebecadb500d8",
   "ProductManifestSHA256": "ae546566bb5b713eb6adbbb8687ab41b1dcc1d20cd1a8e9c1fb5a08e74ff0d70",
   "OperationalPins": {
     "pqm-production-predeploy-v332-seasonal-as03fb2c0.py": "e233fcd9580668e0478012274de99ceee2a734ea5947b2cf5add38b4d8b12c98",
     "pqm-production-recovery-hold-v332-seasonal-as03fb2c0.py": "0ff7ed3fb06fe835f25ee46cddabbcba1be964e5d2932b16f3b2233cc6322086",
-    "pqm-production-start-v332-seasonal-as03fb2c0.sh": "89973ce3bd8272ebe64746f0358861e816edba6435e95992f28aa2aca508458e",
-    "pqm-production-startup-guard-v332-seasonal-as03fb2c0.py": "0a51198cd40d5a3f3d965d2a0918b13494b39e0b9e404f195d1814715f68620a",
+    "pqm-production-start-v332-seasonal-as03fb2c0.sh": "0f60a682fd0c6a9d8d5515977020f15d3d6d3dd56af75204df89cdfbb82f4a13",
+    "pqm-production-startup-guard-v332-seasonal-as03fb2c0.py": "723f9301c36062d9baf29b352730c8dbf8872b88cd3b89f1edeb96c26778c55a",
     "pqm_prod_ops_v332_seasonal.py": "f5aae5804545d1572d9907cefa5d5f436583ec35e4a985f46eff4b17bb981281"
   },
   "CompileEntrypoints": [
@@ -71,5 +71,6 @@
       "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
     }
   },
-  "EntrypointRepairOwnerApprovalSHA256": "7b888359d7e45a4e6089f8d268855ab8317fb09ca08c8a8d8e339204b5eff125"
+  "StockStartupOwnerApprovalSHA256": "2e661ed65515a5b3f352bc31669329c4872348bc8080049a4158ec1f32a040e9",
+  "StartupMode": "FAIL_CLOSED_PRECHECK_THEN_DIRECT_STOCK_SERVER"
 }

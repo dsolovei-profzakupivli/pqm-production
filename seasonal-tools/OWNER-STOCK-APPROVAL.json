@@ -1,0 +1,18 @@
+{
+  "UTCRecorded": "2026-12-28T09:37:21.806305+00:00",
+  "Approved": true,
+  "StockStartupApproved": true,
+  "ProductAS": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+  "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+  "Mechanism": "Separate fail-closed startup_verify then direct /app/server.py",
+  "SchedulerAdapterRemoved": true,
+  "StockCatchUpTrueAccepted": true,
+  "PreviousFalseRequirementReplaced": true,
+  "NativeCyclesAuthorized": 1,
+  "ExecutionOnlyCommitPush": 1,
+  "LiveStagingReady": false,
+  "ProductionMutationAuthorizedNow": false,
+  "ValidateAllSyntheticSchedules": true,
+  "LocalTechnicalCorrectionsAllowed": true,
+  "Failure": "STOP_NO_AUTOMATIC_RETRY"
+}

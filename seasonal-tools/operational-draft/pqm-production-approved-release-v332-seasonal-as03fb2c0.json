@@ -171,7 +171,8 @@
   },
   "HistoricLinuxScope": "LinuxOrdinaryGate=SUCCESS and technical proof fields refer only to original4cbb acceptance. New source requires exact scoped92 + actual native smoke; no fresh full Gate claim.",
   "HistoricRecoveryScope": "Accepted recovery/projection proofs remain historical pre-migration evidence. No assertion that this is a fresh backup or currentRPO0.",
-  "OperationalCutover": "No DB/settings/normal-receipt writes. Three jobs/Google remain enabled; Writer0. Startup registration uses one-shot catch_up=False adapter; ordinary function restored immediately.",
+  "OperationalCutover": "Separate unchanged fail-closed precheck then direct /app/server.py; stock catch_up=True accepted for this release and future startups. Jobs and Google remain enabled; Writer disabled. No forced refresh/backfill/reconciliation.",
   "OwnerApprovalSHA256": "2f06e3d0df51d2c0d77fd618156e412c7436637923703aa96c030f405da4a1a4",
-  "RemoteIdentitySHA256": "896c47a8b89fe40d29d797fd762c93dc93e8fd90a94f864ed7c085dae9df7324"
+  "RemoteIdentitySHA256": "896c47a8b89fe40d29d797fd762c93dc93e8fd90a94f864ed7c085dae9df7324",
+  "StockStartupOwnerApprovalSHA256": "2e661ed65515a5b3f352bc31669329c4872348bc8080049a4158ec1f32a040e9"
 }

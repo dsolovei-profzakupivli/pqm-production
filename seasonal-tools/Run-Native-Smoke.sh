@@ -46,7 +46,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
   --entrypoint python "$toolimage" -u -B /opt/pqm-seasonal-entry/Prepare-Entry-Fixture.py \
   --data /var/data --schema /opt/pqm-seasonal-entry/SCHEMA-ONLY-FIXTURE.json \
   --receipt /opt/pqm-seasonal-entry/NORMAL-RECEIPT.EXACT.json \
-  --udf-source /app/edr_sync_v2.py --ops /etc/secrets --out /evidence/FIXTURE-PASS.json \
+  --udf-source /app/edr_sync_v2.py --scheduler-source /app/scheduler_runtime.py --ops /etc/secrets --out /evidence/FIXTURE-PASS.json \
   2>&1 | tee "$out/fixture.log"
 docker run --detach --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user 10001:10001 \
   --tmpfs /tmp:rw,nosuid,nodev,size=128m,uid=10001,gid=10001 \
