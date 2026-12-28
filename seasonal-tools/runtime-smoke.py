@@ -16,9 +16,16 @@ def one_shot(server):
 def serve(mode):
     assert sys.platform=='linux'and os.getuid()==10001
     assert not os.getenv('RENDER_SERVICE_ID'),'No real Render service identities in synthetic smoke'
-    data=Path('/var/data')/mode;data.mkdir(mode=0o700)
-    os.environ.update(PQM_ENV='web',PQM_SANDBOX='1'if mode=='sandbox'else'0',PQM_SANDBOX_LOCAL_FIXTURE='1',PQM_SAFE_MODE='0',PQM_AUTH_ENABLED='1',PQM_LOCAL_ROLE_IMPERSONATION='0',PQM_RELEASE_SCHEMA_ONLY='1',PQM_DATA_DIR=str(data),PQM_DB_PATH=str(data/'synthetic.sqlite3'),PQM_LOG_DIR=str(data/'logs'),PQM_ENABLE_BROWSER='0',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_SCHEDULER='0',PQM_ENABLE_PROZORRO_SCHEDULER='0',PQM_ENABLE_VIOLATION_SCHEDULER='0',PQM_ENABLE_NAZK_SCHEDULER='0',HOST='127.0.0.1',PORT='18080')
     sys.path.insert(0,str(ROOT))
+    data=(Path('/tmp')/'pqm-seasonal-sandbox' if mode=='sandbox' else Path('/var/data')/mode)
+    data.mkdir(mode=0o700)
+    settings=dict(PQM_ENV='web',PQM_SANDBOX='1'if mode=='sandbox'else'0',PQM_SANDBOX_LOCAL_FIXTURE='1',PQM_SAFE_MODE='0',PQM_AUTH_ENABLED='1',PQM_LOCAL_ROLE_IMPERSONATION='0',PQM_RELEASE_SCHEMA_ONLY='1',PQM_DATA_DIR=str(data),PQM_DB_PATH=str(data/'synthetic.sqlite3'),PQM_LOG_DIR=str(data/'logs'),PQM_ENABLE_BROWSER='0',PQM_ENABLE_GOOGLE='0',PQM_ENABLE_SCHEDULER='0',PQM_ENABLE_PROZORRO_SCHEDULER='0',PQM_ENABLE_VIOLATION_SCHEDULER='0',PQM_ENABLE_NAZK_SCHEDULER='0',HOST='127.0.0.1',PORT='18080')
+    if mode=='sandbox':
+        import sandbox_runtime
+        settings.update(sandbox_runtime.POLICY)
+        settings['PQM_DB_PATH']=str(data/'pqm_sandbox.sqlite3')
+    os.environ.update(settings)
+    if mode=='sandbox':sandbox_runtime.validate_environment()
     import server
     assert server.SANDBOX_MODE==(mode=='sandbox')
     server.init_db();server.init_reference_tables(server.DB_PATH)
