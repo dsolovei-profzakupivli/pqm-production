@@ -1,0 +1,74 @@
+{
+  "Version": "V33.2 exact seasonal UI successor operational DRAFT",
+  "ExecutionAuthorized": false,
+  "Reason": "Preparation only; separate exact owner decision + actual native smoke + remote identity required",
+  "Service": "srv-da7vmitg1s2s73fim0p0",
+  "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+  "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+  "Validation42": "52c28d449c3722c5137957ab58431f1f71b401c5",
+  "Composite1496": "5d9002ea60836ab584f84cc2647157b7091fe093",
+  "ApprovedReleaseSHA256": "f14d63859c87f48357b71bb09db095d624082987b2d07276ea1a7827bf5446ef",
+  "ProductManifestSHA256": "ae546566bb5b713eb6adbbb8687ab41b1dcc1d20cd1a8e9c1fb5a08e74ff0d70",
+  "OperationalPins": {
+    "pqm-production-predeploy-v332-seasonal-as03fb2c0.py": "e233fcd9580668e0478012274de99ceee2a734ea5947b2cf5add38b4d8b12c98",
+    "pqm-production-recovery-hold-v332-seasonal-as03fb2c0.py": "0ff7ed3fb06fe835f25ee46cddabbcba1be964e5d2932b16f3b2233cc6322086",
+    "pqm-production-start-v332-seasonal-as03fb2c0.sh": "89973ce3bd8272ebe64746f0358861e816edba6435e95992f28aa2aca508458e",
+    "pqm-production-startup-guard-v332-seasonal-as03fb2c0.py": "58d7fcd02ea2fcc9637559364618de1e17eefb52fc5a4d043e0dce4c90a96eaa",
+    "pqm_prod_ops_v332_seasonal.py": "f5aae5804545d1572d9907cefa5d5f436583ec35e4a985f46eff4b17bb981281"
+  },
+  "CompileEntrypoints": [
+    "server.py",
+    "nazk_v33.py",
+    "nazk_evidence.py",
+    "nazk_registry_evidence.py",
+    "scheduler_runtime.py",
+    "background_jobs.py",
+    "supplier_identity.py",
+    "edr_sync_v2.py",
+    "google_reader_cycle.py",
+    "google_writer_execution.py",
+    "operational_tasks.py"
+  ],
+  "ProductFilesModified": 0,
+  "ValidationFilesModified": 0,
+  "OrdinaryLinuxGate": "Original4cbb full contract retained only for byte-identical backend/Validation42. New accepted UI-only92 plus exact native successor smoke and explicit owner authorization required.",
+  "Postdeployment": "Short exact source/assets/runtime/one scene smoke, same schema/automation state. No full migration/data/functional suite repeat.",
+  "RecoveryHold": "Prepared owner-triggered offline runtime for coherent recovery only; no activation or restore authorized; liveness200 is not application readiness",
+  "LocalPreparationProofReferences": {
+    "BACKUP-CAPTURE-PASS.json": {
+      "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-maintenance-recovery-proof-resumed-20261227\\BACKUP-CAPTURE-PASS.json",
+      "SHA256": "c745c3b9924c46cbe9944e2fde718c40d4d2cb36f05f3d8490dabe7027c55a7f",
+      "Status": "OWNER_ACCEPTED_ACTUAL_PROOF",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
+      "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
+    },
+    "FULL-RESTORE-PASS.json": {
+      "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-maintenance-recovery-proof-resumed-20261227\\FULL-RESTORE-PASS.json",
+      "SHA256": "c241502f9ee2c4c7f358d8d7f51a98477bf077b529e27289154d3967663a43e6",
+      "Status": "OWNER_ACCEPTED_ACTUAL_PROOF",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
+      "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
+    },
+    "CONFIG-RESTORE-PASS.json": {
+      "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-maintenance-recovery-proof-resumed-20261227\\CONFIG-RESTORE-PASS.json",
+      "SHA256": "fb1e9ee1033e99ec2fa38dfe08bad8459a3d552f6114e1e788aff343ae4bb756",
+      "Status": "OWNER_ACCEPTED_ACTUAL_PROOF",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
+      "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
+    },
+    "PROJECTIONS-EXECUTION-PASS.json": {
+      "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-maintenance-recovery-proof-resumed-20261227\\PROJECTIONS-EXECUTION-PASS.json",
+      "SHA256": "11da6f9d6daf44549d5ea9884b35a6cc006183cb6055d75ede5c6ad297029bee",
+      "Status": "OWNER_ACCEPTED_ACTUAL_PROOF",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
+      "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
+    },
+    "ACTUAL-ALLOWLIST-REVIEW-PASS.json": {
+      "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-maintenance-recovery-proof-resumed-20261227\\ACTUAL-ALLOWLIST-REVIEW-PASS.json",
+      "SHA256": "e618fd67943e4febe4f3b11b16cb2ca5645def69fd160afd9f34dd98d1c3b04a",
+      "Status": "OWNER_ACCEPTED_ACTUAL_PROOF",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md",
+      "OwnerDecisionSHA256": "192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+ARG PRODUCT_IMAGE
+FROM ${PRODUCT_IMAGE}
+USER root
+# Application dependencies/source remain those of the exact stock product image.
+# Browser is execution tooling only, outside /app and outside Product1454.
+RUN pip install --no-cache-dir playwright==1.56.0 \
+    && python -m playwright install --with-deps chromium \
+    && chmod -R a+rX /root/.cache/ms-playwright \
+    && cp -a /root/.cache/ms-playwright /opt/pqm-smoke-browsers
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pqm-smoke-browsers \
+    PYTHONDONTWRITEBYTECODE=1 \
+    HOME=/tmp/pqm-smoke-home
+COPY runtime-smoke.py SUCCESSOR-PRODUCT1454.json /opt/pqm-seasonal-smoke/
+COPY operational-draft/ /opt/pqm-seasonal-smoke/operational-draft/
+USER 10001:10001

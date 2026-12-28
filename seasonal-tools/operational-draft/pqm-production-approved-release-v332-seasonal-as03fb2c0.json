@@ -1,0 +1,171 @@
+{
+  "Status": "PREPARATION_ONLY_NO_DEPLOYMENT_AUTHORIZATION",
+  "Service": "srv-da7vmitg1s2s73fim0p0",
+  "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+  "ProductTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+  "Validation42": "52c28d449c3722c5137957ab58431f1f71b401c5",
+  "Composite1496": "5d9002ea60836ab584f84cc2647157b7091fe093",
+  "RenderDiskID": "dsk-da7vmitg1s2s73fim1cg",
+  "LinuxOrdinaryGate": "SUCCESS",
+  "FullMandatoryContractAccepted": true,
+  "LinuxPrimaryReceiptPath": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\evidence\\authenticated\\SUMMARY.json",
+  "LinuxPrimaryReceiptSHA256": "df9f9b52f65fe2a0f5a20637656ee0c9d81338c8e9dd496e65c68e169627a684",
+  "IndependentReleaseGOPath": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\PROTOCOL-UA.md",
+  "IndependentReleaseGOSHA256": "38f47c27688c455978e89cdb3e627d458fcf69d8c8a49680ccbfcef22e9e2b84",
+  "OwnerDeploymentDecisionID": null,
+  "AcceptedProofs": {
+    "CoherentBackup": {
+      "Status": "PASS",
+      "ManifestSHA256": "33fe8478296e123b97cd7510cf215b720c7cbfa55315311d188bdde346a9c2b0",
+      "OwnerDecisionID": "accepted-owner-record:192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md"
+    },
+    "ActualIsolatedRestore": {
+      "Status": "PASS",
+      "ManifestSHA256": "33fe8478296e123b97cd7510cf215b720c7cbfa55315311d188bdde346a9c2b0",
+      "OwnerDecisionID": "accepted-owner-record:192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md"
+    },
+    "OldReaderCompatibility": {
+      "Status": "PASS",
+      "ManifestSHA256": "33fe8478296e123b97cd7510cf215b720c7cbfa55315311d188bdde346a9c2b0",
+      "OwnerDecisionID": "accepted-owner-record:192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md"
+    },
+    "StartupProjection": {
+      "Status": "PASS",
+      "ManifestSHA256": "33fe8478296e123b97cd7510cf215b720c7cbfa55315311d188bdde346a9c2b0",
+      "OwnerDecisionID": "accepted-owner-record:192154fb2023a8634ee1b5368e481ae838c28b20cdefdbf512a0ae820ca2d8eb",
+      "OwnerDecisionPath": "D:\\AI\\Codex\\Projects\\pqm-v332-production-recovery-acceptance-20261227\\OWNER-DECISION-UA.md"
+    },
+    "OperationalPackageAcceptance": {
+      "Status": "PASS",
+      "ManifestSHA256": "aa365eee74c4b7f33b765f3d14470296097bc55d56849d4b19e9f97897fe1f91",
+      "OwnerDecisionID": "PQM-V332-PRODUCTION-4CBB-20261228"
+    }
+  },
+  "ProjectionBeforeSchemaSHA256": "d1c282325322d9276f2ed69d2c5ea73a08da303ff7f663525a2d309eac1a4ea6",
+  "ProjectionAfterSchemaSHA256": "544c7098a1f6a7692251f74ac646a57ee0033f45865b589d5a050f488affc06e",
+  "InitialJobs": {
+    "nazk_registry": 1,
+    "prozorro": 1,
+    "violation_reports": 1
+  },
+  "InitialRuntimeFeatures": {
+    "google_integration": 1
+  },
+  "InitialEnvironment": {
+    "PQM_DISABLE_BACKGROUND_JOBS": null,
+    "PQM_ENABLE_SCHEDULER": "0",
+    "PQM_ENABLE_PROZORRO_SCHEDULER": "0",
+    "PQM_ENABLE_VIOLATION_SCHEDULER": "0",
+    "PQM_ENABLE_NAZK_SCHEDULER": "0",
+    "PQM_ENABLE_GOOGLE": "0"
+  },
+  "BeforeAutomationSHA256": "99f6673ca1d632fbf58573f76922d605953e8c65fde4e139c6f8f0c59d64588e",
+  "Scope": "Owner-approved exact Product AS retained; subsequent normal-resume phase only under PQM-V332-PRODUCTION-NORMAL-RESUME-20261228. One existing exact4cbb build configuration application; initialpaused bootstrap; normal UI3jobs +Google enable catch_upFalse; Writerdisabled. No arbitrary runtime startup/reconciliation/forcedrefresh/backfill. Future ordinary restarts keep accepted product behavior.",
+  "TechnicalReleaseEvidence": {
+    "UTC": "2026-12-27T22:58:17.633674+00:00",
+    "Status": "PASS_ACCEPTED_TECHNICAL_RELEASE_BINDING_NOT_DEPLOYMENT_AUTHORIZATION",
+    "ProductAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502",
+    "CICommitNotDeploymentTarget": "04cf28b08594802aeb4947352b7e25c917ba93bc",
+    "Run": 52180283151,
+    "Attempt": 1,
+    "Artifact": 18002809862,
+    "ZIPBytes": 12612191,
+    "ZIPSHA256": "c0d808ac1d1cbad6404c70cca625f844f9f534b08d603459af20d26922327570",
+    "CanonicalMembers175Verified": true,
+    "OriginalCollectorExportUploadFinal": "PASS_PER_ACCEPTED_ORIGINAL_CHAIN",
+    "FullIndependentRemoteReadback": "PASS",
+    "FullMandatoryContractAccepted": true,
+    "Mandatory35": 35,
+    "Informational2": 2,
+    "Current495PriorActual": 495,
+    "FreshThisRun495": 0,
+    "InformationalSQLNazkFAILRetained": true,
+    "R1R7": "NOT_VERIFIED_OWNER_ACCEPTED_PRIOR_CI_SCOPE_NOT_AUTOMATICALLY_PRODUCTION_PASS",
+    "References": [
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\MANIFEST.json",
+        "Bytes": 31966,
+        "SHA256": "3c37f423bd04f7479487a93ecb29cbda9bc0733b1c024b76e2e3efb07fa10ce5"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\SEAL.json",
+        "Bytes": 572,
+        "SHA256": "cc0654e529ecec16497a38a306abe54110915809ae7ac5031d07fc720e85a245"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\PROTOCOL-UA.md",
+        "Bytes": 10194,
+        "SHA256": "38f47c27688c455978e89cdb3e627d458fcf69d8c8a49680ccbfcef22e9e2b84"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\HANDOVER-UA.md",
+        "Bytes": 4455,
+        "SHA256": "eebc3392e0978d316689694dbeff80567edee00c44c839850d535decc4c1f430"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\evidence\\authenticated\\SUMMARY.json",
+        "Bytes": 580595,
+        "SHA256": "df9f9b52f65fe2a0f5a20637656ee0c9d81338c8e9dd496e65c68e169627a684"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\evidence\\authenticated\\REMOTE-READBACK.json",
+        "Bytes": 833956,
+        "SHA256": "269baf36e776aabb8f7a89dbe7319a013a1e751806d6ceef903378590392ad94"
+      },
+      {
+        "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-final-h02-c2-completion-operation-20261227\\evidence\\authenticated\\ACTUAL-SCOPE-READBACK.json",
+        "Bytes": 2041299,
+        "SHA256": "690da25b2c44bf6ba53b067dd7a614bd3b35fab9f268c8e639ad999aca005925"
+      }
+    ],
+    "DeploymentAuthorized": false
+  },
+  "Q6RecoveryRelevance": {
+    "BoundaryUTC": "2026-12-27T20:52:37.151234+00:00",
+    "ManifestSHA256": "02d12b06b4880c40697a665b2183ce7324f6a3d51146839bcbc12ffc92a34a62",
+    "ConditionalOnContinuingControl": true
+  },
+  "NormalResumeTechnicalAcceptance": {
+    "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-q6-direct-deployment-resumed-20261228\\TECHNICAL-ACCEPTANCE-PASS.json",
+    "SHA256": "a76dc81783906ac9872de32d1a786a12bd96d6bc06a26eaf99dd6aa0cde01f3b",
+    "Result": "OWNER_ACCEPTED_ACTUAL_TECHNICAL_PASS"
+  },
+  "NormalResumePracticalAcceptance": {
+    "Path": "D:\\AI\\Codex\\Projects\\pqm-v332-production-operational-acceptance-resume-20261228\\PRACTICAL-ACCEPTANCE-RECEIPT.json",
+    "SHA256": "b33a8e230a51a06c293befa0c655d55cc06036e4bc0b4ee429b68e6d453d4175",
+    "Result": "OWNER_READONLY_PRACTICAL_PASS"
+  },
+  "NormalResumeScope": "One existing exact4cbb build configuration application; initialpaused bootstrap; normal UI3jobs +Google enable catch_upFalse; Writerdisabled. No arbitrary runtime startup/reconciliation/forcedrefresh/backfill. Future ordinary restarts keep accepted product behavior.",
+  "OwnerNormalResumeDecisionID": "PQM-V332-PRODUCTION-NORMAL-RESUME-20261228",
+  "NormalResumeAuthorization": "Owner approved exact subject 429ec6cbe41668356ea2ecb17c644dddd3df10730879e6f494b68996caac85b9",
+  "BaseAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+  "ReleaseScope": "UI_ONLY_SEASONAL_SUCCESSOR",
+  "IndependentSeasonalAcceptance": {
+    "ManifestSHA256": "a6e11e493f3b4846971170cc35030234f3b2458cb21ff4a7fdb1c06c099d46ac",
+    "Members": 92,
+    "AcceptedTree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67",
+    "PatchSHA256": "745db70eaa2de496a9da3d5da907eb1bab460f2d822d89e55d50c8e39092394b",
+    "Status": "OWNER_ACCEPTED_SCOPED_GO"
+  },
+  "NativeSuccessorSmoke": {
+    "Status": "NOT_RUN",
+    "ReceiptSHA256": null,
+    "Commit": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+    "Tree": "5d32b26ccfa17ead00ec96694e58ef0f0ff99c67"
+  },
+  "AcceptedNormalReceipt": {
+    "Commit": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+    "ApprovedReleaseSHA256": "a6fc8631da66e78aa16fdcbaf95d61203c1993015ea56cca3c4dc29287ab9b17",
+    "SHA256": "9c9e70982c7f83ec0261e834b9f3a9f7848d104bb3084d769c2077946debb503",
+    "OwnerDecisionID": "PQM-V332-PRODUCTION-NORMAL-RESUME-20261228"
+  },
+  "HistoricLinuxScope": "LinuxOrdinaryGate=SUCCESS and technical proof fields refer only to original4cbb acceptance. New source requires exact scoped92 + actual native smoke; no fresh full Gate claim.",
+  "HistoricRecoveryScope": "Accepted recovery/projection proofs remain historical pre-migration evidence. No assertion that this is a fresh backup or currentRPO0.",
+  "OperationalCutover": "No DB/settings/normal-receipt writes. Three jobs/Google remain enabled; Writer0. Startup registration uses one-shot catch_up=False adapter; ordinary function restored immediately."
+}

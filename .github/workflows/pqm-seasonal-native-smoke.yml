@@ -1,0 +1,56 @@
+{
+  "name": "PQM exact seasonal native smoke",
+  "on": {
+    "push": {
+      "branches": [
+        "codex/v332-seasonal-smoke-20261228"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pqm-seasonal-native-20261228",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "native-smoke": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "path": "tooling",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "path": "product",
+            "ref": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+            "persist-credentials": false,
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Exact targeted native smoke only",
+          "shell": "bash",
+          "run": "set -euo pipefail\nmkdir evidence\nbash tooling/seasonal-tools/Run-Native-Smoke.sh product tooling/seasonal-tools evidence\n"
+        },
+        {
+          "name": "Preserve primary outcomes including failure",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "seasonal-native-${{ github.run_id }}",
+            "path": "evidence/",
+            "if-no-files-found": "error"
+          }
+        }
+      ]
+    }
+  }
+}
