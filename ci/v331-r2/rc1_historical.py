@@ -60,6 +60,8 @@ def verify_archive(path,source,metadata,run):
  root=Path(source).parent;verify_native(root/'evidence/containers/startup/gate','startup',source)
  startup=read(root/'evidence/PHASE-startup.json');assert startup['status']=='PASS'and startup['owner']==read(root/'OWNER.json'),'V333_FRESH_STARTUP_REQUIRED'
  result.update(reuseEligibleActual=17,currentHistoricalConfirmationActual=236,historicalRequiredActual=253,currentRequiredActual=495,Reader56ExecutedOnce=True,historicalPartitionUnchanged=True)
+ result['originalArchiveComponents']=result['components']
+ result['components']=[dict(row,creditedPriorActual=17 if row['phase']=='path-guards'else 0,currentConfirmationRequired={'methods':222,'akvatinta':6,'interruption':6,'startup':2}.get(row['phase'],0),reuseCount=17 if row['phase']=='path-guards'else 0)for row in result['originalArchiveComponents']]
  return result
 def verify_original_archive(path,source,metadata,run):
  """Original positive component readback only. Does not attest current product.

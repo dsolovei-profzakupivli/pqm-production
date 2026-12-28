@@ -203,6 +203,10 @@ def semantic(folder,phase=None):
   if phase in ('v333-background','v333-contracts'):
    from v333_verify import verify_background,verify_contracts
    (verify_background if phase=='v333-background'else verify_contracts)(folder,current(ROOT))
+  if phase=='browser':
+   from v333_t1 import verify as verify_t1
+   ident=load(HERE/'source-identity.json');hashes={r['path']:r['sha256']for r in ident['productEntries']+ident['validationEntries']}
+   verify_t1(folder,current(ROOT),hashes,binding['source'])
   if phase=='current-oauth':
    from rc1_oauth import verify as verify_oauth
    verify_oauth(folder)

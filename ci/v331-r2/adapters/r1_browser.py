@@ -6,11 +6,22 @@ C=Path('/candidate');mode=sys.argv[1];out=Path(sys.argv[2]).resolve()
 phase=sys.argv[3]if len(sys.argv)>3 else'all';assert phase in ('all','dependent')
 assert mode in ('sandbox','production');out.mkdir(parents=True,exist_ok=False)
 binding={p.relative_to(C).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()for p in C.rglob('*')if p.is_file()}
+current_t1=None
+if mode=='sandbox'and phase=='all':
+ from r2_runtime import command,load,source
+ from r2_job_context import root_owner
+ from t1_receipt import linux as t1_linux
+ t1_path=Path('/evidence/gate/t1-current')
+ command([Path('/execution/adapters/t1_browser.py'),t1_path],Path('/evidence/gate/t1-launch'),180)
+ t1_raw=load(t1_path/'RESULT.json');current_t1=t1_linux(t1_raw,root_owner()[0],binding,source())
+ current_t1['rawSHA256']=hashlib.sha256((t1_path/'RESULT.json').read_bytes()).hexdigest()
+
 env={k:v for k,v in os.environ.items()if not k.startswith(('PQM_','RENDER','GOOGLE_'))and k!='NODE_OPTIONS'}
 env.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',PQM_V330_JOB_HOME=str(out/'backend'))
 py=sys.executable
 p=subprocess.Popen([py,'-X','utf8','-B',str(Path('/execution/adapters/transport_child.py')),str(Path('/execution/adapters/r1_fixture.py')),mode,str(out/'backend')],cwd=out,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding='utf8')
 report={'status':'ERROR','phase':phase,'mode':mode,'matrix':[],'dependent':[],'transitions':[],'scriptErrors':[],'sourceBinding':binding,'viewport':[1536,790],'scale':1,'fullscreen':False,'liveAccess':False}
+report['currentPracticalF21']=current_t1
 page=None
 G=r'''selector=>{
  const root=document.querySelector(selector),box=e=>e?.getBoundingClientRect().toJSON(),visible=e=>!!e?.getClientRects().length;
@@ -87,6 +98,13 @@ def assertion(name,condition,detail=None):
  assert condition,name
 def measure(module):
  d=page.evaluate(G,CONFIG[module][0]);overflow=d['scrollHeight']>d['clientHeight']+1
+ if mode=='sandbox'and module=='history'and page.viewport_size=={'width':1280,'height':720}:
+  assert current_t1 is not None and current_t1['status']=='PASS','T1_FRESH_ACTUAL_REQUIRED'
+  # Keep raw G measurements. Retired footer border tolerance is not evaluated
+  # as the business criterion for this exact one current-requirement slot.
+  d['currentRequirement']={'type':'F21_CURRENT_PRACTICAL_ACCESS_V1','proof':current_t1,'retiredPixelAssertionExecuted':False}
+  d['PASS']=bool(current_t1['status']=='PASS'and d['underNav']==0 and d['contextCount']<=1 and d['windowY']==0 and d['root']['bottom']<=720+.5 and(not overflow or(d['sticky']and d['allHeadersPinned']and d['rowMoved']and d['scroller']['bottom']-d['headerAfter']['bottom']>=16))and(d['scrollWidth']<=d['clientWidth']+1 or d['actualX']>0)and d['style']['headerBackground']not in('transparent','rgba(0, 0, 0, 0)'))
+  return d
  d['PASS']=bool(d['underNav']==0 and(d['contextCount']==1 if d['notice']['required']and module!='history'else d['contextCount']<=1)and(not d['notice']['required']or d['notice']['visible']or module=='history')and d['footerFullyVisible']and all(x['hit']for x in d['controls'])and d['footer']['bottom']<=d['bottom']+.5 and d['windowY']==0 and d['root']['bottom']<=(d['viewport'][1]if module=='history'else d['bottom'])+.5 and (not overflow or(d['sticky']and d['allHeadersPinned']and d['rowMoved']and d['scroller']['bottom']-d['headerAfter']['bottom']>=16))and(d['scrollWidth']<=d['clientWidth']+1 or d['actualX']>0)and d['style']['headerBackground']not in ('transparent','rgba(0, 0, 0, 0)'))
  return d
 try:

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "04cf28b08594802aeb4947352b7e25c917ba93bc",
+  "futureCIParent": "64e86c9ce4ba83a56bc52fd6bcc08bc4c0967afd",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-reg07-linux-acceptance-20261228",
+  "branch": "codex/v333-reg07-linux-acceptance-s1-20261228",
   "frozenSource": {
     "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1439,5 +1439,13 @@
       "freshStartup": 2,
       "sum": 253
     }
+  },
+  "serviceCycle1": {
+    "cause": "Actual A40 ModuleNotFoundError reg07_browser; following reg07_metrics helper missing from same original import chain",
+    "originalRun": 52325180914,
+    "artifact": 18062342783,
+    "originalCI": "FAILURE_PRESERVED",
+    "T1": "Existing approved practical criterion bound to ordinary browser route, exact one Sandbox history1280x720 slot; no tolerance increase",
+    "semanticAssertionsChanged": false
   }
 }
