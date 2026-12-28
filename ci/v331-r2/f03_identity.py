@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path,PurePosixPath
 import hashlib,json
 F03='__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates'
-TREES={'productTree':'119cc0da184b7dfb45b97dcfaf2ae975583d0e5e','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'b4aea239eb84221d3986c3f04600c0b43d990502'}
+TREES={'productTree':'8f705863ed48ce97c79c456638a36d9c3c747d05','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'fde8f8ff9b4781a81a5132c0a3239b7b00081c1c'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def verify_identity(bundle,*,mode,test_sha256):
  assert mode in('production','sandbox')and bundle['binding']['mode']==mode and bundle['binding']['version']=='final','MODE_OR_SOURCE_VERSION'
@@ -164,7 +164,7 @@ def verify_methods(gate,proof,owner,*,path_context=None):
  gate=Path(gate);path_context=host_context(gate,owner)if path_context is None else path_context;plan=load(gate/'PLAN.json');report=load(gate/'GATE-RESULT.json');manifest=load(gate/'ARTIFACTS.json');groups=proof['groups'];counts=Counter();extra=[]
  assert report['status']=='PASS'and report['sourceUnchanged']is True and manifest['complete']is True,'AMENDED_METHODS_NOT_COMPLETE'
  assert [(j['name'],j['expected'])for j in plan['jobs']]==[(j['name'],j['ids'])for j in proof['confirmationIDs']['methods']]
- assert len(report['jobs'])==len(plan['jobs'])==len(groups)==16
+ assert len(report['jobs'])==len(plan['jobs'])==len(groups)==18
  for group,want,row in zip(groups,plan['jobs'],report['jobs']):
   name=group['mode']+'-'+group['group'];target=gate/'native'/name;original=load(target/'results.json');process=load(gate/'launch'/name/'PROCESS.json');expected_kind='f03-current-v2'if group['group']=='current'else'unittest'
   assert row['name']==want['name']=='r2-'+name and row['expected']==want['expected']==group['requiredIDs']and row['kind']==want['kind']==expected_kind and row['status']=='PASS'and type(row['exitCode'])is int and row['exitCode']==0
@@ -175,8 +175,8 @@ def verify_methods(gate,proof,owner,*,path_context=None):
    actual(original,group['requiredIDs'],process['exitCode']);assert load(gate/want['relativeResult'])==original
    own=load(target/'OWNER.json');clean=load(target/'CLEANUP.json');assert own['synthetic']is True and own['runtimeRemoved']is True and own['source']=='/candidate'and clean['status']=='PASS'and clean['runtimeRemoved']is True and not clean['primaryFailure']
   counts.update(r['status']for r in original['outcomes'])
- assert sum(counts.values())==166 and counts==Counter({'PASS':166})and extra==proof['F1']['identityConfirmationIDs']
+ assert sum(counts.values())==222 and counts==Counter({'PASS':222})and extra==proof['F1']['identityConfirmationIDs']
  rows=manifest['files'];current=inventory(gate);assert {r['path']for r in rows}=={r['path']for r in current}and len(rows)==len(current),'EXACT_ARTIFACT_INVENTORY'
  for r in rows:
   p=(gate/r['path']).resolve();assert p.is_relative_to(gate.resolve())and p.is_file()and not p.is_symlink()and p.stat().st_size==r['bytes']and file_sha(p)==r['sha256'],'ARTIFACT_BYTES_UNCHANGED'
- return {'status':'PASS','jobs':16,'files':len(rows),'applicableMethods':166,'unchangedOriginalPASS':164,'currentF03PASS':2,'currentCounts':dict(counts),'retiredPositionalPredicates':'2_NOT_EXECUTED_SUPERSEDED','identityConfirmationIDs':extra,'identityConfirmations':2,'historicalOriginalFAILReclassified':False}
+ return {'status':'PASS','jobs':18,'files':len(rows),'applicableMethods':222,'unchangedOriginalPASS':220,'currentF03PASS':2,'currentCounts':dict(counts),'retiredPositionalPredicates':'2_NOT_EXECUTED_SUPERSEDED','identityConfirmationIDs':extra,'identityConfirmations':2,'historicalOriginalFAILReclassified':False}

@@ -3,9 +3,9 @@
   "status": "OWNER_APPROVED_CURRENT_REQUIREMENTS_F1V2_B0",
   "ownerBusinessDecision": "Response array position is not normative; source_id1 and specific record binding remain mandatory",
   "frozenSource": {
-    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
   },
   "productAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
   "F1": {
@@ -18,15 +18,15 @@
     "originalTestFileSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
     "originalMethodASTSHA256": "4570fee1270f2f6f2c2a574594561275ab20df1c191be455beb100156d030819",
     "activatedSourceOnly": {
-      "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-      "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
     },
     "rawOriginalAssertionsExecuted": false,
     "rawOriginalOutcomePreserved": true,
     "rawChildExitPreserved": true,
-    "fullHistoricalScope": 178,
-    "methodInstances": 166,
+    "fullHistoricalScope": 234,
+    "methodInstances": 222,
     "akvatinta": 6,
     "interruption": 6,
     "extraIdentityConfirmations": 2,
@@ -40,7 +40,7 @@
         "FAIL": 2
       },
       "currentExpected": {
-        "unchangedOriginalPASS": 176,
+        "unchangedOriginalPASS": 232,
         "currentF03PASS": 2,
         "supersededPositionalNOT_RUN": 2
       }
@@ -92,7 +92,8 @@
       "retiredPositionalExecuted": false
     },
     "currentTreatmentRequired": true,
-    "rawOriginalOutcomePreservedMeaning": "Previous original FAIL/child exit1 evidence retained; new current suite is not original positional PASS"
+    "rawOriginalOutcomePreservedMeaning": "Previous original FAIL/child exit1 evidence retained; new current suite is not original positional PASS",
+    "sourceApplicabilityAmendment": "OWNER_APPROVED_EXACT_V333_SOURCE_ONLY"
   },
   "B0": {
     "name": "CLOSED_BACKGROUND_SCOPE_HANDOFF_ONLY",
@@ -122,7 +123,8 @@
       "Current495/RC1/resource/browser/native249/retention continuation"
     ],
     "ordinaryCurrentPhasesRemainActualInNewRun": true,
-    "activeSameRunBackgroundGuardCurrentlyAcceptsPriorOwner": false
+    "activeSameRunBackgroundGuardCurrentlyAcceptsPriorOwner": false,
+    "usedInThisV333Execution": false
   },
   "activeGuardsRemainUnchanged": true,
   "activationRequiresSeparateOwnerAmendmentApproval": false,

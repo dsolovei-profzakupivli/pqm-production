@@ -10,21 +10,15 @@ def exact(d,ids,code):
  from validation.v330_gate_accounting_v3 import actual
  return actual(d,ids,code)
 def require(root,owner,execution):
- from r2_host import initialize_validation,CFG
+ from r2_host import initialize_validation
  initialize_validation(root)
- if 'approvedC2'in CFG:
-  from c2_completion import require
-  return require(root,owner,execution)
- if 'approvedCompletion'in CFG:
-  from c1_completion import require
-  return require(root,owner,execution)
  root=Path(root);p=load(H/'final-historical-proof.json');r=load(root/'evidence/FINAL-PRECONDITIONS.json')
  assert r['owner']==owner and r['executionSHA256']==execution and r['proofSHA256']==sha(H/'final-historical-proof.json'),'PRECONDITION_BINDING'
  assert r['status']=='PASS' and r['ordinaryGateAuthorized']is True and r['historical253RelabeledCurrent']is False
  assert len(r['confirmations'])==3
  background=load(root/'evidence/BACKGROUND-POSITIVE.json')
  assert sha(root/'evidence/BACKGROUND-POSITIVE.json')==r['backgroundProofSHA256']
- from background_closed import read as closed_background
+ from v333_background import read as closed_background
  assert closed_background(root)==background,'B0_ACCEPTED_SCOPE_READBACK'
  from f03_identity import verify_methods
  fresh_methods=verify_methods(root/'evidence/containers/methods/gate',p,owner)
@@ -41,6 +35,9 @@ def require(root,owner,execution):
   binding=load(folder/'gate/BINDING.json');assert binding['owner']==owner and binding['executionSHA256']==execution and binding['source']==r['source']
   for entry in r['confirmations'][phase]['files']:
    f=folder/entry['path'];assert f.is_file()and sha(f)==entry['sha256'],'CURRENT_PRECONDITION_BYTES'
+ from v332_execution import verify_native
+ verify_native(root/'evidence/containers/startup/gate','startup',root/'source')
+ startup=load(root/'evidence/PHASE-startup.json');assert startup['status']=='PASS'and startup['owner']==owner,'V333_CURRENT_STARTUP_REQUIRED'
  assert p['trees']==owner['source']
  return r
 def verify(folder,S):
@@ -48,7 +45,7 @@ def verify(folder,S):
  folder=Path(folder);folder=folder.parent if folder.name=='gate' else folder
  phase=folder.name;p=load(H/'final-historical-proof.json');want=p['confirmationIDs'][phase]
  gate=folder/'gate';b=load(gate/'BINDING.json');owner=S.current(S.ROOT)
- assert b['owner']==owner and b['executionSHA256']==os.environ['R2_EXECUTION_SHA'] and b['source']==S.CFG['frozenSource']|{'files':1496,'identitySHA256':S.CFG['sourceIdentitySHA256']}
+ assert b['owner']==owner and b['executionSHA256']==os.environ['R2_EXECUTION_SHA'] and b['source']==S.CFG['frozenSource']|{'files':1503,'identitySHA256':S.CFG['sourceIdentitySHA256']}
  assert load(gate/'SOURCE-PRE.json')==load(gate/'SOURCE-POST.json')==b['source']
  plan=load(gate/'PLAN.json');assert plan['phase']==phase and plan['preconditionProofSHA256']==sha(H/'final-historical-proof.json')
  assert [(r['name'],r['expected'])for r in plan['jobs']]==[(r['name'],r['ids'])for r in want]
@@ -76,7 +73,7 @@ def run(root):
  S.execution(os.environ['R2_EXECUTION_SHA'])
  root=Path(root);S.owned(root);assert load(root/'evidence/host/IMAGE.json')['status']=='PASS'
  assert load(root/'evidence/PHASE-retention.json')['status']=='PASS'
- from background_closed import read as closed_background
+ from v333_background import read as closed_background
  closed_background(root,fetch=True)
  d=S.driver(root);oldcreate=S.create_adapter
  def create(args,phase,folder):

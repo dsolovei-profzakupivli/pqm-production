@@ -50,7 +50,7 @@ def joint_business_proof(browser,mode,out,source,source_binding):
  assert result['backendExit']==0,'DOM3_PROOF_BACKEND_CLEANUP'
  return result
 LABEL='Покрито належним доказом цієї фізичної особи'
-SOURCE={'productTree':'119cc0da184b7dfb45b97dcfaf2ae975583d0e5e','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'b4aea239eb84221d3986c3f04600c0b43d990502'}
+SOURCE={'productTree':'8f705863ed48ce97c79c456638a36d9c3c747d05','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'fde8f8ff9b4781a81a5132c0a3239b7b00081c1c'}
 def created_document_binding(page,ctx,url,ready,out,source,response,theme,report):
  payload=response.request.post_data_json;assert response.status==200 and payload['incoming_number']=='OWN-'+theme,'CREATED_DOCUMENT_REQUEST'
  matches=[r for r in response.json()['responses']if r['incoming_number']==payload['incoming_number']and r['reference_url']==payload['reference_url']];assert len(matches)==1,'CREATED_DOCUMENT_EXACT_RESPONSE'

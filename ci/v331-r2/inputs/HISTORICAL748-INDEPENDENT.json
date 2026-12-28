@@ -1,9 +1,9 @@
 {
   "status": "CONDITIONAL_FINAL_REVIEW_NOT_CURRENT_IMPORT",
   "trees": {
-    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
   },
   "originalRun": 51147142058,
   "originalArtifact": 17587206097,
@@ -22831,31 +22831,31 @@
     },
     "server.db": {
       "path": "/candidate/server.py",
-      "fileSHA256": "178c70e210d0ad1ffccf8d77141d250c5f4823e6d858364fe8512f0b210e8289",
-      "line": 1120,
-      "endLine": 1139,
+      "fileSHA256": "9122d35c40fb8116198571eb9ab16f17497c9f219bd04d6eec554bfe7406d5bc",
+      "line": 1123,
+      "endLine": 1142,
       "ASTSHA256": "5ecb1a11c3ca420cffd977cc1d95ad1bb450e63eeea9099f8c6318cf8a2eaf99"
     },
     "edr_sync_v2.freshness_state": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 330,
-      "endLine": 357,
-      "ASTSHA256": "94e284480f80ab83cc58badf482ba0faa227a3be1b13367d4bb354f7bebac711"
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 333,
+      "endLine": 361,
+      "ASTSHA256": "12a38c2190a8b517f8db4be001e8be16c55a3d5d2d60df39a22677a53bfc56ec"
     },
     "edr_sync_v2.normalized_date": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 212,
-      "endLine": 235,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 215,
+      "endLine": 238,
       "ASTSHA256": "ff08b19ffe912145604cf38e21f0074fbfba7a9fda4fb55c040f626ccccf8da2"
     },
     "edr_sync_v2.register_verification_sql_functions": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 112,
-      "endLine": 118,
-      "ASTSHA256": "6882e39285a799f79d3f0d783d7b6d8e1bb2f8ec724e182fdc06bf37b2afe96c"
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 113,
+      "endLine": 120,
+      "ASTSHA256": "2f80ddf248d0708159a5ec42dce4907e8ed575e4fdc8777d6fad3d05541d65b8"
     },
     "test_v331r2_current.Reader.test_active_manager_dependents_share_supplier_savepoint": {
       "path": "/candidate/validation/test_v331r2_current.py",
@@ -22873,65 +22873,65 @@
     },
     "google_reader_cycle.execute": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 401,
-      "endLine": 447,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 403,
+      "endLine": 449,
       "ASTSHA256": "216f910ec354b7533e7d46c9e07be15923719796b03116f54fc8bde12d861698"
     },
     "google_reader_cycle.digest": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 36,
       "endLine": 38,
       "ASTSHA256": "9136c7fe0a840b925065aaf842cd5efdd3361053389c2547e29550b2515bd568"
     },
     "google_reader_cycle.stamp": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 33,
       "endLine": 34,
       "ASTSHA256": "c5b6a306db4606291dac12cb19349bff3e61fe19f2a579357add55e71dacdece"
     },
     "google_reader_cycle.apply_item": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 355,
-      "endLine": 399,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 357,
+      "endLine": 401,
       "ASTSHA256": "f330ec7f596a62b4ba8507ff4e6d8cde1d5c1cb40b25aa6d29c01e82e276f6dc"
     },
     "edr_sync_v2._same": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 658,
-      "endLine": 663,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 662,
+      "endLine": 667,
       "ASTSHA256": "ae877456080248ccf4ccc4766c1854e3b6f258694859b0ebe79e2a13e6d192c3"
     },
     "edr_sync_v2.compatible_edr_status": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 197,
-      "endLine": 202,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 200,
+      "endLine": 205,
       "ASTSHA256": "cdb7a141401f2b99d00d97c005d30fa70806f7ec9ddf661ac01c995f00023bb1"
     },
     "edr_sync_v2.clean": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 166,
-      "endLine": 167,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 169,
+      "endLine": 170,
       "ASTSHA256": "f0ebef9a36126459be8f4dc4c6d223f72dc983d8da8a9d5d6ae0b7c0720772e6"
     },
     "edr_sync_v2.canonical_edr_status": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 183,
-      "endLine": 194,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 186,
+      "endLine": 197,
       "ASTSHA256": "025311dfefa0cc334d30d929f949e0fc9b970fddaeb97cdd4c37b202f41561bc"
     },
     "edr_sync_v2.normalize_person": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 106,
-      "endLine": 109,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 107,
+      "endLine": 110,
       "ASTSHA256": "202b3680a9a474b408dc7efc7ea6e1f03f2e54793075354824c0d12c8e3ebc95"
     },
     "nazk_v33.mark_reader_manager_change": {
@@ -22957,9 +22957,9 @@
     },
     "edr_sync_v2._insert_event": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1472,
-      "endLine": 1489,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1535,
+      "endLine": 1552,
       "ASTSHA256": "6975079809023743e38f5d083abf3c2ec15b160ddfbe7910dbffbac60cc0118d"
     },
     "supplier_evidence_shadow_hooks_v3.verification": {
@@ -23209,38 +23209,38 @@
     },
     "edr_sync_v2.row_snapshot_hash": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 308,
-      "endLine": 314,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 311,
+      "endLine": 317,
       "ASTSHA256": "0a910b055cfc11e7647864a2dc334f323fe8515d91e85205a0e26b59924aa8fa"
     },
     "google_reader_cycle.save": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 285,
-      "endLine": 295,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 287,
+      "endLine": 297,
       "ASTSHA256": "0c296b3cbe2df1ec3b838e5533aa8e341f360f2518145f8e839d20d1c87415d5"
     },
     "google_reader_cycle.officer_identity_resolver": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 154,
-      "endLine": 171,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 156,
+      "endLine": 173,
       "ASTSHA256": "b045348859ae06c79d2f502b46a332ab6751ebd2c66301f3dbc3bee19cf3e1ba"
     },
     "google_reader_cycle.text": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 48,
       "endLine": 49,
       "ASTSHA256": "d83a55d3c56d3650daca085c7709ddca33b03fec2b28b9b0dfdf94509a5ae436"
     },
     "google_reader_cycle.states": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 94,
-      "endLine": 128,
-      "ASTSHA256": "c69be6bdb086cccbfba992d9e8f0c07cbe19c4e8baa6f9d4990d2cc75b6734b5"
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 96,
+      "endLine": 130,
+      "ASTSHA256": "958dd2f0ce1edc6e60841f17b72b2681c95cd5b6fea7d5bf72c32f01f3ab3e8c"
     },
     "supplier_classification.resolve": {
       "path": "/candidate/supplier_classification.py",
@@ -23293,16 +23293,16 @@
     },
     "google_reader_cycle.rows_for": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 87,
-      "endLine": 92,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 89,
+      "endLine": 94,
       "ASTSHA256": "1241dc79af6f17904b96358928ca44d044a9ae0cb0e8605f4061a1a59f9f2048"
     },
     "google_reader_cycle.chunks": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 83,
-      "endLine": 85,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 85,
+      "endLine": 87,
       "ASTSHA256": "ac02dcd12a2fa4590f6ca7c016d5361b7994f4e199fe8fa53bf9c22eeeb2093a"
     },
     "supplier_manual_classification.apply_effective": {
@@ -23335,10 +23335,10 @@
     },
     "edr_sync_v2.current_verification_projections": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1140,
-      "endLine": 1211,
-      "ASTSHA256": "15200acfd34f779e432e4a1db4f0a704d94572b6a61177ea385e7e0feb76d75b"
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1206,
+      "endLine": 1277,
+      "ASTSHA256": "5125c46edb015b4ca86e67462d0e128c15172bae9e964d054aca42d7d9f24f67"
     },
     "google_verification_contract.verification_instant": {
       "path": "/candidate/google_verification_contract.py",
@@ -23356,37 +23356,37 @@
     },
     "edr_sync_v2._has_edr_checking_officer": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1135,
-      "endLine": 1137,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1201,
+      "endLine": 1203,
       "ASTSHA256": "31d9ae3bf9c69e6d257b2355214331377eafd1c0be11c390fbd8fa3daade32e3"
     },
     "edr_sync_v2._is_verification_event": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1027,
-      "endLine": 1030,
-      "ASTSHA256": "0ad2762b970f3a9c98eb66bc253b4b736c8f190509235a9d894b6e3483dcc615"
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1078,
+      "endLine": 1084,
+      "ASTSHA256": "840a31a1bb2eb4d59073b8e366e461482b165428bf5353c6763b65492a8088b9"
     },
     "edr_sync_v2._columns": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 411,
-      "endLine": 412,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 415,
+      "endLine": 416,
       "ASTSHA256": "4210162586160fcbea762cc2f21881a0f18d2f6dfd683bb8344260f552e2395d"
     },
     "edr_sync_v2.projected_verification_officer": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1106,
-      "endLine": 1132,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1172,
+      "endLine": 1198,
       "ASTSHA256": "eee27f8bab433e5367b6aca4f0b4b7ceab469656edae02358cc242f2e2103d0b"
     },
     "edr_sync_v2._table_exists": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 407,
-      "endLine": 408,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 411,
+      "endLine": 412,
       "ASTSHA256": "be4f16b7d1cc53def25c2983a68e93057c3b544ea135a34d1269b10c30c00f02"
     },
     "google_verification_contract.decision_datetime_precision": {
@@ -23405,10 +23405,10 @@
     },
     "edr_sync_v2._admission_projection_sql": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 1033,
-      "endLine": 1044,
-      "ASTSHA256": "b74df63c6827bad6509599919d7cab8b5938f8dc814aa2a785c2414486282d3e"
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 1087,
+      "endLine": 1110,
+      "ASTSHA256": "69537b97b1ffb32079b06ce10b22e87d47c6786676dc906d7e84bbf15e44185e"
     },
     "supplier_classification.resolve_many": {
       "path": "/candidate/supplier_classification.py",
@@ -23461,14 +23461,14 @@
     },
     "google_reader_cycle.source_rows": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 130,
-      "endLine": 152,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 132,
+      "endLine": 154,
       "ASTSHA256": "fd9028fb9465de8d182fba20351ead84a5effe834bf0f4c36c899b62a2f44c8b"
     },
     "google_reader_cycle.literal": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 45,
       "endLine": 46,
       "ASTSHA256": "6e15a467a890e9af39ef50c018163f08acb04556f6c6bba0b760c41739d56a2d"
@@ -23482,30 +23482,30 @@
     },
     "google_reader_cycle.sheet_name": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 40,
       "endLine": 43,
       "ASTSHA256": "f1141d25899b465391b5f3605ffb915387cd5e333795533b1238bfb1483d8685"
     },
     "google_reader_cycle.load": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 297,
-      "endLine": 311,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 299,
+      "endLine": 313,
       "ASTSHA256": "6905a0b75da51ec5ee7d3de74f5ab0e263798a70c8b6d513ef07d271d524a687"
     },
     "google_reader_cycle.decode_plan": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 279,
-      "endLine": 283,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 281,
+      "endLine": 285,
       "ASTSHA256": "2c92024f37a69387be5110614eed529e8409e304cf2d26cc621ee270d26a29ee"
     },
     "google_reader_cycle.claim": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 335,
-      "endLine": 347,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 337,
+      "endLine": 349,
       "ASTSHA256": "8243a5e659e4788007518407b5963e6e7e7427c96e933468f3a69980916ca938"
     },
     "v331r2_fixture.ready": {
@@ -23517,93 +23517,93 @@
     },
     "google_reader_cycle.status": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 313,
-      "endLine": 325,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 315,
+      "endLine": 327,
       "ASTSHA256": "fdc3b123b29243ab05a1889350f38f471b4d1539530477d214f6f25886bbde95"
     },
     "google_reader_cycle.schema": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 72,
-      "endLine": 81,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 74,
+      "endLine": 83,
       "ASTSHA256": "a6ebb0ef66b58d724600c41811c81d27bf8a3fd827fb9299bc9228a304ed69a4"
     },
     "google_reader_cycle.prepare": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 327,
-      "endLine": 333,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 329,
+      "endLine": 335,
       "ASTSHA256": "fb04b62e163f25da1e47a7ef19d0057e07e1324bbcf3b0de23fd5a4ca8e37113"
     },
     "google_reader_cycle.preview": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 253,
-      "endLine": 265,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 255,
+      "endLine": 267,
       "ASTSHA256": "0b0f53f2c628faa691cdfca6f17195dcb3bee4e66b12605ad6b563fe35491ae0"
     },
     "google_reader_cycle.plan_row": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 174,
-      "endLine": 251,
-      "ASTSHA256": "b6cc833e80c528c95d8d491990568a26c2988cf99dd573cae95f9493dc4a4b2f"
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 176,
+      "endLine": 253,
+      "ASTSHA256": "748c27013db7b91c82b7c8b9c41e50224dc854167d9c21bde8e414a9f163d9e7"
     },
     "edr_sync_v2.valid_manager_name": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 205,
-      "endLine": 209,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 208,
+      "endLine": 212,
       "ASTSHA256": "084cd53301d6f60ed7383435f873332737466c2d3980c189b81b9561f08b7cb6"
     },
     "edr_sync_v2.classify_manager_transition": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 584,
-      "endLine": 618,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 588,
+      "endLine": 622,
       "ASTSHA256": "aec53b9948251850bbfa15a48b753bbc1e91408201c601844d1247d4000e5914"
     },
     "edr_sync_v2.classify_manager_identity": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 141,
-      "endLine": 163,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 144,
+      "endLine": 166,
       "ASTSHA256": "6c0f2fda64eef5c07211039d3e4fb8a57c6e31bef0d240ec820131a557da74e8"
     },
     "edr_sync_v2._full_person_signature": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 131,
-      "endLine": 138,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 134,
+      "endLine": 141,
       "ASTSHA256": "3ab51c35595eb0fb0004ad776adeb5c5bc8918d93dff4f5c9095184bebbf5ec4"
     },
     "edr_sync_v2._abbreviated_person_signature": {
       "path": "/candidate/edr_sync_v2.py",
-      "fileSHA256": "9fa7e7fdc3632b20ebc88968483e0006f6066a9342701a946e17e6bfa32b3b8d",
-      "line": 121,
-      "endLine": 128,
+      "fileSHA256": "7672915ae0baf61785d6358317b49216f986bdc2d4a54174d6abb9c9ba3b70c6",
+      "line": 124,
+      "endLine": 131,
       "ASTSHA256": "8349738d1f06ac7e74712aad127f933de6d2614af50ec0c61aeca41010c1e819"
     },
     "google_reader_cycle.relation": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 64,
-      "endLine": 70,
-      "ASTSHA256": "6b7b0eecb08182d91f0dc9fbeb04a579186826e99ad176b8b33087cb4ec6d65d"
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 65,
+      "endLine": 72,
+      "ASTSHA256": "ac49df853bfb56086a2fe8dc74e76c70fe285803e8976d522325d8e68cada035"
     },
     "google_reader_cycle.date_info": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
       "line": 51,
-      "endLine": 62,
-      "ASTSHA256": "2a570fe8d4096f689840ddfc6fd1bab8f3869df30dc9ed946a2dc2b67fb0c332"
+      "endLine": 63,
+      "ASTSHA256": "8e83aab1ee34fcfb70bcab1681e139b4704a0de60016e1ac05be29619efe5138"
     },
     "google_reader_cycle.begin": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 267,
-      "endLine": 277,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 269,
+      "endLine": 279,
       "ASTSHA256": "09202209387254fb52bbfa6f7c497992443d40cf0672241129b824df21e6ab1e"
     },
     "test_v330_reader.ReaderTests.profile": {
@@ -23692,9 +23692,9 @@
     },
     "google_reader_cycle.cancel": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 349,
-      "endLine": 353,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 351,
+      "endLine": 355,
       "ASTSHA256": "7ca529b71f83922d22c6464689685a5cc829084e2d5962d4ae6696939d0a15dd"
     },
     "test_v330_reader.ReaderTests.test_equal_or_unknown_different_verification_conflicts": {
@@ -23713,9 +23713,9 @@
     },
     "google_reader_cycle.fail": {
       "path": "/candidate/google_reader_cycle.py",
-      "fileSHA256": "56b60b9d1299f895f9b03ec9076b8f64e2f80d3d4729ec6b338d2935a91a4473",
-      "line": 449,
-      "endLine": 454,
+      "fileSHA256": "8ddbfd57c9a9b03d984dd892fdc4043334bb572c6a8690c75cc344f196ea5534",
+      "line": 451,
+      "endLine": 456,
       "ASTSHA256": "153aa4fb227eda20f7925bce8fc551120db5b2a2173208abff0b64e1fce53088"
     },
     "test_v330_reader.ReaderTests.test_ignored_columns_do_not_invalidate_apply": {
@@ -29220,9 +29220,9 @@
   "filePinsUnchanged": 39,
   "hostASTPinsUnchanged": 21,
   "existingValidatorNewSourceRejection": "AssertionError(('HISTORICAL_CONTRACT_INPUT_CHANGED', 'frozenSource'))",
-  "versionedRule": "UNCHANGED_ELIGIBILITY_WITH_ADDITIONAL_BLOCKING_ACTUAL_CONFIRMATION",
+  "versionedRule": "OWNER_APPROVED_V333_SOURCE_WITH_ADDITIONAL_BLOCKING_FRESH234",
   "historicalExecutions": 0,
-  "futureRule": "Exact final source and reviewed combined delta; original253 IDs/multiplicities/archive proofs; current495 required. Additional current178original-predicate confirmations and background positive mandatory before applying unchanged delta/symbol/pin/receipt predicates. No hash substitution as standalone evidence.",
+  "futureRule": "Full exact V33.3 source, fresh234+identity2 and fresh background required before historical253 eligibility. Old archive owners/results are not relabeled.",
   "originalReviewMetadata": {
     "status": "PASS_INDEPENDENT_APPLICABILITY_REVIEW_NOT_CURRENT_IMPORT",
     "versionedRule": "NOT_IMPLEMENTED",
@@ -29245,6 +29245,24 @@
       "nazk_v33.coverage",
       "nazk_v33.proof_covers"
     ],
-    "notAnActualLinuxReceipt": true
+    "notAnActualLinuxReceipt": true,
+    "sourceAmendmentV333": {
+      "ownerDecision": "Direct owner approval28.12.2026 after canonical STOP58/58",
+      "source": {
+        "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+      },
+      "freshHistorical": 234,
+      "additionalIdentity": 2,
+      "sameReader56Execution": true,
+      "noProductValidationAssertionSecurityResourceDeadlineChanges": true
+    }
+  },
+  "remaining19Treatment": {
+    "prior17": "Unchanged Validation42 guard code/fixtures/routes; exact original driver/guard adapter/helper pins and full provider readback mandatory",
+    "startup2": "NOT_REUSED: fresh original stock idempotence assertions, because REG06 changed server.init_db",
+    "acceptedHistorical253": "17strictPrior+234freshMethodsAkvatintaInterruption+2freshStartup",
+    "current495": "All fresh ordinary Gate; no V33.2 continuation enabled"
   }
 }

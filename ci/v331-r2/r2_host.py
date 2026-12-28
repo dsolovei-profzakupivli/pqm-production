@@ -182,9 +182,6 @@ def image(root):
  assert shutil.disk_usage(root).free>=30*1024**3
  save(root/'evidence/host/IMAGE.json',{'status':'PASS','owner':current(root),'immutableImage':spec['image'],'runtime':spec,'gets':gets,'inspect':info,'builds':0,'registryWrites':0,'historicalOriginPreserved':chosen['originalProof']})
 def required(phase):
- if phase=='browser'and 'approvedCompletion'in CFG:
-  from c1_completion import T1_ID
-  return [('r2-browser',[T1_ID])]
  if phase=='methods':return [('r2-'+mode+'-'+g,ids) for mode in ('production','sandbox') for g,ids in CFG['methodIDs'].items()]
  return [('r2-'+phase,load(HERE/'phase-ids.json')[phase])]
 
@@ -197,18 +194,15 @@ def semantic(folder,phase=None):
   assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
   plan=load(folder/'PLAN.json');assert plan['phase']==phase
   want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
-  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
+  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1503,'identitySHA256':CFG['sourceIdentitySHA256']}
   assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
   assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
   if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
    from v332_execution import verify_native
-   if phase=='browser'and 'approvedCompletion'in CFG:
-    from c1_runtime import verify
-    verify(folder,current(ROOT))
-   else:verify_native(folder,phase,ROOT/'source')
-   if phase in('browser','browser-extra','browser-parent')and 'approvedCompletion'in CFG:
-    from c1_runtime import verify_home
-    verify_home(folder.parent,current(ROOT))
+   verify_native(folder,phase,ROOT/'source')
+  if phase in ('v333-background','v333-contracts'):
+   from v333_verify import verify_background,verify_contracts
+   (verify_background if phase=='v333-background'else verify_contracts)(folder,current(ROOT))
   if phase=='current-oauth':
    from rc1_oauth import verify as verify_oauth
    verify_oauth(folder)
@@ -267,9 +261,11 @@ def create_adapter(args,phase,folder):
  save(folder/'CONTEXT.json',{'owner':current(ROOT),'role':role,'case':{'id':case},'phase':phase})
  os.chown(folder/'CONTEXT.json',10001,10001);(folder/'CONTEXT.json').chmod(0o444)
  command=['-B','/execution/r2_runtime.py','--phase',phase,'--output','/evidence/gate']
+ if phase in('v333-background','v333-contracts'):command=['-B','/execution/v333_runtime.py','--phase',phase,'--output','/evidence/gate']
  if role=='browser':command=['-B','/execution/adapters/'+('browser_home.py'if phase in ('browser','browser-extra','browser-parent')else'resource_browser_home.py')]
  if phase=='resource-preview-backend':command=['-B','/execution/r2_scenarios.py','preview-backend','/evidence/gate']
  if phase in ('resource-flow','resource-category'):command=['-B','/execution/r2_scenarios.py',phase,'/evidence/gate']
+ base+=['-e','R2_EXECUTION_SHA='+os.environ['R2_EXECUTION_SHA']]
  return base+[image]+command
 def docker_bound(args,*a,**kw):
  if args and args[0]=='docker'and len(args)>1:
@@ -287,6 +283,9 @@ def docker_bound(args,*a,**kw):
     while True:
      raw=NATIVE_RUN(['docker','inspect',id],capture_output=True,text=True,check=True);info=json.loads(raw.stdout)[0]
      if not info['State']['Running']:break
+     if phase=='v333-background'and(folder/'gate/diagnostic/READY-TO-OBSERVE.json').is_file()and not(folder/'HOST-VERIFIED.json').exists():
+      ready=load(folder/'gate/diagnostic/READY-TO-OBSERVE.json');assert ready['owner']==current(ROOT)and ready['beforeFixtureAndJob']is True
+      kernel(id,folder);save(folder/'HOST-VERIFIED.json',{'owner':current(ROOT),'containerID':id})
      server=folder/'gate/job'/('resource-flow'if phase=='resource-flow'else'preview-backend')/'SERVER-PROFILE.json'
      if phase in ('resource-flow','resource-preview-backend')and not listen_captured and server.is_file():
       s=load(server);pid=info['State']['Pid'];p=NATIVE_RUN(['nsenter','-t',str(pid),'-n','ss','-lnt'],capture_output=True,text=True,timeout=20);save(folder/'LISTEN.json',{'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr,'profile':s,'containerId':id});assert p.returncode==0 and s['requestQueueSize']==128 and any(':'+str(s['socket'][1])in row and row.split()[2]=='128'for row in p.stdout.splitlines()[1:]),'ACTUAL_KERNEL_BACKLOG128';listen_captured=True
@@ -308,7 +307,7 @@ def initialize_validation(root):
  src=root/'source';directory=src/'validation'
  assert src==src.resolve(strict=True)and not src.is_symlink()and not getattr(src,'is_junction',lambda:False)(),'VALIDATION_SOURCE_ROOT'
  proof=source(src,posix=False);ident=load(HERE/'source-identity.json')
- assert proof==CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1454 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1496'
+ assert proof==CFG['frozenSource']|{'files':1503,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1461 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1503'
  entries={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
  assert directory==directory.resolve(strict=True)and not directory.is_symlink()and not getattr(directory,'is_junction',lambda:False)(),'VALIDATION_PACKAGE_PATH'
  assert sha(directory/'v330_ci_driver_v4.py')==CFG['driverSHA256'],'VALIDATION_DRIVER_PIN'
@@ -332,12 +331,7 @@ def driver(root):
 def selfcheck(root):
  d=driver(root);base=root/'evidence/containers';rows=[d.run_container(CFG['image']['image'],base/('selfcheck-'+s),root/'closure','64m','1',s)for s in ('success','fail','kill','oom')];proof={'status':'PASS'if all(x['status']=='PASS'for x in rows)else'FAIL','image':CFG['image']['image'],'results':rows};save(base/'RETENTION-SELF-CHECK.json',proof);d.validate_selfcheck(base,CFG['image']['image']);assert proof['status']=='PASS';save(root/'evidence/PHASE-retention.json',{'status':'PASS','owner':current(root)})
 def phase(root,name):
- owned(root);assert load(root/'evidence/PHASE-retention.json')['status']=='PASS'
- phases=CFG['mandatoryPhases']
- if 'approvedCompletion'in CFG:
-  require=completion_module().require;fresh_phases=completion_module().fresh_phases
-  require(root,current(root),os.environ['R2_EXECUTION_SHA']);phases=fresh_phases()
- earlier=phases[:phases.index(name)]
+ owned(root);assert load(root/'evidence/PHASE-retention.json')['status']=='PASS';earlier=CFG['mandatoryPhases'][:CFG['mandatoryPhases'].index(name)]
  for p in earlier:assert load(root/'evidence'/('PHASE-'+p+'.json'))['status']=='PASS'
  d=driver(root);p=profile(name)
  if name=='resource-browser':
@@ -363,29 +357,17 @@ def phase(root,name):
   if primary is not None:raise primary
   assert not t.is_alive()and not errors and stop_error is None,'PREVIEW_BACKEND_SHUTDOWN'
  else:result=d.run_container(CFG['image']['image'],root/'evidence/containers'/name,root/'closure',p['memory'],p['cpus'])
- assert result['status']=='PASS'
- if name=='resource-category'and 'approvedC2'in CFG:
-  from h2_payload import verify as verify_h2
-  verify_h2(load(root/'evidence/containers/resource-category/gate/H2-REQUEST-BINDING.json'))
- save(root/'evidence'/('PHASE-'+name+'.json'),{'status':'PASS','owner':current(root),'external':result})
+ assert result['status']=='PASS';save(root/'evidence'/('PHASE-'+name+'.json'),{'status':'PASS','owner':current(root),'external':result})
 def collect(root):
  owned(root)
  try:prepared=load(root/'evidence/PHASE-prepare.json')
  except (OSError,ValueError):prepared=None
- expected_source=CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
+ expected_source=CFG['frozenSource']|{'files':1503,'identitySHA256':CFG['sourceIdentitySHA256']}
  if not isinstance(prepared,dict)or prepared.get('status')!='PASS'or prepared.get('owner')!=current(root)or prepared.get('source')!=expected_source:
   preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
  if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
   preserve_prepare_failure(root,'VALIDATION_DRIVER_UNAVAILABLE');raise RuntimeError('PREPARE_DIAGNOSTICS_PRESERVED_DRIVER_UNAVAILABLE')
- d=driver(root);report=d.collect_existing(root/'evidence/containers')
- if 'approvedCompletion'in CFG:
-  try:
-   require=completion_module().require
-   require(root,current(root),os.environ['R2_EXECUTION_SHA'])
-  except BaseException:
-   import traceback
-   report={'status':'FAIL','owner':current(root),'driverCollectionOriginal':report,'c1PriorStatus':'FAIL','traceback':traceback.format_exc(),'primaryOutcomesPreserved':True}
- save(root/'evidence/host/ALWAYS.json',report)
+ d=driver(root);report=d.collect_existing(root/'evidence/containers');save(root/'evidence/host/ALWAYS.json',report)
  errors=[]
  for receipt in(root/'evidence/containers').rglob('EXTERNAL-RESULT.json'):
   state=load(receipt);id=state.get('containerId');name=state.get('container');assert re.fullmatch(r'pqm-v330-v3-[0-9a-f]{16}',name or'')and re.fullmatch('[0-9a-f]{64}',id or'')
@@ -394,11 +376,7 @@ def collect(root):
   NATIVE_RUN(['docker','rm',id],capture_output=True,check=True)
  # Retain original failed native jobs/owned DBs that aborted before the normal
  # phase copy. Byte-identical evidence is linked by path, not copied again.
- required_phases=CFG['mandatoryPhases']
- if 'approvedCompletion'in CFG:
-  fresh_phases=completion_module().fresh_phases
-  required_phases=fresh_phases()
- if any(not(root/'evidence'/('PHASE-'+p+'.json')).is_file()for p in required_phases):
+ if any(not(root/'evidence'/('PHASE-'+p+'.json')).is_file()for p in CFG['mandatoryPhases']):
   index={sha(p):p.relative_to(root/'evidence').as_posix()for p in(root/'evidence').rglob('*')if p.is_file()};links=[]
   for p in(root/'work').rglob('*'):
    if not p.is_file():continue
@@ -508,12 +486,9 @@ def platform_preflight(root):
  persist_preflight(root,{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
 
 def completion_lifecycle(root):
- owner=current(root);proof=CFG['frozenSource']|{'files':1496,'identitySHA256':CFG['sourceIdentitySHA256']}
+ owner=current(root);proof=CFG['frozenSource']|{'files':1503,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
- if 'approvedC2'in CFG:
-  from c2_completion import prior_listener
-  prior_listener(root)
- for folder,role in([]if 'approvedC2'in CFG else[(base/'resource-flow','resource-flow')])+[(backend,'preview-backend')]:
+ for folder,role in((base/'resource-flow','resource-flow'),(backend,'preview-backend')):
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')
   assert type(listen['exitCode'])is int and listen['exitCode']==0 and listen['profile']==server and listen['containerId']==external['containerId'],'E01_KERNEL_LISTENER_PROOF'
   assert server['requestQueueSize']==128 and server['uid']==10001 and server['constructorOnly']is True and server['class'].endswith('.ExclusiveThreadingHTTPServer'),'E01_SERVER_PROFILE'
@@ -559,14 +534,7 @@ def import_prior(root):
  observations={};proofs=verify_priors(root,observations=observations)
  save(root/'evidence/PRIOR-EVIDENCE.json',{'status':'PASS','currentOwner':current(root),'historicalComponentsOnly':True,'priors':proofs,'originalMetadata':observations,'priorZIPRetainedOutsideExportUntilFinal':True})
 
-def completion_module():
- import importlib
- return importlib.import_module('c2_completion'if 'approvedC2'in CFG else'c1_completion')
-
 def validate(root):
- if 'approvedCompletion'in CFG:
-  validate=completion_module().validate
-  return validate(root,sys.modules[__name__])
  verify_preflight_boundary(root)
  owned(root);priors=verify_priors(root);record=load(root/'evidence/PRIOR-EVIDENCE.json');assert record['status']=='PASS'and record['currentOwner']==current(root)and record['priors']==priors and record['historicalComponentsOnly']is True,'PRIOR_APPLICABILITY_REQUIRED';assert(root/'OWNER.json').read_bytes()==(root/'evidence/original-run-root/OWNER.json').read_bytes(),'ORIGINAL_ROOT_OWNER_BYTES';d=driver(root)
  platform=load(root/'evidence/PLATFORM-PREFLIGHT.json');assert platform['status']=='PASS'and platform['owner']==current(root),'CURRENT_PLATFORM_PREFLIGHT_REQUIRED'
@@ -595,9 +563,6 @@ def export(root):
  for p in [upload,*upload.iterdir()]:os.chown(p,int(os.environ['UPLOAD_UID']),int(os.environ['UPLOAD_GID']))
  assert error is None,error
 def final(root):
- if 'approvedCompletion'in CFG:
-  read=completion_module().read
-  read(root,fresh=True)
  assert all(os.environ.get(k)=='success'for k in ('COLLECT_OUTCOME','SEAL_OUTCOME','UPLOAD_OUTCOME')),'CURRENT_COLLECTION_EXPORT_UPLOAD_OUTCOMES'
  observations={};fresh_priors=verify_priors(root,fresh=True,observations=observations);assert fresh_priors==load(root/'evidence/PRIOR-EVIDENCE.json')['priors'],'FRESH_PRIOR_PROOF_UNAVAILABLE_OR_CHANGED'
  verdict=validate(root);receipt=load(root/'export-receipt.json');assert receipt['owner']==current(root)and receipt['status']=='PASS'and receipt['archiveSHA256']==sha(root/'upload/evidence.tar.gz')and receipt['manifestSHA256']==sha(root/'evidence/MANIFEST.json')
@@ -627,6 +592,4 @@ def main():
  elif a.phase=='export':export(root)
  elif a.phase=='final':final(root)
  else:phase(root,a.phase)
-if __name__=='__main__':
- sys.modules.setdefault('r2_host',sys.modules[__name__])
- main()
+if __name__=='__main__':main()

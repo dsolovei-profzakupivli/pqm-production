@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "scope": "ONE_SANDBOX_DIAGNOSTIC_PREPARATION_ONLY_NOT_RELEASE",
+  "publishedCICommit": "39764f45ff8fc028f0d6a77c3419a630c64e06b2",
+  "publishedCITree": "d806c659680600ddfc0371376cf7d29986d6ecce",
+  "productFiles": 1454,
+  "validationFiles": 42,
+  "sourceFiles": 1496,
+  "frozenSource": {
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+  },
+  "executionTree": "ab10205d3fcfc3cc1f8e45e1d46c67505dbb8fa7",
+  "sourceIdentitySHA256": "426087e95acbb675580e288c9ffc4a34a4f5bc13dc1a25ea1468dd31c7decb22",
+  "sourceBaseAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
+  "serverSHA256": "9122d35c40fb8116198571eb9ab16f17497c9f219bd04d6eec554bfe7406d5bc",
+  "image": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+    "layers": 51
+  },
+  "profile": {
+    "cpus": "2",
+    "memory": "4g",
+    "swap": "4g",
+    "tmpfs": "2g",
+    "shm": "1g"
+  },
+  "deadlineSeconds": 720,
+  "mode": "sandbox",
+  "submissionID": "v330-92002101",
+  "pdfSHA256": "26a9b24253d9f627a7c78e274a74dd10ec902aa2aff8377a6fb0efeb3d4f6544",
+  "requiredEvidence": [
+    "ENTRY.json",
+    "READY-TO-OBSERVE.json",
+    "RUNTIME.json",
+    "ANALYSIS-RETURNED.json",
+    "ANALYSIS-BEFORE-GUARD.json",
+    "FILES-BEFORE-GUARD.json",
+    "START.json",
+    "TERMINAL.json",
+    "STORED-BEFORE.json",
+    "STORED-AFTER.json",
+    "BINDING.json",
+    "OBSERVATION-HEALTH.json",
+    "CLEANUP.json",
+    "SOURCE-POST.json",
+    "observation.jsonl",
+    "DIAGNOSTIC-RESULT.json"
+  ],
+  "publicationPaths": [
+    ".github/workflows/release-checks.yml",
+    "ci/v331-r2/contract.json",
+    "ci/v331-r2/execution-manifest.json",
+    "ci/v332-r5-native-background-diagnostic/contract.json",
+    "ci/v332-r5-native-background-diagnostic/host.py",
+    "ci/v332-r5-native-background-diagnostic/payload-manifest.json",
+    "ci/v332-r5-native-background-diagnostic/scenario.json"
+  ],
+  "branch": "codex/v332-final-collector-identity-20261227",
+  "workflow": ".github/workflows/pqm-v332-r5-native-background-diagnostic.yml",
+  "productionAutomaticallyAllowed": false,
+  "continuation": false,
+  "rootCause": "UNKNOWN",
+  "release": "NO_GO",
+  "publicationDeltaKind": "MODIFIED_ONLY",
+  "artifactRetentionDays": 30,
+  "uploadEnvelopeFiles": [
+    "evidence.tar.gz",
+    "evidence.tar.gz.sha256",
+    "EXPORT-RECEIPT.json",
+    "UPLOADER-READBACK.json"
+  ],
+  "publicationDelta": [
+    "M\t.github/workflows/release-checks.yml",
+    "M\tci/v331-r2/contract.json",
+    "M\tci/v331-r2/execution-manifest.json",
+    "M\tci/v332-r5-native-background-diagnostic/contract.json",
+    "M\tci/v332-r5-native-background-diagnostic/host.py",
+    "M\tci/v332-r5-native-background-diagnostic/payload-manifest.json",
+    "M\tci/v332-r5-native-background-diagnostic/scenario.json"
+  ],
+  "pdfBytes": 1051617
+}

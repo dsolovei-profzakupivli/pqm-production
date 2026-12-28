@@ -33,7 +33,7 @@ def environment(base,role):
 def transport_environment(base,phase,*,before=None):
  """Use the registered context/path builder for synchronous native test children."""
  owner,parent=root_owner()
- assert phase in('path-guards','startup','methods','akvatinta')and parent['phase']==phase,'TRANSPORT_PARENT_PHASE'
+ assert phase in('path-guards','startup','methods','akvatinta','v333-contracts','v333-background')and parent['phase']==phase,'TRANSPORT_PARENT_PHASE'
  assert parent['role']=='backend'and parent['case']['id']==phase,'TRANSPORT_PARENT_CASE'
  base,job,tmp=paths(base,'worker')
  home=job/'home';home.mkdir(mode=0o700,exist_ok=False);tmp.chmod(0o700)

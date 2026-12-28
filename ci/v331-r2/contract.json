@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "operation": "v332-r5-rc1-consolidated-linux",
-  "futureCIParent": "4d7bf99c2dbcb1e6caed1e3cf39f4be6b20aebc2",
+  "operation": "v333-reg07-consolidated-linux",
+  "futureCIParent": "04cf28b08594802aeb4947352b7e25c917ba93bc",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v332-final-h02-c2-completion-20261227",
+  "branch": "codex/v333-reg07-linux-acceptance-20261228",
   "frozenSource": {
-    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
   },
-  "sourceIdentitySHA256": "426087e95acbb675580e288c9ffc4a34a4f5bc13dc1a25ea1468dd31c7decb22",
+  "sourceIdentitySHA256": "cbac09bdda097ed331aa4c87af880d97d0557fce4301b8d5bf71767ea45f83f8",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -141,11 +141,14 @@
       "__main__.Statistics.test_cancelled_kpi_keeps_existing_global_search_semantics"
     ]
   },
-  "methodInstances": 301,
-  "uniqueExecutableIDs": 151,
+  "methodInstances": 222,
+  "uniqueExecutableIDs": 111,
   "browserChecks": 88,
   "negativeControls": 10,
   "mandatoryPhases": [
+    "v333-background",
+    "v333-contracts",
+    "startup",
     "compatibility",
     "current-oauth",
     "browser",
@@ -265,7 +268,7 @@
   "phaseDeadlines": {
     "compatibility": 180,
     "path-guards": 300,
-    "startup": 180,
+    "startup": 240,
     "methods": 1100,
     "akvatinta": 200,
     "browser": 1800,
@@ -276,7 +279,9 @@
     "resource-category": 600,
     "resource-browser": 720,
     "postidentity": 100,
-    "current-oauth": 300
+    "current-oauth": 300,
+    "v333-background": 780,
+    "v333-contracts": 1500
   },
   "baselineOnly": {
     "handover": "D:\\AI\\Codex\\Projects\\pqm-v331-r2-linux-acceptance-handover-20261221\\HANDOVER-UA.md",
@@ -284,7 +289,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1496,
+  "sourceFiles": 1503,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",
@@ -1168,7 +1173,7 @@
       "v332_execution.py": "4a6597227c94b0c5d4d7274f3d053bc6b8fd28f7d049131d710430223c08d428"
     },
     "hostFunctions": {
-      "execution": "5685fc5913f948eabd4d89339b404887603dabf3de5e6ad2707fc855bcbe804a",
+      "execution": "ba53d1907a4d859dbb25df245801f866997151ebd5ebb518ca04c7d3bf2851ce",
       "current": "e40beddd776640e618d440d1a75c4fab801a8503e5b59cad372e33bcb98298f3",
       "owned": "220d171256587c6ab4827613e12a535746004fcc5fa050a4ee927ac7091b1bb4",
       "git": "cf98ef0885f27e5dd44834bef4843be5fe87fae8aee89c475a54d9f5521fdee2",
@@ -1176,18 +1181,18 @@
       "prepare_event": "e81fead4a188ec5bef63ad08a91d2c2faad03fd1e47537928ae0c1c3b4bb9509",
       "prepare_stage": "93f4ec1c1c664d8e880c17db3f23807645b2159e843cddbf0d13d39103af8586",
       "preserve_prepare_failure": "a3169238514c8cb3fdba0c28ed7361e0c3a047211eafcf804ae5c7a857f97efc",
-      "materialize": "84cd7fbc2bf59668fdde675c1f17ac20290c8a8837711f9492949d349604e7a3",
+      "materialize": "1ad9f682098a1a2ae3719ec1b3e56a86f7758c595a0974784128a91e2996e498",
       "image": "66af6409300611c0bf54b2dd7898eebefa43387d9ad0c28e17034b4b78e8c483",
-      "required": "8254b4315d09efaa502ef649689660765b4b71be9ceda615eaf91d27c0840cc0",
-      "semantic": "e0f6fd217fff959b5e0899c14a07b2cebdc1130b36e21f95ddae66033a56c982",
+      "required": "b60c2b2f6cf273ef82e53c60c34a859ac9062bfe1189266a86b95e94710dd825",
+      "semantic": "12cba043dba78fdec07b1a22c6cfad10e996ae92470e0926c2d5944d3d3f3f4a",
       "kernel": "170242ea8ee40849f6032e5e669933560167a0774806a0ffaacf0afaf0caeeda",
       "profile": "ac09085044446b4664baab71cbf2c2fcd4cac164c0a8e7c859136a85d48e073d",
       "create_adapter": "0aa1fe449eb09b2e14a013d9a20a4f0c809e8ddae7dd3c6cfa3bee0633966073",
       "docker_bound": "9ad5293ebcb3891eb113d4d2ea27bdaa580420c1a143b4ad33f39a7a26b11814",
       "driver": "d46f16e5425b3d5a9160bdaf3365dec1682b2321cae0deea3407fa4cc20f8863",
       "selfcheck": "ca657d3bf1504e340f3d2632bd0a221aff0d48fad645f606109bdb2022480152",
-      "phase": "bb347a6f63f31f2dfac7793269f7f689203ada10870139eb1176dc546639dc79",
-      "collect": "388d86ec4fb7ac9c525cfd2218239258b4fe306c0396485955ec4b9b74da5460",
+      "phase": "68e33d61b0489809283b8723243a06fe6f30601a42e1854e2fe69e14dc0bc712",
+      "collect": "4ad13d6eb64427244edbf5d166cf4fe9116a9b91216db61dab6f1b950a1a5482",
       "export": "2f57317cef9aed1b59734af8169690ee748bbc90fe88d4c84400d92c338ca36a"
     }
   },
@@ -1225,7 +1230,12 @@
     "additionalIdentityConfirmations": 2,
     "retiredPositionalExecutions": 0,
     "originalF03FailuresPreserved": true,
-    "closedBackgroundRun": 52086295874
+    "closedBackgroundRun": 52086295874,
+    "sourceApplicabilityV333": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    }
   },
   "approvedBrowserApplicability": {
     "version": "V332_EXACT_CURRENT_UI_REQUIREMENTS_V2",
@@ -1390,7 +1400,12 @@
     "originalTwoControlPASS": false,
     "originalQualificationSpecificPASS": false,
     "normative253495PartitionUnchanged": true,
-    "originalHistoricalInputsRebound": false
+    "originalHistoricalInputsRebound": false,
+    "sourceApplicabilityV333": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    }
   },
   "approvedHistoricalCurrentRequirements": {
     "version": "F03_CURRENT_REQUIREMENT_V2",
@@ -1400,37 +1415,29 @@
     "proofSHA256": "67c58ee422676fe9d9fd048820a41a6cf05430c1107d2ac20d710b6f9178d8d2",
     "supersededPositionalExecuted": false,
     "noCurrentFailuresTolerated": true,
-    "sourceProductValidationSharedAccountingUnchanged": true
+    "sourceProductValidationSharedAccountingUnchanged": true,
+    "sourceApplicabilityV333": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    }
   },
-  "approvedCompletion": {
-    "version": "OWNER_APPROVED_T1_C1_N_V1",
-    "policy": "c1-policy.json",
-    "policySHA256": "c92f295cfd5583bace70f025633304cfab485a13f38812921ff9ee9cec2693b5",
-    "priorRun": 52154168522,
-    "priorArtifact": 17994881096,
-    "priorActual": 358,
-    "freshRequired": 137,
-    "currentRequired": 495,
-    "originalPriorCIStatus": "FAILURE_PRESERVED",
-    "new495FreshClaimed": false,
-    "notice210FullRawRecomputation": false,
-    "freshLinuxT1Blocking": true,
-    "sharedAssertionsAndResourcesUnchanged": true
-  },
-  "approvedC2": {
-    "version": "OWNER_APPROVED_H2_C2_V1",
-    "policy": "c2-policy.json",
-    "policySHA256": "f09e024f4344642521cebc816d58ac8db8f918009e8a009d3c68fcb73bab300c",
-    "priorRun": 52171449457,
-    "priorArtifact": 18000958213,
-    "current495PriorActual": 495,
-    "current495FreshThisRun": 0,
-    "freshPhases": [
-      "resource-category",
-      "resource-browser",
-      "postidentity"
-    ],
-    "originalCI": "FAILURE_PRESERVED",
-    "sameOwnerDefaultElsewhere": true
+  "approvedV333SourceApplicability": {
+    "ownerDecision": "Direct owner approval28.12.2026 after canonical STOP58/58",
+    "source": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "freshHistorical": 234,
+    "additionalIdentity": 2,
+    "sameReader56Execution": true,
+    "noProductValidationAssertionSecurityResourceDeadlineChanges": true,
+    "historicalProvenance": {
+      "strictPrior": 17,
+      "freshConfirmation": 234,
+      "freshStartup": 2,
+      "sum": 253
+    }
   }
 }

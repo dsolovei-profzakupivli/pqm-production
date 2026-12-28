@@ -1,12 +1,12 @@
 {
-  "version": "FINAL_SOURCE_CURRENT_REQUIREMENTS_F1V2_B0_V3",
+  "version": "V333_EXACT_SOURCE_FRESH234_F1V2_BACKGROUND_CURRENT",
   "trees": {
-    "productTree": "119cc0da184b7dfb45b97dcfaf2ae975583d0e5e",
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "b4aea239eb84221d3986c3f04600c0b43d990502"
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
   },
-  "affectedInstances": 140,
-  "affectedDistinctIDs": 70,
+  "affectedInstances": 222,
+  "affectedDistinctIDs": 111,
   "groups": [
     {
       "mode": "production",
@@ -345,6 +345,84 @@
         "__main__.Statistics.test_cancelled_kpi_uses_status_not_new_officer_result",
         "__main__.Statistics.test_cancelled_kpi_keeps_existing_global_search_semantics"
       ]
+    },
+    {
+      "mode": "production",
+      "group": "reader",
+      "script": "validation/test_v331r2_current.py",
+      "argvTail": [
+        "production",
+        "reader"
+      ],
+      "requiredIDs": [
+        "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+        "__main__.Reader.test_all_stale_preserves_last_success",
+        "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+        "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+        "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+        "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+        "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+        "__main__.Reader.test_incomplete_read_rejected",
+        "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+        "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+        "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+        "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+        "__main__.Reader.test_milliseconds_zone_and_google_serial",
+        "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+        "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+        "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+        "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+        "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+        "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+        "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+        "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+        "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+        "__main__.Reader.test_readback_failure_rolls_back_supplier",
+        "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+        "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+        "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+        "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+        "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+      ]
+    },
+    {
+      "mode": "sandbox",
+      "group": "reader",
+      "script": "validation/test_v331r2_current.py",
+      "argvTail": [
+        "sandbox",
+        "reader"
+      ],
+      "requiredIDs": [
+        "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+        "__main__.Reader.test_all_stale_preserves_last_success",
+        "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+        "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+        "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+        "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+        "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+        "__main__.Reader.test_incomplete_read_rejected",
+        "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+        "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+        "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+        "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+        "__main__.Reader.test_milliseconds_zone_and_google_serial",
+        "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+        "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+        "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+        "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+        "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+        "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+        "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+        "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+        "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+        "__main__.Reader.test_readback_failure_rolls_back_supplier",
+        "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+        "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+        "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+        "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+        "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+      ]
     }
   ],
   "confirmationIDs": {
@@ -594,6 +672,72 @@
           "__main__.Statistics.test_cancelled_kpi_uses_status_not_new_officer_result",
           "__main__.Statistics.test_cancelled_kpi_keeps_existing_global_search_semantics"
         ]
+      },
+      {
+        "name": "r2-production-reader",
+        "ids": [
+          "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+          "__main__.Reader.test_all_stale_preserves_last_success",
+          "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+          "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+          "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+          "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+          "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+          "__main__.Reader.test_incomplete_read_rejected",
+          "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+          "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+          "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+          "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+          "__main__.Reader.test_milliseconds_zone_and_google_serial",
+          "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+          "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+          "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+          "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+          "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+          "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+          "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+          "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+          "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+          "__main__.Reader.test_readback_failure_rolls_back_supplier",
+          "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+          "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+          "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+          "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+          "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+        ]
+      },
+      {
+        "name": "r2-sandbox-reader",
+        "ids": [
+          "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
+          "__main__.Reader.test_all_stale_preserves_last_success",
+          "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
+          "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
+          "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
+          "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
+          "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
+          "__main__.Reader.test_incomplete_read_rejected",
+          "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
+          "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
+          "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
+          "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
+          "__main__.Reader.test_milliseconds_zone_and_google_serial",
+          "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
+          "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
+          "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
+          "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
+          "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
+          "__main__.Reader.test_noop_receipt_does_not_count_business_update",
+          "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
+          "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
+          "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
+          "__main__.Reader.test_readback_failure_rolls_back_supplier",
+          "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
+          "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
+          "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
+          "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
+          "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear"
+        ]
       }
     ],
     "akvatinta": [
@@ -624,7 +768,7 @@
     ]
   },
   "actualCounts": {
-    "methods": 166,
+    "methods": 222,
     "akvatinta": 6,
     "interruption": 6
   },
@@ -678,8 +822,18 @@
       "actualRuntimeID": "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -688,8 +842,18 @@
       "actualRuntimeID": "__main__.Reader.test_all_stale_preserves_last_success",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -698,8 +862,18 @@
       "actualRuntimeID": "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -708,8 +882,18 @@
       "actualRuntimeID": "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -718,8 +902,18 @@
       "actualRuntimeID": "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -728,8 +922,18 @@
       "actualRuntimeID": "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -738,8 +942,18 @@
       "actualRuntimeID": "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -748,8 +962,18 @@
       "actualRuntimeID": "__main__.Reader.test_incomplete_read_rejected",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -758,8 +982,18 @@
       "actualRuntimeID": "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -768,8 +1002,11 @@
       "actualRuntimeID": "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -778,8 +1015,11 @@
       "actualRuntimeID": "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -788,8 +1028,18 @@
       "actualRuntimeID": "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -798,8 +1048,13 @@
       "actualRuntimeID": "__main__.Reader.test_milliseconds_zone_and_google_serial",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.relation"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -808,8 +1063,18 @@
       "actualRuntimeID": "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -818,8 +1083,18 @@
       "actualRuntimeID": "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -828,8 +1103,18 @@
       "actualRuntimeID": "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -838,8 +1123,18 @@
       "actualRuntimeID": "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -848,8 +1143,18 @@
       "actualRuntimeID": "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -858,8 +1163,18 @@
       "actualRuntimeID": "__main__.Reader.test_noop_receipt_does_not_count_business_update",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -868,8 +1183,18 @@
       "actualRuntimeID": "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -878,8 +1203,18 @@
       "actualRuntimeID": "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -888,8 +1223,18 @@
       "actualRuntimeID": "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -898,8 +1243,18 @@
       "actualRuntimeID": "__main__.Reader.test_readback_failure_rolls_back_supplier",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -908,8 +1263,18 @@
       "actualRuntimeID": "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -918,8 +1283,18 @@
       "actualRuntimeID": "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -928,8 +1303,18 @@
       "actualRuntimeID": "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -938,8 +1323,18 @@
       "actualRuntimeID": "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -948,8 +1343,18 @@
       "actualRuntimeID": "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -959,13 +1364,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -975,13 +1377,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -991,13 +1390,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1007,13 +1403,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1023,13 +1416,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1039,13 +1429,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1055,13 +1442,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1071,13 +1455,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1087,13 +1468,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1103,13 +1481,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1119,13 +1494,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1135,13 +1507,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1151,13 +1520,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1167,13 +1533,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1183,13 +1546,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1199,13 +1559,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1215,13 +1572,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1231,13 +1585,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1247,13 +1598,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1263,13 +1611,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1279,13 +1624,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1295,13 +1637,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1311,13 +1650,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1327,13 +1663,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1343,13 +1676,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1359,13 +1689,17 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1375,13 +1709,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1391,13 +1722,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1407,13 +1735,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1423,13 +1748,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1439,13 +1761,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1455,13 +1774,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1471,13 +1787,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1487,13 +1800,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1503,13 +1813,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1519,13 +1826,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1535,13 +1839,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1551,13 +1852,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1567,13 +1865,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1583,13 +1878,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1599,13 +1891,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1615,13 +1904,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1631,13 +1917,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1647,13 +1930,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1663,13 +1943,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1679,13 +1956,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1695,13 +1969,10 @@
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1710,8 +1981,11 @@
       "actualRuntimeID": "__main__.Integration.test_missing_schema_never_falls_back_to_legacy",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1720,8 +1994,11 @@
       "actualRuntimeID": "__main__.Integration.test_native_mode_stock_ready_and_per_sheet_idle",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1730,8 +2007,11 @@
       "actualRuntimeID": "__main__.Integration.test_reader_admin_acl_and_safe_mode_precede_dispatch",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1740,8 +2020,11 @@
       "actualRuntimeID": "__main__.Integration.test_writer_configured_factories_http_and_receipts_are_retired",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1750,8 +2033,11 @@
       "actualRuntimeID": "__main__.Integration.test_writer_startup_never_registers_or_resumes",
       "mode": "production",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1760,8 +2046,11 @@
       "actualRuntimeID": "__main__.Current.test_F01_history_exact_submission_and_documents",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1771,13 +2060,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1787,13 +2073,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1803,13 +2086,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1819,13 +2099,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_DIRECT_CURRENT_F03_IDENTITY_V2; POSITIONAL_SUBASSERTION_NOT_EXECUTED_SUPERSEDED",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1835,13 +2112,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1851,13 +2125,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1867,13 +2138,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1883,13 +2151,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1899,13 +2164,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1915,13 +2177,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1931,13 +2190,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1947,13 +2203,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1963,13 +2216,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1979,13 +2229,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -1995,13 +2242,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2011,13 +2255,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2027,13 +2268,10 @@
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2042,8 +2280,11 @@
       "actualRuntimeID": "__main__.Current.test_F12_numeric_source_keeps_millisecond_comparison",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2052,8 +2293,11 @@
       "actualRuntimeID": "__main__.Current.test_F15_canonical_persisted_notice_and_supplier_specific_state",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2062,8 +2306,11 @@
       "actualRuntimeID": "__main__.Current.test_F16_distinct_classification_diagnostics",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2072,8 +2319,11 @@
       "actualRuntimeID": "__main__.Current.test_F17_xlsx_real_hyperlinks_raw_dates_and_text_codes",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2082,8 +2332,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_exact_legacy_card_classification_no_merge",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2092,8 +2345,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_general_validation_remains_strict_and_literal",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2102,8 +2358,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_reader_technical_identifier_conflict_not_sheet_mismatch",
       "mode": "production",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2113,13 +2372,10 @@
       "mode": "production",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2129,13 +2385,10 @@
       "mode": "production",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2145,13 +2398,10 @@
       "mode": "production",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2161,13 +2411,10 @@
       "mode": "production",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2177,13 +2424,10 @@
       "mode": "production",
       "sourceScriptSHA256": "ed21248cba9fb356a4357ec3d690409fb0c422c6fe631548251fa6caddb970ba",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2193,13 +2437,10 @@
       "mode": "production",
       "sourceScriptSHA256": "ed21248cba9fb356a4357ec3d690409fb0c422c6fe631548251fa6caddb970ba",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2208,8 +2449,18 @@
       "actualRuntimeID": "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2218,8 +2469,18 @@
       "actualRuntimeID": "__main__.Reader.test_all_stale_preserves_last_success",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2228,8 +2489,18 @@
       "actualRuntimeID": "__main__.Reader.test_both_sheets_replace_only_their_own_success_summary",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2238,8 +2509,18 @@
       "actualRuntimeID": "__main__.Reader.test_cancel_expiry_and_two_sheet_plans",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2248,8 +2529,18 @@
       "actualRuntimeID": "__main__.Reader.test_equal_or_unknown_different_verification_conflicts",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2258,8 +2549,18 @@
       "actualRuntimeID": "__main__.Reader.test_fatal_error_after_committed_portion_reports_true_result",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2268,8 +2569,18 @@
       "actualRuntimeID": "__main__.Reader.test_ignored_columns_do_not_invalidate_apply",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2278,8 +2589,18 @@
       "actualRuntimeID": "__main__.Reader.test_incomplete_read_rejected",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2288,8 +2609,18 @@
       "actualRuntimeID": "__main__.Reader.test_literal_keys_leading_zeros_and_cross_sheet_duplicates",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2298,8 +2629,11 @@
       "actualRuntimeID": "__main__.Reader.test_literal_manager_callbacks_and_representation_history",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2308,8 +2642,11 @@
       "actualRuntimeID": "__main__.Reader.test_literal_nazk_dependency_does_not_cancel_similar_supplier",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2318,8 +2655,18 @@
       "actualRuntimeID": "__main__.Reader.test_manual_priority_and_classification_revision_invalidate_plan",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2328,8 +2675,13 @@
       "actualRuntimeID": "__main__.Reader.test_milliseconds_zone_and_google_serial",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.relation"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2338,8 +2690,18 @@
       "actualRuntimeID": "__main__.Reader.test_missing_name_can_fill_without_newer_verification",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2348,8 +2710,18 @@
       "actualRuntimeID": "__main__.Reader.test_name_clear_always_blocks_dash_is_meaningful",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2358,8 +2730,18 @@
       "actualRuntimeID": "__main__.Reader.test_new_verification_event_and_no_repeat_business_change",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2368,8 +2750,18 @@
       "actualRuntimeID": "__main__.Reader.test_newer_missing_required_unit_blocks_every_field",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2378,8 +2770,18 @@
       "actualRuntimeID": "__main__.Reader.test_nonexistent_manual_group_history_cancel_and_export_exclusion",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2388,8 +2790,18 @@
       "actualRuntimeID": "__main__.Reader.test_noop_receipt_does_not_count_business_update",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2398,8 +2810,18 @@
       "actualRuntimeID": "__main__.Reader.test_notice_marker_rolls_back_with_supplier",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2408,8 +2830,18 @@
       "actualRuntimeID": "__main__.Reader.test_older_keeps_facts_names_but_applies_authoritative_mirror_clear",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2418,8 +2850,18 @@
       "actualRuntimeID": "__main__.Reader.test_partial_conflicts_and_independent_last_dates",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2428,8 +2870,18 @@
       "actualRuntimeID": "__main__.Reader.test_readback_failure_rolls_back_supplier",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2438,8 +2890,18 @@
       "actualRuntimeID": "__main__.Reader.test_repeat_apply_and_wrong_revision_are_blocked",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2448,8 +2910,18 @@
       "actualRuntimeID": "__main__.Reader.test_restart_marks_active_failed_preserves_committed_counters_no_replay",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2458,8 +2930,18 @@
       "actualRuntimeID": "__main__.Reader.test_source_or_pqm_change_skips_supplier_without_replanning",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2468,8 +2950,18 @@
       "actualRuntimeID": "__main__.Reader.test_supplier_error_rolls_back_and_preserves_last_summary",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2478,8 +2970,18 @@
       "actualRuntimeID": "__main__.Reader.test_unknown_code_does_not_create_supplier_and_absence_does_not_clear",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2489,13 +2991,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2505,13 +3004,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2521,13 +3017,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2537,13 +3030,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2553,13 +3043,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2569,13 +3056,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2585,13 +3069,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2601,13 +3082,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2617,13 +3095,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2633,13 +3108,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2649,13 +3121,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2665,13 +3134,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2681,13 +3147,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2697,13 +3160,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2713,13 +3173,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2729,13 +3186,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2745,13 +3199,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2761,13 +3212,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2777,13 +3225,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2793,13 +3238,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2809,13 +3251,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2825,13 +3264,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2841,13 +3277,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2857,13 +3290,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2873,13 +3303,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2889,13 +3316,17 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2._admission_projection_sql",
+        "edr_sync_v2._is_verification_event",
+        "edr_sync_v2.current_verification_projections",
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions",
+        "google_reader_cycle.date_info",
+        "google_reader_cycle.plan_row",
+        "google_reader_cycle.relation",
+        "google_reader_cycle.states"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2905,13 +3336,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2921,13 +3349,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2937,13 +3362,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2953,13 +3375,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2969,13 +3388,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -2985,13 +3401,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3001,13 +3414,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3017,13 +3427,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3033,13 +3440,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3049,13 +3453,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3065,13 +3466,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3081,13 +3479,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3097,13 +3492,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3113,13 +3505,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3129,13 +3518,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3145,13 +3531,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3161,13 +3544,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3177,13 +3557,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3193,13 +3570,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3209,13 +3583,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3225,13 +3596,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3240,8 +3608,11 @@
       "actualRuntimeID": "__main__.Integration.test_missing_schema_never_falls_back_to_legacy",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3250,8 +3621,11 @@
       "actualRuntimeID": "__main__.Integration.test_native_mode_stock_ready_and_per_sheet_idle",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3260,8 +3634,11 @@
       "actualRuntimeID": "__main__.Integration.test_reader_admin_acl_and_safe_mode_precede_dispatch",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3270,8 +3647,11 @@
       "actualRuntimeID": "__main__.Integration.test_writer_configured_factories_http_and_receipts_are_retired",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3280,8 +3660,11 @@
       "actualRuntimeID": "__main__.Integration.test_writer_startup_never_registers_or_resumes",
       "mode": "sandbox",
       "sourceScriptSHA256": "6163f0ee55f4f81a5ddd259e68cf230a5dec064f0692a8119f39e812829291b2",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3290,8 +3673,11 @@
       "actualRuntimeID": "__main__.Current.test_F01_history_exact_submission_and_documents",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3301,13 +3687,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3317,13 +3700,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3333,13 +3713,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3349,13 +3726,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_DIRECT_CURRENT_F03_IDENTITY_V2; POSITIONAL_SUBASSERTION_NOT_EXECUTED_SUPERSEDED",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3365,13 +3739,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3381,13 +3752,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3397,13 +3765,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3413,13 +3778,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3429,13 +3791,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3445,13 +3804,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3461,13 +3817,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3477,13 +3830,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3493,13 +3843,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3509,13 +3856,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3525,13 +3869,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3541,13 +3882,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3557,13 +3895,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3572,8 +3907,11 @@
       "actualRuntimeID": "__main__.Current.test_F12_numeric_source_keeps_millisecond_comparison",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3582,8 +3920,11 @@
       "actualRuntimeID": "__main__.Current.test_F15_canonical_persisted_notice_and_supplier_specific_state",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3592,8 +3933,11 @@
       "actualRuntimeID": "__main__.Current.test_F16_distinct_classification_diagnostics",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3602,8 +3946,11 @@
       "actualRuntimeID": "__main__.Current.test_F17_xlsx_real_hyperlinks_raw_dates_and_text_codes",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3612,8 +3959,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_exact_legacy_card_classification_no_merge",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3622,8 +3972,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_general_validation_remains_strict_and_literal",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3632,8 +3985,11 @@
       "actualRuntimeID": "__main__.Current.test_F18_reader_technical_identifier_conflict_not_sheet_mismatch",
       "mode": "sandbox",
       "sourceScriptSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
-      "changedSymbolIntersection": [],
-      "disposition": "UNCHANGED_SELECTED_AST_CLOSURE_ORIGINAL_ASSERTIONS_PRESERVED",
+      "changedSymbolIntersection": [
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
+      ],
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3643,13 +3999,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3659,13 +4012,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3675,13 +4025,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3691,13 +4038,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "b1457fab22231e8a281ec03ff86a1ed05e67b3a36495880b89f9be56816b047d",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3707,13 +4051,10 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "ed21248cba9fb356a4357ec3d690409fb0c422c6fe631548251fa6caddb970ba",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     },
@@ -3723,40 +4064,51 @@
       "mode": "sandbox",
       "sourceScriptSHA256": "ed21248cba9fb356a4357ec3d690409fb0c422c6fe631548251fa6caddb970ba",
       "changedSymbolIntersection": [
-        "nazk_v33.coverage",
-        "nazk_v33.event",
-        "nazk_v33.proof_covers",
-        "nazk_v33.reconcile",
-        "nazk_v33.same_person"
+        "edr_sync_v2.freshness_state",
+        "edr_sync_v2.register_verification_sql_functions"
       ],
-      "disposition": "BLOCKING_ACTUAL_ORIGINAL_ASSERTIONS",
+      "disposition": "BLOCKING_FRESH_ORIGINAL_ASSERTIONS_REQUIRED_V333",
       "originalRisk": [],
       "scope": "Original fixture/inputs/asserted predicates only; no general equivalence of changed business functions"
     }
   ],
   "existingEvidence": "Original F22-F65 supporting behavior proof; no current historical IDs relabeled",
-  "eligibilityPredicateUnchanged": true,
+  "eligibilityPredicateUnchanged": false,
   "partition": {
     "historical": 253,
     "current": 495
   },
-  "minimumMeaning": "178 existing executable assertions are required by this conservative proof: 140 affected plus26 inseparable group companions plus12 whose changed prerequisites cannot be established by existing exact-ID receipts. Not a mathematically minimal test subset. No whole253 rerun.",
+  "minimumMeaning": "Changed shared closure requires fresh222methods+6Akvatinta+6interruption. Reader56 is executed once inside222 and supplies the already mandatory Reader inventory. Fresh startup2 replaces inapplicable old startup proofs; unchanged guard17 only may reuse after strict full provider readback. No current495 continuation.",
   "F1": {
     "policy": "f03-policy.json",
     "identityConfirmationIDs": [
       "production|F03.created-response-identity-v1",
       "sandbox|F03.created-response-identity-v1"
     ],
-    "currentHistorical178Executed": true,
-    "unchangedOriginalHistoricalPASS": 176,
+    "unchangedOriginalHistoricalPASS": 232,
     "currentF03PASS": 2,
     "retiredPositionalPredicates": "2_NOT_EXECUTED_SUPERSEDED",
     "additionalIdentityConfirmations": 2,
     "originalHistoricalFAILPreservedByReference": true,
-    "originalHistorical178Executed": false
+    "originalHistorical178Executed": false,
+    "currentHistorical234Required": true
   },
   "B0": {
-    "policy": "f03-policy.json",
-    "kind": "PRIOR_ACCEPTED_CLOSED_BACKGROUND_SCOPE"
-  }
+    "kind": "CURRENT_V333_ACTUAL_BACKGROUND_REQUIRED",
+    "oldB0Imported": false,
+    "sameConsolidatedCI": true
+  },
+  "sourceApplicabilityAmendment": {
+    "ownerDecision": "Direct owner approval28.12.2026 after canonical STOP58/58",
+    "source": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "freshHistorical": 234,
+    "additionalIdentity": 2,
+    "sameReader56Execution": true,
+    "noProductValidationAssertionSecurityResourceDeadlineChanges": true
+  },
+  "normativeEligibilityAssertionsUnchanged": true
 }

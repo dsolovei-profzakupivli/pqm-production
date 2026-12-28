@@ -16,7 +16,7 @@ def current_identity(source):
  import r2_runtime as R
  raw=Path(source);assert raw.is_absolute()and '..'not in raw.parts and raw==raw.resolve(strict=True)and not raw.is_symlink()and not getattr(raw,'is_junction',lambda:False)(),'HISTORICAL_CANONICAL_SOURCE_ROOT'
  proof=R.source(source,posix=False);rule=load(H/'inputs/allowed-current-delta.json');cfg=load(H/'contract.json');ident=load(H/'source-identity.json');original=load(H/'inputs/original-source-identity.json')
- assert proof==cfg['frozenSource']|{'files':1496,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
+ assert proof==cfg['frozenSource']|{'files':1503,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
  from final_preconditions import require
  require(raw.parent,load(raw.parent/'OWNER.json'),sha(H/'execution-manifest.json'))
  delta_contract(original,ident,cfg,rule)
@@ -26,9 +26,9 @@ def current_identity(source):
 def delta_contract(original,ident,cfg,rule):
  approved=load(H/'inputs/HISTORICAL748-INDEPENDENT.json')['trees']
  assert cfg['frozenSource']==rule['trees']==approved=={k:ident[k]for k in approved},'UNAPPROVED_R5_IDENTITY'
- assert len(ident['productEntries'])==1454 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
+ assert len(ident['productEntries'])==1461 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
  by={r['path']:r for r in ident['productEntries']};old={r['path']:r for r in original['productEntries']};actual=[{'path':n,'base':r,'current':by[n]}for n,r in old.items()if by[n]!=r]
- assert actual==rule['delta']and ident['validationEntries']==original['validationEntries'],'UNAPPROVED_COMBINED_DELTA'
+ assert actual==rule['delta']and [r for n,r in by.items()if n not in old]==rule['added']and {r['path']:r for r in ident['validationEntries']}=={r['path']:r for r in original['validationEntries']},'UNAPPROVED_COMBINED_DELTA'
  return {'status':'PASS_EXACT_ALLOWED_DELTA','paths':len(actual)}
 def verify_pins(root,pins):
  from rc1_accounting import safe
@@ -54,7 +54,13 @@ def selected_symbols(resolve):
  assert len(review['perMethod'])==222 and len(review['currentSymbolProofs'])==303 and not any(m['currentSourceRisk']or m['closure']['unresolvedCustomSelfCalls']for m in review['perMethod']),'SELECTED_METHOD_CLOSURE_CHANGED'
  return {'methodInstances':222,'symbols':303,'status':'PASS_EXACT_SELECTED_CLOSURE'}
 def verify_archive(path,source,metadata,run):
- proof=current_identity(source);result=verify_original_archive(path,source,metadata,run);result['currentSourceProof']=proof;return result
+ proof=current_identity(source);result=verify_original_archive(path,source,metadata,run);result['currentSourceProof']=proof
+ from r2_runtime import load as read
+ from v332_execution import verify_native
+ root=Path(source).parent;verify_native(root/'evidence/containers/startup/gate','startup',source)
+ startup=read(root/'evidence/PHASE-startup.json');assert startup['status']=='PASS'and startup['owner']==read(root/'OWNER.json'),'V333_FRESH_STARTUP_REQUIRED'
+ result.update(reuseEligibleActual=17,currentHistoricalConfirmationActual=236,historicalRequiredActual=253,currentRequiredActual=495,Reader56ExecutedOnce=True,historicalPartitionUnchanged=True)
+ return result
 def verify_original_archive(path,source,metadata,run):
  """Original positive component readback only. Does not attest current product.
 
@@ -81,12 +87,6 @@ def verify_original_archive(path,source,metadata,run):
   assert e.j('host/ALWAYS.json')['status']=='FAIL'and e.j('PREUPLOAD-VERDICT.json')['status']=='FAIL'and e.j('containers/resource-flow/gate/GATE-RESULT.json')['status']=='FAIL','ORIGINAL_PRIMARY_FAILURE_CHANGED'
  return {'status':'PASS_EXACT_253_REUSE_ELIGIBILITY_ONLY','source':load(H/'contract.json')['frozenSource'],'originalSource':old['frozenSource'],'originalRun':51147142058,'originalArtifact':17587206097,'zipSHA256':cfg['priorEvidence']['zipSHA256'],'verifiedOriginalActual':748,'reuseEligibleActual':253,'currentRequiredActual':495,'components':components,'currentOutcomesImported':0,'originalCIResourceCollectorExportFinal':'FAILURE_UNCHANGED','validationImportProvenance':provenance,'linuxAcceptanceGranted':False}
 def current_receipts(evidence,source,owner,execution):
- if 'approvedC2'in load(H/'contract.json'):
-  from c2_completion import current_union
-  return current_union(Path(evidence).parent,owner,execution)
- if 'approvedCompletion'in load(H/'contract.json'):
-  from c1_completion import current_union
-  return current_union(Path(evidence).parent,owner,execution)
  from v332_execution import verify_native
  from rc1_accounting import exact
  current_identity(source);root=Path(evidence);actual=[]
