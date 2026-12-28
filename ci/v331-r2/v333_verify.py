@@ -1,5 +1,5 @@
 """Typed native/background proof, used by primary, always and remote readback."""
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from collections import Counter
 import base64,hashlib,json
 H=Path(__file__).resolve().parent
@@ -38,6 +38,11 @@ def verify_contracts(out,owner):
     assert receipt['nativePID']==request['pid']==binding['PID']and type(receipt['observerPID'])is int and receipt['observerPID']!=binding['PID'],'V333_BROWSER_PID'
     assert receipt['nonce']==request['nonce']and hashlib.sha256(request['nonce'].encode()).hexdigest()==process['nonceSHA256'],'V333_BROWSER_NONCE'
     assert receipt['appSHA256']==request['appSHA256']==browser['appSHA256']==entries['app.js']['sha256']and receipt['credentialsPersisted']is False,'V333_BROWSER_SOURCE'
+    home=load(root/'BROWSER-HOME.json');hp=PurePosixPath(home['home']);tp=PurePosixPath(home['tmp'])
+    assert home['owner']==owner and home['observerPID']==receipt['observerPID']and home['UID']==home['GID']==10001,'V333_OBSERVER_HOME_OWNER'
+    assert hp.is_absolute()and hp.name=='home'and hp.parent.parent==PurePosixPath('/tmp')and hp.parent.name.startswith('pqm-v330-home-')and '..'not in hp.parts and tp==hp/'tmp','V333_OBSERVER_HOME_BOUNDARY'
+    assert home['privateModes']=='0700'and home['cleanupComplete']is True and home['changedKeys']==['HOME','TEMP','TMP','TMPDIR'],'V333_OBSERVER_HOME_CLEANUP'
+    assert home['environment']=={'HOME':str(hp),'TEMP':str(tp),'TMP':str(tp),'TMPDIR':str(tp)},'V333_OBSERVER_HOME_ENVIRONMENT'
     ids=['REG01-seasonal-light','actual-native-profile-light','REG01-seasonal-dark','actual-native-profile-dark']if lane=='reg07'else['actual-native-profile-light','actual-native-profile-dark']
     exact(browser['outcomes'],ids);assert not browser['errors'];browser_count+=len(ids)
    actual.extend(mode+':'+lane+':'+n for n in want)

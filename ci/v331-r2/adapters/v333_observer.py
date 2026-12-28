@@ -15,8 +15,9 @@ def observe(data,mapping,R,cookie):
  manual={**auto,'changed_officer_name':'ОЛЕНА КОВАЛЬЧУК','changed_by':'owned-independent','changed_at':'2026-12-25T14:15:16.123456+02:00','source':'manual'}
  payload={'automatic':auto,'manual':manual,'effective':manual,'history':[{'revision':i,'action':a,'old_value':auto,'new_value':manual,**{k:manual[k]for k in ['changed_officer_name','changed_by','changed_at']}}for i,a in enumerate(['set','change','cancel'],1)]}
  outcomes=[];errors=[];requests=[]
- with sync_playwright()as pw:
-  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--no-proxy-server','--disable-background-networking'])
+ from adapters.v333_browser_home import private_browser_environment
+ with private_browser_environment(R)as browser_env,sync_playwright()as pw:
+  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,env=browser_env,args=['--no-sandbox','--no-proxy-server','--disable-background-networking'])
   try:
    for theme in ['light','dark']:
     ctx=browser.new_context(viewport={'width':1536,'height':790},locale='uk-UA',timezone_id='Europe/Kyiv',device_scale_factor=1)

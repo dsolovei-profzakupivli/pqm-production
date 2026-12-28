@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "64e86c9ce4ba83a56bc52fd6bcc08bc4c0967afd",
+  "futureCIParent": "5b1a76094eb8b90d3c6739a566f9ff94979b07f2",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-reg07-linux-acceptance-s1-20261228",
+  "branch": "codex/v333-reg07-linux-acceptance-s2-20261228",
   "frozenSource": {
     "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1447,5 +1447,13 @@
     "originalCI": "FAILURE_PRESERVED",
     "T1": "Existing approved practical criterion bound to ordinary browser route, exact one Sandbox history1280x720 slot; no tolerance increase",
     "semanticAssertionsChanged": false
+  },
+  "serviceCycle2": {
+    "originalRun": 52329491180,
+    "artifact": 18065081417,
+    "cause": "External observer Chromium Crashpad startup SIGTRAP; no private HOME binding in new observers",
+    "fix": "Use existing browser_private_paths0700 checks with distinct per-observation HOME/tmp; explicit browser launch env only; cleanup mandatory",
+    "originalCI": "FAILURE_PRESERVED",
+    "noFurtherServiceCycles": true
   }
 }

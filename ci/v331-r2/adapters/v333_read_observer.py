@@ -10,8 +10,9 @@ def observe(request,mapping,R,cookie):
  app=Path(mapping['app.js']).read_text('utf8');index=Path(mapping['index.html']).read_text('utf8');styles=list(dict.fromkeys(re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="([^"?]+)',index)))
  script="const esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\n"+'\n'.join(function(app,n)for n in ['displayDate','displayDateOnly','supplierEdrDatesHtml'])
  rows=[];errors=[];calls=[]
- with sync_playwright()as pw:
-  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--no-proxy-server','--disable-background-networking'])
+ from adapters.v333_browser_home import private_browser_environment
+ with private_browser_environment(R)as browser_env,sync_playwright()as pw:
+  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,env=browser_env,args=['--no-sandbox','--no-proxy-server','--disable-background-networking'])
   try:
    for theme in ['light','dark']:
     ctx=browser.new_context(viewport={'width':1100,'height':420},locale='uk-UA',timezone_id='Europe/Kyiv')

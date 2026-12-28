@@ -1,5 +1,5 @@
 {
-  "scope": "Addressed service cycle1; missing helper imports and existing current T1 ordinary handoff; frozen Product/Validation/assertions/security/resources/deadlines unchanged",
+  "scope": "Final allowed service-only cycle2; external observers private HOME; frozen source/assertions/resources/deadlines unchanged",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -162,6 +162,11 @@
       "sha256": "ffdd76a233b6567ada4cdaff7d01bfd67ad3965a1e02b9f49ca407dee560c7d8"
     },
     {
+      "path": "adapters/v333_browser_home.py",
+      "bytes": 1879,
+      "sha256": "7d00f8eea84b88f99065780c50ea240b7e1201140e7274d07495e6cab38de7a2"
+    },
+    {
       "path": "adapters/v333_native.py",
       "bytes": 5734,
       "sha256": "df180fa971efdbb330ba1c924c6671725b59bc03515bb7162d79acf00f4b66c6"
@@ -173,8 +178,8 @@
     },
     {
       "path": "adapters/v333_observer.py",
-      "bytes": 9057,
-      "sha256": "0a00b795a78a058ede71041ccdb7f2541148e0cacc7a11d7327c8ba35c19cd6c"
+      "bytes": 9186,
+      "sha256": "6c555c4b7df4abea49a11f4f408fe0ba9497e3f25e03f043ed04fcffe3987cc9"
     },
     {
       "path": "adapters/v333_original_controls.py",
@@ -183,8 +188,8 @@
     },
     {
       "path": "adapters/v333_read_observer.py",
-      "bytes": 4023,
-      "sha256": "c6095fba47e463f99b140af888d11c8f72842644c012253f89ffc7d2a62dca87"
+      "bytes": 4152,
+      "sha256": "ca715173f8d5df30bea47ea6940a208a90fa57e7f690089e23c4195219d65c6d"
     },
     {
       "path": "adapters/validate_contracts.py",
@@ -253,8 +258,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 70751,
-      "sha256": "75b355b334a6b86e0f7e58f5ab6d9cef3b79511e5f62f0b4376f79f85ca776da"
+      "bytes": 71174,
+      "sha256": "71739b695b1ce6b5dcebbc83e1fdf9b835638b11ce126c08183bc12dcbfb5f4d"
     },
     {
       "path": "f03-policy.json",
@@ -588,8 +593,8 @@
     },
     {
       "path": "v333_verify.py",
-      "bytes": 8851,
-      "sha256": "829518d247b388c4c4ed2cd3376ba60e6f7ff2774fa4b6e71b0d1c90a286d64e"
+      "bytes": 9602,
+      "sha256": "e82b64c5fb3d6350c6406caece7afc7d61505c96b5dc9c6bb4d16a2e6d5d350e"
     }
   ]
 }
