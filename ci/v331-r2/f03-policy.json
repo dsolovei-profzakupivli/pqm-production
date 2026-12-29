@@ -3,9 +3,9 @@
   "status": "OWNER_APPROVED_CURRENT_REQUIREMENTS_F1V2_B0",
   "ownerBusinessDecision": "Response array position is not normative; source_id1 and specific record binding remain mandatory",
   "frozenSource": {
-    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+    "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
   },
   "productAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
   "F1": {
@@ -18,9 +18,9 @@
     "originalTestFileSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
     "originalMethodASTSHA256": "4570fee1270f2f6f2c2a574594561275ab20df1c191be455beb100156d030819",
     "activatedSourceOnly": {
-      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     },
     "rawOriginalAssertionsExecuted": false,
     "rawOriginalOutcomePreserved": true,
@@ -93,7 +93,37 @@
     },
     "currentTreatmentRequired": true,
     "rawOriginalOutcomePreservedMeaning": "Previous original FAIL/child exit1 evidence retained; new current suite is not original positional PASS",
-    "sourceApplicabilityAmendment": "OWNER_APPROVED_EXACT_V333_SOURCE_ONLY"
+    "sourceApplicabilityAmendment": {
+      "version": "V333_REG091012_SOURCE_APPLICABILITY_1",
+      "ownerApproved": true,
+      "source": {
+        "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+      },
+      "parentSource": {
+        "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+      },
+      "normative253495RC1Unchanged": true,
+      "freshMethods": 222,
+      "ReaderExecutedOnce": 56,
+      "freshStartup": 2,
+      "freshAkvatinta": 6,
+      "freshInterruption": 6,
+      "sameExecutionIdentity": 2,
+      "changedFunction": "nazk_v33.reconcile",
+      "newReachableFunctions": [
+        "nazk_v33.document_bound_historical_identity",
+        "nazk_v33.external_documentary_coverage",
+        "nazk_v33.record_context_error_payload"
+      ],
+      "priorActualOutcomesRewritten": false,
+      "ordinaryGateWithoutC3": true,
+      "localIndependentPackage": "D:\\AI\\Codex\\Projects\\pqm-v333-reg09-reg10-reg12-independent-20261228",
+      "localIndependentSealSHA256": "13eeab2a1a7a6cf7e901e0394766c2ae3762916b9f41f8e89dd2d6fed55b60db"
+    }
   },
   "B0": {
     "name": "CLOSED_BACKGROUND_SCOPE_HANDOFF_ONLY",

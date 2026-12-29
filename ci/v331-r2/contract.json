@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "3a3fbdc5be9f3c39c529b79a8cfc6c9cac0168ee",
+  "futureCIParent": "6e06bb144898683021cde554de68e456ee6f6d23",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-reg07-order-binding-gate-20261228",
+  "branch": "codex/v333-final-reg091012-gate-20261228",
   "frozenSource": {
-    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+    "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
   },
-  "sourceIdentitySHA256": "cbac09bdda097ed331aa4c87af880d97d0557fce4301b8d5bf71767ea45f83f8",
+  "sourceIdentitySHA256": "b294d9a3b42dcb88fd7d0b8bfec6f0619a3e67aa416b89fd0d79c09e701b69e3",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -289,7 +289,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1503,
+  "sourceFiles": 1510,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",
@@ -1235,6 +1235,11 @@
       "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "activeREG091012SourceApplicability": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     }
   },
   "approvedBrowserApplicability": {
@@ -1405,6 +1410,11 @@
       "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "activeREG091012SourceApplicability": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     }
   },
   "approvedHistoricalCurrentRequirements": {
@@ -1420,6 +1430,11 @@
       "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "activeREG091012SourceApplicability": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     }
   },
   "approvedV333SourceApplicability": {
@@ -1438,6 +1453,11 @@
       "freshConfirmation": 234,
       "freshStartup": 2,
       "sum": 253
+    },
+    "activeREG091012SourceApplicability": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     }
   },
   "serviceCycle1": {
@@ -1464,5 +1484,91 @@
     "newAutomaticCyclesAllowed": 1,
     "newFailure": "STOP",
     "originalFailuresAndOriginsPreserved": true
+  },
+  "approvedREG02CurrentRequirements": {
+    "ownerApproval": "Direct owner decision after STOP104/104 and artifact1105/1105",
+    "source": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    },
+    "mapSHA256": "061d55cb669e5fd7c00ba50353eebd8efcd6226e39104a3eb0a83ed311aaaa1f",
+    "slots": [
+      "production|r1_browser|dependent:edr-type-action-inline",
+      "sandbox|r1_browser|dependent:edr-type-action-inline"
+    ],
+    "retiredOriginalRightOfChipExecuted": false,
+    "otherAssertionsChanged": false,
+    "activeREG091012SourceApplicability": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    }
+  },
+  "approvedREG091012SourceApplicability": {
+    "version": "V333_REG091012_SOURCE_APPLICABILITY_1",
+    "ownerApproved": true,
+    "source": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    },
+    "parentSource": {
+      "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    },
+    "normative253495RC1Unchanged": true,
+    "freshMethods": 222,
+    "ReaderExecutedOnce": 56,
+    "freshStartup": 2,
+    "freshAkvatinta": 6,
+    "freshInterruption": 6,
+    "sameExecutionIdentity": 2,
+    "changedFunction": "nazk_v33.reconcile",
+    "newReachableFunctions": [
+      "nazk_v33.document_bound_historical_identity",
+      "nazk_v33.external_documentary_coverage",
+      "nazk_v33.record_context_error_payload"
+    ],
+    "priorActualOutcomesRewritten": false,
+    "ordinaryGateWithoutC3": true,
+    "localIndependentPackage": "D:\\AI\\Codex\\Projects\\pqm-v333-reg09-reg10-reg12-independent-20261228",
+    "localIndependentSealSHA256": "13eeab2a1a7a6cf7e901e0394766c2ae3762916b9f41f8e89dd2d6fed55b60db"
+  },
+  "approvedREG10CurrentRequirements": {
+    "version": "V333_REG10_CURRENT_REQUIREMENTS_1",
+    "source": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    },
+    "slots": [
+      "production|r1_browser|dependent:full-text-applications-light",
+      "production|r1_browser|dependent:full-text-applications-dark",
+      "sandbox|r1_browser|dependent:full-text-applications-light",
+      "sandbox|r1_browser|dependent:full-text-applications-dark"
+    ],
+    "retiredOnly": "Participant-name disclosure",
+    "currentRequired": [
+      "Full name/no clipping",
+      "Copy/selection/width retained",
+      "Exact protocolRemarks disclosure actual expand/collapse",
+      "Original thresholds/IDs/multiplicities/timeouts/current495 preserved"
+    ],
+    "fixtureInput": "205own application_fields.protocol_remarks, deterministic long text",
+    "otherAssertionsChanged": false,
+    "ownerApproved": true,
+    "mapSHA256": "1a490754d48d63352a8511424573db776aa96b2ee185fd31274cca278e2c7444"
+  },
+  "approvedREG091012Lane": {
+    "specSHA256": "a268cf13a28d1b2c44c5b423f7d8c2227fbca3eacd78affdefc689275e7391de",
+    "original182Preserved": true,
+    "newMandatory106": 106,
+    "supplemental32": 32,
+    "ownControls58": 58,
+    "phaseIDs346": 346,
+    "phaseDeadlineUnchanged": 1500,
+    "sameTechnicalProfile": true
   }
 }

@@ -44,6 +44,8 @@ def contracts(out):
  folder=out/'t0-cli';folder.mkdir()
  env=os.environ.copy();env['V333_ACTIVATION_OUTPUT']=str(folder)
  R.command([R.HERE/'adapters/v333_activation.py'],out/'launch-t0-cli',120,env=env)
+ from v333_current import run as run_current
+ run_current(out)
  from v333_verify import verify_contracts
  verify_contracts(out,R.load('/work/OWNER.json'))
  return R.load(R.HERE/'v333-lanes.json')['phaseIDs']

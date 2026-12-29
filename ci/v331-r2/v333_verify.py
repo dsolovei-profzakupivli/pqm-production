@@ -17,7 +17,7 @@ def verify_contracts(out,owner):
    root=out/'native'/(mode+'-'+lane);binding=load(root/'NATIVE-BINDING.json');process=load(root/'PROCESS.json');launch=load(root/'LAUNCH-CONTEXT.json');entry=load(root/'CHILD-ENTRY.json')
    assert binding['owner']==launch['owner']==entry['owner']==process['owner']==owner,'V333_NATIVE_OWNER'
    assert binding['mode']==mode and binding['lane']==lane and binding['UID']==10001 and binding['startupT0Rows']==0
-   assert binding['source']==cfg['frozenSource']|{'files':1503,'identitySHA256':cfg['sourceIdentitySHA256']}and binding['executionSHA256']==sha(H/'execution-manifest.json'),'V333_NATIVE_SOURCE'
+   assert binding['source']==cfg['frozenSource']|{'files':1510,'identitySHA256':cfg['sourceIdentitySHA256']}and binding['executionSHA256']==sha(H/'execution-manifest.json'),'V333_NATIVE_SOURCE'
    assert type(process['pid'])is int and process['pid']==binding['PID']==entry['pid']and type(process['exitCode'])is int and process['exitCode']==0,'V333_NATIVE_PROCESS'
    assert process['argv'][1:3]==['-B','/execution/adapters/transport_child.py']and process['argv'][-3:]==['/execution/adapters/v333_native.py',mode,lane],'V333_EXACT_NATIVE_LAUNCH'
    outcome=load(root/'NATIVE-OUTCOMES.json');assert outcome['expected']==want and type(outcome['testsRun'])is int and outcome['testsRun']==len(want);exact(outcome['outcomes'],want)
@@ -52,14 +52,16 @@ def verify_contracts(out,owner):
  for row in activation['outcomes']:
   assert type(row['exit'])is int and row['exit']==row['expectedExit']and row['before']['schema']==row['after']['schema']and row['before']['business']==row['after']['business']
   if row['expectedExit']!=0:assert row['before']==row['after']
- actual.extend('T0CLI:'+n for n in spec['activationIDs']);assert actual==spec['phaseIDs'],'V333_EXACT_PHASE_INVENTORY'
+ actual.extend('T0CLI:'+n for n in spec['activationIDs']);assert actual==spec['originalPhaseIDs'],'V333_EXACT_ORIGINAL182_PHASE_INVENTORY'
+ from v333_current import verify as verify_current
+ fresh=verify_current(out,owner);assert actual+fresh['phaseIDs']==spec['phaseIDs'],'V333_EXACT_COMPLETE_PHASE_INVENTORY'
  return {'status':'PASS','actualNativeMethods':sum(len(w)for w in spec['lanes'].values())*2,'originalMarkerScenarios':original_variants,'browserChildOutcomes':browser_count,'T0CLI':32,'Reader56':'same actual methods prerequisite, not executed twice','source':cfg['frozenSource']}
 def verify_background(out,owner):
  gate=Path(out)/'diagnostic';cfg=load(H/'v333-background.json');main=load(H/'contract.json')
  result=load(gate/'DIAGNOSTIC-RESULT.json');health=load(gate/'OBSERVATION-HEALTH.json')
  assert result['evidenceOutcome']=='COMPLETE'and result['backgroundOutcome']=='complete'and health['status']=='PASS'and not health['errors'],'V333_BACKGROUND_PRIMARY'
  for n in cfg['requiredEvidence']:assert(gate/n).is_file(),'V333_BACKGROUND_MISSING:'+n
- entry=load(gate/'ENTRY.json');assert entry['owner']==owner and entry['source']==main['frozenSource']|{'files':1503,'identitySHA256':main['sourceIdentitySHA256']}and entry['UID']==10001
+ entry=load(gate/'ENTRY.json');assert entry['owner']==owner and entry['source']==main['frozenSource']|{'files':1510,'identitySHA256':main['sourceIdentitySHA256']}and entry['UID']==10001
  start=load(gate/'START.json');terminal=load(gate/'TERMINAL.json');binding=load(gate/'BINDING.json');runtime=load(gate/'RUNTIME.json')
  assert runtime['SANDBOX_MODE']is True and runtime['SAFE_MODE']is True and runtime['modules']['server']['sha256']==cfg['serverSHA256']
  assert start['status']==202 and start['selection']=={'0':['mvs']}and terminal['jobID']==binding['requestedJobID']==start['body']['job_id']
@@ -76,3 +78,12 @@ def verify_background(out,owner):
  cleanup=load(gate/'CLEANUP.json');assert cleanup['ownedFixtureRemoved']is True and cleanup['serverStopped']is True and not cleanup['errors']and cleanup['primaryPreserved']is None
  assert load(gate/'SOURCE-POST.json')==entry['source']
  return {'status':'PASS','jobID':terminal['jobID'],'source':main['frozenSource'],'primaryOutcome':'ACTUAL_NEW_SOURCE_BACKGROUND_COMPLETE','oldB0Imported':False}
+
+
+def verify_browser_home(home,owner,pid):
+ hp=PurePosixPath(home['home']);tp=PurePosixPath(home['tmp'])
+ assert home['owner']==owner and home['observerPID']==pid and home['UID']==home['GID']==10001,'CURRENT_BROWSER_HOME_OWNER'
+ assert hp.is_absolute()and hp.name=='home'and hp.parent.parent==PurePosixPath('/tmp')and hp.parent.name.startswith('pqm-v330-home-')and '..'not in hp.parts and tp==hp/'tmp','CURRENT_BROWSER_HOME_BOUNDARY'
+ assert home['privateModes']=='0700'and home['cleanupComplete']is True and home['changedKeys']==['HOME','TEMP','TMP','TMPDIR'],'CURRENT_BROWSER_HOME_CLEANUP'
+ assert home['environment']=={'HOME':str(hp),'TEMP':str(tp),'TMP':str(tp),'TMPDIR':str(tp)},'CURRENT_BROWSER_HOME_ENVIRONMENT'
+ return True

@@ -40,6 +40,9 @@ try:
     with S.db() as con:
         long='ДОВГЕ БАГАТОРЯДКОВЕ НАЙМЕНУВАННЯ ПОСТАЧАЛЬНИКА ДЛЯ ПЕРЕВІРКИ КОМПОНУВАННЯ ' * 5
         con.execute("UPDATE submissions SET supplier_name=? WHERE supplier_code LIKE '20%'",(long,))
+        from reg10_current import LONG_REMARKS
+        changed=con.execute("UPDATE application_fields SET protocol_remarks=? WHERE submission_id IN(SELECT id FROM submissions WHERE supplier_code LIKE '20%')",(LONG_REMARKS,))
+        assert changed.rowcount==205,'REG10_EXACT_OWN_REMARKS_FIXTURE'
         con.execute("UPDATE supplier_edr_profiles SET full_name=? || supplier_code WHERE supplier_code LIKE '20%'",(long,))
         for i in range(100):
             con.execute("INSERT INTO nazk_registry(source_id,full_name,sentence_date,court_case_number,raw_json) VALUES(?,?,?,'F21','{}')",('F21-'+str(i),long+f' NAZK-F21-{i:03}','2026-12-22'))

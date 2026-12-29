@@ -16,7 +16,7 @@ def current_identity(source):
  import r2_runtime as R
  raw=Path(source);assert raw.is_absolute()and '..'not in raw.parts and raw==raw.resolve(strict=True)and not raw.is_symlink()and not getattr(raw,'is_junction',lambda:False)(),'HISTORICAL_CANONICAL_SOURCE_ROOT'
  proof=R.source(source,posix=False);rule=load(H/'inputs/allowed-current-delta.json');cfg=load(H/'contract.json');ident=load(H/'source-identity.json');original=load(H/'inputs/original-source-identity.json')
- assert proof==cfg['frozenSource']|{'files':1503,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
+ assert proof==cfg['frozenSource']|{'files':1510,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
  from final_preconditions import require
  require(raw.parent,load(raw.parent/'OWNER.json'),sha(H/'execution-manifest.json'))
  delta_contract(original,ident,cfg,rule)
@@ -26,7 +26,7 @@ def current_identity(source):
 def delta_contract(original,ident,cfg,rule):
  approved=load(H/'inputs/HISTORICAL748-INDEPENDENT.json')['trees']
  assert cfg['frozenSource']==rule['trees']==approved=={k:ident[k]for k in approved},'UNAPPROVED_R5_IDENTITY'
- assert len(ident['productEntries'])==1461 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
+ assert len(ident['productEntries'])==1468 and len(ident['validationEntries'])==42,'EXACT_SOURCE_COMPONENT_COUNTS'
  by={r['path']:r for r in ident['productEntries']};old={r['path']:r for r in original['productEntries']};actual=[{'path':n,'base':r,'current':by[n]}for n,r in old.items()if by[n]!=r]
  assert actual==rule['delta']and [r for n,r in by.items()if n not in old]==rule['added']and {r['path']:r for r in ident['validationEntries']}=={r['path']:r for r in original['validationEntries']},'UNAPPROVED_COMBINED_DELTA'
  return {'status':'PASS_EXACT_ALLOWED_DELTA','paths':len(actual)}
@@ -51,8 +51,8 @@ def selected_symbols(resolve):
   if key not in seen:seen[key]=list(ast.walk(ast.parse(target.read_bytes())))
   found=[n for n in seen[key]if getattr(n,'lineno',None)==row['line']and getattr(n,'end_lineno',None)==row['endLine']and hashlib.sha256(ast.dump(n,include_attributes=False).encode()).hexdigest()==row['ASTSHA256']]
   assert len(found)==1,('SELECTED_SYMBOL_AST',symbol)
- assert len(review['perMethod'])==222 and len(review['currentSymbolProofs'])==303 and not any(m['currentSourceRisk']or m['closure']['unresolvedCustomSelfCalls']for m in review['perMethod']),'SELECTED_METHOD_CLOSURE_CHANGED'
- return {'methodInstances':222,'symbols':303,'status':'PASS_EXACT_SELECTED_CLOSURE'}
+ assert len(review['perMethod'])==222 and len(review['currentSymbolProofs'])==319 and not any(m['currentSourceRisk']or m['closure']['unresolvedCustomSelfCalls']for m in review['perMethod']),'SELECTED_METHOD_CLOSURE_CHANGED'
+ return {'methodInstances':222,'symbols':319,'status':'PASS_EXACT_SELECTED_CLOSURE'}
 def verify_archive(path,source,metadata,run):
  proof=current_identity(source);result=verify_original_archive(path,source,metadata,run);result['currentSourceProof']=proof
  from r2_runtime import load as read

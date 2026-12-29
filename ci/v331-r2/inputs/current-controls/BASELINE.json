@@ -1,0 +1,12 @@
+{
+  "sourceMapping": {
+    "nazk_registry_evidence.py": "/execution/inputs/current-controls/parent-record-projection.py"
+  },
+  "parentFunctionSourceFileSHA256": "cf5c8e6bfd9c7f4d43f087b691599e858d98954735e75973d1f3a5aedd5c1478",
+  "parentFunctionASTSHA256": "9929fd17dad626748617b6b568ba7aa111d181c498d8798327a8d9a5d3340f09",
+  "parentTrees": {
+    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+  }
+}

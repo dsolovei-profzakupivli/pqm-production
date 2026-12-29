@@ -1,9 +1,9 @@
 {
-  "version": "V333_EXACT_SOURCE_FRESH234_F1V2_BACKGROUND_CURRENT",
+  "version": "V333_REG091012_EXACT_SOURCE_FRESH234_IDENTITY2",
   "trees": {
-    "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+    "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
+    "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
   },
   "affectedInstances": 222,
   "affectedDistinctIDs": 111,
@@ -776,44 +776,134 @@
     {
       "symbol": "nazk_evidence.event",
       "path": "nazk_evidence.py",
-      "fileSHA256": "317ceb4a5e5226d3f32b36bda1123598741cc35d42548a7d23895b1c6b5adbcd",
+      "fileSHA256": "5e57de26d5e8cd113aafb620e5b120ebdff393f69b4e8375fab36948517bd9e6",
       "ASTSHA256": "bc8691f3e53e7af981045c79804877f4e3a2b889c515228732990e578d9875a4",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
     },
     {
       "symbol": "nazk_v33.trusted_person_tax",
       "path": "nazk_v33.py",
-      "fileSHA256": "bcaf056d0307eca41aca5495bfacd68d9a7504b81ace8a845501594a7090784e",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
       "ASTSHA256": "38eab5ad3f1654a743699c149d5da800933d34cc8be7d572305cf35d80dcc7b2",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
     },
     {
       "symbol": "nazk_v33.basis_date",
       "path": "nazk_v33.py",
-      "fileSHA256": "bcaf056d0307eca41aca5495bfacd68d9a7504b81ace8a845501594a7090784e",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
       "ASTSHA256": "137b1e5b535d82b75a38d2ff57d482ca945ee687221f480edf88f994094c0bba",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
     },
     {
       "symbol": "nazk_v33.record_identity_review",
       "path": "nazk_v33.py",
-      "fileSHA256": "bcaf056d0307eca41aca5495bfacd68d9a7504b81ace8a845501594a7090784e",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
       "ASTSHA256": "6997a7e33bd62dba2f217579db8daf50b43b1a0d40db0a096a4bcd5a539dc6ba",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
     },
     {
       "symbol": "nazk_evidence.effective_proof_ids",
       "path": "nazk_evidence.py",
-      "fileSHA256": "317ceb4a5e5226d3f32b36bda1123598741cc35d42548a7d23895b1c6b5adbcd",
+      "fileSHA256": "5e57de26d5e8cd113aafb620e5b120ebdff393f69b4e8375fab36948517bd9e6",
       "ASTSHA256": "1393317b0629bad4ca472e26812f0b3ee15afa405f30a5f3bf362b18f1a1fa3f",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
     },
     {
       "symbol": "nazk_evidence.canonical_graph",
       "path": "nazk_evidence.py",
-      "fileSHA256": "317ceb4a5e5226d3f32b36bda1123598741cc35d42548a7d23895b1c6b5adbcd",
+      "fileSHA256": "5e57de26d5e8cd113aafb620e5b120ebdff393f69b4e8375fab36948517bd9e6",
       "ASTSHA256": "73fe989649b3759cefea0d329e3b71859cfb331f50fb9b9d4b0174aa6d7e986f",
       "closureBoundary": "Whole exact frozen source plus six byte-identical F57-F65 backend modules; changed paths require original assertions under current process. No claim of general semantic equivalence."
+    },
+    {
+      "path": "nazk_registry_evidence.py",
+      "symbol": "nazk_registry_evidence.record_projection",
+      "fileSHA256": "061e502cbcb81e426c70dc32b31ec3d0b60b5d3a9a1f13ef7ef717682622a2bc",
+      "ASTSHA256": "288ba3dec19f38b2021c27194276b653d1561cff61340b95e29bd797698101dd"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.add_proof",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "591cce878f683613bb274572bfa8e3b05d2d65c44d7da0d0fdeeee2416fbecfd"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.clarify_historical_evidence",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "1e7b6b60859d72170523cebbc6eb776f9732c69830ec666df36c405bb14d712b"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.document_bound_historical_identity",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "b0b3add2905ca6b659568b085f386f2e132744b5a26b30a3f51c50a655a3f588"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.external_documentary_coverage",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "4fa42360397dda1748615a6a8a0125595b613dd5d761fccf606d2aa529da61e3"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.information_edit_context",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "1bdb9a3a07b6078e48bb7c97be51290921873bd1352d86ebd2b495b9b5e6afd2"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.information_fields",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "df8392ebfe0de772c45c7cf3dd71fa11d08846addb50e6a1c73f01a5b1ba3b18"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.preview_coverage",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "970ea90eab1290da6ada7477e8a9ee2dbfe79a6d380dbb12a63fd838f1119e9e"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.reconcile",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "35e04162e52833a1b32c7fe44b01e9de07f65a09ced65cfc82b9ff52349fe63e"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.reconcile_historical_task",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "831d9652e90a936a4f7f4cb8950c065773540df215acd75568d9cf15fe954254"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.record_context_error_payload",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "13f28f0da5762768f62cc5e8fcb4e17dfa30c7be1a4bdf0d28f4272685af967e"
+    },
+    {
+      "path": "nazk_v33.py",
+      "symbol": "nazk_v33.require_record_fingerprints",
+      "fileSHA256": "debf71f2361d6365f8b5cd27bba79a4011c9a2b0acc878692462a96925dfe771",
+      "ASTSHA256": "59d57e2bea1007c601f41737f641822bbeaa7b89363f0d621d614e4918b99444"
+    },
+    {
+      "path": "nazk_evidence.py",
+      "symbol": "nazk_evidence.canonical_document",
+      "fileSHA256": "5e57de26d5e8cd113aafb620e5b120ebdff393f69b4e8375fab36948517bd9e6",
+      "ASTSHA256": "224bc42b4caecf506583aa111db0d19f82f80ef7589f007eede3128cb913b38f"
+    },
+    {
+      "path": "operational_tasks.py",
+      "symbol": "operational_tasks.set_nazk_result",
+      "fileSHA256": "bf2803bd1562e5054706f08bca3f9e360fae5c029c24abc7cd8585152e4fcc3e",
+      "ASTSHA256": "11d5f82a91ca10a53b7ffe85ecc1ff85789381da12884a7a261c2c307b36a9ea"
+    },
+    {
+      "path": "operational_tasks.py",
+      "symbol": "operational_tasks.set_task_manager_tax_id",
+      "fileSHA256": "bf2803bd1562e5054706f08bca3f9e360fae5c029c24abc7cd8585152e4fcc3e",
+      "ASTSHA256": "224b6d1224e121994fe03715df3527c9195f8b1d93477d0e277640e75892a9ef"
     }
   ],
   "predicateDispositions": [
@@ -4099,16 +4189,35 @@
     "sameConsolidatedCI": true
   },
   "sourceApplicabilityAmendment": {
-    "ownerDecision": "Direct owner approval28.12.2026 after canonical STOP58/58",
+    "version": "V333_REG091012_SOURCE_APPLICABILITY_1",
+    "ownerApproved": true,
     "source": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    },
+    "parentSource": {
       "productTree": "8f705863ed48ce97c79c456638a36d9c3c747d05",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c"
     },
-    "freshHistorical": 234,
-    "additionalIdentity": 2,
-    "sameReader56Execution": true,
-    "noProductValidationAssertionSecurityResourceDeadlineChanges": true
+    "normative253495RC1Unchanged": true,
+    "freshMethods": 222,
+    "ReaderExecutedOnce": 56,
+    "freshStartup": 2,
+    "freshAkvatinta": 6,
+    "freshInterruption": 6,
+    "sameExecutionIdentity": 2,
+    "changedFunction": "nazk_v33.reconcile",
+    "newReachableFunctions": [
+      "nazk_v33.document_bound_historical_identity",
+      "nazk_v33.external_documentary_coverage",
+      "nazk_v33.record_context_error_payload"
+    ],
+    "priorActualOutcomesRewritten": false,
+    "ordinaryGateWithoutC3": true,
+    "localIndependentPackage": "D:\\AI\\Codex\\Projects\\pqm-v333-reg09-reg10-reg12-independent-20261228",
+    "localIndependentSealSHA256": "13eeab2a1a7a6cf7e901e0394766c2ae3762916b9f41f8e89dd2d6fed55b60db"
   },
   "normativeEligibilityAssertionsUnchanged": true
 }

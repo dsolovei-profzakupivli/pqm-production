@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path,PurePosixPath
 import hashlib,json
 F03='__main__.Current.test_F03_other_sources_specific_records_not_certificate_dates'
-TREES={'productTree':'8f705863ed48ce97c79c456638a36d9c3c747d05','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'fde8f8ff9b4781a81a5132c0a3239b7b00081c1c'}
+TREES={'productTree':'d0ec794befa969be565a75c688b1cd6ca1e53b95','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def verify_identity(bundle,*,mode,test_sha256):
  assert mode in('production','sandbox')and bundle['binding']['mode']==mode and bundle['binding']['version']=='final','MODE_OR_SOURCE_VERSION'

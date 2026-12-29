@@ -14,7 +14,7 @@ def save(p,d):
 def source(root=C,*,posix=True):
  root=Path(root).resolve();raw=(HERE/'source-identity.json').read_bytes();assert hashlib.sha256(raw).hexdigest()==CFG['sourceIdentitySHA256']
  d=json.loads(raw);rows=d['productEntries']+d['validationEntries'];expected={e['path']:e for e in rows}
- assert len(rows)==1503 and len(expected)==1503 and all(d[k]==v for k,v in CFG['frozenSource'].items())
+ assert len(rows)==1510 and len(expected)==1510 and all(d[k]==v for k,v in CFG['frozenSource'].items())
  assert {p.relative_to(root).as_posix()for p in root.rglob('*')if p.is_file()}==set(expected),'R2_SOURCE_INVENTORY'
  for n,e in expected.items():
   p=root/n;assert not p.is_symlink()and p.resolve().is_relative_to(root),'R2_SOURCE_ALIAS';b=p.read_bytes()
@@ -23,7 +23,7 @@ def source(root=C,*,posix=True):
   if posix:assert p.stat().st_uid==0 and p.stat().st_gid==0 and p.stat().st_mode&0o777==(0o555 if e['mode']=='100755'else 0o444),'R2_SOURCE_POSIX:'+n
  if posix:
   assert os.getuid()==os.getgid()==10001 and os.statvfs(root).f_flag&os.ST_RDONLY and os.statvfs('/').f_flag&os.ST_RDONLY,'R2_READONLY_UID'
- return {**CFG['frozenSource'],'files':1503,'identitySHA256':CFG['sourceIdentitySHA256']}
+ return {**CFG['frozenSource'],'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}
 def snapshot_source():return [{'path':e['path'],'sha256':sha(C/e['path']),'uid':(C/e['path']).stat().st_uid,'mode':oct((C/e['path']).stat().st_mode&0o777)}for e in load(HERE/'source-identity.json')['productEntries']+load(HERE/'source-identity.json')['validationEntries']]
 def hold(code):
  end=time.monotonic()+120

@@ -81,7 +81,11 @@ def final_dom_extensions():
  assert len(waits)==1,'DOM2_EXACT_READY_BINDING'
  call=waits[0];call.func=ast.Name(id='dom2_readiness',ctx=ast.Load());call.args=[ast.Name(id=n,ctx=ast.Load())for n in('page','ctx','url','ready','out','report')];call.keywords=[]
  from browser_applicability import dom2_readiness
- namespace=dict(vars(module));namespace['dom2_readiness']=dom2_readiness;ast.fix_missing_locations(tree);exec(compile(tree,str(path),'exec'),namespace)
+ from reg02_current import adapt_extension,run_slot
+ tree=adapt_extension(tree)
+ from reg10_current import adapt_extension as adapt_reg10,observe as reg10_current_slot
+ tree=adapt_reg10(tree)
+ namespace=dict(vars(module));namespace['dom2_readiness']=dom2_readiness;namespace['reg02_current_slot']=run_slot;namespace['reg10_current_slot']=reg10_current_slot;ast.fix_missing_locations(tree);exec(compile(tree,str(path),'exec'),namespace)
  return namespace['run_extensions']
 
 def line():

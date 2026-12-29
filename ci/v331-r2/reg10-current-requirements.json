@@ -1,0 +1,24 @@
+{
+  "version": "V333_REG10_CURRENT_REQUIREMENTS_1",
+  "source": {
+    "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+  },
+  "slots": [
+    "production|r1_browser|dependent:full-text-applications-light",
+    "production|r1_browser|dependent:full-text-applications-dark",
+    "sandbox|r1_browser|dependent:full-text-applications-light",
+    "sandbox|r1_browser|dependent:full-text-applications-dark"
+  ],
+  "retiredOnly": "Participant-name disclosure",
+  "currentRequired": [
+    "Full name/no clipping",
+    "Copy/selection/width retained",
+    "Exact protocolRemarks disclosure actual expand/collapse",
+    "Original thresholds/IDs/multiplicities/timeouts/current495 preserved"
+  ],
+  "fixtureInput": "205own application_fields.protocol_remarks, deterministic long text",
+  "otherAssertionsChanged": false,
+  "ownerApproved": true
+}

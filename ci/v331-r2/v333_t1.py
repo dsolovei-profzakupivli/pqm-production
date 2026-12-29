@@ -10,4 +10,8 @@ def verify(gate,owner,source_hashes,source_proof):
  row=rows[0];assert row['currentRequirement']=={'type':'F21_CURRENT_PRACTICAL_ACCESS_V1','proof':proof,'retiredPixelAssertionExecuted':False}and row['PASS']is True and row['viewport']==[1280,720]
  assert sum('currentRequirement'in r for r in report['transitions'])==1,'EXACT_ONE_T1_SLOT'
  launch=json.loads((gate/'t1-launch/PROCESS.json').read_bytes());assert type(launch['exitCode'])is int and launch['exitCode']==0
+ from reg02_current import verify_browser_reports
+ verify_browser_reports(gate,owner,source_hashes)
+ from reg10_current import verify_browser_reports as verify_reg10
+ verify_reg10(gate,owner,source_hashes)
  return proof
