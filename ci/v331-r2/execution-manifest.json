@@ -1,5 +1,5 @@
 {
-  "scope": "Exact shared1468 ordinary Gate; W01 native terminal and pre-dispatch planning; no continuation",
+  "scope": "Exact V33.3 officer projection resource-browser completion; explicit original/prior and fresh provenance",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -297,9 +297,24 @@
       "sha256": "1501bfc90e85c950effb08348b534fb3d529573c49201f3f19360724faaf6130"
     },
     {
+      "path": "completion_archive.py",
+      "bytes": 3028,
+      "sha256": "90b2a4d18ae6053917052d5175637f5c68186d54a281f0790f82baa3e5a7942d"
+    },
+    {
+      "path": "completion_host.py",
+      "bytes": 253,
+      "sha256": "796cb8e858f251b3314c96bb381b13c11dfa66b8438f0144b41f06a8e846ca49"
+    },
+    {
+      "path": "completion_prior_worker.py",
+      "bytes": 17366,
+      "sha256": "0d844df2e744fcc053d2ce60d036611475c3ffebd0dcc45c60d24940229de00d"
+    },
+    {
       "path": "contract.json",
-      "bytes": 77784,
-      "sha256": "dfaf7323df6e3723e587a8cf7cc1880005aa43117c5da1ca734ac7de2d76641c"
+      "bytes": 77862,
+      "sha256": "0f04ad0e71b67befc6c249a17e7b88cc11e63b459a8cfe5ac367408b936d711b"
     },
     {
       "path": "f03-policy.json",
@@ -452,14 +467,19 @@
       "sha256": "3120b9822708a040bf881c67046ca35054679a7fc7418afbf9bd0ebb403ee429"
     },
     {
+      "path": "officer-projection.patch",
+      "bytes": 8243,
+      "sha256": "240fe7119abdd42c27da731fd4ee132344a1c19641dab3a8dae7c4cbcd69fa35"
+    },
+    {
       "path": "phase-ids.json",
       "bytes": 66833,
       "sha256": "6ce669e9c1b045a43b1adb93aef807e3ae5f8005eb10fdd8105ae3ccf27a2515"
     },
     {
       "path": "r2_host.py",
-      "bytes": 53521,
-      "sha256": "2cc3389457e6d16c793546392b0027b37b67dce2db40e3f766a461e9db07370f"
+      "bytes": 53749,
+      "sha256": "607d1f9589cde937e1fc7ddaeff4a94153d4df29be2654c13b5dc08a93dafaaa"
     },
     {
       "path": "r2_job_context.py",
@@ -523,8 +543,8 @@
     },
     {
       "path": "rc1_gate.py",
-      "bytes": 14943,
-      "sha256": "b19a4e6a87d9cb1094809653913d8a81b5abe8df94ac5436222c93c8944c7edc"
+      "bytes": 19011,
+      "sha256": "7441fe60e3f466bf76d553e0234b172b4c467886587b0e831f6538481a2faf60"
     },
     {
       "path": "rc1_historical.py",
@@ -573,13 +593,18 @@
     },
     {
       "path": "rc1_ui/browser_accept.py",
-      "bytes": 24357,
-      "sha256": "214e4c41ecf438c527f4b45902d731d985ac80ee8c746e53129a98b547c53e91"
+      "bytes": 30143,
+      "sha256": "595a82c0aad82592a32b0eff6a294b7717a6a95b10397dfd96bbb30dc13ad79d"
+    },
+    {
+      "path": "rc1_ui/changed_consumers.py",
+      "bytes": 8388,
+      "sha256": "b10d68e5bafae27f27fe0e6d8ea1bad469548d24fc24b0ef979cbe23bb16f403"
     },
     {
       "path": "rc1_ui/fixture_host.py",
-      "bytes": 7935,
-      "sha256": "1868b9209a318ba071af9adfecf0070ab2bbf5256bf97832d150fe05fcd94400"
+      "bytes": 8420,
+      "sha256": "6779cd13ebeb1ea52708ae05014eb080f212e43d973b4861f0567e81f22c4743"
     },
     {
       "path": "rc1_writers.py",
@@ -607,6 +632,16 @@
       "sha256": "537c0249ebd93f78c247cdb3d7e22b5bc8d0539021e832793c6f19efd851445f"
     },
     {
+      "path": "resource-browser-policy.json",
+      "bytes": 51629,
+      "sha256": "d665e450793af6f818ef00c6bba3d6fd32f325aae10aed277d64baaf7bc169bc"
+    },
+    {
+      "path": "resource_browser_completion.py",
+      "bytes": 13009,
+      "sha256": "13c0ea3cd0c946e8becfcb3a8ea0eef51ca7b9dacf48cc186240d2af53c2f4c3"
+    },
+    {
       "path": "source-delta.json",
       "bytes": 28981,
       "sha256": "eb7aa69ba9c76c93f2a32cfbb1651def9db6ec9566bc7cab311dc6b99d6fca6b"
@@ -614,7 +649,7 @@
     {
       "path": "source-identity.json",
       "bytes": 396038,
-      "sha256": "b294d9a3b42dcb88fd7d0b8bfec6f0619a3e67aa416b89fd0d79c09e701b69e3"
+      "sha256": "cc01d2569fe0ba1376e640032aec6d6132ba7a53a9f499c32abfa2e3ac9420fa"
     },
     {
       "path": "source.patch.b64",

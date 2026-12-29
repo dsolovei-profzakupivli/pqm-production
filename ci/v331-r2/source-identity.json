@@ -1,7 +1,7 @@
 {
-  "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+  "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
   "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-  "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f",
+  "compositeTree": "c6c8d585f3ebd9e22a92a0b3958070d796742fe7",
   "productEntries": [
     {
       "path": ".dockerignore",
@@ -146,9 +146,9 @@
     {
       "path": "app.js",
       "mode": "100644",
-      "oid": "ad5d1dc9a9f9e24b1a2fc6e1094367b99acd0092",
-      "sha256": "8ebfea944e8a53f3b7f70240462e1f26e2a043662efbb78340a05288a2eb09f2",
-      "bytes": 722324
+      "oid": "ffb4811cb143ecd6678156558155a504275d0826",
+      "sha256": "b533abf2bde9a7e54162840fe731a4e2495de5f09eb822bde1832caf8c30ad20",
+      "bytes": 722376
     },
     {
       "path": "application_documents_ui.css",
@@ -1749,8 +1749,8 @@
     {
       "path": "pqm-public-assets.json",
       "mode": "100644",
-      "oid": "f04210f87cf714e4722350fc910990a8f3a23b45",
-      "sha256": "bfd54cc57eb0bb320d77add11e006f535bc1245f630c7721fb0407d12ec0a620",
+      "oid": "b39ad2b6d859b7bbc6dae45c4b9b74256d4955d9",
+      "sha256": "dde7b4b0eb7d0f964da808a49b69e709555eeb10bead222c3698d4f87a0157a8",
       "bytes": 13082
     },
     {

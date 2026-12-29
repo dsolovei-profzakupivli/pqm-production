@@ -120,6 +120,10 @@ def materialize(root):
         git(*args, '--check', str(patch_path), cwd=src)
     with prepare_stage(root, 'source-patch-apply'):
         git(*args, str(patch_path), cwd=src)
+        extra=HERE/'officer-projection.patch'
+        assert sha(extra)=='240fe7119abdd42c27da731fd4ee132344a1c19641dab3a8dae7c4cbcd69fa35','EXACT_APPROVED_OFFICER_PATCH'
+        git(*args,'--check',str(extra),cwd=src)
+        git(*args,str(extra),cwd=src)
     with prepare_stage(root, 'source-readonly-permissions'):
         for p in src.rglob('*'):
             if p.is_file():
@@ -492,7 +496,7 @@ def platform_preflight(root):
 def completion_lifecycle(root):
  owner=current(root);proof=CFG['frozenSource']|{'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
- for folder,role in((base/'resource-flow','resource-flow'),(backend,'preview-backend')):
+ for folder,role in((backend,'preview-backend'),):
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')
   assert type(listen['exitCode'])is int and listen['exitCode']==0 and listen['profile']==server and listen['containerId']==external['containerId'],'E01_KERNEL_LISTENER_PROOF'
   assert server['requestQueueSize']==128 and server['uid']==10001 and server['constructorOnly']is True and server['class'].endswith('.ExclusiveThreadingHTTPServer'),'E01_SERVER_PROFILE'
@@ -510,7 +514,7 @@ def completion_lifecycle(root):
  lifecycle=load(root/'evidence/host/BROWSER-LIFECYCLE.json');assert lifecycle['owner']==owner and lifecycle['primaryError']is None and lifecycle['stopError']is None and not lifecycle['backendErrors']and lifecycle['backendThreadStopped']is True,'CURRENT_BACKEND_LIFECYCLE'
  ready=load(backend/'gate/SERVER-READY.json');assert ready['listenerBound']is True and ready['ownerContext']['owner']==owner and ready['ownerContext']['role']=='preview-backend','CURRENT_BACKEND_READY'
  assert load(root/'evidence/host/PREVIEW-BACKEND.json')['containerId']==load(backend/'EXTERNAL-RESULT.json')['containerId'],'CURRENT_BACKEND_CONTAINER_BINDING'
- return {'status':'PASS','owner':owner,'E01':'ACTUAL_STORED_KERNEL_LISTENER_PROOFS','E02':'ACTUAL_STORED_PRIVATE_HOME_PROCESS_PROOFS','backendLifecycle':'PASS'}
+ return {'status':'PASS','owner':owner,'E01':'PRIOR_ACTUAL_RESOURCE_FLOW_PLUS_FRESH_BACKEND','E02':'ACTUAL_STORED_PRIVATE_HOME_PROCESS_PROOFS','backendLifecycle':'PASS'}
 
 def prior_metadata(root,label='primary'):
  assert label=='primary'

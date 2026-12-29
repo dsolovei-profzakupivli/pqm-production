@@ -88,6 +88,36 @@ def ui_controls(out):
   for row in indications:assert row['observed_ns']>=row['dispatch_ns']and (row['observed_ns']-row['dispatch_ns'])/1e9<=row['limitSeconds']
   index.append({'mode':mode,'path':str(p.relative_to(out)),'sha256':R.sha(p),'actualCount':len(d['checks']),'indicationsSHA256':R.sha(p.parent/'INDICATIONS.json')})
  R.save(out/'rc1-ui-index.json',{'binding':J.root_owner()[0],'index':index,'currentExecutions':True,'reusedLocalPASS':False})
+"""Pure readback guard; no product state, expected values or outcome IDs changed."""
+def verify_readback_observation(early,final,mode,key,pid,module_sha):
+ expected_sequence={'protocolOfficer':1,'managerName':2}[key]
+ for d,kind in ((early,'EARLY'),(final,'FINAL')):
+  assert d['kind']==kind and d['mode']==mode and d['key']==key and d['id']=='v330-92002101','READBACK_RECEIPT_TARGET'
+  assert type(d['producerPID']) is int and d['producerPID']==pid and d['moduleSHA256']==module_sha,'READBACK_PRODUCER'
+  c=d['completion'];assert c['version']=='RC1_READBACK_COMPLETION_V1','READBACK_VERSION'
+  assert c['id']==d['id'] and c['key']==key,'READBACK_CONTEXT_TARGET'
+  assert isinstance(c['nonce'],str) and len(c['nonce'])==32 and set(c['nonce'])<=set('0123456789abcdef'),'READBACK_PAGE_NONCE'
+  assert type(c['sequence']) is int and c['sequence']==expected_sequence and type(c['after']) is int and c['after']==expected_sequence-1,'READBACK_SEQUENCE'
+ assert early['completion']['nonce']==final['completion']['nonce'],'READBACK_SAME_PAGE'
+ c=final['completion'];assert c['complete'] is True and c['error'] is None and c['originalPromiseObserved'] is True,'READBACK_ORIGINAL_PROMISE_COMPLETED'
+ assert type(c['refreshCount']) is int and type(c['loadCount']) is int and c['refreshCount']==c['loadCount']==1,'READBACK_EXACT_REFRESH_LOAD'
+ assert c['refreshComplete'] is True and c['loadComplete'] is True,'READBACK_FULL_CHAIN_COMPLETED'
+ assert [e['event'] for e in c['events']]==['reconcile.begin','refresh.begin','load.begin','load.end','refresh.end','reconcile.end'],'READBACK_CHAIN_ORDER'
+ times=[]
+ for e in c['events']:
+  assert type(e['sequence']) is int and e['sequence']==c['sequence'] and e['id']==c['id'] and e['key']==c['key'],'READBACK_EVENT_BINDING'
+  assert type(e['at']) in (int,float) and 0<=e['at']<float('inf'),'READBACK_EVENT_CLOCK';times.append(e['at'])
+ assert times==sorted(times),'READBACK_CLOCK_ORDER'
+ assert c['events'][:len(early['completion']['events'])]==early['completion']['events'],'READBACK_EARLY_PREFIX'
+ assert isinstance(early['state'],dict) and isinstance(final['state'],dict),'READBACK_EARLY_FINAL_STATE_REQUIRED'
+ return {'version':c['version'],'nonce':c['nonce'],'sequence':c['sequence'],'id':c['id'],'key':key,'fullChainCompleted':True}
+
+
+def verify_raw_projection(state):
+ assert 'storedOfficer'in state and isinstance(state['storedOfficer'],str),'RAW_OFFICER_REQUIRED'
+ assert state['draft']['status']=='unknown'and isinstance(state['draft']['value'],str)and state['draft']['value']and state['storedOfficer']==state['draft']['value'],'RAW_OFFICER_COMMITTED_PROJECTION'
+ return True
+
 def verify_ui(out,binding):
  out=Path(out);index=R.load(out/'rc1-ui-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedLocalPASS']is False
  assert Counter(r['mode']for r in index['index'])==Counter(('production','sandbox'))
@@ -97,6 +127,19 @@ def verify_ui(out,binding):
   process=R.load(p.parent.parent/'launch/PROCESS.json');launch=R.load(p.parent.parent/'LAUNCH-CONTEXT.json');entry=R.load(p.parent/'job/CHILD-ENTRY.json');assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==['/execution/rc1_ui/browser_accept.py',row['mode'],'native-current']and process['source']==R.CFG['frozenSource'],'UI_CURRENT_PROCESS_ROUTING'
   assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==row['mode'],'UI_CURRENT_CHILD_OWNER'
   for value in entry['environment'].values():assert container_evidence_path(out,value).is_relative_to(p.parent),'UI_CHILD_PRIVATE_PATH'
+  from rc1_ui.changed_consumers import verify as verify_raw_consumers
+  raw=R.load(p.parent/'RAW-OFFICER-CONSUMERS.json');verify_raw_consumers(raw,row['mode'])
+  assert type(raw['producerPID'])is int and raw['producerPID']==entry['pid']and raw['moduleSHA256']==R.sha(H/'rc1_ui/changed_consumers.py'),'CHANGED_CONSUMER_PRODUCER'
+  assert R.load(p.parent/'RAW-CONSUMER-RESTORE.json')['restored']is True,'CHANGED_CONSUMER_RESTORE'
+  readback_proofs=[]
+  for field,check_id in (('protocolOfficer','INDEPENDENT.21.officer-readback-projection'),('managerName','INDEPENDENT.22.manager-readback-projection')):
+   early=R.load(p.parent/('READBACK-EARLY-'+field+'.json'));final=R.load(p.parent/('READBACK-FINAL-'+field+'.json'))
+   proof=verify_readback_observation(early,final,row['mode'],field,entry['pid'],R.sha(H/'rc1_ui/browser_accept.py'));readback_proofs.append(proof)
+   actual_check=next(c for c in d['checks']if c['id']==check_id);assert actual_check['details']==final['state'],'READBACK_MANDATORY_CHECK_USED_FINAL_STATE'
+   if field=='protocolOfficer':verify_raw_projection(final['state'])
+  restored=R.load(p.parent/'READBACK-OBSERVER-RESTORED.json');assert restored['version']=='RC1_READBACK_COMPLETION_V1'and restored['restored']is True and type(restored['invocations'])is int and restored['invocations']==2,'READBACK_RESTORED'
+  assert restored['nonce']==readback_proofs[0]['nonce']==readback_proofs[1]['nonce'],'READBACK_SAME_OBSERVER_PAGE'
+
   assert R.load(p.parent/'CLEANUP.json')['ownedFixtureRemoved']is True and R.load(p.parent/'CLEANUP.json')['serverStopped']is True,'UI_CHILD_CLEANUP'
   assert R.sha(p.parent/'INDICATIONS.json')==row['indicationsSHA256'];actual=R.load(p.parent/'INDICATIONS.json');assert {r['kind']for r in actual}=={'saving','background','bulk-row'}
   for r in actual:

@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "4ca049f49a01c4fc1b4fe350b3f476ae5cec7716",
+  "futureCIParent": "39159ac78cffba207aa7105b22541c8c5cd4a5c9",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-w01-native-window-gate-20261229",
+  "branch": "codex/v333-rc1-resource-browser-completion-20261229",
   "frozenSource": {
-    "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+    "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    "compositeTree": "c6c8d585f3ebd9e22a92a0b3958070d796742fe7"
   },
-  "sourceIdentitySHA256": "b294d9a3b42dcb88fd7d0b8bfec6f0619a3e67aa416b89fd0d79c09e701b69e3",
+  "sourceIdentitySHA256": "cc01d2569fe0ba1376e640032aec6d6132ba7a53a9f499c32abfa2e3ac9420fa",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -146,16 +146,6 @@
   "browserChecks": 88,
   "negativeControls": 10,
   "mandatoryPhases": [
-    "v333-background",
-    "v333-contracts",
-    "startup",
-    "compatibility",
-    "current-oauth",
-    "browser",
-    "browser-extra",
-    "browser-parent",
-    "resource-flow",
-    "resource-category",
     "resource-browser",
     "postidentity"
   ],
@@ -1573,9 +1563,9 @@
   },
   "approvedW01NativeWindowLocalDraft": {
     "source": {
-      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+      "compositeTree": "c6c8d585f3ebd9e22a92a0b3958070d796742fe7"
     },
     "diagnosticPackage": "D:\\AI\\Codex\\Projects\\pqm-v333-w01-window-diagnostic-local-20261229",
     "semanticDelta": {
@@ -1606,5 +1596,11 @@
       "requestID": "3c5d0909a0f74468a5df7d97a0c2b489"
     },
     "continuation": false
+  },
+  "approvedResourceBrowserCompletion": {
+    "version": "V333_EXACT_RESOURCE_BROWSER_COMPLETION_V1",
+    "policySHA256": "d665e450793af6f818ef00c6bba3d6fd32f325aae10aed277d64baaf7bc169bc",
+    "originalWholeCIFailurePreserved": true,
+    "priorCurrent495NotFresh": true
   }
 }

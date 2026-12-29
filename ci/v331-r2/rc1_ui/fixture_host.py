@@ -64,6 +64,11 @@ try:
   for i in range(1,73):
    code='920021'+str(i).zfill(2);f.seed(c,code,commit=False,full_name='Незалежний постачальник '+str(i)+(' довге багаторядкове найменування '*5 if i%3==0 else ''))
    c.execute('INSERT INTO application_fields(submission_id,notes,protocol_number,protocol_officer) VALUES(?,?,?,?)',('v330-'+code,'Початкове '+str(i),'','ТЕСТОВА УО 2'))
+ with S.db()as c:
+  c.execute("UPDATE application_fields SET protocol_officer=''WHERE submission_id IN('v330-92002170','v330-92002171')")
+  c.execute("INSERT INTO frameworks(id,pretty_id,status,raw_json,synced_at)VALUES('own-rc1-inherited','UA-F-OWN-RC1-INHERITED','active','{}','2026-12-29')")
+  c.execute("UPDATE submissions SET framework_id='own-rc1-inherited'WHERE id='v330-92002171'")
+  c.execute("INSERT INTO framework_service_directory(pretty_id,framework_id,responsible_officer,source,synced_at)VALUES('UA-F-OWN-RC1-INHERITED','own-rc1-inherited','ТЕСТОВА УО 2','PQM','2026-12-29')")
  from rc1_writers import Writers
  background_fixture=Writers(f,O);background_fixture.pending_ids={'background':'v330-92002101'};background_fixture.document_transport(pdf=True)
  service=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);t=threading.Thread(target=service.serve_forever,daemon=True);t.start()
