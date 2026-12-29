@@ -118,6 +118,38 @@ def verify_raw_projection(state):
  assert state['draft']['status']=='unknown'and isinstance(state['draft']['value'],str)and state['draft']['value']and state['storedOfficer']==state['draft']['value'],'RAW_OFFICER_COMMITTED_PROJECTION'
  return True
 
+def ui_process_roles(out,binding,mode,parent,launch,entry,process):
+ """Bind each real role from kernel frames; never infer PID arithmetic."""
+ out=Path(out);folder=out.parent;context=R.load(folder/'CONTEXT.json');home=R.load(folder/'HOME-RUNTIME.json');bound=R.load(out/'BINDING.json')
+ assert mode in('production','sandbox')and context==home['context']and context['owner']==binding and context['phase']=='resource-browser'and context['role']=='browser','ROLE_CURRENT_CONTEXT'
+ assert context['case']=={'id':'r2-first-preview-10000-reg50000'},'ROLE_EXACT_CASE'
+ assert bound=={'phase':'resource-browser','source':R.CFG['frozenSource']|{'files':1510,'identitySHA256':R.CFG['sourceIdentitySHA256']},'owner':binding,'executionSHA256':os.environ['R2_EXECUTION_SHA']},'ROLE_SOURCE_EXECUTION'
+ assert binding['source']==R.CFG['frozenSource']and binding['image']==R.CFG['image']['image'],'ROLE_FROZEN_SOURCE_IMAGE'
+ logical=PurePosixPath('/evidence/gate/rc1-ui')/mode;actual=PurePosixPath('/evidence/gate')/parent.relative_to(out).as_posix()
+ assert actual==logical/'actual'and launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==mode,'ROLE_CHILD_OWNER_MODE'
+ assert launch['syntheticOnly']is entry['syntheticOnly']is True and launch['base']==str(logical)and launch['jobHome']==str(logical/'job/worker')and launch['home']==str(logical/'job/worker/home')and launch['tmp']==str(logical/'tmp/worker'),'ROLE_EXACT_LAUNCH_PATHS'
+ env=entry['environment'];assert env=={'HOME':str(actual/'home'),'PQM_V330_JOB_HOME':str(actual/'job'),'TEMP':str(actual/'tmp'),'TMP':str(actual/'tmp'),'TMPDIR':str(actual/'tmp')},'ROLE_EXACT_FIXTURE_PATHS'
+ assert process['argv']==['/execution/rc1_ui/browser_accept.py',mode,'native-current']and process['source']==binding['source']and type(process['exitCode'])is int and process['exitCode']==0,'ROLE_BROWSER_ROUTE'
+ assert home['status']=='PASS'and home['uid']==home['gid']==10001 and home['childExitCode']==0 and type(home['controllerPID'])is type(home['wrapperPID'])is int,'ROLE_RUNTIME_OWNER'
+ observed=[json.loads(x)for x in(folder/'HOME-PROCESSES.jsonl').read_text(encoding='utf8').splitlines()];assert observed,'ROLE_KERNEL_FRAMES_REQUIRED'
+ for row in observed:assert type(row['observedAt'])in(int,float)and home['startedAt']<=row['observedAt']<=home['finishedAt'],'ROLE_KERNEL_TIME'
+ def select(command,ppid,expected_env):
+  found=[r['process']for r in observed if r['process'].get('cmdline')==command and r['process'].get('ppid')==ppid]
+  assert found,'ROLE_KERNEL_PROCESS_MISSING';pids={r['pid']for r in found};assert len(pids)==1 and all(type(r['pid'])is int and r['pid']>0 and type(r['ppid'])is int for r in found),'ROLE_EXACT_ONE_PID'
+  for r in found:
+   assert r['uid']==r['gid']==['10001']*4 and r['exe']=='/usr/local/bin/python3.12','ROLE_KERNEL_UID_EXE'
+   assert all(r['env'][k]==v for k,v in expected_env.items()),'ROLE_KERNEL_PRIVATE_ENVIRONMENT'
+  return next(iter(pids))
+ root_env={k:home['environment'][k]for k in('HOME','TEMP','TMP','TMPDIR')}
+ assert home['command']==['/execution/r2_runtime.py','--phase','resource-browser','--output','/evidence/gate'],'ROLE_RUNTIME_COMMAND'
+ controller=select(['/usr/local/bin/python','-B',*home['command']],home['wrapperPID'],root_env);assert controller==home['controllerPID'],'ROLE_RUNTIME_CONTROLLER'
+ scenario=select(['/usr/local/bin/python','-B','/execution/r2_scenarios.py','resource-browser','/evidence/gate'],controller,root_env)
+ browser=select(['/usr/local/bin/python','-B',*process['argv']],scenario,{'HOME':launch['home'],'TEMP':launch['tmp'],'TMP':launch['tmp'],'TMPDIR':launch['tmp']})
+ fixture=select(['/usr/local/bin/python','-X','utf8','-u','-B','/execution/rc1_ui/fixture_host.py'],browser,{k:env[k]for k in('HOME','TEMP','TMP','TMPDIR')})
+ host=R.load(parent/'HOST-START.json');assert type(host['pid'])is type(entry['pid'])is int and fixture==entry['pid']==host['pid']and len({controller,scenario,browser,fixture})==4,'ROLE_FIXTURE_ENTRY_PARENT_CHILD'
+ return {'observerPID':browser,'fixturePID':fixture,'runtimePID':controller,'scenarioPID':scenario,'version':'RC1_EXACT_BROWSER_FIXTURE_ROLES_V1'}
+
+
 def verify_ui(out,binding):
  out=Path(out);index=R.load(out/'rc1-ui-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedLocalPASS']is False
  assert Counter(r['mode']for r in index['index'])==Counter(('production','sandbox'))
@@ -127,14 +159,15 @@ def verify_ui(out,binding):
   process=R.load(p.parent.parent/'launch/PROCESS.json');launch=R.load(p.parent.parent/'LAUNCH-CONTEXT.json');entry=R.load(p.parent/'job/CHILD-ENTRY.json');assert type(process['exitCode'])is int and process['exitCode']==0 and process['argv']==['/execution/rc1_ui/browser_accept.py',row['mode'],'native-current']and process['source']==R.CFG['frozenSource'],'UI_CURRENT_PROCESS_ROUTING'
   assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==row['mode'],'UI_CURRENT_CHILD_OWNER'
   for value in entry['environment'].values():assert container_evidence_path(out,value).is_relative_to(p.parent),'UI_CHILD_PRIVATE_PATH'
+  roles=ui_process_roles(out,binding,row['mode'],p.parent,launch,entry,process)
   from rc1_ui.changed_consumers import verify as verify_raw_consumers
   raw=R.load(p.parent/'RAW-OFFICER-CONSUMERS.json');verify_raw_consumers(raw,row['mode'])
-  assert type(raw['producerPID'])is int and raw['producerPID']==entry['pid']and raw['moduleSHA256']==R.sha(H/'rc1_ui/changed_consumers.py'),'CHANGED_CONSUMER_PRODUCER'
+  assert type(raw['producerPID'])is int and raw['producerPID']==roles['observerPID']and raw['moduleSHA256']==R.sha(H/'rc1_ui/changed_consumers.py'),'CHANGED_CONSUMER_PRODUCER'
   assert R.load(p.parent/'RAW-CONSUMER-RESTORE.json')['restored']is True,'CHANGED_CONSUMER_RESTORE'
   readback_proofs=[]
   for field,check_id in (('protocolOfficer','INDEPENDENT.21.officer-readback-projection'),('managerName','INDEPENDENT.22.manager-readback-projection')):
    early=R.load(p.parent/('READBACK-EARLY-'+field+'.json'));final=R.load(p.parent/('READBACK-FINAL-'+field+'.json'))
-   proof=verify_readback_observation(early,final,row['mode'],field,entry['pid'],R.sha(H/'rc1_ui/browser_accept.py'));readback_proofs.append(proof)
+   proof=verify_readback_observation(early,final,row['mode'],field,roles['observerPID'],R.sha(H/'rc1_ui/browser_accept.py'));readback_proofs.append(proof)
    actual_check=next(c for c in d['checks']if c['id']==check_id);assert actual_check['details']==final['state'],'READBACK_MANDATORY_CHECK_USED_FINAL_STATE'
    if field=='protocolOfficer':verify_raw_projection(final['state'])
   restored=R.load(p.parent/'READBACK-OBSERVER-RESTORED.json');assert restored['version']=='RC1_READBACK_COMPLETION_V1'and restored['restored']is True and type(restored['invocations'])is int and restored['invocations']==2,'READBACK_RESTORED'

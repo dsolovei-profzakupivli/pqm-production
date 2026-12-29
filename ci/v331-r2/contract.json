@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "39159ac78cffba207aa7105b22541c8c5cd4a5c9",
+  "futureCIParent": "0dc39d575570e57903f5e36e8f8fcd314b86ec07",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-rc1-resource-browser-completion-20261229",
+  "branch": "codex/v333-rc1-pid-role-binding-completion-20261229",
   "frozenSource": {
     "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",

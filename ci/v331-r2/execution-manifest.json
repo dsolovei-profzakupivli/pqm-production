@@ -1,5 +1,5 @@
 {
-  "scope": "Exact V33.3 officer projection resource-browser completion; explicit original/prior and fresh provenance",
+  "scope": "Exact V33.3 resource-browser completion; actual observer and fixture PID roles separately bound",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -314,7 +314,7 @@
     {
       "path": "contract.json",
       "bytes": 77862,
-      "sha256": "0f04ad0e71b67befc6c249a17e7b88cc11e63b459a8cfe5ac367408b936d711b"
+      "sha256": "9c87fc10f719b6a13e8873f3bbcef8d3bef58b5ef4d254d37397377f021cca09"
     },
     {
       "path": "f03-policy.json",
@@ -543,8 +543,8 @@
     },
     {
       "path": "rc1_gate.py",
-      "bytes": 19011,
-      "sha256": "7441fe60e3f466bf76d553e0234b172b4c467886587b0e831f6538481a2faf60"
+      "bytes": 23273,
+      "sha256": "bc769f296a143efdcafc74dc9147ffb002107b8f3ce13507d45a922311a6f899"
     },
     {
       "path": "rc1_historical.py",
