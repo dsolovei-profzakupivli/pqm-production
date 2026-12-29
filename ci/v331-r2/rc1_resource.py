@@ -9,7 +9,7 @@ from adapters.resource_v4 import PhaseWriter
 from rc1_writers import Writers
 class Resource:
  def __init__(self,f,out):
-  self.f=f;self.out=Path(out);self.w=Writers(f,self.out.parent);self.w.owner=json.loads(Path('/work/OWNER.json').read_bytes());self.errors=[];self.workers={};self.notes={};self.note_stop={};self.current=None;self.native_service=f.http_service;self.closed=set()
+  self.f=f;self.out=Path(out);self.w=Writers(f,self.out.parent);self.w.owner=json.loads(Path('/work/OWNER.json').read_bytes());self.errors=[];self.workers={};self.notes={};self.note_stop={};self.current=None;self.native_service=f.http_service;self.closed=set();self.on_apply_terminal=None;self.native_apply_terminal=None;self._reader_original=None;self._reader_wrapper=None;self.note_observations=[]
  def snapshot(self):
   S=self.f.server
   with S.db()as c:
@@ -19,7 +19,46 @@ class Resource:
    result['activeMap']=nazk_v33.active_map(c);result['managersSHA256']=hashlib.sha256(json.dumps([dict(r)for r in c.execute('SELECT * FROM supplier_managers ORDER BY id')],sort_keys=True).encode()).hexdigest()
    result['tasksSHA256']=hashlib.sha256(json.dumps([dict(r)for r in c.execute('SELECT * FROM operational_tasks ORDER BY id')],sort_keys=True).encode()).hexdigest()
   return result
+ def observe_reader(self):
+  assert self._reader_original is None,'ONE_READER_TERMINAL_OBSERVER'
+  native=self.f.reader.execute;owner=self
+  def completed(con,sheet,cycle,source,callbacks):
+   result=native(con,sheet,cycle,source,callbacks)
+   frame=owner.w.windows.get('apply')
+   if frame is not None and frame['cycleID']==cycle:
+    # Stock execute() already committed its real terminal state. No hold,
+    # rollback, phase mutation or artificial work is introduced here.
+    assert not con.in_transaction,'NATIVE_TERMINAL_COMMIT_REQUIRED'
+    row=con.execute('SELECT cycle_id,phase,payload FROM google_reader_current WHERE sheet=?',(sheet,)).fetchone();payload=json.loads(row['payload'])if row else{}
+    assert row and row['cycle_id']==cycle and row['phase']in('completed','failed')and payload.get('owner')==owner.f.reader.PROCESS,'NATIVE_TERMINAL_IDENTITY'
+    at=time.monotonic_ns();proof={'owner':owner.w.owner,'cycleID':cycle,'sheet':sheet,'state':row['phase'],'processOwner':payload['owner'],'expectedProcessOwner':owner.f.reader.PROCESS,'at_ns':at,'actualCommitObserved':True,'nativeResult':result}
+    assert owner.native_apply_terminal is None,'ONE_NATIVE_APPLY_TERMINAL'
+    owner.native_apply_terminal=proof;owner.end('apply',at)
+    assert callable(owner.on_apply_terminal),'MEASUREMENT_TERMINAL_CALLBACK_REQUIRED'
+    owner.on_apply_terminal(proof);owner.w.save('apply-native-terminal.json',proof)
+   return result
+  self._reader_original=native;self._reader_wrapper=completed;self.f.reader.execute=completed
+ def restore_reader(self):
+  if self._reader_original is not None:
+   assert self.f.reader.execute is self._reader_wrapper,'READER_OBSERVER_RESTORE_IDENTITY'
+   self.f.reader.execute=self._reader_original;self._reader_original=None;self._reader_wrapper=None
+ def note_eligible(self,phase):
+  frame=self.w.windows[phase]
+  if self.note_stop[phase].is_set()or frame['end_ns']is not None or self.w.current!=phase:return False
+  if phase=='apply':
+   with self.f.server.db()as con:row=con.execute("SELECT cycle_id,phase,payload FROM google_reader_current WHERE sheet='ЮО'").fetchone()
+   data=json.loads(row['payload'])if row else{};processed=data['processed'];total=data['total']
+   assert type(processed)is int and type(total)is int and 0<=processed<=total,'NATIVE_APPLY_PROGRESS'
+   alive=bool(row and row['phase']=='applying'and row['cycle_id']==frame['cycleID']and data.get('owner')==self.f.reader.PROCESS)
+   # The frozen native execute() commits batches of50 and yields naturally.
+   # Stop new notes before its final two real batches. No Reader hold, extra
+   # sleep or state mutation; the unchanged5s coverage-gap guard still applies.
+   eligible=alive and total-processed>100
+   self.note_observations.append({'observed_ns':time.monotonic_ns(),'phase':phase,'cycleID':row['cycle_id']if row else None,'state':row['phase']if row else None,'processed':processed,'total':total,'eligible':eligible,'requestCreated':False})
+   return eligible
+  return self.w.phase_state(phase)['alive']
  def prepare(self):
+  self.observe_reader()
   before=self.snapshot();self.w.pending([str(71000000+i)for i in range(11)]);self.w.document_transport();self.f.server.refresh_supplier_registry_summary();after=self.snapshot();assert before==after,'PENDING_PREREQUISITES_CHANGED_MAIN_COHORT'
   self.w.save('pending-prerequisites.json',{'before':before,'after':after,'extraPendingIDs':self.w.pending_ids})
   self.w.document_name_prerequisite()
@@ -42,7 +81,9 @@ class Resource:
     assert ready(),'NOT_EXERCISED_NO_LIVE_PHASE_ADMISSION'
     while not stop.wait(.01):
      if not self.w.phase_state(phase)['alive']:break
-     i+=1;r,p=self.w.note(phase,i);self.notes[phase].append((r,p))
+     i+=1;item=self.w.note(phase,i,before_dispatch=lambda:self.note_eligible(phase))
+     if item is None:break
+     r,p=item;self.notes[phase].append((r,p))
    except BaseException:self.errors.append({'phase':phase,'kind':'continuous-note','traceback':traceback.format_exc()})
   def finite():
    if not ready():self.errors.append({'phase':phase,'kind':'finite','error':'NOT_EXERCISED_NO_LIVE_PHASE'});return
@@ -84,6 +125,8 @@ class Resource:
    rs=[r for r,p in self.notes[phase]];self.w.result('W01.note.'+phase,rs,{'samples':[p for r,p in self.notes[phase]]})
   self.w.errors+=self.errors;self.w.save('writer-report.json',{'binding':self.w.owner,'requests':'writer-requests.json','results':'writer-results.json','windows':self.w.windows,'errors':self.w.errors})
   self.w.close()
+  self.w.save('note-producer-observations.json',self.note_observations)
+  self.restore_reader()
   self.f.http_service=self.native_service
   if hasattr(self.w,'restore_document_transport'):self.w.restore_document_transport()
 def transform(raw):
@@ -101,7 +144,7 @@ def transform(raw):
    tail=[]
    if len(n.targets)==1:
     target=ast.unparse(n.targets[0])
-    if target=='connect':tail=ast.parse('measurement=PhaseWriter(OUT,lambda:connect(S.DB_PATH,timeout=2),metrics)\nhooks=Resource(f,OUT)').body
+    if target=='connect':tail=ast.parse('measurement=PhaseWriter(OUT,lambda:connect(S.DB_PATH,timeout=2),metrics)\nhooks=Resource(f,OUT)\nhooks.on_apply_terminal=apply_terminal').body
     elif target=='sqlite3.connect'and ast.unparse(n.value)=='instrumented':return [*ast.parse('hooks.prepare()').body,n]
     elif target=='at':
      assert ast.unparse(n.value)=='time.perf_counter() - start','EXACT_ORIGINAL_APPLY_TIMER'
@@ -149,14 +192,18 @@ def run(output):
     ns.setdefault('main_requests',{})[phase]=record;return data
    return fn(path,*args,**kwargs)
   return wrapped
+ def apply_terminal(proof):
+  m=ns['measurement'];frame=m.apply;at=proof['at_ns']
+  with m.lock:
+   assert frame is not None and frame['start_ns']is not None and frame['end_ns']is None,'ONE_APPLY_COMPLETION'
+   frame['end_ns']=at;frame['endSeq']=m.emit('window-end',at,phase='apply',token=frame['token'])['seq']
  def terminal(fn):
   def wrapped(*a,**kw):
    data=fn(*a,**kw)
    if ns['phase'][0]=='apply':
-    at=time.monotonic_ns();m=ns['measurement']
-    with m.lock:
-     frame=m.apply;assert frame is not None and frame['start_ns']is not None and frame['end_ns']is None,'ONE_APPLY_COMPLETION';frame['end_ns']=at;frame['endSeq']=m.emit('window-end',at,phase='apply',token=frame['token'])['seq']
-    ns['hooks'].end('apply',at)
+    proof=ns['hooks'].native_apply_terminal;frame=ns['measurement'].apply
+    assert proof and proof['cycleID']==data['cycle_id']and proof['state']==data['phase']and frame['end_ns']==proof['at_ns']==ns['hooks'].w.windows['apply']['end_ns'],'ACTUAL_NATIVE_APPLY_TERMINAL_REQUIRED'
+    ns['hooks'].w.save('apply-poll-return.json',{'observed_ns':time.monotonic_ns(),'cycleID':data['cycle_id'],'state':data['phase'],'nativeTerminal_ns':proof['at_ns'],'pollDidNotSetWindowEnd':True})
    return data
   return wrapped
  def finish_current():
@@ -176,7 +223,7 @@ def run(output):
     hooks.w.save('PRIMARY-RETAINED.json',{'onlyOwnSyntheticFixture':True,'consistencyClaim':False,'reason':'Primary product/execution failure; preserve unique diagnostics before normal fixture cleanup','files':inventory})
   except BaseException:
    hooks.w.save('resource-execution-error.json',{'traceback':traceback.format_exc(),'primaryUnchanged':primary});raise
- ns.update(dispatch=dispatch,terminal=terminal,finish_current=finish_current)
+ ns.update(dispatch=dispatch,terminal=terminal,apply_terminal=apply_terminal,finish_current=finish_current)
  sys.argv=[str(root/'validation/v330_successor_resources.py'),str(output),'10000','--population','10000','--registry','50000','--tasks']
  exec(compile(tree,ns['__file__'],'exec'),ns)
 if __name__=='__main__':run(Path(sys.argv[1]))

@@ -1,5 +1,5 @@
 {
-  "scope": "Exact shared1468 ordinary Gate; original182+REG091012106/sub32/own58; no continuation",
+  "scope": "Exact shared1468 ordinary Gate; W01 native terminal and pre-dispatch planning; no continuation",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -298,8 +298,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 76273,
-      "sha256": "2783f83b8d617d89900874568150daf580bd5e81492728c1e533483cd0588373"
+      "bytes": 77784,
+      "sha256": "dfaf7323df6e3723e587a8cf7cc1880005aa43117c5da1ca734ac7de2d76641c"
     },
     {
       "path": "f03-policy.json",
@@ -568,8 +568,8 @@
     },
     {
       "path": "rc1_resource.py",
-      "bytes": 13842,
-      "sha256": "64ea55fe830e071dd986af5d172fb71241518d8cc881cd563d18c7cea205b113"
+      "bytes": 17746,
+      "sha256": "b9bd42e8f9debffa93c34aa2712cd404ee6921ea016377252d0ab7ece8fdba0e"
     },
     {
       "path": "rc1_ui/browser_accept.py",
@@ -583,8 +583,8 @@
     },
     {
       "path": "rc1_writers.py",
-      "bytes": 25442,
-      "sha256": "40db8316a6eb8582dc87f85e543287c6040beda04830c9031f9b7ae5b62ac7be"
+      "bytes": 25689,
+      "sha256": "19a71fcecfe147e74a132890b056194b56ac29d9b6274186da02de5fef0be1dc"
     },
     {
       "path": "reg02-current-requirements.json",

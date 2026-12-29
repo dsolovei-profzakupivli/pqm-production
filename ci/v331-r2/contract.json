@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "6e06bb144898683021cde554de68e456ee6f6d23",
+  "futureCIParent": "4ca049f49a01c4fc1b4fe350b3f476ae5cec7716",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-final-reg091012-gate-20261228",
+  "branch": "codex/v333-w01-native-window-gate-20261229",
   "frozenSource": {
     "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1570,5 +1570,41 @@
     "phaseIDs346": 346,
     "phaseDeadlineUnchanged": 1500,
     "sameTechnicalProfile": true
+  },
+  "approvedW01NativeWindowLocalDraft": {
+    "source": {
+      "productTree": "d0ec794befa969be565a75c688b1cd6ca1e53b95",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
+    },
+    "diagnosticPackage": "D:\\AI\\Codex\\Projects\\pqm-v333-w01-window-diagnostic-local-20261229",
+    "semanticDelta": {
+      "modified": [
+        "ci/v331-r2/rc1_writers.py",
+        "ci/v331-r2/rc1_resource.py"
+      ],
+      "added": [],
+      "deleted": [],
+      "before": {
+        "rc1_writers.py": "40db8316a6eb8582dc87f85e543287c6040beda04830c9031f9b7ae5b62ac7be",
+        "rc1_resource.py": "64ea55fe830e071dd986af5d172fb71241518d8cc881cd563d18c7cea205b113"
+      },
+      "after": {
+        "rc1_writers.py": "19a71fcecfe147e74a132890b056194b56ac29d9b6274186da02de5fef0be1dc",
+        "rc1_resource.py": "b9bd42e8f9debffa93c34aa2712cd404ee6921ea016377252d0ab7ece8fdba0e"
+      },
+      "allOtherWriterMethodsASTUnchanged": true,
+      "rc1_accountingSHA256": "080176f2243b3d447a8e1b44453a5c651b8a19c74d7ba6848f0b4ffd62398f42",
+      "ProductValidationChanged": false,
+      "continuationImplemented": false,
+      "fullExecutionManifestBindings": "NOT_PREPARED_ROUTE_DECISION_PENDING"
+    },
+    "localControls": "CONTROLS.json",
+    "resourceAcceptance": "FRESH_LINUX_REQUIRED",
+    "originalFailurePreserved": {
+      "run": 52463521531,
+      "requestID": "3c5d0909a0f74468a5df7d97a0c2b489"
+    },
+    "continuation": false
   }
 }

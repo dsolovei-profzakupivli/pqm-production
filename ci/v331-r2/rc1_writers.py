@@ -184,8 +184,11 @@ class Writers:
    assert after[s][0][0]['generated_protocol_number']=='RC1-TWO'and after[s][0][0]['generated_protocol_decision']=='reject'and after[s][0][0]['protocol_generated_at']
   status,raw,download=self.http(data['download_url']);assert status==200 and hashlib.sha256(raw).hexdigest()==rows[0]['document_sha256'] and sha(self.S.PROTOCOLS_DIR/rows[0]['document_path'])==rows[0]['document_sha256']
   return self.result(id,[r],{'rows':rows,'members':members,'before':before,'after':after,'download':download})
- def note(self,phase,index):
+ def note(self,phase,index,*,before_dispatch=None):
   value='RC1 officer '+phase+' '+str(index);args=(self.code,);before=self.rows('SELECT * FROM supplier_notes WHERE supplier_code=?',args);events=self.rows('SELECT * FROM supplier_note_events WHERE supplier_code=? ORDER BY id',args)
+  # Both read-only prerequisites precede the final eligibility sample.
+  # A declined attempt has no HTTP token, request, mutation or accounting row.
+  if before_dispatch is not None and not before_dispatch():return None
   status,data,r=self.http('/api/suppliers/'+self.code+'/note',{'note':value},method='PATCH');after=self.rows('SELECT * FROM supplier_notes WHERE supplier_code=?',args);new=self.rows('SELECT * FROM supplier_note_events WHERE supplier_code=? ORDER BY id',args)
   assert status==200 and data['saved'] and after[0]['note']==value and after[0]['updated_by']=='v330.officer'
   assert len(new)==len(events)+1 and new[-1]['changed_by']=='v330.officer' and new[-1]['new_note']==value
