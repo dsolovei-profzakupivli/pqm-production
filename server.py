@@ -7,6 +7,7 @@ import application_officers
 import background_jobs
 import auth_access
 import runtime_memory
+import runtime_experience
 import chat_annotations
 import table_widths
 import protocol_supplier_names
@@ -716,6 +717,8 @@ CONTRACT_EXPERIENCE_MAX_CANDIDATES = 3
 CONTRACT_EXPERIENCE_CPV_PREFIX_DIGITS = max(
     1, min(8, int(os.environ.get("PQM_EXPERIENCE_CPV_PREFIX_DIGITS", "4")))
 )
+CONTRACT_EXPERIENCE_QUEUE = None
+CONTRACT_EXPERIENCE_QUEUE_LOCK = threading.Lock()
 CONTRACT_EXPERIENCE_RETRY_DELAY = 60
 CONTRACT_EXPERIENCE_MAX_BACKGROUND_RETRIES = 2
 CONTRACT_EXPERIENCE_LAST_REQUEST = 0.0
@@ -1589,6 +1592,11 @@ def init_db() -> None:
           context_hash TEXT NOT NULL,
           context_json TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS violation_scenario_basis (
+          report_id TEXT PRIMARY KEY REFERENCES violation_reports(id) ON DELETE CASCADE,
+          snapshot_json TEXT NOT NULL, calendar_deadline TEXT,
+          basis_hash TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS violation_report_document_reviews (
           report_id TEXT NOT NULL REFERENCES violation_reports(id) ON DELETE CASCADE,
           document_source TEXT NOT NULL CHECK(document_source IN ('customer','supplier')),
@@ -2003,6 +2011,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
     submission_count = qualification_count = contract_count = 0
     experience_submission_ids = []
     newly_active_qualification_ids = set()
+    admission_contract_ids = set()
     shadow_application_decisions = []
     manager_decisions_v33 = []
     with db() as con:
@@ -2083,7 +2092,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
         for batch in scoped_pages(framework_id, "qualifications", qualifications_cursor):
             for item in batch:
                 previous_qualification = con.execute(
-                    "SELECT status FROM qualifications WHERE id=?", (item["id"],)).fetchone()
+                    "SELECT status,raw_json FROM qualifications WHERE id=?", (item["id"],)).fetchone()
                 submission_id = item.get("submissionID", "")
                 if (item.get("status") not in (None, "pending")
                         and (previous_qualification is None or previous_qualification[0] in (None, "pending"))
@@ -2099,6 +2108,11 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                   (item["id"], framework_id, item.get("submissionID", ""), item.get("status", ""),
                    item.get("dateModified") or item.get("date", ""),
                    json.dumps(item.get("documents", []), ensure_ascii=False), json.dumps(item, ensure_ascii=False), now_iso()))
+                if (item.get('status') == 'active' and not (previous_qualification and
+                        edr_sync_v2.admission_resolver.same_source_decision(previous_qualification[0], previous_qualification[1], item))):
+                    publication = edr_sync_v2.admission_resolver.publication(con, item['id'], now_iso())
+                    if publication['reason'] in {'source_conflict', 'duplicate_source_identity', 'source_identity_or_timestamp_invalid'}:
+                        SERVER_LOG.warning('REG-07 qualification time not applied: %s', publication['reason'])
                 import marketplace_sync
                 marketplace_sync.apply(con, framework_id, item, now_iso())
                 if (item.get("status") == "active" and
@@ -2139,7 +2153,7 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
                     if (item.get("status") == "active" and
                             (previous_contract is None or previous_contract[0] != "active" or
                              previous_contract[1] != item.get("qualificationID", ""))):
-                        edr_sync_v2.materialize_effective_admission(con, item["id"], now_iso())
+                        admission_contract_ids.add(item["id"])
                     evidence_shadow.contract_written(con, item=item,
                         previous=shadow_previous, recorded_at=now_iso())
                     contract_count += 1
@@ -2147,14 +2161,20 @@ def sync_one_framework(framework_id: str, framework: dict | None = None, increme
             for contract in con.execute(
                     "SELECT id FROM registry_contracts WHERE qualification_id=? AND status='active'",
                     (qualification_id,)).fetchall():
-                edr_sync_v2.materialize_effective_admission(con, contract[0], now_iso())
+                admission_contract_ids.add(contract[0])
         if nazk_v33.enabled():
             touched_codes=set()
             for decided_id in manager_decisions_v33:
-                nazk_v33.adopt_application(con,decided_id,sync_current_supplier_manager)
+                if not edr_sync_v2.preserve_admission_manager(con, decided_id):
+                    nazk_v33.adopt_application(con,decided_id,sync_current_supplier_manager)
                 owner=con.execute('SELECT supplier_code FROM submissions WHERE id=?',(decided_id,)).fetchone()
                 if owner: touched_codes.add(owner[0])
             for touched_code in touched_codes: nazk_v33.reconcile(con,touched_code,'PQM Prozorro qualification decision')
+        # Preserve the existing manager lifecycle before projecting the same
+        # admission's later official instant into the EDR profile.
+        admission_contract_ids.update(edr_sync_v2.admission_resolver.pending_contracts(con, framework_id))
+        for admission_contract_id in sorted(admission_contract_ids):
+            edr_sync_v2.materialize_effective_admission(con, admission_contract_id, now_iso())
         # Project admissions only after all source contracts have been persisted;
         # an intermediate qualification-only snapshot is not a lifecycle gap.
         for submission_id, outcome in shadow_application_decisions:
@@ -5884,7 +5904,8 @@ def _supplier_edr_excel_datetime(value):
     """Convert a source timestamp to a timezone-naive Excel datetime in Kyiv."""
     if value is None or value == "":
         return None
-    parsed = edr_sync_v2.verification_instant(value)
+    source = edr_sync_v2.admission_resolver.source_instant(value)
+    parsed = {'kind':'datetime','value':source} if source is not None else edr_sync_v2.verification_instant(value)
     if parsed.get("kind") != "datetime":
         return None
     return parsed["value"].astimezone(edr_sync_v2.KYIV).replace(tzinfo=None)
@@ -6173,7 +6194,7 @@ def _edr_monitoring_source_sql() -> str:
           CASE e.event_type WHEN 'manual_edr' THEN 4 WHEN 'google_clarity' THEN 3 ELSE 2 END priority,
           COALESCE(e.created_at,'') created_at
         FROM supplier_edr_verification_events e JOIN population p ON p.supplier_code=e.supplier_code
-        WHERE NORMALIZED_DATE(e.occurred_at)<>''
+        WHERE NORMALIZED_DATE(e.occurred_at)<>'' AND e.event_type<>'qualification_publication'
         UNION ALL
         SELECT ep.supplier_code,NORMALIZED_DATE(ep.edr_checked_at),COALESCE(ep.edr_officer,''),
           'google_clarity_profile','Google/Clarity profile snapshot',2,COALESCE(ep.synced_at,'')
@@ -7303,6 +7324,12 @@ def supplier_profile(supplier_code: str) -> dict:
             canonical_edr = {**edr_sync_v2.freshness_state(prozorro_status, projection["verification_date"]),
                              "prozorro_status": prozorro_status,
                              "verification_event": projection["selected_event"]}
+        admission_publications = [
+            {'id': item['id'], 'occurred_at': item['occurred_at'], 'source': item['source'],
+             'provenance': edr_sync_v2.admission_resolver.event_proof(item)}
+            for item in (dict(r) for r in event_con.execute(
+                "SELECT * FROM supplier_edr_verification_events WHERE supplier_code=? AND event_type='qualification_publication' ORDER BY id DESC LIMIT 200", (code,)))
+            if edr_sync_v2.admission_resolver.event_proof(item)]
         verification = canonical_edr.get("verification_event")
         if profile_data:
             profile_data["edr_status"] = canonical_edr.get(
@@ -7310,14 +7337,15 @@ def supplier_profile(supplier_code: str) -> dict:
     if verification:
         profile_data.update(edr_checked_at=verification.get("occurred_at") or "",
                             edr_officer=verification.get("officer") or "",
-                            verification_event_type=verification.get("event_type") or "")
+                            verification_event_type=verification.get("event_type") or "",
+                            verification_source=verification.get("source") or "")
     classification_details = supplier_classification_details(code)
     with db() as con:
         refresh_row=con.execute("SELECT revision,acknowledged_revision FROM nazk_refresh_required_v33 WHERE supplier_code=?",(code,)).fetchone()
         refresh_required=bool(refresh_row and refresh_row[0]>refresh_row[1])
     return {"nazk_refresh_required":refresh_required,"code": code, "latest_submission_name": latest_submission_name, "summary": dict(summary) if summary else {}, "edr_profile": profile_data,
             "supplier_classification": classification_details,
-            "edr_canonical": canonical_edr,
+            "edr_canonical": canonical_edr, "admission_publications": admission_publications,
             "supplier_note": dict(supplier_note) if supplier_note else {"supplier_code": code, "note": "", "updated_at": None, "updated_by": ""},
             "current_manager": dict(current_manager_row) if current_manager_row else {},
             "qualifications": qualifications, "bids_summary": bids_summary,
@@ -7672,6 +7700,7 @@ def sync_violation_reports_worker(claimed: bool = False) -> None:
         if SANDBOX_MODE:
             sandbox_runtime.attest_internal_target(DB_PATH)
         feed = []
+        updated_report_ids = []
         for batch in paginated_pages(f"{API_ROOT}/violation_reports"):
             feed.extend(batch)
             VIOLATION_SYNC_STATE.update(total=len(feed), message=f"Знайдено {len(feed)} звернень…")
@@ -7684,11 +7713,13 @@ def sync_violation_reports_worker(claimed: bool = False) -> None:
                 detail = api_get(f"{API_ROOT}/violation_reports/{report_id}").get("data") or {}
                 if detail:
                     save_violation_report_with_retry(detail)
+                    updated_report_ids.append(report_id)
             except Exception as exc:
                 SERVER_LOG.exception("Violation report synchronization failed report=%s", report_id)
                 VIOLATION_SYNC_STATE["errors"] += 1
                 VIOLATION_SYNC_STATE["last_error"] = f"{report_id}: {exc}"
             VIOLATION_SYNC_STATE.update(processed=index, message=f"Оновлено {index}/{len(pending)} звернень")
+        _refresh_violation_scenario_projections(preferred_ids=updated_report_ids)
         error_note = f"; остання помилка: {VIOLATION_SYNC_STATE.get('last_error')}" if VIOLATION_SYNC_STATE["errors"] else ""
         VIOLATION_SYNC_STATE["message"] = f"Готово: у базі {len(feed)} звернень; оновлено {len(pending) - VIOLATION_SYNC_STATE['errors']}; помилок {VIOLATION_SYNC_STATE['errors']}{error_note}"
         rebuild_operational_tasks()
@@ -7894,6 +7925,9 @@ def list_violation_reports(params: dict) -> dict:
         scenario_context_snapshots={row['report_id']:dict(row) for row in con.execute(
             'SELECT * FROM violation_scenario_context_snapshots WHERE report_id IN ('+
             ','.join('?' for _ in review_ids)+')',review_ids)} if review_ids else {}
+        scenario_bases={row['report_id']:dict(row) for row in con.execute(
+            'SELECT * FROM violation_scenario_basis WHERE report_id IN ('+
+            ','.join('?' for _ in review_ids)+')',review_ids)} if review_ids else {}
         decision_snapshots={}
         if review_ids:
             for snapshot_row in con.execute(
@@ -7925,6 +7959,14 @@ def list_violation_reports(params: dict) -> dict:
         scenario_context_row = scenario_context_snapshots.get(item["id"])
         scenario_context = _validated_scenario_context_snapshot(
             scenario_context_row, scenario_report, scenario_review)
+        item["scenario_context_source"] = "cache" if scenario_context is not None else "unavailable"
+        basis_context, observed_at = _scenario_from_basis(
+            scenario_bases.get(item["id"]), scenario_report, scenario_review)
+        if basis_context is not None:
+            if scenario_context is None:
+                item["scenario_context_source"] = "saved_facts"
+                item["scenario_observed_at"] = observed_at
+            scenario_context = basis_context
         # List projection reads only the independent local scenario cache.
         # It never resolves a tender or mutates historical review state.
         item["scenario_summary"]=(violation_scenario_summary(scenario_report,scenario_context)
@@ -8306,6 +8348,8 @@ def violation_decision_template_key(report: dict, context: dict, review: dict | 
 
 def violation_civil_code_required(report: dict, context: dict, review: dict) -> bool:
     """Approved late-rejection warnings do not require an extra Civil Code block."""
+    if report.get("reason") == "signingRefusal" and review.get("internal_decision") == "warning":
+        return False
     scenario = violation_decision_template_key(report, context, review)
     if scenario in {"p49_1_warning", "p49_1_warning_guarantee_no_documents_no_explanation"}:
         return False
@@ -8548,7 +8592,8 @@ def _minimal_scenario_context(reason: str, context: dict | None) -> dict | None:
     return projected
 
 
-def _validated_scenario_context_snapshot(snapshot, report: dict, review: dict | None) -> dict | None:
+def _validated_scenario_context_snapshot(snapshot, report: dict, review: dict | None,
+                                         *, durable_basis: bool = False) -> dict | None:
     if snapshot is None:
         return None
     try:
@@ -8574,7 +8619,7 @@ def _validated_scenario_context_snapshot(snapshot, report: dict, review: dict | 
                 ).encode("utf-8")).hexdigest() or
                 parsed_source_ns is None or parsed_source_ns != source_ns or
                 source_ns > observed_ns or observed_ns > now_ns or
-                now_ns - observed_ns > _SCENARIO_CONTEXT_TTL_SECONDS * 1_000_000_000):
+                (not durable_basis and now_ns - observed_ns > _SCENARIO_CONTEXT_TTL_SECONDS * 1_000_000_000)):
             return None
         return context
     except (TypeError, ValueError, json.JSONDecodeError, OverflowError):
@@ -8619,59 +8664,156 @@ def _scenario_context_from_card(report: dict, review: dict | None, context: dict
 
 
 def _save_violation_scenario_context_snapshot(report: dict, review: dict | None,
-                                               context: dict | None) -> dict | None:
+                                               context: dict | None, *, connection=None) -> dict | None:
     candidate = _scenario_context_from_card(report, review, context)
     if candidate is None:
         return None
+    if connection is not None:
+        return _upsert_violation_scenario_context(connection, candidate, report, review, context)
     with db() as con:
         con.execute("BEGIN IMMEDIATE")
-        current_report = con.execute("SELECT * FROM violation_reports WHERE id=?",
-                                     (candidate["report_id"],)).fetchone()
-        if current_report is None:
-            return None
-        current_review = con.execute("SELECT * FROM violation_report_reviews WHERE report_id=?",
-                                     (candidate["report_id"],)).fetchone()
-        raw_report = dict(current_report)
-        try:
-            raw_report["defendant_statements"] = json.loads(raw_report.get("raw_json") or "{}").get(
-                "defendantStatements") or []
-        except (TypeError, ValueError):
-            raw_report["defendant_statements"] = []
-        if candidate["input_fingerprint"] != _scenario_report_fingerprint(
-                raw_report, _review_dict(current_review)):
-            row = con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
-                              (candidate["report_id"],)).fetchone()
-            return _validated_scenario_context_snapshot(
-                row, raw_report, _review_dict(current_review))
-        existing = con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
-                               (candidate["report_id"],)).fetchone()
-        if existing:
-            old = dict(existing)
-            old_order = (int(old.get("source_updated_at_ns") or 0), int(old.get("observed_at_ns") or 0))
-            new_order = (candidate["source_updated_at_ns"], candidate["observed_at_ns"])
-            if new_order < old_order:
-                return _validated_scenario_context_snapshot(old, report, review)
-            existing_context = _validated_scenario_context_snapshot(old, report, review)
-            if (old.get("context_hash") == candidate["context_hash"] and existing_context is not None and
-                    old_order[0] == candidate["source_updated_at_ns"]):
-                return existing_context
-        con.execute("""INSERT INTO violation_scenario_context_snapshots
-            (report_id,snapshot_version,report_external_id,reason,tender_id,input_fingerprint,
-             source_updated_at,source_updated_at_ns,observed_at_ns,captured_at,context_hash,context_json)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(report_id) DO UPDATE SET
-             snapshot_version=excluded.snapshot_version,report_external_id=excluded.report_external_id,
-             reason=excluded.reason,tender_id=excluded.tender_id,input_fingerprint=excluded.input_fingerprint,
-             source_updated_at=excluded.source_updated_at,source_updated_at_ns=excluded.source_updated_at_ns,
-             observed_at_ns=excluded.observed_at_ns,captured_at=excluded.captured_at,
-             context_hash=excluded.context_hash,context_json=excluded.context_json""",
-             tuple(candidate[key] for key in (
-                 "report_id", "snapshot_version", "report_external_id", "reason", "tender_id",
-                 "input_fingerprint", "source_updated_at", "source_updated_at_ns", "observed_at_ns",
-                 "captured_at", "context_hash", "context_json")))
+        return _upsert_violation_scenario_context(con, candidate, report, review, context)
+
+
+def _upsert_violation_scenario_context(con, candidate, report, review, context):
+    current_report = con.execute("SELECT * FROM violation_reports WHERE id=?",
+                                 (candidate["report_id"],)).fetchone()
+    if current_report is None:
+        return None
+    current_review = con.execute("SELECT * FROM violation_report_reviews WHERE report_id=?",
+                                 (candidate["report_id"],)).fetchone()
+    raw_report = dict(current_report)
+    try:
+        raw_report["defendant_statements"] = json.loads(raw_report.get("raw_json") or "{}").get(
+            "defendantStatements") or []
+    except (TypeError, ValueError):
+        raw_report["defendant_statements"] = []
+    if candidate["input_fingerprint"] != _scenario_report_fingerprint(
+            raw_report, _review_dict(current_review)):
+        row = con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
+                          (candidate["report_id"],)).fetchone()
         return _validated_scenario_context_snapshot(
-            con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
-                        (candidate["report_id"],)).fetchone(), report, review)
+            row, raw_report, _review_dict(current_review))
+    existing = con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
+                           (candidate["report_id"],)).fetchone()
+    if existing:
+        old = dict(existing)
+        old_order = (int(old.get("source_updated_at_ns") or 0), int(old.get("observed_at_ns") or 0))
+        new_order = (candidate["source_updated_at_ns"], candidate["observed_at_ns"])
+        if new_order < old_order:
+            return _validated_scenario_context_snapshot(old, report, review)
+        existing_context = _validated_scenario_context_snapshot(old, report, review)
+        if (old.get("context_hash") == candidate["context_hash"] and existing_context is not None and
+                old_order[0] == candidate["source_updated_at_ns"]):
+            _save_scenario_basis(con, candidate, context)
+            return existing_context
+    _save_scenario_basis(con, candidate, context)
+    con.execute("""INSERT INTO violation_scenario_context_snapshots
+        (report_id,snapshot_version,report_external_id,reason,tender_id,input_fingerprint,
+         source_updated_at,source_updated_at_ns,observed_at_ns,captured_at,context_hash,context_json)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(report_id) DO UPDATE SET
+         snapshot_version=excluded.snapshot_version,report_external_id=excluded.report_external_id,
+         reason=excluded.reason,tender_id=excluded.tender_id,input_fingerprint=excluded.input_fingerprint,
+         source_updated_at=excluded.source_updated_at,source_updated_at_ns=excluded.source_updated_at_ns,
+         observed_at_ns=excluded.observed_at_ns,captured_at=excluded.captured_at,
+         context_hash=excluded.context_hash,context_json=excluded.context_json""",
+         tuple(candidate[key] for key in (
+             "report_id", "snapshot_version", "report_external_id", "reason", "tender_id",
+             "input_fingerprint", "source_updated_at", "source_updated_at_ns", "observed_at_ns",
+             "captured_at", "context_hash", "context_json")))
+    return _validated_scenario_context_snapshot(
+        con.execute("SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?",
+                    (candidate["report_id"],)).fetchone(), report, review)
+
+
+def _scenario_basis_hash(snapshot_json: str, calendar_deadline) -> str:
+    return hashlib.sha256(json.dumps([snapshot_json, calendar_deadline],
+        ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _save_scenario_basis(con, candidate: dict, context: dict) -> None:
+    # Minimal, server-only facts. No raw tender, review text or document content.
+    if candidate["reason"] == "contractBreach" and "contract_deadline" not in context:
+        return
+    deadline = context.get("contract_deadline")
+    if deadline is not None:
+        try:
+            datetime.strptime(str(deadline), "%Y-%m-%d")
+        except (TypeError, ValueError):
+            return
+    existing = con.execute("SELECT snapshot_json FROM violation_scenario_basis WHERE report_id=?",
+                           (candidate["report_id"],)).fetchone()
+    if existing:
+        try:
+            old = json.loads(existing[0])
+            if (int(old["source_updated_at_ns"]), int(old["observed_at_ns"])) > (
+                    candidate["source_updated_at_ns"], candidate["observed_at_ns"]):
+                return
+        except (KeyError, TypeError, ValueError):
+            pass
+    serialized = json.dumps(candidate, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    con.execute("""INSERT INTO violation_scenario_basis
+        (report_id,snapshot_json,calendar_deadline,basis_hash) VALUES (?,?,?,?)
+        ON CONFLICT(report_id) DO UPDATE SET snapshot_json=excluded.snapshot_json,
+        calendar_deadline=excluded.calendar_deadline,basis_hash=excluded.basis_hash""",
+        (candidate["report_id"], serialized, deadline, _scenario_basis_hash(serialized, deadline)))
+
+
+def _scenario_from_basis(row, report: dict, review: dict | None) -> tuple[dict | None, str]:
+    if row is None:
+        return None, ""
+    try:
+        basis = dict(row)
+        serialized, deadline = basis["snapshot_json"], basis["calendar_deadline"]
+        if basis["basis_hash"] != _scenario_basis_hash(serialized, deadline):
+            return None, ""
+        snapshot = json.loads(serialized)
+        context = _validated_scenario_context_snapshot(snapshot, report, review, durable_basis=True)
+        if context is None:
+            return None, ""
+        if report.get("reason") == "contractBreach":
+            context["contract_deadline_expired"] = _deadline_passed(deadline) if deadline else None
+        return context, str(snapshot.get("captured_at") or "")
+    except (KeyError, TypeError, ValueError):
+        return None, ""
+
+
+def _refresh_violation_scenario_projections(limit: int = 50, *, preferred_ids: list[str] | None = None) -> dict:
+    """Bounded refresh in the existing Appeals sync, never in list or a new scheduler."""
+    with db() as con:
+        rows = con.execute("""SELECT r.*,v.report_id AS review_present FROM violation_reports r
+            LEFT JOIN violation_report_reviews v ON v.report_id=r.id
+            WHERE r.reason IN ('contractBreach','signingRefusal','goodsNonCompliance')
+            ORDER BY (v.generated_protocol_filename IS NOT NULL AND v.generated_protocol_filename<>'') DESC,
+                     (v.report_id IS NOT NULL) DESC,r.date_modified DESC,r.id""").fetchall()
+    priority = set(preferred_ids or [])
+    rows = sorted(rows, key=lambda row: str(row["id"]) not in priority)
+    attempted = refreshed = 0
+    for row in rows:
+        report = dict(row)
+        if not violation_report_owned_by_pqm(report):
+            continue
+        with db() as con:
+            review_row = con.execute("SELECT * FROM violation_report_reviews WHERE report_id=?", (report["id"],)).fetchone()
+            basis = con.execute("SELECT * FROM violation_scenario_basis WHERE report_id=?", (report["id"],)).fetchone()
+        review = _review_dict(review_row)
+        context, _ = _scenario_from_basis(basis, report, review)
+        # Valid durable facts still refresh on the normal 24h source cadence.
+        if context is not None:
+            captured = json.loads(basis["snapshot_json"])
+            if time.time_ns() - int(captured["observed_at_ns"]) <= _SCENARIO_CONTEXT_TTL_SECONDS * 1_000_000_000:
+                continue
+        if attempted >= max(0, min(int(limit), 50)):
+            break
+        attempted += 1
+        try:
+            context = build_procurement_context(report, review)
+            if _save_violation_scenario_context_snapshot(report, review, context) is not None:
+                refreshed += 1
+        except Exception as exc:
+            SERVER_LOG.warning("scenario_projection_refresh_failed report=%s error=%s", report["id"], type(exc).__name__)
+    return {"attempted": attempted, "refreshed": refreshed}
 
 
 def _guarantee_requirements(tender: dict, awards: list[dict]) -> list[dict]:
@@ -9383,6 +9525,14 @@ def violation_report_detail(report_id: str, refresh: bool = True) -> dict:
                 "SELECT * FROM violation_scenario_context_snapshots WHERE report_id=?", (item["id"],)
             ).fetchone()
         scenario_context = _validated_scenario_context_snapshot(cached_scenario, item, item.get("review"))
+    item["scenario_context_source"] = "cache" if scenario_context is not None else "unavailable"
+    if scenario_context is None:
+        with db() as con:
+            basis = con.execute("SELECT * FROM violation_scenario_basis WHERE report_id=?", (item["id"],)).fetchone()
+        scenario_context, observed_at = _scenario_from_basis(basis, item, item.get("review"))
+        if scenario_context is not None:
+            item["scenario_context_source"] = "saved_facts"
+            item["scenario_observed_at"] = observed_at
     item["scenario_summary"] = (violation_scenario_summary(item, scenario_context)
                                 if scenario_context is not None else "")
     for context_key in ("procurement_context", "factual_procurement_context"):
@@ -9959,6 +10109,8 @@ def complete_violation_review(report_id: str, completed_by: str, payload: dict |
           (report_id,event_type,field_name,old_value,new_value,changed_at,changed_by)
           VALUES (?,?,?,?,?,?,?)""", (report["id"], "review_completed", "review_status",
           current["review_status"], "reviewed", now, completed_by))
+        _save_violation_scenario_context_snapshot(
+            item, merged, context, connection=con)
     return {"review_status": "reviewed", "completed_at": now, "completed_by": completed_by}
 
 
@@ -11995,6 +12147,9 @@ def _sandbox_schedule_experience_retry(sid):
 def _schedule_contract_experience_retry(submission_id: str) -> bool:
     if SANDBOX_MODE:
         return _sandbox_schedule_experience_retry(submission_id)
+    queue = CONTRACT_EXPERIENCE_QUEUE
+    if queue is not None and queue.owns(submission_id):
+        return queue.retry(submission_id)
     if not contract_experience_enabled():
         return False
     with CONTRACT_EXPERIENCE_PENDING_LOCK:
@@ -12058,6 +12213,11 @@ def contract_experience_worker(submission_ids: list[str]) -> None:
                     if SANDBOX_MODE:
                         continue
                     existing = {}
+                if not SANDBOX_MODE and CONTRACT_EXPERIENCE_QUEUE is not None:
+                    experience_checks = ((existing.get('category_results') or {}).get('experience') or {}).get('checks') or []
+                    prior_check = next((item for item in experience_checks if isinstance(item, dict)
+                                        and item.get('key') == 'contract_experience'), {})
+                    CONTRACT_EXPERIENCE_QUEUE.restore_attempts(submission_id, prior_check.get('background_retry'))
                 if SANDBOX_MODE and has_saved_experience(existing):
                     continue
                 input_signature = experience_input_signature(row['supplier_code'], row['dk_code'], row['date_published'])
@@ -12079,6 +12239,9 @@ def contract_experience_worker(submission_ids: list[str]) -> None:
                          "rows": search.get("candidates") or [], "search_status": search.get("status"),
                          "cutoff_note": search.get("cutoff_note", ""),
                          "algorithm_version": CONTRACT_EXPERIENCE_ALGORITHM_VERSION}
+                if not SANDBOX_MODE and CONTRACT_EXPERIENCE_QUEUE is not None:
+                    check['background_retry'] = CONTRACT_EXPERIENCE_QUEUE.result_retry_state(
+                        submission_id, search.get('status') == 'unavailable')
                 current = {"submission_id": submission_id, "supplier_name": row["supplier_name"],
                            "supplier_code": row["supplier_code"], "pretty_id": row["pretty_id"],
                            "checks": [check], "selected_categories": ["experience"],
@@ -12113,7 +12276,7 @@ def contract_experience_worker(submission_ids: list[str]) -> None:
                 for sid in remaining - CONTRACT_EXPERIENCE_ACTIVE:
                     CONTRACT_EXPERIENCE_PENDING.discard(sid)
                     CONTRACT_EXPERIENCE_RETRY_ATTEMPTS.pop(sid, None)
-            else:
+            elif CONTRACT_EXPERIENCE_QUEUE is None:
                 CONTRACT_EXPERIENCE_PENDING.difference_update(submission_ids)
         if SANDBOX_MODE:
             _sandbox_experience_drain()
@@ -12193,6 +12356,16 @@ def enqueue_contract_experience_search(submission_ids, framework_id: str | None 
         unique = [sid for sid in unique if sid in eligible]
     else:
         unique = list(dict.fromkeys(str(value) for value in submission_ids if value))
+        global CONTRACT_EXPERIENCE_QUEUE
+        with CONTRACT_EXPERIENCE_QUEUE_LOCK:
+            if CONTRACT_EXPERIENCE_QUEUE is None:
+                CONTRACT_EXPERIENCE_QUEUE = runtime_experience.ExperienceQueue(
+                    CONTRACT_EXPERIENCE_EXECUTOR, lambda sid: contract_experience_worker([sid]),
+                    limit=CONTRACT_EXPERIENCE_QUEUE_LIMIT, batch=CONTRACT_EXPERIENCE_BATCH_SIZE,
+                    workers=2, retry_limit=CONTRACT_EXPERIENCE_MAX_BACKGROUND_RETRIES,
+                    retry_delay=CONTRACT_EXPERIENCE_RETRY_DELAY, pending=CONTRACT_EXPERIENCE_PENDING)
+            queue = CONTRACT_EXPERIENCE_QUEUE
+        return queue.enqueue(unique)
     with CONTRACT_EXPERIENCE_PENDING_LOCK:
         if SANDBOX_MODE:
             queued = _sandbox_experience_admit_locked(unique)
@@ -14398,7 +14571,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     result = nazk_v33.clarify_historical_evidence(con,historical_proof.group(1),self.read_json(),self.auth_user,
                         reconcile_related=bool(self.auth_access['permissions'].get('tasks.manage')))
                 return self.send_json(result)
-            except ValueError as exc:return self.send_json({'error':str(exc)},400)
+            except ValueError as exc:return self.send_json(nazk_v33.record_context_error_payload(exc),400)
         coverage_preview = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/proof-coverage", parsed.path)
         information_preview = re.fullmatch(r'/api/operational-tasks/([a-f0-9]{32})/responses/([ed])([1-9][0-9]*)/preview',parsed.path)
         if information_preview:
@@ -14408,13 +14581,13 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     allow_protected=bool(self.auth_access['permissions'].get('tasks.identity.correct')))
                 return self.send_json(result)
             except PermissionError as exc:return self.send_json({'error':str(exc)},403)
-            except (ValueError,KeyError)as exc:return self.send_json({'error':str(exc)},400)
+            except (ValueError,KeyError)as exc:return self.send_json(nazk_v33.record_context_error_payload(exc),400)
         if coverage_preview:
             try:
                 with db() as con:result=nazk_v33.preview_coverage(con,coverage_preview.group(1),self.read_json())
                 return self.send_json(result)
             except KeyError:return self.send_json({'error':'Задачу не знайдено'},404)
-            except ValueError as exc:return self.send_json({'error':str(exc)},400)
+            except ValueError as exc:return self.send_json(nazk_v33.record_context_error_payload(exc),400)
         operational_response = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/responses", parsed.path)
         if operational_response:
             try:
@@ -14422,7 +14595,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                     con,operational_response.group(1),self.read_json(),self.auth_user)
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Задачу не знайдено"},404)
-            except ValueError as exc: return self.send_json({"error":str(exc)},400)
+            except ValueError as exc: return self.send_json(nazk_v33.record_context_error_payload(exc),400)
         operational_nazk_result = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/nazk-result", parsed.path)
         if operational_nazk_result:
             try:
@@ -15226,7 +15399,7 @@ class Handler(HttpExperiment, BaseHTTPRequestHandler):
                 return self.send_json(result)
             except KeyError: return self.send_json({"error":"Інформацію не знайдено"},404)
             except PermissionError as exc:return self.send_json({'error':str(exc)},403)
-            except ValueError as exc: return self.send_json({"error":str(exc)},400)
+            except ValueError as exc: return self.send_json(nazk_v33.record_context_error_payload(exc),400)
         operational_extract = re.fullmatch(r"/api/operational-tasks/([a-f0-9]{32})/amcu-decisions/(.+)", parsed.path)
         if operational_extract:
             try:

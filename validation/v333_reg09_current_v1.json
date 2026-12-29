@@ -1,0 +1,29 @@
+{
+  "modes": [
+    "production",
+    "sandbox"
+  ],
+  "schemaDelta": 0,
+  "mandatoryOutcome": "PASS",
+  "SKIPAllowed": false,
+  "accounting": "Exact required ID multiset and actual outcomes; subtest FAIL/ERROR fails its parent. Cleanup and source binding mandatory. No status/exit-code-only PASS.",
+  "contract": "v333-reg09-current-v1",
+  "browserModule": "validation/reg09_browser_v333.py",
+  "browserEntry": "run(page,server,case,fixture,output,mode,save)",
+  "mandatoryBrowserPerMode": [
+    "REG09.confirmation.applications",
+    "REG09.confirmation.suppliers",
+    "REG09.confirmation.appeals",
+    "REG09.confirmation.frameworks",
+    "REG09.confirmation.nazk",
+    "REG09.last-trigger.manual",
+    "REG09.last-trigger.scheduled",
+    "REG09.last-trigger.startup_catchup",
+    "REG09.last-trigger.unknown-trigger"
+  ],
+  "expectedBrowserInstances": 18,
+  "backendChanged": false,
+  "schedulerChanged": false,
+  "upstreamDiagnostic": "D:/AI/Codex/Projects/pqm-v333-manual-refresh-diagnostic-local-20261228/",
+  "applicability": "Five native dialogs dismissed; no manual update POST. Own fixture last_trigger updates only; actual GET/UI projection; scheduler settings unchanged."
+}

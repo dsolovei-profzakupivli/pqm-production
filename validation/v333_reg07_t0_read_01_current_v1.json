@@ -1,0 +1,48 @@
+{
+  "contract": "v333-reg07-t0-read-01-current-v1",
+  "version": 1,
+  "parentProduct": "d066f49cc2e18dfabe5229a99abb63cbf7e5bd50",
+  "parentComposite": "47ec17bddfee44bdd0d8b7d239d2a5c2196fd073",
+  "mandatoryNativePerMode": [
+    "test_reg07_t0_read_01_v333.T0Read.test_REG07_T0_READ_01_foreign",
+    "test_reg07_t0_read_01_v333.T0Read.test_REG07_T0_READ_01_malformed",
+    "test_reg07_t0_read_01_v333.T0Read.test_REG07_T0_READ_01_missing",
+    "test_reg07_t0_read_01_v333.T0Read.test_actual_browser_exact_API_and_provenance",
+    "test_reg07_t0_read_01_v333.T0Read.test_frozen_export_fact_independent_of_T0",
+    "test_reg07_t0_read_01_v333.T0Read.test_legacy_optional_ledger_schema_read_only",
+    "test_reg07_t0_read_01_v333.T0Read.test_native_Reader_Apply_and_stale_no_T0_repair",
+    "test_reg07_t0_read_01_v333.T0Read.test_pre_T0_stored_history_retains_day",
+    "test_reg07_t0_read_01_v333.T0Read.test_pre_T0_virtual_requires_proven_cutoff",
+    "test_reg07_t0_read_01_v333.T0Read.test_profile_only_unknown_time_retains_day",
+    "test_reg07_t0_read_01_v333.T0Read.test_valid_marker_unchanged_control"
+  ],
+  "modes": [
+    "production",
+    "sandbox"
+  ],
+  "expectedNativeInstances": 22,
+  "mandatoryBlockingVariantsPerMode": [
+    "missing",
+    "malformed",
+    "foreign"
+  ],
+  "blockingTimestamp": "2026-12-25T15:47:08.707001+02:00",
+  "blockingBeforeExpectation": "FAIL on immutable exact parent",
+  "blockingAfterExpectation": "Exact timestamp/provenance retained; rows unchanged; zero new publication/admission when marker unusable",
+  "mandatoryBrowserPerMode": [
+    "actual-native-profile-light",
+    "actual-native-profile-dark"
+  ],
+  "relatedReaderPerMode": 28,
+  "relatedAdmissionResolverTests": 6,
+  "schemaDelta": 0,
+  "writerActivationAndRecencyPolicy": "unchanged",
+  "configuration": "configure with owned native fixture and unchanged base REG07 test helpers; no implicit server/working DB bootstrap; external browser role respects Sandbox no-child-process guard",
+  "historicalOriginalReference": {
+    "path": "pqm-v333-reg07-independent-20261228/own_controls.py",
+    "sha256": "e43682142d94e3a1cab861b8b3214dbde147926f967068a845c65ad045550e23",
+    "id": "own_controls.make.<locals>.Independent.test_U01_missing_or_bad_marker_keeps_exact_current_projection"
+  },
+  "accounting": "Exact ID multiset and actual PASS outcomes, no missing/duplicate/SKIP/ERROR/FAIL or missing child evidence. Original six FAIL remain immutable evidence.",
+  "notRun": "Full untouched REG01–07/RC1/resource/history suites, Linux/CI/deployment/working T0/working DDL/DML"
+}

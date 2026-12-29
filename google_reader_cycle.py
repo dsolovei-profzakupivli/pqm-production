@@ -48,17 +48,18 @@ def literal(value):
 def text(value):
     return '' if value is None else str(value).strip()
 
-def date_info(value):
-    parsed = verification_instant(value)
+def date_info(value, *, trusted_current=False):
+    source = edr.admission_resolver.source_instant(value) if trusted_current else None
+    parsed = {'kind':'datetime','value':source} if source is not None else verification_instant(value)
     if parsed['kind'] != 'datetime':
         return {'kind':parsed['kind'],'day':'','known':False,'stamp':''}
     local = parsed['value'].astimezone(KYIV)
     # Legacy midnight is not evidence of a recovered observation time.
-    known = bool(local.hour or local.minute or local.second or local.microsecond)
+    known = bool(source is not None or local.hour or local.minute or local.second or local.microsecond)
     if isinstance(value,str) and len(value.strip()) == 10:
         known = False
     return {'kind':'datetime','day':local.date().isoformat(),'known':known,
-            'stamp':local.isoformat(timespec='milliseconds') if known else local.date().isoformat(),
+            'stamp':str(value) if source is not None else local.isoformat(timespec='milliseconds') if known else local.date().isoformat(),
             'instant':parsed['value'].isoformat()}
 
 def relation(incoming, current):
@@ -67,7 +68,8 @@ def relation(incoming, current):
     if current['kind']=='blank': return 'newer'
     if incoming['day'] != current['day']: return 'newer' if incoming['day']>current['day'] else 'older'
     if not incoming['known'] or not current['known']: return 'uncertain'
-    return 'equal' if incoming['instant']==current['instant'] else 'newer' if incoming['instant']>current['instant'] else 'older'
+    left=datetime.fromisoformat(incoming['instant']);right=datetime.fromisoformat(current['instant'])
+    return 'equal' if left==right else 'newer' if left>right else 'older'
 
 def schema(con):
     con.execute('''CREATE TABLE IF NOT EXISTS google_reader_last(
@@ -123,7 +125,7 @@ def states(con,codes):
         route={key:effective.get(key) for key in ('target_sheet','google_sheet_group','manual_classification_revision','classification_source','classification_status')}
         guard={'values':values,'route':route,'manager':{k:manager.get(k) for k in ('id','manager_name','updated_at','source')},
                'event':event,'history':history.get(code,[]),'known':code in known,'identity_variants':code in legacy_variants}
-        output[code]={'profile':profile,'values':values,'manager':manager,'route':route,
+        output[code]={'publication_time_trusted':bool(edr.admission_resolver.event_proof(event) and edr._is_verification_event(event)),'profile':profile,'values':values,'manager':manager,'route':route,
                       'history':history.get(code,[]),'known':code in known,'classification':effective,'identity_error':bool(code in legacy_variants and effective.get('automatic_classification_reason') in ('country_missing_or_unknown','identifier_not_literal_text','identifier_text_conflict')),'guard':digest(guard)}
     return output
 
@@ -194,7 +196,7 @@ def plan_row(row,state,officer_identity=None):
         reason='Категорія не має цільового аркуша Google' if group=='nonexistent' else 'Класифікацію постачальника не визначено' if not state['route']['target_sheet'] else 'Аркуш не відповідає підсумковій класифікації постачальника'
         conflict('B',reason)
         item['classification_context']['reason_code']='no_target_sheet' if group=='nonexistent' else 'classification_unresolved' if not state['route']['target_sheet'] else 'sheet_mismatch'
-    newdate=date_info(row['values']['I']);olddate=date_info(old['I']);priority=relation(newdate,olddate)
+    newdate=date_info(row['values']['I']);olddate=date_info(old['I'],trusted_current=state.get('publication_time_trusted',False));priority=relation(newdate,olddate)
     item['verification_precision']={'pqm':olddate['known'],'google':newdate['known']}
     item['verification_dates']={'pqm':olddate.get('stamp',''),'google':newdate.get('stamp','')}
     if newdate['kind']=='invalid': conflict('I','Некоректна дата перевірки Google')

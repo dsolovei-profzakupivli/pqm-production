@@ -93,8 +93,8 @@ const PqmSupplierClassification = (() => {
       const { automatic, effective, manual, history } = data;
       const events = history.map(event => `<li>№${event.revision} · ${esc({set:'Встановлено',change:'Змінено',cancel:'Скасовано'}[event.action])}
         · ${esc(historyLabel(event.old_value))} → ${esc(historyLabel(event.new_value))}
-        · ${esc(event.changed_officer_name)} · ${esc(displayDate(event.changed_at))}</li>`).join('');
-      const manualLabel = manual ? `${esc(historyLabel(manual))}<small>${esc(manual.changed_officer_name||manual.changed_by||'—')}</small><small>${esc(displayDate(manual.changed_at))}</small>` : 'Немає';
+        · ${esc(formatOfficerName(event.changed_officer_name))} · ${esc(displayDate(event.changed_at))}</li>`).join('');
+      const manualLabel = manual ? `${esc(historyLabel(manual))}<small>${esc(formatOfficerName(manual.changed_officer_name)||manual.changed_by||'—')}</small><small>${esc(displayDate(manual.changed_at))}</small>` : 'Немає';
       body.innerHTML = `<dl class="operational-facts supplier-classification-facts">
         <div class="supplier-classification-automatic"><dt>Автоматично</dt><dd>${esc(historyLabel(automatic))}</dd></div>
         <div class="supplier-classification-manual" data-manual-present="${Boolean(manual)}"><dt>Ручне рішення</dt><dd>${manualLabel}</dd></div>

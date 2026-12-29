@@ -1789,7 +1789,14 @@ def set_nazk_result(con,task_id,result,actor,comment=''):
         if current['task_type']=='nazk_check' and result=='refuted': nazk_v33.require_refuted(con,current['nazk_check_id'])
         elif current['task_type']=='nazk_check' and result=='confirmed':
             nazk_v33.capture(con,current['nazk_check_id'],nazk_v33.matches(con,current['nazk_current_state']['manager_name']))
-    return _v329_set_nazk_result(con,task_id,result,actor,comment)
+    saved = _v329_set_nazk_result(con,task_id,result,actor,comment)
+    if nazk_v33.enabled() and saved['task_type']=='nazk_check' and result=='refuted':
+        reconciliation=nazk_v33.reconcile_historical_task(con,saved['nazk_check_id'],actor)
+        saved=detail(con,task_id)
+        covered=saved.get('nazk_record_coverage')or{}
+        saved['save_result']={'operation':'check_completed','covered':sum(bool(v)for v in covered.values()),
+                              'total':len(covered),'reconciliation':reconciliation}
+    return saved
 
 
 
@@ -1947,10 +1954,15 @@ def set_task_manager_tax_id(con,task_id,value,actor,*,payload=None,administrativ
     if nazk_v33.enabled() and not administrative:
         nazk_v33.reconcile(con,result['supplier_code'],actor)
         result=detail(con,task_id)
+    reconciliation=None
+    if nazk_v33.enabled() and administrative and (payload or {}).get('same_person_confirmed')is True and (payload or {}).get('proof_identity_confirmed')is True:
+        reconciliation=nazk_v33.reconcile_historical_task(con,result['nazk_check_id'],actor)
+        result=detail(con,task_id)
     old=before.get('identity_edit_context',{}).get('value')or''
     current=result.get('identity_edit_context',{}).get('value')or''
     changed=result['version']!=before['version']
     result['identity_save_result']={'action':('filled'if not old and current else'corrected'if old!=current else'confirmed'if changed else'unchanged'),'changed':changed}
+    if reconciliation is not None:result['identity_save_result']['reconciliation']=reconciliation
     return result
 
 

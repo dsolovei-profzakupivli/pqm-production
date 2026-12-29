@@ -1,0 +1,47 @@
+{
+  "contract": "v333-production-preservation-current-v1",
+  "version": 1,
+  "parentProductAS": "03fb2c0a2fd1bec0041bce680c184d3d5cd9abcb",
+  "mandatoryNativePerMode": [
+    "test_production_restoration_v333.CivilCode.test_independent_scenarios",
+    "test_production_restoration_v333.CivilCode.test_shifted_warning_actual_docx",
+    "test_production_restoration_v333.CivilCode.test_unshifted_warning_actual_docx",
+    "test_production_restoration_v333.Experience.test_cap128_backpressure_two_pumps",
+    "test_production_restoration_v333.Experience.test_dispatch_failure_retains_and_recovers",
+    "test_production_restoration_v333.Experience.test_native_worker_persists_exhausted_retry_budget",
+    "test_production_restoration_v333.Experience.test_quantum32_and_dedup",
+    "test_production_restoration_v333.Experience.test_retry_ownership_budget_epoch",
+    "test_production_restoration_v333.Experience.test_sandbox_scope_lifecycle_unchanged",
+    "test_production_restoration_v333.Experience.test_server_production_uses_restored_queue",
+    "test_production_restoration_v333.Scenario.test_actual_list_after_ttl_reads_saved_facts",
+    "test_production_restoration_v333.Scenario.test_after24h_saved_facts_and_tamper",
+    "test_production_restoration_v333.Scenario.test_calendar_deadline_recomputed",
+    "test_production_restoration_v333.Scenario.test_changed_inputs_rejected",
+    "test_production_restoration_v333.Scenario.test_normal_sync_refreshes_durable_projection",
+    "test_production_restoration_v333.Scenario.test_older_observation_cannot_overwrite",
+    "test_production_restoration_v333.Scenario.test_schema_idempotent_and_no_backfill"
+  ],
+  "modes": [
+    "production",
+    "sandbox"
+  ],
+  "expectedNativeInstances": 34,
+  "mandatoryCandidateBrowser": [
+    "new-light-actual-classification-renderers",
+    "new-dark-actual-classification-renderers"
+  ],
+  "expectedCandidateBrowserInstances": 2,
+  "prechangeBrowserControls": [
+    "old-light-actual-classification-renderers",
+    "old-dark-actual-classification-renderers"
+  ],
+  "mandatoryExactOriginalNegativeFunctions": [
+    "violation_civil_code_required",
+    "enqueue_contract_experience_search",
+    "list_violation_reports"
+  ],
+  "configuration": "Existing owned native fixture, stock init; call configure(server,ownedOutput) before unittest collection/execution. Unconfigured execution FAILS, no silent SKIP. run_native.py in the handover is the local platform adapter; future Linux uses the same test IDs/functions with the existing native Gate fixture.",
+  "accounting": "Exact ID multiset, actual PASS outcomes, zero SKIP/ERROR/FAIL for positive lanes, child receipts required. Negative raw FAIL/ERROR remain separate evidence.",
+  "historicalAssertionsAndPins": "unchanged",
+  "excluded": "EDR-time diagnostics, REG-01 reimplementation, full RC1/resource workloads"
+}

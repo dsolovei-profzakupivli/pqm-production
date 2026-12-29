@@ -651,3 +651,8 @@ main[data-v332-viewport] .pqm-expand-toggle{font:inherit;font-size:12px;line-hei
 #edrMonitoringBody .pqm-edr-type-line{display:flex;align-items:center;gap:6px;min-width:0}
 #edrMonitoringBody .pqm-edr-type-line>.manual-classification-chip{margin:0;min-width:0}
 #edrMonitoringBody .pqm-edr-type-line>.supplier-classification-action{flex:0 0 auto}
+
+/* REG-12: requisites comparison inside the existing clarification form. */
+.pqm-nazk-record-review{display:grid;gap:8px;margin:8px 0}
+.pqm-nazk-record-review table{width:100%;table-layout:fixed}
+.pqm-nazk-record-review td{white-space:pre-wrap;overflow-wrap:anywhere}

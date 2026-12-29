@@ -1232,3 +1232,8 @@ a.pqm-icon-control,a.pqm-icon-control:is(:hover,:focus,:visited){text-decoration
 [data-nazk-coverage] .pqm-coverage-status>.pqm-coverage-help{flex:0 0 24px;width:24px;height:24px;min-height:24px;margin:0;border:0;background:transparent;box-shadow:none;}
 [data-nazk-coverage] .pqm-coverage-status>.pqm-coverage-help::after{display:none;}
 .pqm-coverage-tooltip[popover]{position:fixed;inset:auto;margin:0;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font:12px/1.4 system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;pointer-events:none;}
+
+/* V33.3: restore the accepted Production pencil slot, preserving current theme. */
+#edrMonitoringBody .edr-supplier-classification{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:6px;margin-top:3px;min-width:0}
+#edrMonitoringBody .edr-supplier-classification>.supplier-classification-action{grid-column:1;grid-row:1;width:26px;height:26px;min-height:26px;padding:0;margin:0}
+#edrMonitoringBody .edr-supplier-classification>.manual-classification-chip{grid-column:2;grid-row:1;width:auto;min-width:0;margin:0;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

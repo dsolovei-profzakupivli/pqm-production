@@ -15,6 +15,7 @@ import unicodedata
 from datetime import date, datetime, timezone
 
 import supplier_activity
+import admission_resolver
 import supplier_evidence_shadow_hooks_v3 as evidence_shadow
 from google_verification_contract import (incoming_verification_gate, verification_timestamp,
     google_verification_timestamp, verification_instant, verified_admission_signature,
@@ -116,6 +117,8 @@ def register_verification_sql_functions(con) -> None:
         lambda value: " ".join(re.sub(r"[’'`\-]+", " ", str(value or "").casefold()).split()),
         deterministic=True,
     )
+    con.create_function('ADMISSION_LEGACY', 3, admission_resolver.legacy_projection_allowed, deterministic=True)
+
 
 
 def _abbreviated_person_signature(value) -> tuple[str, str, str] | None:
@@ -331,7 +334,8 @@ def freshness_state(prozorro_status: str, verification_date: str,
                     today: date | None = None) -> dict:
     """Canonical EDR freshness presentation for UI, filters and exports."""
     status = str(prozorro_status or "").strip()
-    checked = normalized_date(verification_date)
+    source = admission_resolver.source_instant(verification_date)
+    checked = source.astimezone(KYIV).date().isoformat() if source is not None else normalized_date(verification_date)
     if status == "Неактивний":
         return {"bucket": "not_current", "marker": "🟣 Неактуально",
                 "age_days": None, "monitored": False}
@@ -767,6 +771,10 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
         raw_current_verification_date = (selected_current_event.get("occurred_at")
             or old.get("edr_checked_at") or current_day)
         current_gate_value = (current.get("selected_event") or {}).get("occurred_at") or current_day
+        if admission_resolver.event_proof(selected_current_event) and _is_verification_event(selected_current_event):
+            # Trusted current state only; the existing incoming Google parser,
+            # completeness and conflict policy are not widened.
+            current_gate_value = admission_resolver.source_instant(current_gate_value)
         source_checked_at = raw.get("Дата перевірки")
         gate_checked_at = source_checked_at if str(source_checked_at or "").strip() else None
         datetime_gate = incoming_verification_gate(gate_checked_at, current_gate_value,
@@ -1024,7 +1032,53 @@ def build_preview(con, snapshot: dict, *, sandbox_mode: bool = False) -> dict:
             "previewed_at": datetime.now().astimezone().isoformat()}
 
 
+
+def _projection_timestamp(value):
+    # Trusted stored source precision only. Incoming Google validation is intact.
+    if decision_datetime_precision(value) == 'day':
+        return normalized_date(value)  # Do not turn an unknown time into 00:00.
+    legacy = verification_timestamp(value)
+    return legacy or (value if admission_resolver.source_instant(value) is not None else '')
+
+
+def _profile_is_admission(profile, candidates):
+    instant = admission_resolver.evidence_instant(profile.get('edr_checked_at'))
+    return any(item.get('source') == admission_resolver.PUBLICATION_SOURCE
+               and _is_verification_event(item)
+               and admission_resolver.evidence_instant(item.get('occurred_at')) == instant
+               and str(item.get('officer') or '') == str(profile.get('edr_officer') or '')
+               and admission_resolver.event_proof(item).get('edr_status') == profile.get('edr_status')
+               for item in candidates)
+
+
+def _admission_not_newer(con, code, stamp):
+    events = [dict(row) for row in con.execute('SELECT * FROM supplier_edr_verification_events WHERE supplier_code=?', (code,))]
+    profile = con.execute('SELECT * FROM supplier_edr_profiles WHERE supplier_code=?', (code,)).fetchone()
+    if profile:
+        prior = dict(profile)
+        if prior.get('edr_status') and not prior.get('edr_checked_at'):
+            return True
+        if (prior.get('edr_checked_at') or prior.get('edr_status')) and not admission_resolver.strictly_newer_than(stamp, prior.get('edr_checked_at'), current_midnight_trusted=_profile_is_admission(prior, events)):
+            return True
+    for event in events:
+        if _is_verification_event(event) and not admission_resolver.strictly_newer_than(stamp, event.get('occurred_at'), current_midnight_trusted=bool(admission_resolver.event_proof(event))):
+            return True
+    return False
+
+
+def preserve_admission_manager(con, submission_id):
+    row = con.execute("SELECT q.id,s.supplier_code FROM submissions s JOIN qualifications q ON q.id=s.qualification_id AND q.submission_id=s.id WHERE s.id=? AND q.status='active'", (submission_id,)).fetchone()
+    if not row:
+        return False  # Rejected and historical manager contracts are unchanged.
+    result = admission_resolver.publication(con, row['id'], '')
+    fact = result.get('event')
+    return bool(fact and _admission_not_newer(con, row['supplier_code'], fact['occurred_at']))
+
+
 def _is_verification_event(item):
+    if item.get('source') == admission_resolver.PUBLICATION_SOURCE:
+        proof = admission_resolver.event_proof(item)
+        return bool(proof and item.get('event_type') == 'admission' and proof.get('projection_eligible') is True)
     return item.get('event_type') in {
         'admission', 'manual_edr', 'google_clarity', 'google_clarity_profile',
         'legacy_google_registry', 'exclusion', 'block90', 'announcement_complete'}
@@ -1032,6 +1086,12 @@ def _is_verification_event(item):
 
 def _admission_projection_sql(con):
     """Reuse persisted PQM protocol/Prozorro decision sources, not submission or sync time."""
+    marker = admission_resolver.activation(con)
+    if marker is None:
+        # T0 gates new/virtual applicability, never the validity of committed
+        # ledger facts. Without a proven cutoff no protocol/dateModified
+        # candidate may compete with immutable EDR evidence.
+        return '', '0', 'NULL'
     linked = 'qualification_id' in _columns(con, 'submissions') and _table_exists(con, 'qualifications')
     if not linked:
         return '', "af.protocol_decision='admit'", "NULLIF(af.protocol_date,'')"
@@ -1041,6 +1101,12 @@ def _admission_projection_sql(con):
     condition = "(af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL))"
     date_field = ("COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,''))"
                   if 'decision_date' in _columns(con, 'qualifications') else "NULLIF(af.protocol_date,'')")
+    if marker:
+        # Only clearly pre-cutover virtual protocol projections retain legacy
+        # semantics. New decisions come exclusively from immutable ledger facts.
+        t0 = marker['T0'].replace("'", "''")
+        generated = "af.protocol_generated_at" if 'protocol_generated_at' in _columns(con, 'application_fields') else "''"
+        condition += f" AND ADMISSION_LEGACY(q.raw_json,{generated},'{t0}')=1"
     return joined, condition, date_field
 
 
@@ -1053,11 +1119,11 @@ def current_verification_event(con, supplier_code: str) -> dict | None:
           FROM supplier_edr_verification_events WHERE supplier_code=?""", (code,))
                           if _is_verification_event(item := dict(row)))
     if _table_exists(con, "supplier_edr_profiles"):
-        profile = con.execute("""SELECT supplier_code,edr_checked_at,edr_officer,source_sheet,source_row,synced_at
+        profile = con.execute("""SELECT supplier_code,edr_checked_at,edr_officer,source_sheet,source_row,synced_at,edr_status
           FROM supplier_edr_profiles WHERE supplier_code=?""", (code,)).fetchone()
-        if profile and normalized_date(profile["edr_checked_at"]):
+        if profile and normalized_date(profile["edr_checked_at"]) and not _profile_is_admission(dict(profile), candidates):
             candidates.append({"supplier_code": code, "event_type": "google_clarity_profile",
-              "occurred_at": verification_timestamp(profile["edr_checked_at"]),
+              "occurred_at": _projection_timestamp(profile["edr_checked_at"]),
               "officer": profile["edr_officer"] or "", "source": "Google/Clarity profile snapshot",
               "source_submission_id": "", "source_sheet": profile["source_sheet"] or "",
               "source_row": int(profile["source_row"] or 0), "created_at": profile["synced_at"] or ""})
@@ -1075,7 +1141,7 @@ def current_verification_event(con, supplier_code: str) -> dict | None:
       JOIN application_fields af ON af.submission_id=s.id
       {qualification_join}
       WHERE DIGITS(s.supplier_code)=? AND {admission_condition}""", (code,)):
-        occurred = row[1] if verification_timestamp(row[1]) else ''
+        occurred = row[1] if _projection_timestamp(row[1]) else ''
         if occurred:
             candidates.append({"supplier_code": code, "event_type": "admission",
               "occurred_at": occurred, "officer": row[2] or "", "source": "PQM application",
@@ -1098,8 +1164,8 @@ def _verification_event_sort_key(item: dict) -> tuple:
         if (isinstance(evidence, dict) and evidence.get("same_day_officer_update") is True
                 and str(item.get("source") or "").startswith("Google Sheets: ")):
             priority = 5
-    parsed = verification_instant(item.get("occurred_at"))
-    instant = parsed["value"].isoformat() if parsed["kind"] == "datetime" else ""
+    parsed = admission_resolver.evidence_instant(item.get("occurred_at"))
+    instant = parsed.isoformat(timespec='microseconds') if parsed is not None else ""
     return (instant, priority, int(item.get("id") or 0))
 
 
@@ -1155,10 +1221,10 @@ def current_verification_projections(con, supplier_codes) -> dict[str, dict]:
             item = dict(row)
             if _is_verification_event(item) and normalized_date(item.get("occurred_at")):
                 candidates[item["supplier_code"]].append(item)
-        for row in con.execute(f"""SELECT supplier_code,edr_checked_at,edr_officer,synced_at
+        for row in con.execute(f"""SELECT supplier_code,edr_checked_at,edr_officer,synced_at,edr_status
           FROM supplier_edr_profiles WHERE supplier_code IN ({placeholders})""", batch):
             checked = str(row["edr_checked_at"] or "").strip()
-            if verification_timestamp(checked):
+            if _projection_timestamp(checked) and not _profile_is_admission(dict(row), candidates[row["supplier_code"]]):
                 candidates[row["supplier_code"]].append({
                     "event_type": "google_clarity_profile", "occurred_at": checked,
                     "officer": row["edr_officer"] or "", "source": "Google/Clarity profile snapshot",
@@ -1170,16 +1236,16 @@ def current_verification_projections(con, supplier_codes) -> dict[str, dict]:
           FROM submissions s JOIN application_fields af ON af.submission_id=s.id
           {qualification_join}
           WHERE {admission_condition} AND s.supplier_code IN ({placeholders})""", batch):
-            code, checked = row["supplier_code"], row["raw_date"] if verification_timestamp(row["raw_date"]) else ''
+            code, checked = row["supplier_code"], row["raw_date"] if _projection_timestamp(row["raw_date"]) else ''
             previous = admissions.get(code)
-            if checked and (not previous or (verification_instant(checked)['value'], row["submission_id"]) >
-                            (verification_instant(previous["occurred_at"])['value'], previous["submission_id"])):
+            if checked and (not previous or (admission_resolver.evidence_instant(checked), row["submission_id"]) >
+                            (admission_resolver.evidence_instant(previous["occurred_at"]), previous["submission_id"])):
                 admissions[code] = {"occurred_at": checked, "submission_id": row["submission_id"],
                                     "officer": row["officer"] or ""}
             previous_edr = edr_admissions.get(code)
             if (checked and _has_edr_checking_officer(row["officer"] or "") and
-                (not previous_edr or (verification_instant(checked)['value'], row["submission_id"]) >
-                 (verification_instant(previous_edr["occurred_at"])['value'], previous_edr["submission_id"]))):
+                (not previous_edr or (admission_resolver.evidence_instant(checked), row["submission_id"]) >
+                 (admission_resolver.evidence_instant(previous_edr["occurred_at"]), previous_edr["submission_id"]))):
                 edr_admissions[code] = {"occurred_at": checked, "submission_id": row["submission_id"],
                                         "officer": row["officer"] or ""}
     result = {}
@@ -1194,8 +1260,8 @@ def current_verification_projections(con, supplier_codes) -> dict[str, dict]:
         raw_officer = str(selected.get("officer") or "").strip()
         selected_raw = str(selected.get('occurred_at') or '')
         verified_signed_at = verified_admission_signature(selected)
-        precision = decision_datetime_precision(selected_raw)
-        result[code] = {"verification_date": verification_timestamp(selected.get("occurred_at")),
+        precision = 'instant' if admission_resolver.event_proof(selected) else decision_datetime_precision(selected_raw)
+        result[code] = {"verification_date": _projection_timestamp(selected.get("occurred_at")),
           "verification_datetime_precision":precision,
           "signature_timestamp_available":bool(verified_signed_at),
           "signature_timestamp_source":'verified_protocol_signature' if verified_signed_at else 'NOT_AVAILABLE',
@@ -1297,10 +1363,7 @@ def active_edr_status(qualification_date: str, ledger: list[dict], profile_statu
     if candidates:
         # Date is compared first; existing event priority resolves same-day
         # evidence, with a recorded check taking precedence over an admission.
-        latest = max(candidates, key=lambda item: (
-            normalized_date(item.get("occurred_at")),
-            *_verification_event_sort_key(item),
-        ))
+        latest = max(candidates, key=_verification_event_sort_key)
         return compatible_edr_status(latest["resolved_edr_status"])
     if stored_status:
         return stored_status
@@ -1403,9 +1466,9 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
         status_expr = "edr_status" if "edr_status" in profile_columns else "'' edr_status"
         for row in con.execute("""SELECT supplier_code,edr_checked_at,edr_officer,source_sheet,
           source_row,synced_at,""" + status_expr + " FROM supplier_edr_profiles" + profile_filter, profile_args):
-            code = normalize_code(row[0]); occurred = verification_timestamp(row[1])
+            code = normalize_code(row[0]); occurred = _projection_timestamp(row[1])
             profile_states[code] = {"edr_checked_at": row[1] or "", "edr_status": row[6] or ""}
-            if code in codes and occurred:
+            if code in codes and occurred and not _profile_is_admission(dict(row), events.get(code, [])):
                 events.setdefault(code, []).append({"supplier_code": code,
                   "event_type": "google_clarity_profile", "occurred_at": occurred,
                   "officer": row[2] or "", "source": "Google/Clarity profile snapshot",
@@ -1436,7 +1499,7 @@ def canonical_supplier_edr_states(con, supplier_codes=None, today: date | None =
           FROM normalized_admissions WHERE COALESCE(occurred_at,'')<>''
         ) SELECT supplier_code,source_submission_id,raw_date,officer
           FROM ranked_admissions""", admission_args):
-            code = normalize_code(row[0]); occurred = (verification_timestamp(row[2])
+            code = normalize_code(row[0]); occurred = (_projection_timestamp(row[2])
                 if decision_datetime_precision(row[2]) == 'instant' else normalized_date(row[2]))
             if code in codes and occurred:
                 events.setdefault(code, []).append({"supplier_code": code, "event_type": "admission",
@@ -1660,14 +1723,14 @@ def materialize_effective_admission(con, contract_id: str, created_at: str) -> b
     The caller must invoke this only on an inactive/absent -> effective-active
     contract transition after persisting the contract and qualification.
     """
-    row = con.execute("""SELECT s.id submission_id,s.supplier_code,
-      af.protocol_number,af.protocol_date,af.protocol_officer,
+    row = con.execute("""SELECT s.id submission_id,s.supplier_code,q.id qualification_id,p.id confirmed_protocol_id,
+      af.protocol_number,af.protocol_date,af.protocol_officer,af.manager_name,
       af.protocol_decision,af.marketplace_decision,af.generated_protocol_number,
       af.generated_protocol_date,af.generated_protocol_decision,af.protocol_generated_at,
       p.protocol_number confirmed_number,p.protocol_date confirmed_date,
       p.officer confirmed_officer
       FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id
-      JOIN qualifications q ON q.id=rc.qualification_id
+      JOIN qualifications q ON q.id=rc.qualification_id AND q.framework_id=rc.framework_id
       JOIN submissions s ON s.id=q.submission_id AND s.framework_id=rc.framework_id
       JOIN application_fields af ON af.submission_id=s.id
       JOIN formed_protocol_members m ON m.submission_id=s.id AND m.active=1
@@ -1686,7 +1749,7 @@ def materialize_effective_admission(con, contract_id: str, created_at: str) -> b
         return False
     protocol_day = normalized_date(row["protocol_date"])
     officer = clean(row["confirmed_officer"])
-    if not (protocol_day and officer and officer == clean(row["protocol_officer"])
+    if not (protocol_day and officer and valid_manager_name(row["manager_name"]) and officer == clean(row["protocol_officer"])
             and row["protocol_decision"] == "admit"
             and row["marketplace_decision"] == "admit"
             and row["protocol_generated_at"]
@@ -1696,49 +1759,33 @@ def materialize_effective_admission(con, contract_id: str, created_at: str) -> b
             and normalized_date(row["confirmed_date"]) == protocol_day
             and normalized_date(row["generated_protocol_date"]) == protocol_day):
         return False
-    code = row["supplier_code"]
-    profile = con.execute("""SELECT edr_status,edr_checked_at FROM supplier_edr_profiles
-      WHERE supplier_code=?""", (code,)).fetchone()
-    # Effective admission supersedes earlier EDR status evidence. Only a
-    # contradictory status observed after the protocol date can block it.
-    if profile:
-        prior_status = compatible_edr_status(profile["edr_status"])
-        prior_day = normalized_date(profile["edr_checked_at"])
-        if (prior_status not in ("", "Зареєстровано")
-                and prior_day > protocol_day):
-            return False
-        if prior_status == "Зареєстровано" and prior_day > protocol_day:
-            return False
-    newer = con.execute("""SELECT occurred_at,snapshot_json FROM supplier_edr_verification_events
-      WHERE supplier_code=? AND event_type IN ('manual_edr','google_clarity','google_clarity_profile')
-        AND substr(occurred_at,1,10)>?""", (code, protocol_day)).fetchall()
-    for evidence in newer:
-        try:
-            snapshot = json.loads(evidence["snapshot_json"] or "{}")
-        except (TypeError, ValueError):
-            return False  # malformed newer authoritative evidence: fail closed
-        if not isinstance(snapshot, dict):
-            return False
-        evidence_status = compatible_edr_status(snapshot.get("edr_status"))
-        if evidence_status and evidence_status != "Зареєстровано":
-            return False
-    if profile and compatible_edr_status(profile["edr_status"]) == "Зареєстровано" and normalized_date(profile["edr_checked_at"]) == protocol_day:
-        return False
-    item = {"supplier_code": code, "source_submission_id": submission_id,
-            "source_sheet": "", "source_row": 0}
-    snapshot = {"submission_id": submission_id, "decision": "admit",
-                "protocol_date": protocol_day, "officer": officer,
-                "edr_status": "Зареєстровано"}
-    _insert_event(con, item=item, event_type="admission", occurred_at=protocol_day,
-                  officer=officer, source="PQM effective admission",
-                  changed_fields=["edr_status", "verification_date", "verification_officer"],
+    decision = admission_resolver.publication(con, row['qualification_id'], created_at)
+    fact = decision.get('event')
+    if not fact:
+        return False  # No time fallback, no activation/backfill from this path.
+    code = row['supplier_code']
+    for old in con.execute("SELECT * FROM supplier_edr_verification_events WHERE supplier_code=? AND event_type='admission' AND source=?", (code, admission_resolver.PUBLICATION_SOURCE)):
+        proof = admission_resolver.object_json(old['snapshot_json'])
+        if proof.get('qualification_id') == row['qualification_id']:
+            return False  # At most one complete packet for the frozen decision.
+    applicable = not _admission_not_newer(con, code, fact['occurred_at'])
+    snapshot = {**decision['proof'], 'publication_event_id': fact['id'],
+                'protocol_id': row['confirmed_protocol_id'], 'protocol_number': row['protocol_number'],
+                'protocol_date': row['protocol_date'], 'officer': officer,
+                'edr_status': 'Зареєстровано', 'projection_eligible': applicable}
+    item = {'supplier_code': code, 'source_submission_id': submission_id}
+    _insert_event(con, item=item, event_type='admission', occurred_at=fact['occurred_at'],
+                  officer=officer, source=admission_resolver.PUBLICATION_SOURCE,
+                  changed_fields=['edr_status', 'verification_date', 'verification_officer'] if applicable else [],
                   snapshot=snapshot, created_at=created_at)
+    if not applicable:
+        return False
     con.execute("""INSERT INTO supplier_edr_profiles
       (supplier_code,edr_status,edr_checked_at,edr_officer,synced_at)
       VALUES (?,?,?,?,?) ON CONFLICT(supplier_code) DO UPDATE SET
       edr_status=excluded.edr_status,edr_checked_at=excluded.edr_checked_at,
       edr_officer=excluded.edr_officer,synced_at=excluded.synced_at""",
-      (code, "Зареєстровано", protocol_day, officer, created_at))
+      (code, 'Зареєстровано', fact['occurred_at'], officer, created_at))
     return True
 
 

@@ -103,6 +103,36 @@ def fingerprint(record):
     return hashlib.sha256(packed({k: record.get(k) for k in keys}).encode()).hexdigest()
 
 
+class RecordContextError(ValueError):
+    """Fail-closed client review error; never repairs or substitutes history."""
+    def __init__(self, code, message, record_ids=()):
+        super().__init__(message)
+        self.code = code
+        self.record_ids = sorted(set(record_ids))
+
+
+def record_context_error_payload(error):
+    result = {'error': str(error)}
+    if isinstance(error, RecordContextError):
+        result.update(code=error.code, record_ids=error.record_ids)
+    return result
+
+
+def require_record_fingerprints(records, selected, expected):
+    """Require hashes of the exact review material; absent history stays absent."""
+    missing_history = [i for i in selected if records[i].get('registry_source') == 'missing_evidence']
+    if missing_history:
+        raise RecordContextError('NAZK_HISTORICAL_RECORD_UNAVAILABLE',
+            'Історичні реквізити запису не збережені. Поточні дані не підставляються замість історичних.', missing_history)
+    if not isinstance(expected, dict) or any(not isinstance(expected.get(i), str) or not expected[i] for i in selected):
+        raise RecordContextError('NAZK_RECORD_CONTEXT_INCOMPLETE',
+            'Неповний контекст перегляду: відсутній контрольний відбиток запису. Перечитайте реквізити та погодьте їх.', selected)
+    stale = [i for i in selected if expected[i] != fingerprint(records[i])]
+    if stale:
+        raise RecordContextError('NAZK_RECORD_FINGERPRINT_STALE',
+            'Контрольний відбиток запису застарів або неправильний. Перечитайте реквізити для порівняння та повторного погодження.', stale)
+
+
 def schema(con):
     statements = [
         '''CREATE TABLE IF NOT EXISTS nazk_v33_facts(
@@ -424,8 +454,10 @@ def clarify_historical_evidence(con, task_id, payload, actor, *, reconcile_relat
     expected=payload.get('record_fingerprints') or {}
     if not isinstance(expected,dict):
         raise ValueError('Некоректні контрольні відбитки записів')
-    if individual and (not selected or any(expected.get(i) != fingerprint(records[i]) for i in selected)):
-        raise ValueError('Реквізити запису змінилися; перегляньте та погодьте їх повторно')
+    if individual:
+        if not selected:
+            raise ValueError('Оберіть конкретні записи для погодження')
+        require_record_fingerprints(records, selected, expected)
     if kind == 'certificate' and payload.get('approve_missing_date') is True and any(basis_date(records[i]) for i in selected):
         raise ValueError('Окреме погодження стосується лише записів без достовірної дати')
     import operational_tasks as ops
@@ -500,6 +532,56 @@ def record_identity_review(con,task_id,complete,records,actor,proof_ids):
         ops._event(con,task_id,'identity_review_documented',actor,metadata=review)
 
 
+def document_bound_historical_identity(con, check, root_key, graph):
+    """Reuse an effective, already documented binding; never infer old identity."""
+    missing = {'confirmed': False, 'value': '', 'source': 'historical_identity_not_established'}
+    person = graph.get('manager') or {}
+    ident = trusted_person_tax(con, person)
+    if (not ident or not same_person(check, person, con)
+            or name(person.get('manager_name')) != name(check.get('manager_name'))):
+        return missing
+    ids = [i for i in graph.get('active_by_root', {}).get(root_key, set()) if type(i) is int]
+    if not ids:
+        return missing
+    rows = con.execute('SELECT p.*, '+proof_tax_sql()+' AS effective_tax FROM nazk_v33_proofs p WHERE p.check_id=? AND p.id IN ('+
+        ','.join('?' for _ in ids)+')', [check['id'], *ids])
+    values = set()
+    accepted = []
+    for raw in rows:
+        proof = dict(raw)
+        value = tax(proof.get('effective_tax'))
+        if (proof.get('manager_id') != check['manager_id']
+                or name(proof.get('person_name')) != name(check.get('manager_name'))
+                or not proof.get('actor') or not re.fullmatch(r'https?://[^\s]+', proof.get('document_url') or '')
+                or not value or len(set(value)) == 1):
+            return missing
+        values.add(value)
+        accepted.append(proof['id'])
+    if values != {ident} or not accepted:
+        return missing
+    return {'confirmed': True, 'value': ident, 'source': 'effective_document_proof',
+            'canonical_root_key': root_key, 'proof_ids': sorted(accepted)}
+
+
+def external_documentary_coverage(con, covered, target_check_id):
+    """Effective exact coverage from other checks; never self-close a primary."""
+    references = {}
+    for source, proof_ids in covered.items():
+        refs = []
+        for proof_id in proof_ids:
+            if str(proof_id).startswith('qualification:'):
+                check_id = int(str(proof_id).split(':', 1)[1])
+            else:
+                row = con.execute('SELECT check_id FROM nazk_v33_proofs WHERE id=?', (proof_id,)).fetchone()
+                check_id = row[0] if row else None
+            if check_id is not None and check_id != target_check_id:
+                refs.append({'check_id': check_id, 'proof_id': proof_id})
+        if not refs:
+            return None
+        references[source] = refs
+    return {'records': references, 'basis': 'verified_person_documentary_coverage'} if references else None
+
+
 def reconcile_historical_task(con, origin_check_id, actor):
     """Address verified-person repeats across suppliers; never close the origin primary."""
     import operational_tasks as ops
@@ -546,8 +628,9 @@ def reconcile_historical_task(con, origin_check_id, actor):
             continue
         covered=coverage(con,task['supplier_code'],current,list(records.values()))
         uncovered=[i for i,ids in covered.items()if not ids]
-        prior=historical_coverage(con,covered,cid,task['created_at'])if not uncovered else None
-        reason=('uncovered_current_records'if uncovered else'explicit_completion_required'if context.get('manual_completion_pending')else'no_prior_repeat_basis'if not prior else'')
+        prior=(historical_coverage(con,covered,cid,task['created_at'])
+               or external_documentary_coverage(con,covered,cid))if not uncovered else None
+        reason=('uncovered_current_records'if uncovered else'explicit_completion_required'if context.get('manual_completion_pending')else'no_external_documentary_basis'if not prior else'')
         if reason:
             result['remaining'].append({'task_id':task['id'],'supplier_code':task['supplier_code'],'reason':reason,'uncovered':uncovered})
             if context.get('nazk_uncovered_record_ids')!=uncovered:
@@ -585,8 +668,9 @@ def preview_coverage(con, task_id, payload):
     if proof['kind']=='person_mismatch' or payload.get('approve_missing_date') is True:
         by_id={str(r['source_id']):r for r in records}
         expected=payload.get('record_fingerprints') or {}
-        if not isinstance(expected,dict) or any(i not in by_id or expected.get(i)!=fingerprint(by_id[i]) for i in selected):
-            raise ValueError('Реквізити запису змінилися; перегляньте та погодьте їх повторно')
+        if any(i not in by_id for i in selected):
+            raise ValueError('Запис не належить перевірці')
+        require_record_fingerprints(by_id, selected, expected)
         if proof['kind']=='certificate' and any(basis_date(by_id[i]) for i in selected):
             raise ValueError('Окреме погодження стосується лише записів без достовірної дати')
         covered=sorted(set(covered)|set(selected))
@@ -665,8 +749,7 @@ def add_proof(con, check_id, payload, actor, evidence_id=None, *, qualification=
         raise ValueError('Оберіть конкретні записи та обґрунтуйте встановлені УО обставини')
     if kind == 'person_mismatch' or payload.get('approve_missing_date') is True:
         expected = payload.get('record_fingerprints') or {}
-        if any(expected.get(source) != fingerprint(by_id[source]) for source in selected):
-            raise ValueError('Реквізити запису змінилися; перегляньте актуальні дані й повторіть погодження')
+        require_record_fingerprints(by_id, selected, expected)
     values = [('', '', kind)] if kind == 'certificate' else [
         (source, fingerprint(by_id[source]), kind) for source in sorted(selected)]
     if kind == 'certificate' and payload.get('approve_missing_date') is True:
@@ -775,7 +858,8 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
                 task=dict(con.execute('SELECT * FROM operational_tasks WHERE id=?',(task['id'],)).fetchone())
             freeze = check_records(con, cid) or records
             capture(con, cid, freeze)
-            previous = historical_coverage(con, covered, cid, task['created_at']) if records else None
+            previous = (historical_coverage(con, covered, cid, task['created_at']) or
+                        external_documentary_coverage(con, covered, cid)) if records else None
             if json.loads(task['source_context']).get('manual_completion_pending'):
                 counts['existing']+=1
                 continue
@@ -784,7 +868,7 @@ def reconcile(con, code, actor='PQM NAZK reconciliation', *, materialize=True):
                 context['historical_coverage'] = previous
                 context['nazk_uncovered_record_ids'] = []
                 con.execute('UPDATE operational_tasks SET source_context=?,resolution_text=? WHERE id=?',
-                    (packed(context), 'Покрито належним історичним доказом', task['id']))
+                    (packed(context), 'Покрито належним доказом цієї фізичної особи', task['id']))
                 transition_task(con, task, 'cancelled', 'covered_by_historical_evidence', actor)
                 event(con, cid, 'cycle_covered_by_historical_evidence', actor, previous)
                 counts['cancelled_historical'] = counts.get('cancelled_historical', 0) + 1
@@ -921,7 +1005,8 @@ def information_fields(payload, records, old=None, *, preserve_received_date=Fal
         if source!='certificate'and(not selected or not values['comment']):raise ValueError('Оберіть конкретні записи та зазначте обґрунтування')
         individual=source!='certificate'or payload.get('approve_missing_date')is True
         expected=payload.get('record_fingerprints')or{}
-        if not isinstance(expected,dict)or(individual and any(expected.get(i)!=fingerprint(records[i])for i in selected)):raise ValueError('Реквізити запису змінилися; погодьте їх повторно')
+        if not isinstance(expected,dict):raise ValueError('Некоректні контрольні відбитки записів')
+        if individual:require_record_fingerprints(records, selected, expected)
         specs=[{'kind':'certificate','certificate_date':information['certificate_date'],'source_id':'','fingerprint':''}]if source=='certificate'else[
             {'kind':'person_mismatch','certificate_date':'','source_id':i,'fingerprint':fingerprint(records[i])}for i in sorted(set(selected))]
         if source=='certificate'and payload.get('approve_missing_date')is True:
@@ -977,7 +1062,8 @@ def information_edit_context(con,task_id,root_key,payload,*,allow_protected=Fals
     records={str(r['source_id']):r for r in(historical_records(con,check)if task['status']=='completed'else matches(con,person['manager_name']))}
     values,information,data,specs=information_fields(payload,records)
     initial_identity=None
-    if task['status']=='completed'and data['information_result']=='refutes'and not tax(check['person_tax_id']):
+    bound_identity=document_bound_historical_identity(con,check,root_key,graph)if task['status']=='completed'else{'confirmed':False}
+    if task['status']=='completed'and data['information_result']=='refutes'and not tax(check['person_tax_id'])and not bound_identity['confirmed']:
         ident=tax(payload.get('historical_tax_id'))
         if not ident or payload.get('same_person_confirmed')is not True:
             raise ValueError('Документально підтвердьте історичну особу та її РНОКПП')

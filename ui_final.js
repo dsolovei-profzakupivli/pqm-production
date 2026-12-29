@@ -94,7 +94,7 @@
       const walk=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),nodes=[];
       while(walk.nextNode()){
         const node=walk.currentNode,parent=node.parentElement;
-        if(node.textContent.trim().length>32&&['TD','STRONG','A','DIV','SPAN','SMALL'].includes(parent.tagName)&&!parent.closest('.pqm-expandable,button,summary')){
+        if(node.textContent.trim().length>32&&['TD','STRONG','A','DIV','SPAN','SMALL'].includes(parent.tagName)&&!parent.closest('.pqm-expandable,button,summary')&&!parent.closest('#applicationsTable [data-column-key="participant"]')){
           const range=document.createRange();range.selectNodeContents(node);
           const line=parseFloat(getComputedStyle(parent).lineHeight)||parseFloat(getComputedStyle(parent).fontSize)*1.4;
           if(range.getBoundingClientRect().height>line*3+1)nodes.push(node);

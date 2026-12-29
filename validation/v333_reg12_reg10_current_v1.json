@@ -1,0 +1,130 @@
+{
+  "contract": "v333-reg12-reg10-current-v1",
+  "parentProduct": "8f705863ed48ce97c79c456638a36d9c3c747d05",
+  "parentComposite": "fde8f8ff9b4781a81a5132c0a3239b7b00081c1c",
+  "modes": [
+    "production",
+    "sandbox"
+  ],
+  "schemaDelta": 0,
+  "nativeModule": "validation/test_reg12_reg10_v333.py",
+  "nativeSetup": "Explicit configure(server, case, owned fixture); no import-time DB access",
+  "mandatoryNativePerMode": [
+    "test_reg12_reg10_v333.HistoricalReview.test_R1201_historical_projection_and_full_http_save",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1202_certificate_date_and_missing_date",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1203_missing_wrong_fingerprint_and_stale_version_fail_closed",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1204_impact_token_and_identity_guards",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1205_actual_changed_requisites_reject_old_hash",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1206_repeated_clarification_preserves_canonical_history",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1207_related_same_and_other_supplier_not_covered_by_different_hash",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1208_missing_history_not_fabricated_and_schema_unchanged",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1209_protected_acl_preserved",
+    "test_reg12_reg10_v333.HistoricalReview.test_R1210_fop_current_identifier_and_confirmed_historical_identity"
+  ],
+  "expectedNativeInstances": 20,
+  "browserModule": "validation/reg12_reg10_browser_v333.py",
+  "browserEntry": "run(ctx,page,server,case,fixture,nativeHelpers,output,mode,save)",
+  "mandatoryBrowserPerMode": [
+    "REG12.historical-individual.light",
+    "REG12.cycle-individual.light",
+    "REG12.historical-certificate.light",
+    "REG12.historical-missing-date.light",
+    "REG12.refresh-changed-context.light",
+    "REG12.refresh-incomplete-context.light",
+    "REG12.refresh-stale-impact-token.light",
+    "REG12.historical-identity-condition.legal.light",
+    "REG12.historical-identity-condition.fop.light",
+    "REG12.historical-individual.dark",
+    "REG12.cycle-individual.dark",
+    "REG12.historical-certificate.dark",
+    "REG12.historical-missing-date.dark",
+    "REG12.refresh-changed-context.dark",
+    "REG12.refresh-incomplete-context.dark",
+    "REG12.refresh-stale-impact-token.dark",
+    "REG12.historical-identity-condition.legal.dark",
+    "REG12.historical-identity-condition.fop.dark",
+    "REG10.registry-names.light.comfortable",
+    "REG10.registry-names.light.compact",
+    "REG10.registry-names.dark.comfortable",
+    "REG10.registry-names.dark.compact"
+  ],
+  "expectedBrowserInstances": 44,
+  "accounting": "Exact required ID multiset, actual outcomes, subtest errors and cleanup receipts required. Missing, extra, duplicate, SKIP/FAIL/ERROR/NOT_RUN mandatory IDs cannot PASS.",
+  "featureSplit": {
+    "REG12": {
+      "native": [
+        "test_reg12_reg10_v333.HistoricalReview.test_R1201_historical_projection_and_full_http_save",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1202_certificate_date_and_missing_date",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1203_missing_wrong_fingerprint_and_stale_version_fail_closed",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1204_impact_token_and_identity_guards",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1205_actual_changed_requisites_reject_old_hash",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1206_repeated_clarification_preserves_canonical_history",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1207_related_same_and_other_supplier_not_covered_by_different_hash",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1208_missing_history_not_fabricated_and_schema_unchanged",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1209_protected_acl_preserved",
+        "test_reg12_reg10_v333.HistoricalReview.test_R1210_fop_current_identifier_and_confirmed_historical_identity"
+      ],
+      "browser": [
+        "REG12.historical-individual.light",
+        "REG12.cycle-individual.light",
+        "REG12.historical-certificate.light",
+        "REG12.historical-missing-date.light",
+        "REG12.refresh-changed-context.light",
+        "REG12.refresh-incomplete-context.light",
+        "REG12.refresh-stale-impact-token.light",
+        "REG12.historical-identity-condition.legal.light",
+        "REG12.historical-identity-condition.fop.light",
+        "REG12.historical-individual.dark",
+        "REG12.cycle-individual.dark",
+        "REG12.historical-certificate.dark",
+        "REG12.historical-missing-date.dark",
+        "REG12.refresh-changed-context.dark",
+        "REG12.refresh-incomplete-context.dark",
+        "REG12.refresh-stale-impact-token.dark",
+        "REG12.historical-identity-condition.legal.dark",
+        "REG12.historical-identity-condition.fop.dark"
+      ]
+    },
+    "REG10": {
+      "browser": [
+        "REG10.registry-names.light.comfortable",
+        "REG10.registry-names.light.compact",
+        "REG10.registry-names.dark.comfortable",
+        "REG10.registry-names.dark.compact"
+      ]
+    }
+  },
+  "supersededBrowserRequirements": [
+    {
+      "historicalFile": "validation/v332r1_browser_extensions.py",
+      "ids": [
+        "full-text-applications-light",
+        "full-text-applications-dark"
+      ],
+      "scope": "Only any expectation that participant name must have a disclosure. Retain actual remarks/other-column disclosures; do not declare whole historical browser suite superseded.",
+      "currentReplacement": [
+        "REG10.registry-names.light.comfortable",
+        "REG10.registry-names.light.compact",
+        "REG10.registry-names.dark.comfortable",
+        "REG10.registry-names.dark.compact"
+      ]
+    }
+  ],
+  "protected": [
+    "REG01-07",
+    "REG07-T0-READ-01",
+    "F51 effectivity",
+    "F63 trusted-person rules",
+    "Validation42"
+  ],
+  "NOT_RUN": [
+    "native Linux/container acceptance",
+    "working Production API Marchenko case",
+    "full untouched suites"
+  ],
+  "historicalAssertionsAndPins": "Unmodified",
+  "requiredChildren": [
+    "validation/v333_reg12_person_current_v1.json",
+    "validation/v333_reg09_current_v1.json"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "modes": [
+    "production",
+    "sandbox"
+  ],
+  "schemaDelta": 0,
+  "mandatoryOutcome": "PASS",
+  "SKIPAllowed": false,
+  "accounting": "Exact required ID multiset and actual outcomes; subtest FAIL/ERROR fails its parent. Cleanup and source binding mandatory. No status/exit-code-only PASS.",
+  "contract": "v333-reg12-person-current-v1",
+  "nativeModule": "validation/test_reg12_person_v333.py",
+  "nativeClass": "PersonWide",
+  "configure": "configure(server,case,ownedFixture,base)",
+  "mandatoryNativePerMode": [
+    "test_reg12_person_v333.PersonWide.test_P01_fop_legal_and_legal_pairs_cancel_related_not_origin",
+    "test_reg12_person_v333.PersonWide.test_P02_partial_coverage_or_untrusted_identity_does_not_cancel",
+    "test_reg12_person_v333.PersonWide.test_P03_target_manual_review_remains_protected",
+    "test_reg12_person_v333.PersonWide.test_P04_document_bound_historical_fop_identity_not_requested_again",
+    "test_reg12_person_v333.PersonWide.test_P05_withdrawal_preserves_terminal_history_and_creates_required_cycles",
+    "test_reg12_person_v333.PersonWide.test_P06_single_supplier_repeat_and_no_extra_cycles",
+    "test_reg12_person_v333.PersonWide.test_P07_explicit_historical_identity_confirmation_reconciles",
+    "test_reg12_person_v333.PersonWide.test_P09_registry_refresh_cancels_covered_duplicate_and_protects_primary",
+    "test_reg12_person_v333.PersonWide.test_P10_registry_refresh_preserves_explicit_manual_review",
+    "test_reg12_person_v333.PersonWide.test_P08_reconciliation_failure_rolls_back_proof_and_task_states"
+  ],
+  "browserModule": "validation/test_reg12_person_v333.py",
+  "browserEntry": "run_browser(page,server,case,fixture,base,output,mode,save)",
+  "mandatoryBrowserPerMode": [
+    "REG12.person-wide-fop-to-legal.light",
+    "REG12.person-wide-fop-to-legal.dark"
+  ],
+  "expectedNativeInstances": 20,
+  "expectedBrowserInstances": 4,
+  "protected": [
+    "primary explicit completion",
+    "manual_completion_pending",
+    "same_person/trusted_person_tax",
+    "fingerprint/coverage",
+    "F51 immutable terminal history"
+  ],
+  "batchScenario": "Actual HTTP registry refresh, three synthetic records, unchanged second/third refresh; only immediate callback bypassed while preparing a legacy un-reconciled own fixture."
+}

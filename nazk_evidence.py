@@ -564,6 +564,9 @@ def canonical_document(con, check_id, root_key, graph=None):
     row['used_for_final_decisions']=bool(usage)or graph['check']['workflow_status']=='completed'
     row['canonical_edit_context']={k:graph['check'][k]for k in ('manager_id','person_tax_id')}
     row['canonical_edit_context']['manager_tax_id']=graph['manager'].get('manager_tax_id')or''
+    if graph['check']['workflow_status']=='completed'and not graph['check'].get('person_tax_id'):
+        import nazk_v33
+        row['canonical_edit_context']['historical_identity']=nazk_v33.document_bound_historical_identity(con,graph['check'],root_key,graph)
     row['canonical_edit_history']=[e for key in versions if key.startswith('e:')for e in graph['edits'].get(int(key[2:]),[])]
     return row
 

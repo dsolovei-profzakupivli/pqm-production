@@ -25,8 +25,8 @@ def registry_members(con, framework_ids=None):
         contract=json.loads(row['contract_raw'] or '{}')
         supplier=(contract.get('suppliers') or [{}])[0]
         row['supplier_name']=row['supplier_name'] or supplier.get('name') or (supplier.get('identifier') or {}).get('legalName') or ''
-        row['admission_at']=admission_resolver.qualification_stamp(row['qualification_status'],
-          row['qualification_id'],row['submission_id'],row['qualification_raw'])
+        row['admission_at']=admission_resolver.frozen_qualification_stamp(con,row['qualification_status'],
+          row['qualification_id'],row['submission_id'],row['qualification_raw'],row['supplier_code'])
         row['scope_status']=row['contract_status']
         row['identity_missing']=not bool(str(row['supplier_code'] or '').strip())
         rows.append(row)

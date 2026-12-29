@@ -239,6 +239,8 @@ def current_presence(con, source_id):
 def record_projection(con,record,**metadata):
     item=project_decree_fields(record)
     item.update(metadata)
+    if item.get('registry_source') != 'missing_evidence':
+        item['fact_fingerprint'] = nazk_v33.fingerprint(item)
     item['basis_date']=nazk_v33.basis_date(item)
     item['basis_number']=item.get('court_case_number')if nazk_v33.day(item.get('sentence_date'))else item.get('decree_number')
     return item
