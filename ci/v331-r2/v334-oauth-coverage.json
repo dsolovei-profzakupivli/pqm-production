@@ -1,0 +1,31 @@
+{
+  "version": "V334_SAME_ACTUAL_OAUTH_THREE_ONCE_V1",
+  "logicalCoverageIDs": [
+    "validation.v330_gate_oauth_v3.OAuthReader.test_current_reader_and_independent_oauth_security",
+    "validation.v330_gate_oauth_v3.OAuthReader.test_origin_negative_fixture_is_rejected",
+    "validation.v330_gate_oauth_v3.OAuthReader.test_wildcard_negative_fixture_is_rejected"
+  ],
+  "physicalPhase": "path-guards",
+  "physicalGroup": "path-guards-sandbox",
+  "actualNativeExecutions": 1,
+  "standaloneCurrentOAuthPhaseExecuted": false,
+  "newOutcomesInvented": false,
+  "frozenModules": [
+    {
+      "path": "validation/v330_gate_oauth_v3.py",
+      "mode": "100644",
+      "oid": "985e21da71829a1e37546012560154f12a343f16",
+      "bytes": 2121,
+      "sha256": "b1d2782023d8836b14c619ff7c5632d84ad35e2a65b9aac586fdc45ffd33c364"
+    },
+    {
+      "path": "validation/v330_gate_layout.py",
+      "mode": "100644",
+      "oid": "0133b7c7c7ee3d7405ee5cce419de28fca8714e3",
+      "bytes": 844,
+      "sha256": "3068bef154f1d08db6a37e6fe6de45bedc0b4b61b207e21730dc8032dba23d09"
+    }
+  ],
+  "guardSourceUnchanged": true,
+  "environmentIndependentMethods": true
+}

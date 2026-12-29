@@ -912,5 +912,23 @@
     "REG091012:sandbox:browser:REG09.last-trigger.scheduled",
     "REG091012:sandbox:browser:REG09.last-trigger.startup_catchup",
     "REG091012:sandbox:browser:REG09.last-trigger.unknown-trigger"
+  ],
+  "reg0814": [
+    "synthetic-shared.storage26",
+    "synthetic-shared.simultaneous-activation",
+    "production.http485",
+    "production.http-negative18",
+    "production.browser59",
+    "production.rule-ui11",
+    "production.REG14-12",
+    "production.compatibility11",
+    "production.document-consumer-synthetic",
+    "sandbox.http485",
+    "sandbox.http-negative18",
+    "sandbox.browser59",
+    "sandbox.rule-ui11",
+    "sandbox.REG14-12",
+    "sandbox.compatibility11",
+    "sandbox.document-consumer-synthetic"
   ]
 }

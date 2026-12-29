@@ -13,16 +13,8 @@ def expected():
  assert sum(sum(c['reuse'].values())for c in out.values())==253 and sum(sum(c['affected'].values())for c in out.values())==495,'APPLICABILITY_EXACT_253_495'
  return out
 def current_identity(source):
- import r2_runtime as R
- raw=Path(source);assert raw.is_absolute()and '..'not in raw.parts and raw==raw.resolve(strict=True)and not raw.is_symlink()and not getattr(raw,'is_junction',lambda:False)(),'HISTORICAL_CANONICAL_SOURCE_ROOT'
- proof=R.source(source,posix=False);rule=load(H/'inputs/allowed-current-delta.json');cfg=load(H/'contract.json');ident=load(H/'source-identity.json');original=load(H/'inputs/original-source-identity.json')
- assert proof==cfg['frozenSource']|{'files':1510,'identitySHA256':cfg['sourceIdentitySHA256']}and cfg['frozenSource']==rule['trees'],'APPLICABILITY_CURRENT_SOURCE'
- from final_preconditions import require
- require(raw.parent,load(raw.parent/'OWNER.json'),sha(H/'execution-manifest.json'))
- delta_contract(original,ident,cfg,rule)
- verify_pins(H,load(H/'rc1-historical-pins.json'))
- selected_symbols(lambda kind,relative:raw/relative if kind=='source'else H/relative)
- return proof
+ from v334_admission import require
+ return require(source)
 def delta_contract(original,ident,cfg,rule):
  approved=load(H/'inputs/HISTORICAL748-INDEPENDENT.json')['trees']
  assert cfg['frozenSource']==rule['trees']==approved=={k:ident[k]for k in approved},'UNAPPROVED_R5_IDENTITY'
@@ -89,17 +81,5 @@ def verify_original_archive(path,source,metadata,run):
   assert e.j('host/ALWAYS.json')['status']=='FAIL'and e.j('PREUPLOAD-VERDICT.json')['status']=='FAIL'and e.j('containers/resource-flow/gate/GATE-RESULT.json')['status']=='FAIL','ORIGINAL_PRIMARY_FAILURE_CHANGED'
  return {'status':'PASS_EXACT_253_REUSE_ELIGIBILITY_ONLY','source':load(H/'contract.json')['frozenSource'],'originalSource':old['frozenSource'],'originalRun':51147142058,'originalArtifact':17587206097,'zipSHA256':cfg['priorEvidence']['zipSHA256'],'verifiedOriginalActual':748,'reuseEligibleActual':253,'currentRequiredActual':495,'components':components,'currentOutcomesImported':0,'originalCIResourceCollectorExportFinal':'FAILURE_UNCHANGED','validationImportProvenance':provenance,'linuxAcceptanceGranted':False}
 def current_receipts(evidence,source,owner,execution):
- from v332_execution import verify_native
- from rc1_accounting import exact
- current_identity(source);root=Path(evidence);actual=[]
- for component,phase in(('path-guards','current-oauth'),('browser','browser'),('browser-extra','browser-extra'),('browser-parent','browser-parent')):
-  wanted=expected()[component]['affected'];folder=root/'containers'/phase/'gate';binding=load(folder/'BINDING.json');assert binding['owner']==owner and binding['executionSHA256']==execution and binding['source']==load(root/'SOURCE-PRE.json'),'CURRENT_HISTORICAL_BINDING'
-  result=load(folder/'phase-outcomes.json');rows=[{'id':r['id'],'outcome':r['status']}for r in result['outcomes']];exact(rows,list(wanted.elements()));assert result['testsRun']==len(rows)and result['status']=='PASS','CURRENT_HISTORICAL_ACTUALS'
-  if phase=='current-oauth':
-   from rc1_oauth import verify as verify_oauth
-   verify_oauth(folder)
-  else:verify_native(folder,phase,source)
-  assert load(root/('PHASE-'+phase+'.json'))['status']=='PASS','CURRENT_PHASE_EXTERNAL'
-  actual.append({'component':component,'phase':phase,'actualCases':len(rows),'receiptSHA256':sha(folder/'phase-outcomes.json')})
- assert sum(r['actualCases']for r in actual)==495,'CURRENT_HISTORICAL_495'
- return {'status':'PASS_CURRENT_AFFECTED_495','components':actual,'historical253RelabeledCurrent':False}
+ from v334_receipts import current_receipts as current
+ return current(evidence,source,owner,execution)

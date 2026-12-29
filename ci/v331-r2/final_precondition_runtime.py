@@ -25,6 +25,12 @@ def methods(out,proof):
    d=load(target/'results.json');exact(d,group['requiredIDs'],0);kind='unittest'
   R.save(out/(name+'.json'),d)
   jobs.append({'name':'r2-'+name,'kind':kind,'expected':group['requiredIDs'],'relativeResult':name+'.json','status':'PASS','exitCode':0})
+ # Full fresh Gate retains the existing ten accounting negative controls.
+ home=R.prepare_home()
+ R.command([R.HERE/'adapters/validate_contracts.py'],out/'launch/negative-controls',180)
+ control=R.load(home/'evidence/CONTRACT-ACCOUNTING.json')
+ assert len(control['actualResultControls'])==10 and all(x['rejected']for x in control['actualResultControls'])and control['mandatoryInstances']==222
+ R.save(out/'negative-controls.json',control)
  return jobs
 def main():
  p=argparse.ArgumentParser();p.add_argument('--phase',choices=['methods','akvatinta','interruption'],required=True);p.add_argument('--output',required=True);a=p.parse_args()

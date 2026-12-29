@@ -123,7 +123,7 @@ def ui_process_roles(out,binding,mode,parent,launch,entry,process):
  out=Path(out);folder=out.parent;context=R.load(folder/'CONTEXT.json');home=R.load(folder/'HOME-RUNTIME.json');bound=R.load(out/'BINDING.json')
  assert mode in('production','sandbox')and context==home['context']and context['owner']==binding and context['phase']=='resource-browser'and context['role']=='browser','ROLE_CURRENT_CONTEXT'
  assert context['case']=={'id':'r2-first-preview-10000-reg50000'},'ROLE_EXACT_CASE'
- assert bound=={'phase':'resource-browser','source':R.CFG['frozenSource']|{'files':1510,'identitySHA256':R.CFG['sourceIdentitySHA256']},'owner':binding,'executionSHA256':os.environ['R2_EXECUTION_SHA']},'ROLE_SOURCE_EXECUTION'
+ assert bound=={'phase':'resource-browser','source':R.CFG['frozenSource']|{'files':1516,'identitySHA256':R.CFG['sourceIdentitySHA256']},'owner':binding,'executionSHA256':os.environ['R2_EXECUTION_SHA']},'ROLE_SOURCE_EXECUTION'
  assert binding['source']==R.CFG['frozenSource']and binding['image']==R.CFG['image']['image'],'ROLE_FROZEN_SOURCE_IMAGE'
  logical=PurePosixPath('/evidence/gate/rc1-ui')/mode;actual=PurePosixPath('/evidence/gate')/parent.relative_to(out).as_posix()
  assert actual==logical/'actual'and launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==mode,'ROLE_CHILD_OWNER_MODE'

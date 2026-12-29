@@ -1,0 +1,66 @@
+{
+  "fixtures": [
+    {
+      "key": "amcu_exclusion_protocol",
+      "bytes": 36760,
+      "sha256": "2e025d152d83460aea3f4b7a02eafdb97c6c34b213515880789e3ad7d3ca0d76",
+      "tokens": [
+        "amcu.decision_basis_phrase",
+        "amcu.decisions[]",
+        "decision.date",
+        "decision.number",
+        "supplier.code",
+        "supplier.code_label",
+        "supplier.name_accusative",
+        "supplier.name_genitive",
+        "supplier.short_name_accusative",
+        "supplier.short_name_genitive",
+        "uo.full_name"
+      ],
+      "scope": "SYNTHETIC_ONLY_NOT_WORKING_TEMPLATE"
+    },
+    {
+      "key": "nazk_supplier_request",
+      "bytes": 36724,
+      "sha256": "042fda44cf45becb0ffe8911200fcecf2ed0d36ace991d223663fd7f9e09aa42",
+      "tokens": [
+        "manager.full_name",
+        "manager.full_name_genitive",
+        "supplier.code",
+        "supplier.code_label",
+        "supplier.email",
+        "supplier.entity_type",
+        "supplier.name"
+      ],
+      "scope": "SYNTHETIC_ONLY_NOT_WORKING_TEMPLATE"
+    },
+    {
+      "key": "decline_p49_1_2",
+      "bytes": 36625,
+      "sha256": "04ac72eeab7c21e9baf51e3aa6527fa167e44fdc4e0f80a51f6729a0c243a564",
+      "tokens": [
+        "customer_name_genitive",
+        "customer_name_accusative"
+      ],
+      "scope": "SYNTHETIC_ONLY_NOT_WORKING_TEMPLATE"
+    },
+    {
+      "key": "application_protocol",
+      "bytes": 36957,
+      "sha256": "258e60c317ca85a8e23d65134d5618861947e20991ed17b48c0cd41da59ebcb5",
+      "grammarSourceSHA256": "9d6ddf1d0639f7e3e9a605867ca086f64693d988cbf86b2faafeeb052b6d7ddb",
+      "scope": "SYNTHETIC_ONLY_NOT_WORKING_TEMPLATE"
+    }
+  ],
+  "source": {
+    "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+  },
+  "workingTemplatesUsed": false,
+  "protectedInputsIncluded": 0,
+  "modes": [
+    "production",
+    "sandbox"
+  ]
+}

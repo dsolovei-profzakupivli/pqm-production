@@ -1,0 +1,33 @@
+{
+  "status": "EXACT_LOCAL_EXECUTION_PROPOSAL_NOT_PUBLISHED",
+  "stages": [
+    {
+      "path": "source.patch.b64",
+      "sha256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e",
+      "encoding": "base64",
+      "decodedSHA256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e",
+      "rawSHA256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e"
+    },
+    {
+      "path": "officer-projection.patch",
+      "sha256": "240fe7119abdd42c27da731fd4ee132344a1c19641dab3a8dae7c4cbcd69fa35"
+    },
+    {
+      "path": "source-reg0814.patch",
+      "sha256": "0a02da9487406abd8856c8c9de3fa85a6345be9f88486d3e2f4034f35b45cdb8",
+      "before": {
+        "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "c6c8d585f3ebd9e22a92a0b3958070d796742fe7"
+      },
+      "after": {
+        "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+      }
+    }
+  ],
+  "acceptedExistingPreparerStages": 2,
+  "requiredStages": 3,
+  "newProductCommitRequired": false
+}

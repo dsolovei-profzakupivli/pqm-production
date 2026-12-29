@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "operation": "v333-reg07-consolidated-linux",
-  "futureCIParent": "00fc1030ae031121a0fb29a37d0dce003278247c",
+  "operation": "v334-reg0814-linux",
+  "futureCIParent": "fab43bfc689c5c9bfc7671da07cfeacaf8a5b3a8",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v333-rc1-readiness-completion-20261229",
+  "branch": "codex/v334-reg0814-linux-acceptance-20261229",
   "frozenSource": {
-    "productTree": "48fdd9d2f92e7d47c2b151f2f166c27548e28a4f",
+    "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "c6c8d585f3ebd9e22a92a0b3958070d796742fe7"
+    "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
   },
-  "sourceIdentitySHA256": "cc01d2569fe0ba1376e640032aec6d6132ba7a53a9f499c32abfa2e3ac9420fa",
+  "sourceIdentitySHA256": "fc5472a774c224faff3b51d519c69005ce901f79f12bc76ba67c144bc06c4dce",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -146,6 +146,19 @@
   "browserChecks": 88,
   "negativeControls": 10,
   "mandatoryPhases": [
+    "compatibility",
+    "path-guards",
+    "startup",
+    "v333-background",
+    "methods",
+    "akvatinta",
+    "interruption",
+    "v333-contracts",
+    "browser",
+    "browser-extra",
+    "browser-parent",
+    "resource-flow",
+    "resource-category",
     "resource-browser",
     "postidentity"
   ],
@@ -225,7 +238,7 @@
   "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
   "applicabilityPins": {
     "runtimeFunctions": {
-      "source": "9cf575f5eccfe1214147474946f0f54284ea1ecde64a091182eac9d766dda21e",
+      "source": "4ee6c33fcbfb816e95cd9bb6c3ea14e4d51ffafe74223b6472fcd310b4286820",
       "report": "f8f647312f0594f97f1684c30221ef6b8e16c1912e46b4a920a6e806150b1268",
       "prepare_home": "a09a539542c58a6cdab51b32ec5b5de439acf47cdf6255d783bfd59278489f63",
       "fixture": "fae9d304380cd977151f121d8d5e872af10efe649308ad4ede1dbc0838bdc47c",
@@ -279,7 +292,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1510,
+  "sourceFiles": 1516,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",
@@ -1602,5 +1615,124 @@
     "policySHA256": "d665e450793af6f818ef00c6bba3d6fd32f325aae10aed277d64baaf7bc169bc",
     "originalWholeCIFailurePreserved": true,
     "priorCurrent495NotFresh": true
+  },
+  "v334": {
+    "parent": "fab43bfc689c5c9bfc7671da07cfeacaf8a5b3a8",
+    "branch": "codex/v334-reg0814-linux-acceptance-20261229",
+    "sourceStages": 3,
+    "lanes": {
+      "release-current": [
+        "compatibility",
+        "path-guards",
+        "startup",
+        "v333-background",
+        "methods",
+        "akvatinta",
+        "interruption",
+        "v333-contracts",
+        "browser",
+        "browser-extra",
+        "browser-parent",
+        "resource-flow",
+        "resource-category",
+        "resource-browser",
+        "postidentity"
+      ],
+      "reg0814": [
+        "reg0814",
+        "postidentity"
+      ]
+    },
+    "historicalOutcomesImported": 0,
+    "reg0814DeadlineSeconds": 1800,
+    "newImage": false,
+    "freshCurrentSourceRequired": true,
+    "unchangedProfiles": {
+      "technical": {
+        "cpus": "3",
+        "memory": "12g",
+        "tmpfs": "8g",
+        "shm": "1g",
+        "swap": "12g"
+      },
+      "target": {
+        "cpus": "1",
+        "memory": "2g",
+        "swap": "2g",
+        "tmp": "disk-bind",
+        "shm": "64m"
+      },
+      "browser": {
+        "cpus": "2",
+        "memory": "4g",
+        "swap": "4g",
+        "tmpfs": "2g",
+        "shm": "1g"
+      }
+    },
+    "unchangedPhaseDeadlines": {
+      "compatibility": 180,
+      "path-guards": 300,
+      "startup": 240,
+      "methods": 1100,
+      "akvatinta": 200,
+      "browser": 1800,
+      "browser-extra": 400,
+      "browser-parent": 400,
+      "interruption": 650,
+      "resource-flow": 2040,
+      "resource-category": 600,
+      "resource-browser": 720,
+      "postidentity": 100,
+      "current-oauth": 300,
+      "v333-background": 780,
+      "v333-contracts": 1500
+    },
+    "unchangedChildDeadlines": {
+      "methodJob": 180,
+      "upgradePhase": 120,
+      "browser": 360,
+      "positiveBrowser": 180,
+      "interruption": 120
+    },
+    "coveredOnceOAuth": {
+      "version": "V334_SAME_ACTUAL_OAUTH_THREE_ONCE_V1",
+      "logicalCoverageIDs": [
+        "validation.v330_gate_oauth_v3.OAuthReader.test_current_reader_and_independent_oauth_security",
+        "validation.v330_gate_oauth_v3.OAuthReader.test_origin_negative_fixture_is_rejected",
+        "validation.v330_gate_oauth_v3.OAuthReader.test_wildcard_negative_fixture_is_rejected"
+      ],
+      "physicalPhase": "path-guards",
+      "physicalGroup": "path-guards-sandbox",
+      "actualNativeExecutions": 1,
+      "standaloneCurrentOAuthPhaseExecuted": false,
+      "newOutcomesInvented": false,
+      "frozenModules": [
+        {
+          "path": "validation/v330_gate_oauth_v3.py",
+          "mode": "100644",
+          "oid": "985e21da71829a1e37546012560154f12a343f16",
+          "bytes": 2121,
+          "sha256": "b1d2782023d8836b14c619ff7c5632d84ad35e2a65b9aac586fdc45ffd33c364"
+        },
+        {
+          "path": "validation/v330_gate_layout.py",
+          "mode": "100644",
+          "oid": "0133b7c7c7ee3d7405ee5cce419de28fca8714e3",
+          "bytes": 844,
+          "sha256": "3068bef154f1d08db6a37e6fe6de45bedc0b4b61b207e21730dc8032dba23d09"
+        }
+      ],
+      "guardSourceUnchanged": true,
+      "environmentIndependentMethods": true
+    },
+    "legacyInactiveEntryPoints": [
+      "completion_host.py",
+      "resource_browser_completion.py",
+      "c1_completion.py",
+      "r2_prior.verify",
+      "v332_union.applicability"
+    ],
+    "legacyMetadataMeaning": "Original R2/C1/completion provenance and pins retained, not admission of V33.4 current outcomes"
   }
 }

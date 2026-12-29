@@ -124,6 +124,12 @@ def materialize(root):
         assert sha(extra)=='240fe7119abdd42c27da731fd4ee132344a1c19641dab3a8dae7c4cbcd69fa35','EXACT_APPROVED_OFFICER_PATCH'
         git(*args,'--check',str(extra),cwd=src)
         git(*args,str(extra),cwd=src)
+    with prepare_stage(root, 'source-reg0814-third-stage'):
+        stage=load(HERE/'v334-source-stages.json')['stages'][2]
+        extra=HERE/'source-reg0814.patch'
+        assert sha(extra)==stage['sha256'],'EXACT_APPROVED_REG0814_PATCH'
+        git(*args,'--check',str(extra),cwd=src)
+        git(*args,str(extra),cwd=src)
     with prepare_stage(root, 'source-readonly-permissions'):
         for p in src.rglob('*'):
             if p.is_file():
@@ -198,7 +204,7 @@ def semantic(folder,phase=None):
   assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
   plan=load(folder/'PLAN.json');assert plan['phase']==phase
   want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
-  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}
+  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
   assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
   assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
   if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
@@ -270,6 +276,8 @@ def create_adapter(args,phase,folder):
  os.chown(folder/'CONTEXT.json',10001,10001);(folder/'CONTEXT.json').chmod(0o444)
  command=['-B','/execution/r2_runtime.py','--phase',phase,'--output','/evidence/gate']
  if phase in('v333-background','v333-contracts'):command=['-B','/execution/v333_runtime.py','--phase',phase,'--output','/evidence/gate']
+ if phase in ('methods','akvatinta','interruption'):command=['-B','/execution/final_precondition_runtime.py','--phase',phase,'--output','/evidence/gate']
+ if phase=='reg0814':command=['-B','/execution/adapters/v334_home.py']
  if role=='browser':command=['-B','/execution/adapters/'+('browser_home.py'if phase in ('browser','browser-extra','browser-parent')else'resource_browser_home.py')]
  if phase=='resource-preview-backend':command=['-B','/execution/r2_scenarios.py','preview-backend','/evidence/gate']
  if phase in ('resource-flow','resource-category'):command=['-B','/execution/r2_scenarios.py',phase,'/evidence/gate']
@@ -297,7 +305,7 @@ def docker_bound(args,*a,**kw):
      server=folder/'gate/job'/('resource-flow'if phase=='resource-flow'else'preview-backend')/'SERVER-PROFILE.json'
      if phase in ('resource-flow','resource-preview-backend')and not listen_captured and server.is_file():
       s=load(server);pid=info['State']['Pid'];p=NATIVE_RUN(['nsenter','-t',str(pid),'-n','ss','-lnt'],capture_output=True,text=True,timeout=20);save(folder/'LISTEN.json',{'exitCode':p.returncode,'stdout':p.stdout,'stderr':p.stderr,'profile':s,'containerId':id});assert p.returncode==0 and s['requestQueueSize']==128 and any(':'+str(s['socket'][1])in row and row.split()[2]=='128'for row in p.stdout.splitlines()[1:]),'ACTUAL_KERNEL_BACKLOG128';listen_captured=True
-     done=(folder/'TRANSPORT-RESULT.json').is_file()if phase in ('browser','browser-extra','browser-parent','resource-browser')else(folder/'gate/ARTIFACTS.json').is_file()
+     done=(folder/'TRANSPORT-RESULT.json').is_file()if phase in ('browser','browser-extra','browser-parent','resource-browser','reg0814')else(folder/'gate/ARTIFACTS.json').is_file()
      if done:
       _,metrics=kernel(id,folder);p=profile(phase);assert metrics['memory.max'].strip()==str(2*1024**3 if p['memory']=='2g'else 4*1024**3 if p['memory']=='4g'else 12*1024**3);quota,period=metrics['cpu.max'].split();assert int(quota)/int(period)==float(p['cpus']);assert metrics['memory.swap.max'].strip()=='0';save(folder/'HOST-CAPTURED.json',{'owner':current(ROOT),'containerId':id,'observedAt':time.time()});break
      assert time.monotonic()<end,'PHASE_DEADLINE';time.sleep(.1)
@@ -315,7 +323,7 @@ def initialize_validation(root):
  src=root/'source';directory=src/'validation'
  assert src==src.resolve(strict=True)and not src.is_symlink()and not getattr(src,'is_junction',lambda:False)(),'VALIDATION_SOURCE_ROOT'
  proof=source(src,posix=False);ident=load(HERE/'source-identity.json')
- assert proof==CFG['frozenSource']|{'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1468 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1510'
+ assert proof==CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1474 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1516'
  entries={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
  assert directory==directory.resolve(strict=True)and not directory.is_symlink()and not getattr(directory,'is_junction',lambda:False)(),'VALIDATION_PACKAGE_PATH'
  assert sha(directory/'v330_ci_driver_v4.py')==CFG['driverSHA256'],'VALIDATION_DRIVER_PIN'
@@ -370,7 +378,7 @@ def collect(root):
  owned(root)
  try:prepared=load(root/'evidence/PHASE-prepare.json')
  except (OSError,ValueError):prepared=None
- expected_source=CFG['frozenSource']|{'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}
+ expected_source=CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
  if not isinstance(prepared,dict)or prepared.get('status')!='PASS'or prepared.get('owner')!=current(root)or prepared.get('source')!=expected_source:
   preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
  if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
@@ -494,7 +502,7 @@ def platform_preflight(root):
  persist_preflight(root,{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
 
 def completion_lifecycle(root):
- owner=current(root);proof=CFG['frozenSource']|{'files':1510,'identitySHA256':CFG['sourceIdentitySHA256']}
+ owner=current(root);proof=CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
  for folder,role in((backend,'preview-backend'),):
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')
