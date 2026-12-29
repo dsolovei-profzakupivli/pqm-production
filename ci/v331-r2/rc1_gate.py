@@ -150,6 +150,22 @@ def ui_process_roles(out,binding,mode,parent,launch,entry,process):
  return {'observerPID':browser,'fixturePID':fixture,'runtimePID':controller,'scenarioPID':scenario,'version':'RC1_EXACT_BROWSER_FIXTURE_ROLES_V1'}
 
 
+def verify_layout_readiness(d,mode,pid,module_sha,source,geometry_details):
+ assert d['version']=='RC1_LAYOUT_READINESS_V1'and len(d['snapshots'])==2,'LAYOUT_READINESS_INVENTORY'
+ inventories=[]
+ for r,key in zip(d['snapshots'],('base','successor')):
+  assert r['mode']==mode and type(r['producerPID'])is int and r['producerPID']==pid and r['moduleSHA256']==module_sha and r['source']==source,'LAYOUT_READINESS_PRODUCER'
+  s=r['state'];assert s['module']=='applications'and s['search']=='920021'and s['page']==1 and s['pages']==2 and s['total']==72,'LAYOUT_READINESS_SCOPE'
+  assert s['loading']is False and s['current']is True and s['profilesMetadataReady']is True and s['applicationsRegistryInitialized']is True,'LAYOUT_READINESS_STATE'
+  assert s['initializationPending']is False and s['registryReloadPending']is False and s['activeLoads']==[],'LAYOUT_READINESS_ASYNC'
+  assert type(s['generation'])is int and s['generation']>0 and type(r['sequence'])is int and r['sequence']>0,'LAYOUT_READINESS_GENERATION'
+  latest=s['latestLoad'];assert latest['generation']==s['generation']and latest['sequence']==r['sequence']and latest['returned']is True and latest['error']is None and latest['end']>=latest['start'],'LAYOUT_READINESS_COMMITTED_LOAD'
+  assert len(s['rowIDs'])==50 and len(set(s['rowIDs']))==50 and s['rowIDs']==s['domIDs'],'LAYOUT_READINESS_ROWS'
+  assert r['geometry']==geometry_details[key],'LAYOUT_READINESS_ACTUAL_GEOMETRY'
+  inventories.append({'ids':s['rowIDs'],'filters':s['filters'],'page':s['page'],'total':s['total']})
+ assert inventories[0]==inventories[1],'LAYOUT_READINESS_EQUIVALENT_SCOPE'
+ return {'status':'PASS_ACTUAL_COMPLETE_EQUIVALENT_LAYOUT_SNAPSHOTS','mode':mode,'rows':50}
+
 def verify_ui(out,binding):
  out=Path(out);index=R.load(out/'rc1-ui-index.json');assert index['binding']==binding and index['currentExecutions']is True and index['reusedLocalPASS']is False
  assert Counter(r['mode']for r in index['index'])==Counter(('production','sandbox'))
@@ -160,6 +176,8 @@ def verify_ui(out,binding):
   assert launch['owner']==entry['owner']==binding and launch['phase']==entry['phase']=='resource-browser'and launch['mode']==row['mode'],'UI_CURRENT_CHILD_OWNER'
   for value in entry['environment'].values():assert container_evidence_path(out,value).is_relative_to(p.parent),'UI_CHILD_PRIVATE_PATH'
   roles=ui_process_roles(out,binding,row['mode'],p.parent,launch,entry,process)
+  layout_check=next(c for c in d['checks']if c['id']=='INDEPENDENT.20a.baseline-layout')
+  verify_layout_readiness(R.load(p.parent/'LAYOUT-READINESS.json'),row['mode'],roles['observerPID'],R.sha(H/'rc1_ui/browser_accept.py'),binding['source']['compositeTree'],layout_check['details'])
   from rc1_ui.changed_consumers import verify as verify_raw_consumers
   raw=R.load(p.parent/'RAW-OFFICER-CONSUMERS.json');verify_raw_consumers(raw,row['mode'])
   assert type(raw['producerPID'])is int and raw['producerPID']==roles['observerPID']and raw['moduleSHA256']==R.sha(H/'rc1_ui/changed_consumers.py'),'CHANGED_CONSUMER_PRODUCER'

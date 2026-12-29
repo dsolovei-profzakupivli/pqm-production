@@ -1,5 +1,5 @@
 {
-  "scope": "Exact V33.3 resource-browser completion; actual observer and fixture PID roles separately bound",
+  "scope": "Exact V33.3 resource-browser completion; complete current registry readiness and unchanged PID role guards",
   "files": [
     {
       "path": "adapter-map-v332.json",
@@ -313,8 +313,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 77862,
-      "sha256": "9c87fc10f719b6a13e8873f3bbcef8d3bef58b5ef4d254d37397377f021cca09"
+      "bytes": 77855,
+      "sha256": "7ed6e8c278fbe5dba6518d8e47a07f5a74ce5362159dd9269edf83339b37b698"
     },
     {
       "path": "f03-policy.json",
@@ -543,8 +543,8 @@
     },
     {
       "path": "rc1_gate.py",
-      "bytes": 23273,
-      "sha256": "bc769f296a143efdcafc74dc9147ffb002107b8f3ce13507d45a922311a6f899"
+      "bytes": 25264,
+      "sha256": "cd46d9c610bf97f8f971d2834db3f7d95a852fc6a221e9ce41f7f5402dbbc3c9"
     },
     {
       "path": "rc1_historical.py",
@@ -593,8 +593,8 @@
     },
     {
       "path": "rc1_ui/browser_accept.py",
-      "bytes": 30143,
-      "sha256": "595a82c0aad82592a32b0eff6a294b7717a6a95b10397dfd96bbb30dc13ad79d"
+      "bytes": 35331,
+      "sha256": "0b14773380ed6db52ac0ad6cb5ff735827e4fe47fba0c7d14d0fc68140349cdb"
     },
     {
       "path": "rc1_ui/changed_consumers.py",
