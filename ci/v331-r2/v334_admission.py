@@ -9,10 +9,13 @@ def require(source):
  source=Path(source);assert source.is_absolute() and source==source.resolve(strict=True) and not source.is_symlink(),'V334_SOURCE_ALIAS'
  cfg=load(H/'contract.json');identity=load(H/'source-identity.json')
  proof=R.source(source,posix=False)
- assert proof==cfg['frozenSource']|{'files':1516,'identitySHA256':cfg['sourceIdentitySHA256']},'V334_EXACT_SOURCE'
- assert len(identity['productEntries'])==1474 and len(identity['validationEntries'])==42,'V334_COMPONENT_COUNTS'
- stages=load(H/'v334-source-stages.json');assert len(stages['stages'])==3
- assert stages['stages'][2]['after']==cfg['frozenSource'] and sha(H/'source-reg0814.patch')==stages['stages'][2]['sha256'],'V334_THIRD_STAGE'
+ assert proof==cfg['frozenSource']|{'files':1517,'identitySHA256':cfg['sourceIdentitySHA256']},'V334_EXACT_SOURCE'
+ assert len(identity['productEntries'])==1475 and len(identity['validationEntries'])==42,'V334_COMPONENT_COUNTS'
+ stages=load(H/'v334-source-stages.json');assert len(stages['stages'])==stages['requiredStages']==4
+ assert sha(H/'source-reg0814.patch')==stages['stages'][2]['sha256'],'V334_THIRD_STAGE'
+ assert stages['stages'][2]['after']==stages['stages'][3]['before'],'V334_STAGE_CHAIN'
+ assert stages['stages'][3]['after']==cfg['frozenSource'] and sha(H/'source-empty-sqlite.patch')==stages['stages'][3]['sha256'],'V334_FOURTH_STAGE'
+ assert (stages['stages'][3]['productFiles'],stages['stages'][3]['validationFiles'],stages['stages'][3]['sourceFiles'])==(1475,42,1517),'V334_FOURTH_STAGE_COUNTS'
  # No unchanged-symbol claim for the extended Handler. Fresh current Gate and
  # REG08 HTTP/browser are mandatory. The original review is NOT rewritten.
  pins=load(H/'v334-current-symbols.json')

@@ -5,7 +5,7 @@
       "path": "source.patch.b64",
       "sha256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e",
       "encoding": "base64",
-      "decodedSHA256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e",
+      "decodedSHA256": "b43614aa53c3e9f931b3a05e200d067cbf6001fa4c86641d9cce15adfc029d19",
       "rawSHA256": "918113742e8d10166ff69da3dc8467d57ab3593be88f131cecc71ee4893c784e"
     },
     {
@@ -25,9 +25,43 @@
         "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
         "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
       }
+    },
+    {
+      "path": "source-empty-sqlite.patch",
+      "sha256": "5348a9c8486f8fd5f0a4b070fbf88dab0c1540f20917499643d37185c02a2f3d",
+      "before": {
+        "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+      },
+      "after": {
+        "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+      },
+      "productFiles": 1475,
+      "validationFiles": 42,
+      "sourceFiles": 1517,
+      "delta": {
+        "modified": 9,
+        "added": 1,
+        "deleted": 0
+      },
+      "paths": [
+        "declension.py",
+        "declension_overrides.py",
+        "declension_store.py",
+        "declension_ui.js",
+        "pqm-public-assets.json",
+        "server.py",
+        "task_documents.py",
+        "validation/test_reg0814_http.py",
+        "validation/test_reg0814_initialization.py",
+        "validation/test_reg0814_store.py"
+      ]
     }
   ],
   "acceptedExistingPreparerStages": 2,
-  "requiredStages": 3,
+  "requiredStages": 4,
   "newProductCommitRequired": false
 }

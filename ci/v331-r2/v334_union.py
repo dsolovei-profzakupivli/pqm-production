@@ -33,8 +33,8 @@ def verify(q,run,jobs,lanes):
   assert readback['owner']==owner and readback['lane']==lane and readback['artifact']==meta['id']and readback['artifactDigest']==meta['digest']and readback['manifestSHA256']==a.receipt['manifestSHA256']and readback['executionSHA256']==q['executionManifestSHA256']and readback['moduleSHA256']==sha(H/'v334_remote.py')
   assert readback['members']==len(a.files)==a.receipt['members']+2,'UNION_REMOTE_COMPLETE_MEMBER_COUNT'
   assert readback['originalEvidenceChanged']is False and readback['newTestsExecuted']==0 and readback['semanticVerdict']==final['verdict'],'UNION_COMPLETE_SEMANTIC_BINDING'
-  proof=q['source']|{'files':1516,'identitySHA256':q['sourceIdentitySHA256']};assert a.j('SOURCE-PRE.json')==readback['source']==proof
-  post=a.j('containers/postidentity/gate/SOURCE-INVENTORY.json');identity=load(H/'source-identity.json');assert post==[{'path':r['path'],'sha256':r['sha256'],'uid':0,'mode':'0o555'if r['mode']=='100755'else'0o444'}for r in identity['productEntries']+identity['validationEntries']],'UNION_POSTIDENTITY1516'
+  proof=q['source']|{'files':1517,'identitySHA256':q['sourceIdentitySHA256']};assert a.j('SOURCE-PRE.json')==readback['source']==proof
+  post=a.j('containers/postidentity/gate/SOURCE-INVENTORY.json');identity=load(H/'source-identity.json');assert post==[{'path':r['path'],'sha256':r['sha256'],'uid':0,'mode':'0o555'if r['mode']=='100755'else'0o444'}for r in identity['productEntries']+identity['validationEntries']],'UNION_POSTIDENTITY1517'
   assert a.j('PREUPLOAD-VERDICT.json')==final['verdict']
   out[lane]={'status':'SCOPED_PASS_ACTUAL_ORIGINAL_AND_REMOTE','artifact':meta['id'],'digest':meta['digest'],'manifestSHA256':a.receipt['manifestSHA256'],'members':a.receipt['members'],'owner':owner}
  assert {k:v for k,v in owners[0].items()if k!='lane'}=={k:v for k,v in owners[1].items()if k!='lane'},'UNION_FOREIGN_RUN_OR_SOURCE'

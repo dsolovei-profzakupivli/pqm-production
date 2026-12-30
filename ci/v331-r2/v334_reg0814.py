@@ -12,6 +12,8 @@ def private(base):
 class Fixture:
  def __init__(self,mode,group,out):
   self.mode=mode;self.group=group;self.out=out;self.q=queue.Queue();self.env=private(out);self.nonce=secrets.token_hex(16);self.sequence=0;self.operation='ready';self.receipts=[];self.env['REG08_CHANNEL_NONCE']=self.nonce
+  assert out.is_absolute() and out.resolve()==out and not out.is_symlink(),'REG08_OWN_OUTPUT_IDENTITY'
+  self.env['ACCEPT_OUTPUT']=str(out)
   self.error=(out/'stderr.log').open('xb');self.log=(out/'stdout.log').open('w',encoding='utf8')
   self.p=subprocess.Popen([sys.executable,'-B','/execution/v334_reg08_fixture.py',mode,group],cwd=R.C,env=self.env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.error,text=True,encoding='utf8')
   def consume():
@@ -42,7 +44,6 @@ class Fixture:
    con=sqlite3.connect(db.as_uri()+'?mode=ro',uri=True);con.row_factory=sqlite3.Row;return con
   sys.path.insert(0,str(R.C));import declension,declension_store
   declension.configure_sqlite_store(declension_store.Store(connection,realm=self.ready['realm']))
-  declension.DEFAULT_OVERRIDES_PATH=Path(self.ready['CSV'])
   return types.SimpleNamespace(db=factory,declension=declension,decline_name=declension.decline_name)
  def close(self):
   primary=sys.exc_info()[1]
@@ -136,6 +137,6 @@ def main():
   from validation.v330_gate_artifacts_v3 import persist
   persist(out,{'status':'PASS','sourceUnchanged':True,'jobs':[job]})
  except BaseException:code=1;R.save(out/'FAILURE.json',{'status':'FAIL','traceback':traceback.format_exc(),'completedGroups':groups});traceback.print_exc()
- finally:R.save(out/'EXIT.json',{'exitCode':code,'completedGroups':len(groups),'expectedGroups':16})
+ finally:R.save(out/'EXIT.json',{'exitCode':code,'completedGroups':len(groups),'expectedGroups':17})
  return R.hold(code)if os.getpid()==1 else code
 if __name__=='__main__':raise SystemExit(main())

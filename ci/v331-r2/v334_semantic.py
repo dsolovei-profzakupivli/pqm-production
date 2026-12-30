@@ -5,7 +5,7 @@ import hashlib,json
 from v334_reg08_common import H,load,sha,verify_cases,verify_roles,transcript,compatibility_inputs
 def expected():return [(r['mode'],r['group'],r['count'])for r in load(H/'reg0814/inventory.json')]
 def expected_rows():
- rows=load(H/'reg0814/inventory.json');order=[('synthetic-shared',g)for g in ('storage26','simultaneous-activation')]+[(m,g)for m in ('production','sandbox')for g in ('http485','http-negative18','browser59','rule-ui11','REG14-12','compatibility11','document-consumer-synthetic')]
+ rows=load(H/'reg0814/inventory.json');order=[('synthetic-shared',g)for g in ('storage23','initialization15','simultaneous-activation')]+[(m,g)for m in ('production','sandbox')for g in ('http485','http-negative18','browser59','rule-ui11','REG14-12','compatibility11','document-consumer-synthetic')]
  return [next(r for r in rows if (r['mode'],r['group'])==key)for key in order]
 def home(folder,owner,source):
  from adapters.v334_home import roles
@@ -26,7 +26,7 @@ def verify(folder,owner,execution,source):
  private_home=home(folder.parent,owner,source)
  assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==source
  assert load(folder/'BINDING.json')=={'phase':'reg0814','source':source,'executionSHA256':execution,'owner':owner}
- assert load(folder/'EXIT.json')=={'exitCode':0,'completedGroups':16,'expectedGroups':16}
+ assert load(folder/'EXIT.json')=={'exitCode':0,'completedGroups':17,'expectedGroups':17}
  total=0
  for row in rows:
   logical=Path(row['path']);assert not logical.is_absolute()and '..'not in logical.parts
@@ -66,5 +66,5 @@ def verify(folder,owner,execution,source):
      spec=compatibility_inputs();asset=next(r for r in spec['assets']if r['path']=='declension_ui.js')
      assert any(e.get('asset')=='declension_ui.js'and e.get('assetSHA256')==asset['sha256']and e.get('assetBytes')==asset['bytes']and e.get('compatibility')is True for e in events),'REG08_ACTUAL_COMPATIBILITY_HTTP_ASSET'
   total+=len(cases)
- assert total==1228,'REG08_TOTAL_ACTUAL_EXECUTIONS'
- return {'status':'PASS_CURRENT_REG0814_SCOPED','groups':16,'actualExecutions':total,'source':source,'owner':owner,'executionSHA256':execution,'priorOutcomesImported':0,'syntheticDocumentsNotWorkingTemplates':True,'releaseGO':False}
+ assert total==1240,'REG08_TOTAL_ACTUAL_EXECUTIONS'
+ return {'status':'PASS_CURRENT_REG0814_SCOPED','groups':17,'actualExecutions':total,'source':source,'owner':owner,'executionSHA256':execution,'priorOutcomesImported':0,'syntheticDocumentsNotWorkingTemplates':True,'releaseGO':False}

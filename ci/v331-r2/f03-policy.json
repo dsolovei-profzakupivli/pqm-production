@@ -3,9 +3,9 @@
   "status": "OWNER_APPROVED_CURRENT_REQUIREMENTS_F1V2_B0",
   "ownerBusinessDecision": "Response array position is not normative; source_id1 and specific record binding remain mandatory",
   "frozenSource": {
-    "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
   },
   "productAS": "4cbb297c9a3b453d8563b08dbfc139573648c0a2",
   "F1": {
@@ -18,9 +18,9 @@
     "originalTestFileSHA256": "7562eb2a513b5aaf91e61221d38e4e995541eb8f9828c450356740b78926bc62",
     "originalMethodASTSHA256": "4570fee1270f2f6f2c2a574594561275ab20df1c191be455beb100156d030819",
     "activatedSourceOnly": {
-      "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+      "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-      "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+      "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
     },
     "rawOriginalAssertionsExecuted": false,
     "rawOriginalOutcomePreserved": true,

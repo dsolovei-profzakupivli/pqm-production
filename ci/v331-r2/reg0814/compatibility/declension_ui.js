@@ -3,9 +3,8 @@ window.PQMDeclension=(()=>{
  'use strict';
  const cases=['nominative','genitive','dative','accusative','instrumental','locative','vocative'];
  const labels=['Називний','Родовий','Давальний','Знахідний','Орудний','Місцевий','Кличний'];
- const compatibilityManualOnly=true;
  const types={legal_entity:'Юридична особа',fop:'ФОП',person:'Фізична особа / ПІБ',other:'Інше'};
- const origins={legacy_saved:'Раніше збережено',manual:'Уточнено вручну',reused:'Повторно використано',automatic:'Автоматична пропозиція',automatic_rule:'Мовне правило'};
+ const origins={manual:'Уточнено вручну',reused:'Повторно використано',automatic:'Автоматична пропозиція',automatic_rule:'Мовне правило'};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const id=()=>crypto.randomUUID();
  let bridge=null,sequence=0;
@@ -35,26 +34,26 @@ window.PQMDeclension=(()=>{
    if(source.descriptor&&options.item?.short_original)source.descriptor.short_original=options.item.short_original;
    context=await request('context','POST',source);
    if(token!==sequence||!node.open)return;
-   if(context.authority!=='sqlite')throw new Error('Потрібний окремо погоджений перехід словника до SQLite. Робочий CSV не змінено.');
+   if(context.authority!=='sqlite')throw new Error('Сховище відмінювань недоступне.');
    record=context.record;
    required=context.requirements||options.requirements||[];
-   const legacy=record?.record_kind==='legacy_name_only',d=context.descriptor;
-   const kinds=legacy?['legacy']:['full','short'];
+   const d=context.descriptor;
+   const kinds=['full','short'];
    const sourceName=kind=>record?.[kind+'_original']??d?.[kind+'_original'];
    const readOnly=options.readOnly||!bridge.canManage()||Boolean(record&&record.current_name_version_id!==record.name_version_id);
    save.hidden=readOnly;
-   node.querySelector('[data-hint]').textContent=legacy?'Історичний запис без встановленого full/short та коду. Походження збережено.':
+   node.querySelector('[data-hint]').textContent=
     `${types[record?.entity_type||d.entity_type]}${d?.identifier_text?' · '+d.identifier_text:''} · потрібні для обраного документа форми позначено`;
-   const requiredKey=(kind,caseName)=>required.some(r=>(r.name_kind||'full')===(kind==='legacy'?'full':kind)&&r.grammatical_case===caseName);
+   const requiredKey=(kind,caseName)=>required.some(r=>(r.name_kind||'full')===kind&&r.grammatical_case===caseName);
    body.innerHTML=`<div class="reg08-columns">${kinds.map(kind=>{
     const original=sourceName(kind);
-    return `<section class="reg08-name" data-name-kind="${kind}"><h3>${kind==='short'?'Скорочене найменування':kind==='legacy'?'Історичне найменування':'Повне найменування'}</h3><p class="reg08-original">${escape(original||'Джерело скороченої назви відсутнє')}</p>${!original?'':cases.map((c,i)=>{
-     const key=kind+'.'+c,field=record?.fields?.[key]||context.reusable_fields?.[key]||context.legacy_matches?.[kind]?.fields?.['legacy.'+c];
+    return `<section class="reg08-name" data-name-kind="${kind}"><h3>${kind==='short'?'Скорочене найменування':'Повне найменування'}</h3><p class="reg08-original">${escape(original||'Джерело скороченої назви відсутнє')}</p>${!original?'':cases.map((c,i)=>{
+     const key=kind+'.'+c,field=record?.fields?.[key]||context.reusable_fields?.[key];
      const value=field?.verification_state==='cleared'?'':field?.value_text||'';initial[key]=value;
      const needed=requiredKey(kind,c),missing=needed&&!value.trim();
      return `<label class="reg08-field ${needed?'reg08-needed':''} ${missing?'reg08-missing':''}" data-case="${c}" ${i>3&&!needed?'hidden':''}><span>${labels[i]}${needed?' · потрібний для документа':''}</span><textarea data-field="${key}" rows="2" ${readOnly?'readonly':''}>${escape(value)}</textarea><small data-origin>${field?escape(origins[field.value_origin]||field.value_origin)+(field.verification_state==='cleared'?' · явно очищено':' · збережено'):'Не збережено'}</small></label>`;
     }).join('')}</section>`;
-   }).join('')}</div><div class="reg08-tools"><button type="button" class="ghost" data-extra>Орудний · місцевий · кличний</button><button type="button" class="ghost" data-generate ${(readOnly||compatibilityManualOnly)?'hidden':''}>Сформувати незаповнені</button><button type="button" class="ghost" data-history ${record?'':'hidden'}>Історія</button></div><label>Примітка<textarea data-note rows="2" ${readOnly?'readonly':''}>${escape(record?.note_text||'')}</textarea></label><label class="reg08-confirm" ${readOnly?'hidden':''}><input type="checkbox" data-confirm>Нові та змінені відмінкові форми перевірено <strong data-count></strong></label><div data-conflict role="alert"></div>`;
+   }).join('')}</div><div class="reg08-tools"><button type="button" class="ghost" data-extra>Орудний · місцевий · кличний</button><button type="button" class="ghost" data-generate hidden>Сформувати незаповнені</button><button type="button" class="ghost" data-history ${record?'':'hidden'}>Історія</button></div><label>Примітка<textarea data-note rows="2" ${readOnly?'readonly':''}>${escape(record?.note_text||'')}</textarea></label><label class="reg08-confirm" ${readOnly?'hidden':''}><input type="checkbox" data-confirm>Нові та змінені відмінкові форми перевірено <strong data-count></strong></label><div data-conflict role="alert"></div>`;
    const fields=()=>Object.fromEntries([...body.querySelectorAll('[data-field]')].map(e=>[e.dataset.field,e.value]));
    const changed=()=>Object.fromEntries(Object.entries(fields()).filter(([k,v])=>v!==initial[k]));
    const confirmBox=body.querySelector('[data-confirm]');
@@ -70,7 +69,6 @@ window.PQMDeclension=(()=>{
    body.querySelectorAll('[data-field]').forEach(input=>{grow(input);input.oninput=()=>{fieldEpoch[input.dataset.field]=(fieldEpoch[input.dataset.field]||0)+1;delete receipts[input.dataset.field];delete proofs[input.dataset.field];confirmBox.checked=false;++reviewSequence;input.closest('label').querySelector('[data-origin]').textContent='Уточнено вручну · ще не збережено';grow(input);update();};});
    body.querySelector('[data-extra]').onclick=()=>{body.querySelectorAll('[data-case]').forEach(e=>e.hidden=false);body.querySelectorAll('textarea').forEach(grow);};
    body.querySelector('[data-generate]').onclick=async()=>{
-    if(compatibilityManualOnly)return;
     const before=fields(),epochs={...fieldEpoch};status.textContent='Формування…';
     try{
      const response=await request('preview','POST',record?{name_version_id:record.name_version_id}:source);
@@ -92,7 +90,7 @@ window.PQMDeclension=(()=>{
     try{const result=await request('review','POST',{name_version_id:record.name_version_id,fields:fields()});if(current===reviewSequence&&node.open&&confirmBox.checked){receipts={...receipts,...result.field_receipts};update();}}
     catch(error){confirmBox.checked=false;status.textContent=error.message;}
    };
-   body.querySelector('[data-history]').onclick=async()=>{try{const data=await request('records/'+encodeURIComponent(record.name_version_id)+'/history');showHistory('Історія форм',[...(data.name_versions||[]).map(v=>'Версія найменування '+v.version_no+' · '+(v.full_original||v.legacy_original)+(v.short_original?' · '+v.short_original:'')),...(data.name_history||data.forms).map(r=>`${r.version_no?'Версія '+r.version_no+' · ':''}${r.name_kind} · ${labels[cases.indexOf(r.grammatical_case)]} · ${r.value_text??'Очищено'} · ${origins[r.value_origin]||r.value_origin}${r.confirmed_by?' · '+r.confirmed_by:''}${r.confirmed_at?' · '+r.confirmed_at:''}`)]);}catch(error){status.textContent=error.message;}};
+   body.querySelector('[data-history]').onclick=async()=>{try{const data=await request('records/'+encodeURIComponent(record.name_version_id)+'/history');showHistory('Історія форм',[...(data.name_versions||[]).map(v=>'Версія найменування '+v.version_no+' · '+(v.full_original)+(v.short_original?' · '+v.short_original:'')),...(data.name_history||data.forms).map(r=>`${r.version_no?'Версія '+r.version_no+' · ':''}${r.name_kind} · ${labels[cases.indexOf(r.grammatical_case)]} · ${r.value_text??'Очищено'} · ${origins[r.value_origin]||r.value_origin}${r.confirmed_by?' · '+r.confirmed_by:''}${r.confirmed_at?' · '+r.confirmed_at:''}`)]);}catch(error){status.textContent=error.message;}};
    save.onclick=async()=>{
     const diff=changed();
     if(Object.values(diff).some(v=>v.trim())&&!confirmBox.checked){status.textContent='Підтвердьте перевірку нових та змінених форм.';return;}

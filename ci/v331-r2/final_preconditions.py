@@ -45,7 +45,7 @@ def verify(folder,S):
  folder=Path(folder);folder=folder.parent if folder.name=='gate' else folder
  phase=folder.name;p=load(H/'final-historical-proof.json');want=p['confirmationIDs'][phase]
  gate=folder/'gate';b=load(gate/'BINDING.json');owner=S.current(S.ROOT)
- assert b['owner']==owner and b['executionSHA256']==os.environ['R2_EXECUTION_SHA'] and b['source']==S.CFG['frozenSource']|{'files':1516,'identitySHA256':S.CFG['sourceIdentitySHA256']}
+ assert b['owner']==owner and b['executionSHA256']==os.environ['R2_EXECUTION_SHA'] and b['source']==S.CFG['frozenSource']|{'files':1517,'identitySHA256':S.CFG['sourceIdentitySHA256']}
  assert load(gate/'SOURCE-PRE.json')==load(gate/'SOURCE-POST.json')==b['source']
  plan=load(gate/'PLAN.json');assert plan['phase']==phase and plan['preconditionProofSHA256']==sha(H/'final-historical-proof.json')
  assert [(r['name'],r['expected'])for r in plan['jobs']]==[(r['name'],r['ids'])for r in want]

@@ -51,11 +51,9 @@ def client(role):
 try:
  f.install_transport();S.ensure_runtime_templates()
  import declension_store as ds
- from declension_overrides import decode_forms
- raw=b'entity_type;original;genitive;dative;accusative;comment\nother;SYNTHETIC;SYNTHETIC G;;;\n'
- plan=ds.plan_legacy(raw,S.DECLENSION_STORE.realm,decode_forms)
- S.DECLENSION_STORE.import_legacy(raw,expected_source_sha256=plan['source_sha256'],expected_mapping_digest=plan['mapping_digest'],decoder=decode_forms,actor='fixture-import',request_id='fixture-import',rules=ds.INITIAL_RULES)
- csv_path=Path(S.declension.DEFAULT_OVERRIDES_PATH);csv_before=csv_path.read_bytes() if csv_path.exists() else None
+ initialization=S.DECLENSION_STORE.initialize_empty()
+ assert initialization['already_applied'] is True
+ assert len(S.DECLENSION_STORE.list_rules()['rules'])==31
  if group in ('browser59','rule-ui11','REG14-12','compatibility11'):
   with S.db()as c:
    c.execute("INSERT INTO violation_reports(id,report_id,author_name,author_code,defendant_name,defendant_code,reason,raw_json,synced_at)VALUES(?,?,?,?,?,?,?,?,?)",('reg08-source','UA-D-2099-01-01-999999','ДЕМО ЦЕНТР ЗАМОВНИКА','00001234','ТОВ «СИНТЕТИЧНИЙ ПОСТАЧАЛЬНИК»','00005678','signingRefusal','{}','2099-01-01'))
@@ -65,7 +63,7 @@ try:
  S.pqm_static.versions=lambda:load(H/'reg0814/compatibility/pqm-public-assets.json') if state['compatibility'] else versions()
  service=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);thread=threading.Thread(target=service.serve_forever,daemon=True);thread.start();url='http://127.0.0.1:'+str(service.server_port)
  clients={r:client(r) for r in ('admin','officer','viewer')}
- ready={'ready':True,'mode':mode,'group':group,'url':url,'PID':os.getpid(),'kernel':kernel(os.getpid()),'DB':str(S.DB_PATH),'realm':S.DECLENSION_STORE.realm,'CSV':str(csv_path),'source':R.source(),'fixtureModuleSHA256':sha(Path(f.__file__))}
+ ready={'ready':True,'mode':mode,'group':group,'url':url,'PID':os.getpid(),'kernel':kernel(os.getpid()),'DB':str(S.DB_PATH),'realm':S.DECLENSION_STORE.realm,'initialization':initialization,'source':R.source(),'fixtureModuleSHA256':sha(Path(f.__file__))}
  emit(ready);persist('READY.json',ready)
  for line in sys.stdin:
   req=json.loads(line);op=req['op'];assert req['nonce']==nonce and type(req['sequence'])is int and req['sequence']==sequence+1,'REG08_REQUEST_CHANNEL'
@@ -84,7 +82,7 @@ try:
    from v334_documents import run
    emit(run(S,f,clients['admin'],O));continue
   raise ValueError('REG08_UNKNOWN_CONTROL')
- assert (csv_path.read_bytes()if csv_path.exists()else None)==csv_before,'REG08_CSV_UNCHANGED'
+ assert S.DECLENSION_STORE.state()=='sqlite','REG08_SQLITE_ONLY_AUTHORITY'
 finally:
  primary=sys.exc_info()[1];cleanup=[]
  for label,fn in ([('shutdown',service.shutdown),('close',service.server_close)]if service else []):

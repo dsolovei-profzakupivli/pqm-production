@@ -130,6 +130,12 @@ def materialize(root):
         assert sha(extra)==stage['sha256'],'EXACT_APPROVED_REG0814_PATCH'
         git(*args,'--check',str(extra),cwd=src)
         git(*args,str(extra),cwd=src)
+    with prepare_stage(root, 'source-empty-sqlite-fourth-stage'):
+        stage=load(HERE/'v334-source-stages.json')['stages'][3]
+        extra=HERE/'source-empty-sqlite.patch'
+        assert sha(extra)==stage['sha256'],'EXACT_APPROVED_EMPTY_SQLITE_PATCH'
+        git(*args,'--check',str(extra),cwd=src)
+        git(*args,str(extra),cwd=src)
     with prepare_stage(root, 'source-readonly-permissions'):
         for p in src.rglob('*'):
             if p.is_file():
@@ -204,7 +210,7 @@ def semantic(folder,phase=None):
   assert phase in CFG['mandatoryPhases']+['resource-preview-backend']
   plan=load(folder/'PLAN.json');assert plan['phase']==phase
   want=required(phase);assert [(j['name'],j['expected'])for j in plan['jobs']]==want,'EXACT_MANDATORY_JOB_PLAN'
-  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
+  proof=D_ORIGINAL_VERIFY(folder);binding=load(folder/'BINDING.json');assert binding['phase']==phase and binding['source']==CFG['frozenSource']|{'files':1517,'identitySHA256':CFG['sourceIdentitySHA256']}
   assert binding['owner']==current(ROOT)and binding['executionSHA256']==os.environ['R2_EXECUTION_SHA'],'CURRENT_PHASE_OWNER_EXECUTION'
   assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==binding['source']
   if phase in ('methods','browser','browser-extra','browser-parent','akvatinta','path-guards','startup'):
@@ -323,7 +329,7 @@ def initialize_validation(root):
  src=root/'source';directory=src/'validation'
  assert src==src.resolve(strict=True)and not src.is_symlink()and not getattr(src,'is_junction',lambda:False)(),'VALIDATION_SOURCE_ROOT'
  proof=source(src,posix=False);ident=load(HERE/'source-identity.json')
- assert proof==CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1474 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1516'
+ assert proof==CFG['frozenSource']|{'files':1517,'identitySHA256':CFG['sourceIdentitySHA256']}and len(ident['productEntries'])==1475 and len(ident['validationEntries'])==42,'VALIDATION_EXACT_SOURCE1517'
  entries={r['path']:r for r in ident['productEntries']+ident['validationEntries']}
  assert directory==directory.resolve(strict=True)and not directory.is_symlink()and not getattr(directory,'is_junction',lambda:False)(),'VALIDATION_PACKAGE_PATH'
  assert sha(directory/'v330_ci_driver_v4.py')==CFG['driverSHA256'],'VALIDATION_DRIVER_PIN'
@@ -378,7 +384,7 @@ def collect(root):
  owned(root)
  try:prepared=load(root/'evidence/PHASE-prepare.json')
  except (OSError,ValueError):prepared=None
- expected_source=CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
+ expected_source=CFG['frozenSource']|{'files':1517,'identitySHA256':CFG['sourceIdentitySHA256']}
  if not isinstance(prepared,dict)or prepared.get('status')!='PASS'or prepared.get('owner')!=current(root)or prepared.get('source')!=expected_source:
   preserve_prepare_failure(root,'PREPARE_NOT_COMPLETE');raise RuntimeError('PREPARE_NOT_COMPLETE_DIAGNOSTICS_PRESERVED')
  if not(root/'source/validation/v330_ci_driver_v4.py').is_file():
@@ -502,7 +508,7 @@ def platform_preflight(root):
  persist_preflight(root,{'status':'PASS','owner':current(root),'observedAt':time.time(),'platform':sys.platform,'uid':os.geteuid(),'dockerServer':server,'freeBytes':free,'hostCpuCount':os.cpu_count(),'meminfo':Path('/proc/meminfo').read_text(),'cgroup':Path('/proc/self/cgroup').read_text(),'builds':0,'settingsChanges':0})
 
 def completion_lifecycle(root):
- owner=current(root);proof=CFG['frozenSource']|{'files':1516,'identitySHA256':CFG['sourceIdentitySHA256']}
+ owner=current(root);proof=CFG['frozenSource']|{'files':1517,'identitySHA256':CFG['sourceIdentitySHA256']}
  base=root/'evidence/containers';browser=base/'resource-browser';backend=base/'resource-preview-backend'
  for folder,role in((backend,'preview-backend'),):
   listen=load(folder/'LISTEN.json');server=load(folder/'gate/job'/role/'SERVER-PROFILE.json');external=load(folder/'EXTERNAL-RESULT.json')

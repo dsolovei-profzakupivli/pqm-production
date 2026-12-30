@@ -1,27 +1,24 @@
 {
-  "version": "V334_PORTABLE_COMPATIBILITY_ASSET_BINDING_V1",
   "trees": {
-    "productTree": "3c3f2a3f84aca52813f20dd7759cf703169f46f9",
+    "productTree": "b2dcb9835da8c327b3f44f67ce69ccd700284655",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "ae324078a36c7c0f21bc7cda2e3d38baf9e7bc67"
+    "compositeTree": "53b9392cf68678df35f948ba8a32b42a4612737e"
   },
-  "canonicalIdentitySHA256": "654c781de53cb67844c85244e2e085e4bbd578b000b50df2492a18b4d94eb8b6",
   "assets": [
     {
       "path": "declension_ui.js",
-      "bytes": 21794,
-      "sha256": "b1450180ebccd6a79863c62007928013f60c988c20670e2207d293e199a8ce35",
-      "oid": "a01243feced282b30d23c652d6d73875155e247b",
-      "mode": "100644"
+      "mode": "100644",
+      "bytes": 21180,
+      "sha256": "b76ebac354b458de17428c11ebb183f51dcd725977c7431e3e9f2992f277c94d",
+      "oid": "278a295356e61cfebc66d5c8c7594aa52a9ec86c"
     },
     {
       "path": "pqm-public-assets.json",
+      "mode": "100644",
       "bytes": 13265,
-      "sha256": "239166941a0eafca61b40c359c74b4d01f68ae563b896ac0419eaae41775d594",
-      "oid": "6ea30c3f1a3073e806aa72a8cf3ffa09b47f3776",
-      "mode": "100644"
+      "sha256": "01a5b119e649025855dcb9e31ce3da8c7ef81d4f9201e4442e657fd4a6b7190a",
+      "oid": "23b1cc0299e28474b099af03e8b53dc79a26c509"
     }
   ],
-  "sameOwnedSQLiteRequired": true,
-  "protectedInputsIncluded": 0
+  "contract": "same-successor-engine-schema-manual-UI-only"
 }

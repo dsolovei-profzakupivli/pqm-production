@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "operation": "v334-reg0814-linux",
-  "futureCIParent": "fab43bfc689c5c9bfc7671da07cfeacaf8a5b3a8",
+  "operation": "v334-empty-sqlite-linux",
+  "futureCIParent": "fd4a32ad9d3dedf630f948b8d028754beb7ca3bf",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v334-reg0814-linux-acceptance-20261229",
+  "branch": "codex/v334-empty-sqlite-linux-acceptance-20261230",
   "frozenSource": {
-    "productTree": "8ca57e43ae6bc64b09f5148caaf8aec47ce8dcf6",
+    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "e91c135f02970baba2843df4f0ec925b010934da"
+    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
   },
-  "sourceIdentitySHA256": "fc5472a774c224faff3b51d519c69005ce901f79f12bc76ba67c144bc06c4dce",
+  "sourceIdentitySHA256": "bc5f2207c71a90b655a1f0c65dd8370101a7f8a8bd4ffff77d91c190339d0a6b",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -238,7 +238,7 @@
   "driverSHA256": "a724fb7b790c20ac0b101a12ce061379065006063944a49152efd7d822631727",
   "applicabilityPins": {
     "runtimeFunctions": {
-      "source": "4ee6c33fcbfb816e95cd9bb6c3ea14e4d51ffafe74223b6472fcd310b4286820",
+      "source": "fb0b5838c42440cbece8afb7ccf407512b2bf3c6153824ad86bde2a37432fbbb",
       "report": "f8f647312f0594f97f1684c30221ef6b8e16c1912e46b4a920a6e806150b1268",
       "prepare_home": "a09a539542c58a6cdab51b32ec5b5de439acf47cdf6255d783bfd59278489f63",
       "fixture": "fae9d304380cd977151f121d8d5e872af10efe649308ad4ede1dbc0838bdc47c",
@@ -292,7 +292,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1516,
+  "sourceFiles": 1517,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",
@@ -1617,9 +1617,9 @@
     "priorCurrent495NotFresh": true
   },
   "v334": {
-    "parent": "fab43bfc689c5c9bfc7671da07cfeacaf8a5b3a8",
-    "branch": "codex/v334-reg0814-linux-acceptance-20261229",
-    "sourceStages": 3,
+    "parent": "fd4a32ad9d3dedf630f948b8d028754beb7ca3bf",
+    "branch": "codex/v334-empty-sqlite-linux-acceptance-20261230",
+    "sourceStages": 4,
     "lanes": {
       "release-current": [
         "compatibility",

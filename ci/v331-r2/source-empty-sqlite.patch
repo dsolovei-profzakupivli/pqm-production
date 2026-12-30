@@ -1,0 +1,1708 @@
+diff --git a/declension.py b/declension.py
+--- a/declension.py
++++ b/declension.py
+@@ -5,65 +5,13 @@
+ """
+ from __future__ import annotations
+ 
+-import csv
+-import os
+ import re
+-import shutil
+-import tempfile
+-import threading
+ from contextlib import contextmanager
+ from functools import wraps
+ import declension_store
+ from dataclasses import asdict, dataclass
+ from pathlib import Path
+ 
+-
+-ROOT = Path(__file__).resolve().parent
+-BOOTSTRAP_OVERRIDES_PATH = ROOT / "config" / "declension_overrides.csv"
+-SANDBOX_OVERRIDES = os.environ.get("PQM_SANDBOX") == "1"
+-PROD_OVERRIDES = os.environ.get("PQM_ENV") == "web" and not SANDBOX_OVERRIDES
+-DEFAULT_OVERRIDES_PATH = (Path(os.environ.get("PQM_DATA_DIR", "/var/data")) /
+-                          "declension_overrides.csv" if SANDBOX_OVERRIDES or PROD_OVERRIDES
+-                          else BOOTSTRAP_OVERRIDES_PATH)
+-
+-
+-def _bootstrap_csv() -> None:
+-    """Seed once; never use the deployable CSV as mutable server storage."""
+-    if not (SANDBOX_OVERRIDES or PROD_OVERRIDES):
+-        return
+-    if SANDBOX_OVERRIDES:
+-        import sandbox_runtime
+-        data, _, _ = sandbox_runtime.validate_environment()
+-    else:
+-        configured_data = Path(os.environ.get("PQM_DATA_DIR", "/var/data"))
+-        if configured_data.is_symlink():
+-            raise RuntimeError("STOP: PROD declension data directory is a symlink")
+-        data = configured_data.resolve()
+-    target = DEFAULT_OVERRIDES_PATH
+-    if target.parent.resolve() != data or target.is_symlink():
+-        raise RuntimeError("STOP: invalid persistent declension storage")
+-    if target.exists():
+-        return
+-    data.mkdir(parents=True, exist_ok=True)
+-    descriptor, temporary_name = tempfile.mkstemp(prefix=".declension-bootstrap-", dir=data)
+-    temporary = Path(temporary_name)
+-    try:
+-        with os.fdopen(descriptor, "wb") as handle:
+-            with BOOTSTRAP_OVERRIDES_PATH.open("rb") as source:
+-                shutil.copyfileobj(source, handle)
+-            handle.flush()
+-            os.fsync(handle.fileno())
+-        try:
+-            os.link(temporary, target)  # Atomic create-if-absent; never replaces data.
+-        except FileExistsError:
+-            pass
+-    finally:
+-        temporary.unlink(missing_ok=True)
+-def ensure_default_overrides():
+-    configured=globals().get('SQLITE_STORE')
+-    if configured is None:return _bootstrap_csv()
+-    with configured.write()as con:
+-        if declension_store.Operation(configured,con).state=='legacy':return _bootstrap_csv()
+ 
+ CASES = {"nominative":"Н", "genitive":"Р", "dative":"Д", "accusative":"З", "instrumental":"О", "locative":"М", "vocative":"К"}
+ ENTITY_TYPES = {"legal_entity", "fop", "person", "other"}
+@@ -104,70 +52,8 @@
+     return re.sub(r'"([^"\r\n]+)"', lambda match: f"«{match.group(1)}»", text)
+ 
+ 
+-class OverrideStore:
+-    def __init__(self, path: str | Path = DEFAULT_OVERRIDES_PATH):
+-        self.path = Path(path)
+-        self._signature: tuple[int, int] | None = None
+-        self._rows: dict[tuple[str, str], dict[str, str]] = {}
+-        self._lock = threading.Lock()
+-
+-    def _current_signature(self) -> tuple[int, int] | None:
+-        try:
+-            stat = self.path.stat()
+-            return stat.st_mtime_ns, stat.st_size
+-        except FileNotFoundError:
+-            return None
+-
+-    def _reload_if_needed(self) -> None:
+-        if self.path == DEFAULT_OVERRIDES_PATH:
+-            ensure_default_overrides()
+-        signature = self._current_signature()
+-        if signature == self._signature:
+-            return
+-        with self._lock:
+-            signature = self._current_signature()
+-            if signature == self._signature:
+-                return
+-            rows: dict[tuple[str, str], dict[str, str]] = {}
+-            if signature is not None:
+-                with self.path.open("r", encoding="utf-8-sig", newline="") as handle:
+-                    for row in csv.DictReader(handle, delimiter=";"):
+-                        from declension_overrides import decode_forms
+-                        row=decode_forms(row)
+-                        entity_type = str(row.get("entity_type") or "other").strip().casefold()
+-                        original = str(row.get("original") or "").strip()
+-                        if entity_type not in ENTITY_TYPES or not original:
+-                            continue
+-                        rows[(entity_type, normalize_lookup(original))] = {
+-                            **{key: str(row.get(key) or "").strip() for key in (*CASES, "comment")},
+-                            "_storage_error": bool(row.get("storage_error")),
+-                        }
+-            self._rows = rows
+-            self._signature = signature
+-
+-    def storage_error(self, original: str, entity_type: str) -> bool:
+-        configured=globals().get('SQLITE_STORE')
+-        if self.path==DEFAULT_OVERRIDES_PATH and configured is not None and configured.state()=='sqlite':
+-            with configured.operation()as op:
+-                record=op.lookup(entity_type,original)
+-                return bool(record and record['retired_at_change_set_id'])
+-        self._reload_if_needed()
+-        key=normalize_lookup(original)
+-        row=self._rows.get((entity_type,key)) or self._rows.get(('other',key)) or {}
+-        return bool(row.get('_storage_error'))
+-
+-    def form(self, original: str, entity_type: str, grammatical_case: str) -> str:
+-        configured=globals().get('SQLITE_STORE')
+-        if self.path==DEFAULT_OVERRIDES_PATH and configured is not None and configured.state()=='sqlite':
+-            result=decline_name(original,entity_type,grammatical_case)
+-            return result.value if result.source=='override'else''
+-        self._reload_if_needed()
+-        key = normalize_lookup(original)
+-        row = self._rows.get((entity_type, key)) or self._rows.get(("other", key))
+-        return str((row or {}).get(grammatical_case) or "").strip()
+-
+-
+-DEFAULT_OVERRIDE_STORE = OverrideStore()
++
++
+ 
+ 
+ # Connection authority only, never a cache of forms or rules.
+@@ -180,7 +66,7 @@
+ @contextmanager
+ def operation():
+     if SQLITE_STORE is None:
+-        yield None
++        raise declension_store.Unavailable('SQLite-сховище відмінювань не підключено.')
+     else:
+         with SQLITE_STORE.operation() as current:yield current
+ 
+@@ -195,26 +81,25 @@
+     def storage_error(self,*args):return False
+ 
+ def decline_name(original, entity_type, grammatical_case, override_store=None, *, name_kind='full', identifier_text=None, identity_namespace='UA-counterparty'):
+-    if override_store is not None or SQLITE_STORE is None:
+-        return _decline_legacy(original,entity_type,grammatical_case,override_store)
++    if override_store is not None:
++        return _decline_core(original,entity_type,grammatical_case,override_store)
+     original=str(original or '').strip();entity_type=str(entity_type or 'other').strip().casefold()
+     if name_kind not in ('full','short') or entity_type not in ENTITY_TYPES or grammatical_case not in CASES or not original:
+         return DeclensionResult('','unresolved','unresolved',original,entity_type)
+     with operation() as op:
+-        if op.state!='sqlite':return _decline_legacy(original,entity_type,grammatical_case)
+         record=op.lookup(entity_type,original,name_kind,identifier_text=identifier_text,identity_namespace=identity_namespace)
+         if record:
+             if record['retired_at_change_set_id']:
+                 return DeclensionResult('','unresolved','retired',original,entity_type)
+-            kind='legacy'if record['record_kind']=='legacy_name_only'else name_kind
++            kind=name_kind
+             field=record['fields'].get(kind+'.'+grammatical_case)
+             if field:
+                 if field['verification_state']=='cleared':return DeclensionResult('','unresolved','cleared',original,entity_type)
+                 op.used_fields[field['form_revision_id']]={'name_version_id':record['name_version_id'],'form_revision_id':field['form_revision_id'],'name_kind':kind,'grammatical_case':grammatical_case}
+                 return DeclensionResult(field['value_text'],'resolved','override',original,entity_type)
+-        proposal=op.rule_proposal(original,entity_type,grammatical_case,'legacy'if record and record['record_kind']=='legacy_name_only'else name_kind)
++        proposal=op.rule_proposal(original,entity_type,grammatical_case,name_kind)
+         if proposal:return DeclensionResult(proposal['value'],'resolved','automatic_rule',original,entity_type)
+-        return _decline_legacy(original,entity_type,grammatical_case,_AutomaticOnly(),_suppressed=op.suppressed_stock_keys)
++        return _decline_core(original,entity_type,grammatical_case,_AutomaticOnly(),_suppressed=op.suppressed_stock_keys)
+ 
+ 
+ def infer_entity_type(original: str, identifier: str = "") -> str:
+@@ -402,14 +287,14 @@
+     return (FOP_PREFIXES[case]+' ' if is_fop else '')+' '.join(declined)
+ 
+ 
+-def _decline_legacy(original: str, entity_type: str, grammatical_case: str,
+-                 override_store: OverrideStore | None = None, *, _suppressed=()) -> DeclensionResult:
++def _decline_core(original: str, entity_type: str, grammatical_case: str,
++                 override_store: object | None = None, *, _suppressed=()) -> DeclensionResult:
+     original = str(original or "").strip()
+     entity_type = str(entity_type or "other").strip().casefold()
+     grammatical_case = str(grammatical_case or "").strip().casefold()
+     if entity_type not in ENTITY_TYPES or grammatical_case not in CASES or not original:
+         return DeclensionResult("", "unresolved", "unresolved", original, entity_type or "other")
+-    store = override_store or DEFAULT_OVERRIDE_STORE
++    store = override_store or _AutomaticOnly()
+     override = store.form(original, entity_type, grammatical_case)
+     if override:
+         return DeclensionResult(override, "resolved", "override", original, entity_type)
+@@ -431,7 +316,7 @@
+ 
+ @generation
+ def decline_short_name(original: str, entity_type: str, grammatical_case: str,
+-                       override_store: OverrideStore | None = None, *, identifier_text=None, identity_namespace='UA-counterparty', person_basis=None) -> DeclensionResult:
++                       override_store: object | None = None, *, identifier_text=None, identity_namespace='UA-counterparty', person_basis=None) -> DeclensionResult:
+     """Decline a canonical short name while preserving the literal FOP prefix."""
+     original=str(original or '').strip()
+     result=decline_name(original,entity_type,grammatical_case,override_store,name_kind='short',identifier_text=identifier_text,identity_namespace=identity_namespace)
+@@ -485,4 +370,4 @@
+ def automatic_value(original,entity,case,kind,person_basis=None):
+     op=declension_store.CURRENT_OPERATION.get()
+     if kind=='short'and entity=='fop':return decline_short_name(original,entity,case,_AutomaticOnly(),person_basis=person_basis).value
+-    return _decline_legacy(original,entity,case,_AutomaticOnly(),_suppressed=op.suppressed_stock_keys if op else()).value
++    return _decline_core(original,entity,case,_AutomaticOnly(),_suppressed=op.suppressed_stock_keys if op else()).value
+diff --git a/declension_overrides.py b/declension_overrides.py
+--- a/declension_overrides.py
++++ b/declension_overrides.py
+@@ -1,254 +1,30 @@
+-"""Six-column CSV adapter: bounded v2 storage, row quarantine and content CAS."""
+-from __future__ import annotations
+-import base64,csv,hashlib,json,os,re,tempfile,threading,time
+-from contextlib import contextmanager
+-from pathlib import Path
+-from declension import CASES,DEFAULT_OVERRIDES_PATH,ENTITY_TYPES,ensure_default_overrides,normalize_lookup
++"""SQLite-only list facade; legacy writes cannot bypass review/CAS/history."""
++from declension_store import Conflict,Unavailable
+ 
+-FIELDS=('entity_type','original','genitive','dative','accusative','comment')
+-EXTRA_CASES=('instrumental','locative','vocative')
+-FORM_FIELDS=(*FIELDS,*EXTRA_CASES)
+-MAX_FORM=2000
+-MAX_COMMENT=4000
+-MAX_ENVELOPE=32768
+-_RESERVED=re.compile(r'\[\[pqm-forms-',re.I)
+-_EXTRA_RE=re.compile(r'\n?\[\[pqm-forms-v2:([A-Za-z0-9_=-]+)\]\]$')
+-_WRITE_LOCK=threading.Lock()
+-_AUTO_COMMENT='unresolved auto-added'
+-_REQUIRED_CASE_RE=re.compile(r'required_case=([a-z,]+)')
++class OverrideConflictError(Conflict):
++    pass
+ 
+-class OverrideConflictError(ValueError):
+-    code='duplicate_declension'
+-    http_status=409
+-    def __init__(self,message,current=None):
+-        super().__init__(message);self.current=current
++def _store():
++    from declension import SQLITE_STORE
++    if SQLITE_STORE is None:raise Unavailable('SQLite-сховище відмінювань не підключено.')
++    return SQLITE_STORE
+ 
+-class OverrideRevisionError(OverrideConflictError):
+-    code='stale_declension'
+-    def __init__(self,current,missing=False):
+-        self.http_status=428 if missing else 409
+-        super().__init__('Потрібна актуальна версія запису. Оновіть значення, зберігши свої незбережені правки.' if missing else 'Запис змінив інший користувач. Отримайте актуальні значення та перевірте свої незбережені правки.',current)
++def list_overrides():
++    return _store().list_projection()
+ 
+-def _record_id(entity_type,original):
+-    return hashlib.sha256(f'{entity_type}\0{normalize_lookup(original)}'.encode()).hexdigest()[:20]
++def storage_diagnostic(record_id):
++    store=_store();version=store.resolve_id(record_id)
++    record=store.record(version)
++    if record is None:raise KeyError(record_id)
++    return {'id':version,'revision':record['edit_revision'],'authority':'sqlite','storage_error':False,'raw_comment':record['note_text']or''}
+ 
+-def _revision(raw):
+-    return hashlib.sha256(json.dumps({k:raw.get(k,'') for k in FIELDS},ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
++def save_override(payload,record_id=None):
++    raise OverrideConflictError('Використайте єдиний редактор SQLite з актуальною ревізією та підтвердженням.')
+ 
+-def _text(value,limit,label):
+-    if not isinstance(value,str):raise ValueError('Поле '+label+' має бути текстом')
+-    if len(value)>limit or any(ord(c)<32 and c not in '\n\r\t' for c in value):raise ValueError('Неприпустимий розмір або символи поля '+label)
+-    return value.strip()
++def delete_override(record_id):
++    raise OverrideConflictError('Використайте вилучення в єдиному редакторі SQLite. Історію буде збережено.')
+ 
+-def _strict_object(pairs):
+-    out={}
+-    for key,value in pairs:
+-        if key in out:raise ValueError('Duplicate envelope key')
+-        out[key]=value
+-    return out
+-
+-def decode_forms(row,*,preserve_storage=False):
+-    row={**row};comment=row.get('comment','')
+-    if not isinstance(comment,str):comment='';row['comment']=''
+-    row['revision']=_revision(row)
+-    row.update({k:'' for k in EXTRA_CASES})
+-    marker=_RESERVED.search(comment)
+-    if not marker:return row
+-    match=_EXTRA_RE.search(comment)
+-    try:
+-        if not match or marker.start()!=comment.index('[[pqm-forms-v2:') or comment.count('[[pqm-forms-')!=1:raise ValueError('marker')
+-        encoded=match.group(1)
+-        if len(encoded)>((MAX_ENVELOPE+2)//3)*4:raise ValueError('size')
+-        raw=base64.b64decode(encoded,altchars=b'-_',validate=True)
+-        if len(raw)>MAX_ENVELOPE:raise ValueError('size')
+-        extra=json.loads(raw.decode('utf-8'),object_pairs_hook=_strict_object)
+-        if not isinstance(extra,dict) or type(extra.get('version')) is not int or extra['version']!=2 or set(extra)-{'version',*EXTRA_CASES}:raise ValueError('schema')
+-        values={k:_text(extra.get(k,''),MAX_FORM,k) for k in EXTRA_CASES}
+-        prefix=comment[:match.start()]
+-        _text(prefix,MAX_COMMENT,'comment')
+-        row.update(values);row['comment']=prefix
+-    except (ValueError,TypeError,UnicodeError,RecursionError):
+-        row['comment']=comment[:marker.start()].rstrip()
+-        row['storage_error']=True;row['storage_error_code']='invalid_extra_forms_v2'
+-        if preserve_storage:row['_raw_comment']=comment
+-    return row
+-
+-def encode_forms(row):
+-    out={field:row.get(field,'') for field in FIELDS}
+-    if row.get('storage_error'):
+-        if '_raw_comment' not in row:raise ValueError('Пошкоджений запис потребує контрольованого відновлення')
+-        out['comment']=row['_raw_comment'];return out
+-    extra={key:_text(row.get(key,''),MAX_FORM,key) for key in EXTRA_CASES}
+-    _text(out['comment'],MAX_COMMENT,'comment')
+-    if _RESERVED.search(out['comment']):raise ValueError('Службове представлення не можна вводити в коментар')
+-    if any(extra.values()):
+-        extra['version']=2
+-        raw=json.dumps(extra,ensure_ascii=False,separators=(',',':')).encode()
+-        if len(raw)>MAX_ENVELOPE:raise ValueError('Додаткові форми надто великі')
+-        out['comment']+='\n[[pqm-forms-v2:'+base64.urlsafe_b64encode(raw).decode()+']]'
+-    return out
+-
+-def _required_cases(comment):
+-    m=_REQUIRED_CASE_RE.search(str(comment or '').casefold())
+-    return tuple(sorted({c for c in (m.group(1).split(',') if m else []) if c in CASES and c!='nominative'}))
+-
+-def _with_status(row):
+-    public={k:v for k,v in row.items() if not k.startswith('_')}
+-    required=_required_cases(public.get('comment',''))
+-    pending=bool(public.get('storage_error') or required and any(not public.get(c,'').strip() for c in required))
+-    public.update(id=row.get('id') or _record_id(row['entity_type'],row['original']),revision=row.get('revision') or _revision(encode_forms(row)),required_cases=list(required),needs_completion=pending,status='storage_error' if row.get('storage_error') else 'pending' if pending else 'ready')
+-    return public
+-
+-def _load_rows(target):
+-    if target==DEFAULT_OVERRIDES_PATH:ensure_default_overrides()
+-    if not target.exists():return []
+-    rows=[]
+-    with target.open('r',encoding='utf-8-sig',newline='') as f:
+-        for raw in csv.DictReader(f,delimiter=';'):
+-            row=decode_forms({k:str(raw.get(k) or '') for k in FIELDS},preserve_storage=True)
+-            row['entity_type']=row['entity_type'].strip().casefold();row['original']=row['original'].strip()
+-            if row['entity_type'] not in ENTITY_TYPES or not row['original']:continue
+-            row['id']=_record_id(row['entity_type'],row['original']);rows.append(row)
+-    return rows
+-
+-def list_overrides(path=DEFAULT_OVERRIDES_PATH):
+-    from declension import SQLITE_STORE
+-    if Path(path)==DEFAULT_OVERRIDES_PATH and SQLITE_STORE is not None and SQLITE_STORE.state()=='sqlite':
+-        return SQLITE_STORE.legacy_projection()
+-    return [_with_status(row) for row in _load_rows(Path(path))]
+-
+-def storage_diagnostic(record_id,path=DEFAULT_OVERRIDES_PATH):
+-    from declension import SQLITE_STORE
+-    if Path(path)==DEFAULT_OVERRIDES_PATH and SQLITE_STORE is not None and SQLITE_STORE.state()=='sqlite':
+-        version=SQLITE_STORE.resolve_id(record_id)
+-        with SQLITE_STORE.operation()as op:
+-            record=op.record(version,include_retired=True)
+-            if record is None:raise KeyError(record_id)
+-            origins=[dict(row)for row in op.connection.execute('SELECT origin_id,source_csv_sha256,raw_row_sha256 FROM declension_legacy_origins WHERE name_version_id=?',(version,))]
+-        return {'id':version,'revision':record['edit_revision'],'authority':'sqlite','storage_error':False,'origins':origins,'raw_comment':record['note_text']or''}
+-    row=next((r for r in _load_rows(Path(path)) if r['id']==record_id),None)
+-    if row is None:raise KeyError(record_id)
+-    raw=row.get('_raw_comment',encode_forms(row)['comment'])
+-    return {'id':record_id,'revision':row['revision'],'storage_error':bool(row.get('storage_error')),'storage_sha256':hashlib.sha256(raw.encode()).hexdigest(),'raw_comment':raw}
+-
+-@contextmanager
+-def _repository_lock(target):
+-    """Serialize CAS across threads AND processes; readers see atomic replacements."""
+-    target.parent.mkdir(parents=True,exist_ok=True)
+-    with _WRITE_LOCK, (target.parent/('.'+target.name+'.lock')).open('a+b') as f:
+-        if f.seek(0,2)==0:f.write(b'0');f.flush()
+-        end=time.monotonic()+5
+-        while True:
+-            try:
+-                f.seek(0)
+-                if os.name=='nt':
+-                    import msvcrt
+-                    msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+-                else:
+-                    import fcntl
+-                    fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+-                break
+-            except OSError:
+-                if time.monotonic()>=end:raise ValueError('Довідник зайнятий. Повторіть збереження.') from None
+-                time.sleep(.025)
+-        try:yield
+-        finally:
+-            f.seek(0)
+-            if os.name=='nt':msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
+-            else:fcntl.flock(f.fileno(),fcntl.LOCK_UN)
+-
+-def _validated(payload):
+-    row={k:_text(payload.get(k,''),MAX_COMMENT if k=='comment' else MAX_FORM,k) for k in FORM_FIELDS}
+-    row['entity_type']=row['entity_type'].casefold()
+-    if row['entity_type'] not in ENTITY_TYPES:raise ValueError('Оберіть коректний тип назви')
+-    if not row['original']:raise ValueError('Вкажіть оригінальну назву')
+-    if _RESERVED.search(row['comment']):raise ValueError('Службове представлення не можна вводити в коментар')
+-    required=_required_cases(row['comment'])
+-    if _AUTO_COMMENT in row['comment'].casefold() and required and all(row[c] for c in required):row['comment']=''
+-    return row
+-
+-def _write_atomic(path,rows):
+-    encoded=[encode_forms(row) for row in rows] # validate BEFORE creating/writing a file
+-    fd,name=tempfile.mkstemp(prefix='.'+path.name+'.',suffix='.tmp',dir=path.parent);tmp=Path(name)
+-    try:
+-        with os.fdopen(fd,'w',encoding='utf-8-sig',newline='') as f:
+-            writer=csv.DictWriter(f,fieldnames=FIELDS,delimiter=';',lineterminator='\n');writer.writeheader();writer.writerows(encoded);f.flush();os.fsync(f.fileno())
+-        for attempt in range(6):
+-            try:os.replace(tmp,path);break
+-            except PermissionError:
+-                if attempt==5:raise
+-                time.sleep(.05*(2**attempt))
+-    finally:tmp.unlink(missing_ok=True)
+-
+-def _save_csv(payload,record_id=None,path=DEFAULT_OVERRIDES_PATH):
+-    if not isinstance(payload,dict):raise ValueError('Потрібен об’єкт параметрів')
+-    target=Path(path)
+-    with _repository_lock(target):
+-        rows=_load_rows(target);current=next((r for r in rows if r['id']==record_id),None) if record_id else None
+-        if record_id and current is None:raise KeyError(record_id)
+-        if current:
+-            expected=payload.get('expected_revision',payload.get('revision'))
+-            if not expected:raise OverrideRevisionError(_with_status(current),missing=True)
+-            if expected!=current['revision']:raise OverrideRevisionError(_with_status(current))
+-            if current.get('storage_error') and not (payload.get('repair_storage') is True and all(k in payload for k in (*EXTRA_CASES,'comment'))):raise ValueError('Пошкоджений запис: потрібне явне відновлення усіх додаткових форм і коментаря')
+-        merged={**({k:current.get(k,'') for k in FORM_FIELDS} if current else {}),**{k:v for k,v in payload.items() if k in FORM_FIELDS}}
+-        stored=_validated(merged)
+-        if current:
+-            for field in FORM_FIELDS:
+-                if field not in payload:stored[field]=current.get(field,'')
+-        duplicate=next((r for r in rows if r['id']!=record_id and r['entity_type']==stored['entity_type'] and normalize_lookup(r['original'])==normalize_lookup(stored['original'])),None)
+-        if duplicate:raise OverrideConflictError('Такий тип і оригінальна назва вже є у довіднику')
+-        for case in CASES:
+-            if case!='nominative' and (not current or stored[case]!=current.get(case,'')):stored[case]=stored[case].upper()
+-        if current:rows[rows.index(current)]=stored
+-        else:rows.append(stored)
+-        if not current or encode_forms(stored)!=encode_forms(current):_write_atomic(target,rows)
+-        return _with_status(stored)
+-
+-def _pending_csv(items,path=DEFAULT_OVERRIDES_PATH):
+-    target=Path(path)
+-    with _repository_lock(target):
+-        rows=_load_rows(target);changed=False
+-        for item in items:
+-            entity=str(item.get('entity_type') or 'other').strip().casefold();original=str(item.get('original') or '').strip();case=str(item.get('grammatical_case') or '').strip().casefold()
+-            if entity not in ENTITY_TYPES or not original or case not in CASES or case=='nominative':continue
+-            existing=next((r for r in rows if r['entity_type']==entity and normalize_lookup(r['original'])==normalize_lookup(original)),None)
+-            if existing:
+-                if not existing.get('storage_error') and _AUTO_COMMENT in existing.get('comment','').casefold():
+-                    required=set(_required_cases(existing['comment']));required.add(case);comment=f"{_AUTO_COMMENT}; required_case={','.join(sorted(required))}"
+-                    if comment!=existing['comment']:existing['comment']=comment;existing.pop('revision',None);changed=True
+-                continue
+-            rows.append(_validated({'entity_type':entity,'original':original,'comment':f'{_AUTO_COMMENT}; required_case={case}'}));changed=True
+-        if changed:_write_atomic(target,rows)
+-        return [_with_status(r) for r in rows]
+-
+-def _delete_csv(record_id,path=DEFAULT_OVERRIDES_PATH):
+-    target=Path(path)
+-    with _repository_lock(target):
+-        rows=_load_rows(target);remaining=[r for r in rows if r['id']!=record_id]
+-        if len(remaining)==len(rows):raise KeyError(record_id)
+-        _write_atomic(target,remaining)
+-
+-@contextmanager
+-def _authority_write(path):
+-    from declension import SQLITE_STORE
+-    if Path(path)!=DEFAULT_OVERRIDES_PATH or SQLITE_STORE is None:
+-        yield 'legacy'
+-    else:
+-        from declension_store import Operation
+-        with SQLITE_STORE.write()as con:yield Operation(SQLITE_STORE,con).state
+-
+-def save_override(payload,record_id=None,path=DEFAULT_OVERRIDES_PATH):
+-    with _authority_write(path)as authority:
+-        if authority=='sqlite':raise OverrideConflictError('Використайте єдиний редактор SQLite з актуальною ревізією та підтвердженням. CSV не змінено.')
+-        return _save_csv(payload,record_id,path)
+-
+-def delete_override(record_id,path=DEFAULT_OVERRIDES_PATH):
+-    with _authority_write(path)as authority:
+-        if authority=='sqlite':raise OverrideConflictError('Використайте tombstone у єдиному редакторі SQLite. Історію збережено.')
+-        return _delete_csv(record_id,path)
+-
+-def ensure_pending_overrides(items,path=DEFAULT_OVERRIDES_PATH):
+-    with _authority_write(path)as authority:
+-        if authority=='sqlite':return []
+-        return _pending_csv(items,path)
++def ensure_pending_overrides(items):
++    # Missing forms are context readiness, not an implicit dictionary write.
++    _store().state()
++    return []
+diff --git a/declension_store.py b/declension_store.py
+--- a/declension_store.py
++++ b/declension_store.py
+@@ -1,16 +1,13 @@
+ """PQM declension revisions in the existing SQLite; no separate database or global cache.
+ 
+-Schema creation does not import a dictionary or switch authority. Cutover is an
+-explicit input-bound operation. All reads after its receipt use SQLite only.
++Atomic one-time initialization seeds language rules, never manual forms.
++SQLite is the only runtime authority; no CSV import or fallback exists.
+ """
+ from __future__ import annotations
+ from contextlib import contextmanager
+ from datetime import datetime, timezone
+-import base64
+ import contextvars
+-import csv
+ import hashlib
+-import io
+ import json
+ import re
+ import sqlite3
+@@ -18,7 +15,7 @@
+ 
+ CASES = ('nominative','genitive','dative','accusative','instrumental','locative','vocative')
+ ENTITY_TYPES = ('legal_entity','fop','person','other')
+-KINDS = ('full','short','legacy')
++KINDS = ('full','short')
+ STATEMENT = 'reg08.general-confirm.v1'
+ CURRENT_OPERATION = contextvars.ContextVar('pqm_declension_operation', default=None)
+ CURRENT_WRITE = contextvars.ContextVar('pqm_declension_write', default=None)
+@@ -35,10 +32,6 @@
+ def stamp():
+     return datetime.now(timezone.utc).isoformat()
+ 
+-def literal_key(entity, original):
+-    translation = str.maketrans({c:'"' for c in '“”„‟«»‹›'})
+-    normalized = re.sub(r'\s+',' ',str(original or '').strip().translate(translation)).casefold()
+-    return hashlib.sha256((entity+'\0'+normalized).encode()).hexdigest()[:20]
+ 
+ def source_basis(entity, kind, original, person_basis=None):
+     return digest({'entity_type':entity,'kind':kind,'original':original,'person_basis':person_basis})
+@@ -121,58 +114,6 @@
+             if r['rule_id']!=own_id and r['active']and r['normalized_match_key']==candidate['normalized_match_key']
+             and r['entity_scope_mask']&candidate['entity_scope_mask']and r['name_kind_scope_mask']&candidate['name_kind_scope_mask']]
+ 
+-def plan_legacy(raw, realm, decoder):
+-    """Pure dry-run. Raw records are retained even when a blocking issue is found."""
+-    if not isinstance(raw,bytes):
+-        raise StoreError('Потрібні точні bytes CSV.')
+-    plan={'contract':'reg08.legacy-import.v1','realm':str(realm),'source_sha256':digest(raw),'rows':[],'issues':[]}
+-    try:
+-        text=raw.decode('utf-8-sig')
+-    except UnicodeError:
+-        plan['issues'].append({'code':'invalid_utf8','raw_sha256':digest(raw)})
+-        plan.update(status='BLOCKED',mapping_digest=digest({'source':plan['source_sha256'],'issues':plan['issues']}))
+-        return plan
+-    physical=re.findall(rb'.*?(?:\r\n|\r|\n|$)',raw,re.S)
+-    if physical and not physical[-1]:physical.pop()
+-    offsets=[0]
+-    for line in physical:offsets.append(offsets[-1]+len(line))
+-    reader=csv.reader(io.StringIO(text,newline=''),delimiter=';')
+-    header=next(reader,[])
+-    fields=('entity_type','original','genitive','dative','accusative','comment')
+-    if header!=list(fields):plan['issues'].append({'code':'noncanonical_header','header':header})
+-    previous=reader.line_num;keys={};ids={}
+-    try:
+-        for ordinal,values in enumerate(reader,1):
+-            end=reader.line_num;record_raw=raw[offsets[previous]:offsets[end]]
+-            source={key:values[header.index(key)]if key in header and header.index(key)<len(values)else''for key in fields}
+-            decoded=decoder(source,preserve_storage=True)
+-            entity=source['entity_type'].strip().casefold();original=source['original'].strip()
+-            old_id=literal_key(entity,original)
+-            key=(entity,re.sub(r'\s+',' ',original.translate(str.maketrans({c:'"'for c in '“”„‟«»‹›'}))).casefold())
+-            issues=[]
+-            if len(values)!=len(header):issues.append('column_count')
+-            if entity not in ENTITY_TYPES or not original:issues.append('invalid_key')
+-            if decoded.get('storage_error'):issues.append('invalid_envelope')
+-            if key in keys:issues.append('duplicate_key')
+-            if old_id in ids and ids[old_id]!=key:issues.append('old_id_collision')
+-            keys[key]=ordinal;ids[old_id]=key
+-            values_by_case={'nominative':source['original'],**{case:decoded.get(case,'')for case in CASES[1:]}}
+-            row={'ordinal':ordinal,'offset':offsets[previous],'raw':record_raw,'raw_sha256':digest(record_raw),'old_id':old_id,
+-                 'entity_type':entity,'original':original,'source_original':source['original'],'comment':decoded.get('comment',''),
+-                 'forms':{case:value for case,value in values_by_case.items()if value.strip()},'issues':issues}
+-            plan['rows'].append(row)
+-            for issue in issues:plan['issues'].append({'row':ordinal,'code':issue})
+-            previous=end
+-    except (csv.Error,ValueError,TypeError,UnicodeError) as error:
+-        plan['issues'].append({'code':'decode_failed','error_type':type(error).__name__})
+-    plan['header_bytes']=raw[:offsets[reader.line_num if not plan['rows'] else 1]] if not plan['rows'] else raw[:plan['rows'][0]['offset']]
+-    plan['mapping_digest']=digest({'contract':plan['contract'],'source':plan['source_sha256'],'realm':plan['realm'],
+-                                  'origins':[(r['ordinal'],r['raw_sha256'],r['old_id'],{k:digest(v.encode())for k,v in r['forms'].items()})for r in plan['rows']],
+-                                  'issues':plan['issues']})
+-    plan['status']='BLOCKED'if plan['issues']else'READY'
+-    plan['counts']={'origins':len(plan['rows']),'versions':len(plan['rows']),'forms':sum(len(r['forms'])for r in plan['rows']),
+-                    'indirect':sum(sum(c!='nominative'for c in r['forms'])for r in plan['rows'])}
+-    return plan
+ 
+ class StoreError(ValueError):
+     http_status = 422
+@@ -195,7 +136,7 @@
+ 
+ SCHEMA = [
+ '''CREATE TABLE IF NOT EXISTS declension_subjects(
+- subject_id TEXT PRIMARY KEY, identity_kind TEXT NOT NULL CHECK(identity_kind IN('identified','legacy_name_only','person_unbound')),
++ subject_id TEXT PRIMARY KEY, identity_kind TEXT NOT NULL CHECK(identity_kind IN('identified','person_unbound')),
+  identity_namespace TEXT, identifier_text TEXT, verified_reference_json TEXT,
+  identity_revision INTEGER NOT NULL CHECK(identity_revision>=1), current_name_version_id TEXT,
+  CHECK((identity_kind='identified' AND identity_namespace IS NOT NULL AND identifier_text IS NOT NULL AND length(identifier_text)>0)
+@@ -204,14 +145,12 @@
+ '''CREATE TABLE IF NOT EXISTS declension_name_versions(
+  name_version_id TEXT PRIMARY KEY, subject_id TEXT NOT NULL REFERENCES declension_subjects(subject_id) ON DELETE RESTRICT,
+  version_no INTEGER NOT NULL CHECK(version_no>=1), parent_version_id TEXT,
+- record_kind TEXT NOT NULL CHECK(record_kind IN('paired','legacy_name_only')),
++ record_kind TEXT NOT NULL CHECK(record_kind='paired'),
+  entity_type TEXT NOT NULL CHECK(entity_type IN('legal_entity','fop','person','other')),
+- full_original TEXT, short_original TEXT, legacy_original TEXT, source_refs_json TEXT NOT NULL,
++ full_original TEXT NOT NULL CHECK(length(full_original)>0), short_original TEXT, source_refs_json TEXT NOT NULL,
+  source_basis_json TEXT NOT NULL, normalizer_version TEXT NOT NULL, edit_revision INTEGER NOT NULL CHECK(edit_revision>=0),
+  note_text TEXT, retired_at_change_set_id TEXT REFERENCES declension_change_sets(change_set_id),
+  UNIQUE(subject_id,version_no), UNIQUE(subject_id,name_version_id),
+- CHECK((record_kind='legacy_name_only' AND coalesce(length(legacy_original),0)>0 AND full_original IS NULL AND short_original IS NULL)
+-    OR(record_kind='paired' AND coalesce(length(full_original),0)>0 AND legacy_original IS NULL)),
+  FOREIGN KEY(subject_id,parent_version_id) REFERENCES declension_name_versions(subject_id,name_version_id) DEFERRABLE INITIALLY DEFERRED)''',
+ '''CREATE TABLE IF NOT EXISTS declension_change_sets(
+  change_set_id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN('entry','store')),
+@@ -223,17 +162,16 @@
+     OR(scope='store' AND name_version_id IS NULL AND expected_edit_revision IS NULL AND result_edit_revision IS NULL)))''',
+ '''CREATE TABLE IF NOT EXISTS declension_form_revisions(
+  form_revision_id TEXT PRIMARY KEY, name_version_id TEXT NOT NULL REFERENCES declension_name_versions(name_version_id),
+- name_kind TEXT NOT NULL CHECK(name_kind IN('full','short','legacy')),
++ name_kind TEXT NOT NULL CHECK(name_kind IN('full','short')),
+  grammatical_case TEXT NOT NULL CHECK(grammatical_case IN('nominative','genitive','dative','accusative','instrumental','locative','vocative')),
+  field_revision INTEGER NOT NULL CHECK(field_revision>=1), value_text TEXT,
+- value_origin TEXT NOT NULL CHECK(value_origin IN('legacy_saved','manual','automatic','automatic_rule','reused')),
+- verification_state TEXT NOT NULL CHECK(verification_state IN('legacy_accepted','confirmed','cleared')),
++ value_origin TEXT NOT NULL CHECK(value_origin IN('manual','automatic','automatic_rule','reused')),
++ verification_state TEXT NOT NULL CHECK(verification_state IN('confirmed','cleared')),
+  source_basis_sha256 TEXT NOT NULL, previous_revision_id TEXT, reused_from_revision_id TEXT REFERENCES declension_form_revisions(form_revision_id),
+  change_set_id TEXT NOT NULL REFERENCES declension_change_sets(change_set_id), confirmed_by TEXT, confirmed_at TEXT,
+  UNIQUE(name_version_id,name_kind,grammatical_case,field_revision),
+  UNIQUE(name_version_id,name_kind,grammatical_case,form_revision_id),
+- CHECK((verification_state='legacy_accepted' AND confirmed_by IS NULL AND confirmed_at IS NULL AND coalesce(length(value_text),0)>0)
+-    OR(verification_state='confirmed' AND confirmed_by IS NOT NULL AND confirmed_at IS NOT NULL AND coalesce(length(value_text),0)>0)
++ CHECK((verification_state='confirmed' AND confirmed_by IS NOT NULL AND confirmed_at IS NOT NULL AND coalesce(length(value_text),0)>0)
+     OR(verification_state='cleared' AND (value_text IS NULL OR value_text=''))),
+  FOREIGN KEY(name_version_id,name_kind,grammatical_case,previous_revision_id)
+  REFERENCES declension_form_revisions(name_version_id,name_kind,grammatical_case,form_revision_id))''',
+@@ -242,14 +180,6 @@
+  current_form_revision_id TEXT NOT NULL, PRIMARY KEY(name_version_id,name_kind,grammatical_case),
+  FOREIGN KEY(name_version_id,name_kind,grammatical_case,current_form_revision_id)
+  REFERENCES declension_form_revisions(name_version_id,name_kind,grammatical_case,form_revision_id))''',
+-'''CREATE TABLE IF NOT EXISTS declension_legacy_origins(
+- origin_id TEXT PRIMARY KEY, realm_service_id TEXT NOT NULL, import_id TEXT NOT NULL, source_csv_sha256 TEXT NOT NULL,
+- row_ordinal INTEGER NOT NULL CHECK(row_ordinal>=1), byte_offset INTEGER NOT NULL CHECK(byte_offset>=0),
+- byte_length INTEGER NOT NULL CHECK(byte_length>=0), raw_row_bytes BLOB NOT NULL, raw_row_sha256 TEXT NOT NULL,
+- encoding TEXT NOT NULL, old_id TEXT, old_lookup_key TEXT, name_version_id TEXT REFERENCES declension_name_versions(name_version_id),
+- mapping_json TEXT NOT NULL, disposition TEXT NOT NULL CHECK(disposition IN('mapped','conflict','quarantined','pending_identity')),
+- mapping_change_set_id TEXT NOT NULL REFERENCES declension_change_sets(change_set_id),
+- UNIQUE(realm_service_id,source_csv_sha256,row_ordinal))''',
+ '''CREATE TABLE IF NOT EXISTS declension_language_rules(
+  rule_id TEXT PRIMARY KEY, current_rule_revision_id TEXT NOT NULL, edit_revision INTEGER NOT NULL CHECK(edit_revision>=1),
+  engine_source_key TEXT UNIQUE, engine_source_sha256 TEXT,
+@@ -268,10 +198,8 @@
+  AND coalesce(length(trim(accusative)),0)>0 AND coalesce(length(trim(instrumental)),0)>0 AND coalesce(length(trim(locative)),0)>0 AND coalesce(length(trim(vocative)),0)>0)),
+  FOREIGN KEY(rule_id,previous_revision_id) REFERENCES declension_language_rule_revisions(rule_id,rule_revision_id))''',
+ '''CREATE UNIQUE INDEX IF NOT EXISTS declension_identified_key ON declension_subjects(identity_namespace,identifier_text) WHERE identity_kind='identified' ''',
+-'''CREATE UNIQUE INDEX IF NOT EXISTS declension_one_cutover ON declension_change_sets(action) WHERE scope='store' AND action='store_cutover' ''',
++'''CREATE UNIQUE INDEX IF NOT EXISTS declension_one_initialization ON declension_change_sets(action) WHERE scope='store' AND action='store_initialized' ''',
+ '''CREATE INDEX IF NOT EXISTS declension_heads_revision ON declension_form_heads(current_form_revision_id)''',
+-'''CREATE INDEX IF NOT EXISTS declension_origins_lookup ON declension_legacy_origins(old_id,realm_service_id)''',
+-'''CREATE INDEX IF NOT EXISTS declension_origins_version ON declension_legacy_origins(name_version_id)''',
+ '''CREATE INDEX IF NOT EXISTS declension_rule_match ON declension_language_rule_revisions(normalized_match_key)''',
+ ]
+ 
+@@ -281,14 +209,13 @@
+         connection.execute(statement)
+     for table in ('declension_form_revisions','declension_change_sets','declension_language_rule_revisions'):
+         connection.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_immutable BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT,'immutable_declension_revision'); END")
+-    for table in ('declension_subjects','declension_name_versions','declension_form_revisions','declension_form_heads','declension_change_sets','declension_legacy_origins','declension_language_rules','declension_language_rule_revisions'):
++    for table in ('declension_subjects','declension_name_versions','declension_form_revisions','declension_form_heads','declension_change_sets','declension_language_rules','declension_language_rule_revisions'):
+         connection.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT,'declension_history_retained'); END")
+-    connection.execute('''CREATE TRIGGER IF NOT EXISTS declension_name_source_immutable BEFORE UPDATE OF name_version_id,subject_id,version_no,parent_version_id,record_kind,entity_type,full_original,short_original,legacy_original,source_refs_json,source_basis_json,normalizer_version ON declension_name_versions BEGIN SELECT RAISE(ABORT,'immutable_name_source'); END''')
+-    connection.execute('''CREATE TRIGGER IF NOT EXISTS declension_raw_origin_immutable BEFORE UPDATE OF origin_id,realm_service_id,import_id,source_csv_sha256,row_ordinal,byte_offset,byte_length,raw_row_bytes,raw_row_sha256,encoding,old_id,old_lookup_key ON declension_legacy_origins BEGIN SELECT RAISE(ABORT,'immutable_legacy_origin'); END''')
++    connection.execute('''CREATE TRIGGER IF NOT EXISTS declension_name_source_immutable BEFORE UPDATE OF name_version_id,subject_id,version_no,parent_version_id,record_kind,entity_type,full_original,short_original,source_refs_json,source_basis_json,normalizer_version ON declension_name_versions BEGIN SELECT RAISE(ABORT,'immutable_name_source'); END''')
+     connection.execute('''CREATE TRIGGER IF NOT EXISTS declension_rule_source_immutable BEFORE UPDATE OF rule_id,engine_source_key,engine_source_sha256 ON declension_language_rules BEGIN SELECT RAISE(ABORT,'immutable_rule_source'); END''')
+     connection.execute('''CREATE TRIGGER IF NOT EXISTS declension_form_kind_valid BEFORE INSERT ON declension_form_revisions
+       WHEN NOT EXISTS(SELECT 1 FROM declension_name_versions v WHERE v.name_version_id=NEW.name_version_id
+-        AND((v.record_kind='legacy_name_only'AND NEW.name_kind='legacy')OR(v.record_kind='paired'AND NEW.name_kind IN('full','short'))))
++        AND v.record_kind='paired'AND NEW.name_kind IN('full','short'))
+       BEGIN SELECT RAISE(ABORT,'invalid_declension_kind'); END''')
+ 
+ def create_schema(connection):
+@@ -361,6 +288,10 @@
+             connection.rollback()
+             connection.close()
+ 
++    def initialize_empty(self):
++        with self.write() as connection:
++            return initialize_empty(connection,realm=self.realm)
++
+     def state(self):
+         with self.operation() as operation:
+             return operation.state
+@@ -375,12 +306,9 @@
+             return [operation.record(name_id) for name_id in ids]
+ 
+     def resolve_id(self, token):
+-        with self.operation() as operation:
+-            if operation.connection.execute('SELECT 1 FROM declension_name_versions WHERE name_version_id=?',(token,)).fetchone():
+-                return token
+-            rows=operation.connection.execute('SELECT DISTINCT name_version_id FROM declension_legacy_origins WHERE old_id=? AND realm_service_id=?',(token,self.realm)).fetchall()
+-            if len(rows)!=1:raise KeyError(token)
+-            return rows[0][0]
++        with self.operation() as op:
++            if op.connection.execute('SELECT 1 FROM declension_name_versions WHERE name_version_id=?',(token,)).fetchone():return token
++            raise KeyError(token)
+ 
+ 
+     def create_name_version(self, descriptor, *, expected_identity_revision, actor, request_id, expected_reuse_digest=None, verify_source=None):
+@@ -394,7 +322,7 @@
+                 return Operation(self,c).record(replay['name_version_id'])
+             if verify_source is not None and canonical(validate_descriptor(verify_source(c)))!=canonical(d):raise Conflict('Джерело найменування змінилося. Поновіть контекст; чернетку не застосовано.')
+             op=Operation(self,c)
+-            if op.state!='sqlite':raise Conflict('Потрібний погоджений cutover.')
++            if op.state!='sqlite':raise Unavailable('Сховище відмінювань недоступне.')
+             row=self._subject(op,d)
+             if row:
+                 subject=dict(row)
+@@ -417,8 +345,8 @@
+             if expected_reuse_digest!=reuse_digest:raise Conflict('Перевірені форми змінилися. Поновіть контекст зі збереженням чернетки.')
+             vid=fresh_id('name')
+             bases={k:paired_source_basis(d,k)for k in ('full','short')}
+-            c.execute('INSERT INTO declension_name_versions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+-                      (vid,sid,number,parent,'paired',d['entity_type'],d['full_original'],d.get('short_original'),None,canonical(d['source_refs']),canonical(bases),'source_exact_v1',0,'',None))
++            c.execute('INSERT INTO declension_name_versions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
++                      (vid,sid,number,parent,'paired',d['entity_type'],d['full_original'],d.get('short_original'),canonical(d['source_refs']),canonical(bases),'source_exact_v1',0,'',None))
+             change=self._changeset(c,version=vid,expected=0,action='create_name_version',actor=actor,request_id=request_id,request_digest=request_digest,
+                                    evidence={'identity_revision_before':subject['identity_revision']if row else 0,'source_digest':digest(d)})
+             # Exact same-subject/name or accepted literal, never fuzzy identity.
+@@ -453,12 +381,12 @@
+                 row=op.connection.execute('SELECT name_version_id FROM declension_name_versions WHERE subject_id=? AND entity_type=? AND '+kind+'_original=? ORDER BY version_no DESC LIMIT 1',(subject_id,descriptor['entity_type'],original)).fetchone()
+                 if row:previous=op.record(row[0],include_retired=True)
+             if previous is None:
+-                previous=op.lookup(descriptor['entity_type'],original,kind,unbound_only=True);source_kind='legacy'if previous and previous['record_kind']=='legacy_name_only'else kind
++                previous=op.lookup(descriptor['entity_type'],original,kind,unbound_only=True);source_kind=kind
+             if previous is None or previous['retired_at_change_set_id']:continue
+             for case in CASES:
+                 field=previous['fields'].get(source_kind+'.'+case)
+                 if field:
+-                    if source_kind!='legacy'and field['source_basis_sha256']!=paired_source_basis(descriptor,kind):continue
++                    if field['source_basis_sha256']!=paired_source_basis(descriptor,kind):continue
+                     result[kind+'.'+case]=field
+         return result
+ 
+@@ -471,15 +399,14 @@
+             reusable=self._reuse_fields(op,row['subject_id']if row else None,d)
+             return {'authority':op.state,'descriptor':d,'descriptor_digest':digest(d),'record':record,
+                     'identity_revision':row['identity_revision']if row else 0,'reusable_fields':reusable,
+-                    'reuse_digest':digest({key:field['form_revision_id']for key,field in reusable.items()}),
+-                    'legacy_matches':{kind:op.literal(d['entity_type'],d[kind+'_original'])for kind in ('full','short')if d.get(kind+'_original')}}
+-
+-    def legacy_projection(self):
++                    'reuse_digest':digest({key:field['form_revision_id']for key,field in reusable.items()})}
++
++    def list_projection(self):
+         rows=[]
+         for record in self.list_records():
+-            kinds=('legacy',)if record['record_kind']=='legacy_name_only'else('full','short')
++            kinds=('full','short')
+             for kind in kinds:
+-                original=record['legacy_original']if kind=='legacy'else record[kind+'_original']
++                original=record[kind+'_original']
+                 if not original:continue
+                 forms={case:(record['fields'].get(kind+'.'+case)or{}).get('value_text')or''for case in CASES}
+                 rows.append({'id':record['name_version_id'],'name_version_id':record['name_version_id'],'name_kind':kind,
+@@ -488,58 +415,11 @@
+                              'record':record,'authority':'sqlite','needs_completion':not any(forms[case]for case in CASES if case!='nominative')})
+         return rows
+ 
+-    def import_legacy(self, raw, *, expected_source_sha256, expected_mapping_digest, decoder, actor, request_id, rules=(), source_path=None):
+-        plan=plan_legacy(raw,self.realm,decoder)
+-        if plan['source_sha256']!=expected_source_sha256 or plan['mapping_digest']!=expected_mapping_digest:
+-            raise Conflict('Вхідний CSV змінився. Потрібний новий dry-run.')
+-        if plan['status']!='READY':
+-            raise Conflict('Dry-run містить невирішені конфлікти.',current={'issues':plan['issues']})
+-        request_digest=digest({'source':expected_source_sha256,'mapping':expected_mapping_digest,'realm':self.realm,'rules':list(rules)})
+-        with self.write() as c:
+-            # All compatibility-aware CSV writers acquire the same database
+-            # writer lock before their CSV lock. Re-read source under that lock.
+-            if source_path is not None:
+-                from pathlib import Path
+-                if digest(Path(source_path).read_bytes())!=expected_source_sha256:
+-                    raise Conflict('CSV змінився після dry-run; cutover не виконано.')
+-            current=c.execute("SELECT * FROM declension_change_sets WHERE scope='store'AND action='store_cutover'").fetchone()
+-            if current:
+-                evidence=json.loads(current['evidence_json'])
+-                if evidence.get('source_sha256')!=expected_source_sha256 or evidence.get('mapping_digest')!=expected_mapping_digest or evidence.get('realm')!=self.realm:
+-                    raise Conflict('Сховище вже перемкнено з іншим джерелом. Імпорт не повторено.')
+-                return {'already_applied':True,'receipt':current['change_set_id'],'counts':evidence['counts']}
+-            if c.execute('SELECT 1 FROM declension_name_versions LIMIT 1').fetchone():
+-                raise Conflict('Перед першим імпортом сховище не порожнє.')
+-            for row in plan['rows']:
+-                subject='legacy:'+digest((self.realm+'\0'+row['old_id']).encode())
+-                version='name:'+digest((subject+'\0legacy-v1').encode())
+-                origin='origin:'+digest((self.realm+'\0'+expected_source_sha256+'\0'+str(row['ordinal'])).encode())
+-                c.execute('INSERT INTO declension_subjects VALUES(?,?,?,?,?,?,?)',(subject,'legacy_name_only',None,None,None,1,None))
+-                basis=source_basis(row['entity_type'],'legacy',row['original'])
+-                c.execute('INSERT INTO declension_name_versions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+-                          (version,subject,1,None,'legacy_name_only',row['entity_type'],None,None,row['original'],canonical({'origin_id':origin}),canonical({'legacy':basis}),'legacy_backend_v1',0,row['comment'],None))
+-                change=self._changeset(c,version=version,expected=0,action='import_legacy',actor=actor,request_id=request_id+':'+str(row['ordinal']),
+-                                       request_digest=digest({'origin':origin,'raw':row['raw_sha256']}),keys=['legacy.'+case for case in row['forms']],evidence={'origin':origin})
+-                for case,value in row['forms'].items():
+-                    self._field(c,version,'legacy',case,value,origin='legacy_saved',status='legacy_accepted',basis=basis,change=change)
+-                c.execute('INSERT INTO declension_legacy_origins VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+-                          (origin,self.realm,request_id,expected_source_sha256,row['ordinal'],row['offset'],len(row['raw']),row['raw'],row['raw_sha256'],'utf-8-sig',row['old_id'],row['original'],version,canonical({'case_keys':list(row['forms'])}),'mapped',change))
+-                c.execute('UPDATE declension_name_versions SET edit_revision=1 WHERE name_version_id=?',(version,))
+-                c.execute('UPDATE declension_subjects SET current_name_version_id=? WHERE subject_id=?',(version,subject))
+-            for ordinal,rule in enumerate(rules):
+-                self._insert_rule(c,rule,actor=actor,request_id=request_id+':rule:'+str(ordinal))
+-            receipt=self._changeset(c,action='store_cutover',actor=actor,request_id=request_id,request_digest=request_digest,
+-                                    evidence={'source_sha256':expected_source_sha256,'mapping_digest':expected_mapping_digest,'realm':self.realm,
+-                                              'counts':plan['counts'],'header_bytes_b64':base64.b64encode(plan['header_bytes']).decode(),
+-                                              'store_epoch':fresh_id('epoch'),'authority':'sqlite','compatibility_required':True})
+-            if c.execute('PRAGMA foreign_key_check').fetchone():
+-                raise Conflict('Імпорт не пройшов перевірку цілісності.')
+-            return {'already_applied':False,'receipt':receipt,'counts':plan['counts']}
+ 
+     @staticmethod
+     def _diff(record, fields):
+         if not isinstance(fields,dict):raise StoreError('Потрібний sparse набір полів.')
+-        kinds=('legacy',)if record['record_kind']=='legacy_name_only'else('full','short')
++        kinds=('full','short')
+         bases=json.loads(record['source_basis_json'])
+         changes=[]
+         for key,value in fields.items():
+@@ -578,7 +458,7 @@
+         with self.write() as c:
+             replay=self._replay(c,request_id,request_digest,actor)
+             operation=Operation(self,c)
+-            if operation.state!='sqlite':raise Conflict('Спочатку потрібний погоджений cutover сховища.')
++            if operation.state!='sqlite':raise Unavailable('Сховище відмінювань недоступне.')
+             record=operation.record(version)
+             if record is None:raise KeyError(version)
+             if replay:
+@@ -671,7 +551,7 @@
+         request_digest=digest({'rule_id':rule_id,'payload':payload,'restore_revision':restore_revision})
+         with self.write() as c:
+             operation=Operation(self,c)
+-            if operation.state!='sqlite':raise Conflict('Правила доступні для запису після погодженого cutover.')
++            if operation.state!='sqlite':raise Unavailable('Сховище відмінювань недоступне.')
+             replay=c.execute('SELECT * FROM declension_language_rule_revisions WHERE request_id=?',(request_id,)).fetchone()
+             if replay:
+                 if replay['request_digest']!=request_digest or replay['actor_ref']!=str(actor):raise Conflict('Ідентифікатор запиту вже використано.')
+@@ -725,7 +605,7 @@
+             c = operation.connection
+             return {'record':record,'forms':[dict(r) for r in c.execute('SELECT * FROM declension_form_revisions WHERE name_version_id=? ORDER BY grammatical_case,name_kind,field_revision',(name_version_id,))],
+                     'changes':[dict(r) for r in c.execute('SELECT * FROM declension_change_sets WHERE name_version_id=? ORDER BY result_edit_revision',(name_version_id,))],
+-                    'name_versions':[dict(r)for r in c.execute('SELECT name_version_id,version_no,full_original,short_original,legacy_original FROM declension_name_versions WHERE subject_id=? ORDER BY version_no',(record['subject_id'],))],
++                    'name_versions':[dict(r)for r in c.execute('SELECT name_version_id,version_no,full_original,short_original FROM declension_name_versions WHERE subject_id=? ORDER BY version_no',(record['subject_id'],))],
+                     'name_history':[dict(r)for r in c.execute('SELECT f.*,v.version_no FROM declension_form_revisions f JOIN declension_name_versions v ON v.name_version_id=f.name_version_id WHERE v.subject_id=? ORDER BY v.version_no,f.name_kind,f.grammatical_case,f.field_revision',(record['subject_id'],))]}
+ 
+     @staticmethod
+@@ -760,11 +640,8 @@
+     """One connection/snapshot and one current rule-head query per generation operation."""
+     def __init__(self, store, connection):
+         self.store, self.connection = store, connection
+-        receipt = connection.execute("SELECT * FROM declension_change_sets WHERE scope='store' AND action='store_cutover'").fetchone()
+-        self.receipt = dict(receipt) if receipt else None
+-        if receipt is not None and store is not None and json.loads(receipt['evidence_json']).get('realm')!=store.realm:
+-            raise Unavailable('Сховище відмінювань належить іншому середовищу.')
+-        self.state = 'sqlite' if receipt else 'legacy'
++        self.receipt = initialization_identity(connection, store.realm if store is not None else None)
++        self.state = 'sqlite'
+         self.rules = [dict(r) for r in connection.execute('''SELECT v.*,r.edit_revision,r.engine_source_key,r.engine_source_sha256 FROM declension_language_rules r
+                         JOIN declension_language_rule_revisions v ON v.rule_revision_id=r.current_rule_revision_id ORDER BY r.rule_id''')]
+         self.registry_digest = digest([(r['rule_id'],r['rule_revision_id']) for r in self.rules])
+@@ -786,9 +663,7 @@
+         candidates=[]
+         for rule in self.rules:
+             if not rule['active']or not rule['entity_scope_mask']&bit:continue
+-            if kind=='legacy':
+-                if rule['name_kind_scope_mask']!=3:continue
+-            elif not rule['name_kind_scope_mask']&kind_bit:continue
++            if not rule['name_kind_scope_mask']&kind_bit:continue
+             value=render_rule(rule,original,case)
+             if value is not None:candidates.append((len(rule['match_text'].split()),len(rule['normalized_match_key']),rule,value))
+         if not candidates:return None
+@@ -803,15 +678,14 @@
+     def verify_proposal(self, record, kind, case, value, proof):
+         if not isinstance(proof,dict)or proof.get('source')not in{'automatic','automatic_rule'}:
+             raise StoreError('Некоректне походження пропозиції.')
+-        original=record['legacy_original']if kind=='legacy'else record[kind+'_original']
++        original=record[kind+'_original']
+         if proof.get('source')=='automatic_rule':
+             row=self.connection.execute('''SELECT v.*,r.engine_source_key FROM declension_language_rule_revisions v JOIN declension_language_rules r ON r.rule_id=v.rule_id
+                                            WHERE v.rule_revision_id=?''',(proof.get('rule_revision_id'),)).fetchone()
+             if row is None or not row['active']or not row['entity_scope_mask']&(1<<ENTITY_TYPES.index(record['entity_type'])):
+                 raise StoreError('Немає підтвердженого джерела автоматичної пропозиції.')
+             if proof.get('rule_id')!=row['rule_id']:raise StoreError('Невідповідна ідентичність мовного правила.')
+-            if kind=='legacy'and row['name_kind_scope_mask']!=3:raise StoreError('Невідповідний вид назви пропозиції.')
+-            if kind!='legacy'and not row['name_kind_scope_mask']&(1 if kind=='full'else 2):raise StoreError('Невідповідний вид назви пропозиції.')
++            if not row['name_kind_scope_mask']&(1 if kind=='full'else 2):raise StoreError('Невідповідний вид назви пропозиції.')
+             if render_rule(dict(row),original,case)!=value:raise StoreError('Значення не відповідає збереженій версії мовного правила.')
+             return 'automatic_rule'
+         # The server supplies a pure current-core checker. Unverifiable origins are
+@@ -848,22 +722,8 @@
+             values=[(r['retired_at_change_set_id'],{k:v['value_text']for k,v in r['fields'].items()if k.startswith(kind+'.')})for r in records]
+             if any(v!=values[0]for v in values[1:]):raise Conflict('Конфлікт форм однакового найменування. Потрібна адресна identity.')
+         if rows:return self.record(rows[0][0],include_retired=True)
+-        return self.literal(entity,original)or(self.literal('other',original)if entity!='other'else None)
+-
+-    def literal(self, entity, original):
+-        rows = self.connection.execute('''SELECT DISTINCT v.name_version_id FROM declension_legacy_origins o JOIN declension_name_versions v ON v.name_version_id=o.name_version_id
+-                                         WHERE o.old_id=? AND o.realm_service_id=?''',(literal_key(entity,original),self.store.realm)).fetchall()
+-        if len(rows)>1:
+-            raise Conflict('Старі форми мають неоднозначне походження.')
+-        if not rows:
+-            # Explicitly created name-only records also have an exact literal, not a guessed identifier.
+-            rows = self.connection.execute("SELECT name_version_id FROM declension_name_versions WHERE record_kind='legacy_name_only' AND entity_type=? AND legacy_original=?",(entity,original)).fetchall()
+-        if len(rows)>1:
+-            raise Conflict('Кілька записів для того самого найменування.')
+-        if not rows:
+-            return None
+-        record = self.record(rows[0][0],include_retired=True)
+-        return record
++        return None
++
+ 
+ 
+ # Owner-approved initial data. All current heads are subsequently read from SQLite.
+@@ -902,29 +762,75 @@
+     if not isinstance(refs,dict)or len(canonical(refs))>8000:raise StoreError('Некоректне джерело назви.')
+     return {'entity_type':entity,'full_original':full,'short_original':short,'identifier_text':code,'identity_namespace':namespace,'source_refs':refs}
+ 
+-def migration_main(argv=None):
+-    """Explicit maintenance command, never called by startup or HTTP."""
+-    import argparse
+-    from pathlib import Path
+-    parser=argparse.ArgumentParser(description='REG08 input-bound dictionary transition; working execution requires separate operator approval')
+-    parser.add_argument('action',choices=('dry-run','import'))
+-    parser.add_argument('--database',required=True);parser.add_argument('--csv',required=True);parser.add_argument('--realm',required=True)
+-    parser.add_argument('--source-sha256');parser.add_argument('--mapping-digest');parser.add_argument('--actor');parser.add_argument('--request-id')
+-    parser.add_argument('--execute',action='store_true')
+-    args=parser.parse_args(argv)
+-    path=Path(args.database).resolve(strict=True)
+-    if not path.is_file():parser.error('The existing PQM SQLite file is required')
+-    from declension_overrides import decode_forms
+-    raw=Path(args.csv).read_bytes();plan=plan_legacy(raw,args.realm,decode_forms)
+-    summary={k:plan[k]for k in('contract','realm','source_sha256','mapping_digest','status','counts','issues')}
+-    if args.action=='dry-run':print(canonical(summary));return 0 if plan['status']=='READY'else 1
+-    if not args.execute or not all((args.source_sha256,args.mapping_digest,args.actor,args.request_id)):
+-        parser.error('Import needs explicit execution, exact approved source/mapping hashes, actor and request ID')
+-    def factory():return sqlite3.connect(path,timeout=60)
+-    store=Store(factory,realm=args.realm)
+-    result=store.import_legacy(raw,expected_source_sha256=args.source_sha256,expected_mapping_digest=args.mapping_digest,
+-                              decoder=decode_forms,actor=args.actor,request_id=args.request_id,rules=INITIAL_RULES,source_path=args.csv)
+-    print(canonical(result));return 0
+-
+-if __name__=='__main__':
+-    raise SystemExit(migration_main())
++
++
++INITIALIZATION_CONTRACT = 'reg08.empty-sqlite.v1'
++SEED_VERSION = 'reg08.rules31.v1'
++
++def initialization_identity(connection, realm=None):
++    try:
++        connection.row_factory = sqlite3.Row
++        rows = connection.execute("SELECT * FROM declension_change_sets WHERE scope='store'").fetchall()
++        if len(rows)!=1 or rows[0]['action']!='store_initialized':raise ValueError('identity missing or ambiguous')
++        receipt = dict(rows[0]); e=json.loads(receipt['evidence_json'])
++        if set(e)!={'contract','realm','store_epoch','seed_version','seed_digest','seed_count','schema_digest'}:raise ValueError('identity shape')
++        if (e['contract']!=INITIALIZATION_CONTRACT or e['seed_version']!=SEED_VERSION or e['seed_digest']!=digest(INITIAL_RULES)
++            or type(e['seed_count'])is not int or e['seed_count']!=31 or e['schema_digest']!=schema_digest()
++            or not isinstance(e['realm'],str)or not e['realm'] or realm is not None and e['realm']!=realm
++            or not isinstance(e['store_epoch'],str)or not re.fullmatch(r'epoch:[0-9a-f]{32}',e['store_epoch'])
++            or receipt['actor_ref']!='system:reg08-initializer-v1' or receipt['request_digest']!=digest(e)):
++            raise ValueError('identity mismatch')
++        return receipt
++    except (sqlite3.DatabaseError,ValueError,TypeError,KeyError) as exc:
++        raise Unavailable('Невідповідна або відсутня identity сховища відмінювань; автоматичне очищення заборонено.') from exc
++
++def schema_description(connection):
++    return [tuple(r)for r in connection.execute("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name LIKE 'declension_%' ORDER BY type,name")]
++
++def expected_schema():
++    c=sqlite3.connect(':memory:')
++    try:
++        _create_schema(c)
++        return schema_description(c)
++    finally:c.close()
++
++def schema_digest():
++    return digest(expected_schema())
++
++def initialize_empty(connection, *, realm):
++    """Atomic first initialization in existing PQM SQLite; repeat never reseeds.
++
++    BEGIN IMMEDIATE serializes standalone first starters. In an existing caller
++    transaction the savepoint preserves caller work and does not commit it.
++    """
++    if not isinstance(realm,str)or not realm.strip():raise Unavailable('Потрібна identity середовища.')
++    standalone=not connection.in_transaction
++    if standalone:connection.execute('BEGIN IMMEDIATE')
++    connection.execute('SAVEPOINT reg08_initialize')
++    try:
++        existing=schema_description(connection)
++        if existing and existing!=expected_schema():raise Unavailable('Невідповідна схема відмінювань; автоматична міграція заборонена.')
++        create_schema(connection)
++        if schema_description(connection)!=expected_schema():raise Unavailable('Невідповідна схема відмінювань.')
++        tables=[r[1]for r in expected_schema()if r[0]=='table']
++        occupied=any(connection.execute('SELECT 1 FROM '+t+' LIMIT 1').fetchone()for t in tables)
++        if occupied:
++            receipt=initialization_identity(connection,realm)
++            if connection.execute('PRAGMA foreign_key_check').fetchone():raise Unavailable('Порушена цілісність сховища.')
++            result={'already_applied':True,'receipt':receipt['change_set_id']}
++        else:
++            evidence={'contract':INITIALIZATION_CONTRACT,'realm':realm,'store_epoch':fresh_id('epoch'),
++                      'seed_version':SEED_VERSION,'seed_digest':digest(INITIAL_RULES),'seed_count':31,'schema_digest':schema_digest()}
++            receipt=Store._changeset(connection,action='store_initialized',actor='system:reg08-initializer-v1',
++                request_id='reg08-initialize-v1',request_digest=digest(evidence),evidence=evidence)
++            for ordinal,rule in enumerate(INITIAL_RULES):
++                Store._insert_rule(connection,rule,actor='system:reg08-initializer-v1',request_id='reg08-seed-v1:'+str(ordinal))
++            if connection.execute('PRAGMA foreign_key_check').fetchone():raise Unavailable('Порушена цілісність ініціалізації.')
++            result={'already_applied':False,'receipt':receipt}
++        connection.execute('RELEASE reg08_initialize')
++        if standalone:connection.commit()
++        return result
++    except BaseException:
++        connection.execute('ROLLBACK TO reg08_initialize');connection.execute('RELEASE reg08_initialize')
++        if standalone:connection.rollback()
++        raise
+diff --git a/declension_ui.js b/declension_ui.js
+--- a/declension_ui.js
++++ b/declension_ui.js
+@@ -4,7 +4,7 @@
+  const cases=['nominative','genitive','dative','accusative','instrumental','locative','vocative'];
+  const labels=['Називний','Родовий','Давальний','Знахідний','Орудний','Місцевий','Кличний'];
+  const types={legal_entity:'Юридична особа',fop:'ФОП',person:'Фізична особа / ПІБ',other:'Інше'};
+- const origins={legacy_saved:'Раніше збережено',manual:'Уточнено вручну',reused:'Повторно використано',automatic:'Автоматична пропозиція',automatic_rule:'Мовне правило'};
++ const origins={manual:'Уточнено вручну',reused:'Повторно використано',automatic:'Автоматична пропозиція',automatic_rule:'Мовне правило'};
+  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const id=()=>crypto.randomUUID();
+  let bridge=null,sequence=0;
+@@ -34,21 +34,21 @@
+    if(source.descriptor&&options.item?.short_original)source.descriptor.short_original=options.item.short_original;
+    context=await request('context','POST',source);
+    if(token!==sequence||!node.open)return;
+-   if(context.authority!=='sqlite')throw new Error('Потрібний окремо погоджений перехід словника до SQLite. Робочий CSV не змінено.');
++   if(context.authority!=='sqlite')throw new Error('Сховище відмінювань недоступне.');
+    record=context.record;
+    required=context.requirements||options.requirements||[];
+-   const legacy=record?.record_kind==='legacy_name_only',d=context.descriptor;
+-   const kinds=legacy?['legacy']:['full','short'];
++   const d=context.descriptor;
++   const kinds=['full','short'];
+    const sourceName=kind=>record?.[kind+'_original']??d?.[kind+'_original'];
+    const readOnly=options.readOnly||!bridge.canManage()||Boolean(record&&record.current_name_version_id!==record.name_version_id);
+    save.hidden=readOnly;
+-   node.querySelector('[data-hint]').textContent=legacy?'Історичний запис без встановленого full/short та коду. Походження збережено.':
++   node.querySelector('[data-hint]').textContent=
+     `${types[record?.entity_type||d.entity_type]}${d?.identifier_text?' · '+d.identifier_text:''} · потрібні для обраного документа форми позначено`;
+-   const requiredKey=(kind,caseName)=>required.some(r=>(r.name_kind||'full')===(kind==='legacy'?'full':kind)&&r.grammatical_case===caseName);
++   const requiredKey=(kind,caseName)=>required.some(r=>(r.name_kind||'full')===kind&&r.grammatical_case===caseName);
+    body.innerHTML=`<div class="reg08-columns">${kinds.map(kind=>{
+     const original=sourceName(kind);
+-    return `<section class="reg08-name" data-name-kind="${kind}"><h3>${kind==='short'?'Скорочене найменування':kind==='legacy'?'Історичне найменування':'Повне найменування'}</h3><p class="reg08-original">${escape(original||'Джерело скороченої назви відсутнє')}</p>${!original?'':cases.map((c,i)=>{
+-     const key=kind+'.'+c,field=record?.fields?.[key]||context.reusable_fields?.[key]||context.legacy_matches?.[kind]?.fields?.['legacy.'+c];
++    return `<section class="reg08-name" data-name-kind="${kind}"><h3>${kind==='short'?'Скорочене найменування':'Повне найменування'}</h3><p class="reg08-original">${escape(original||'Джерело скороченої назви відсутнє')}</p>${!original?'':cases.map((c,i)=>{
++     const key=kind+'.'+c,field=record?.fields?.[key]||context.reusable_fields?.[key];
+      const value=field?.verification_state==='cleared'?'':field?.value_text||'';initial[key]=value;
+      const needed=requiredKey(kind,c),missing=needed&&!value.trim();
+      return `<label class="reg08-field ${needed?'reg08-needed':''} ${missing?'reg08-missing':''}" data-case="${c}" ${i>3&&!needed?'hidden':''}><span>${labels[i]}${needed?' · потрібний для документа':''}</span><textarea data-field="${key}" rows="2" ${readOnly?'readonly':''}>${escape(value)}</textarea><small data-origin>${field?escape(origins[field.value_origin]||field.value_origin)+(field.verification_state==='cleared'?' · явно очищено':' · збережено'):'Не збережено'}</small></label>`;
+@@ -90,7 +90,7 @@
+     try{const result=await request('review','POST',{name_version_id:record.name_version_id,fields:fields()});if(current===reviewSequence&&node.open&&confirmBox.checked){receipts={...receipts,...result.field_receipts};update();}}
+     catch(error){confirmBox.checked=false;status.textContent=error.message;}
+    };
+-   body.querySelector('[data-history]').onclick=async()=>{try{const data=await request('records/'+encodeURIComponent(record.name_version_id)+'/history');showHistory('Історія форм',[...(data.name_versions||[]).map(v=>'Версія найменування '+v.version_no+' · '+(v.full_original||v.legacy_original)+(v.short_original?' · '+v.short_original:'')),...(data.name_history||data.forms).map(r=>`${r.version_no?'Версія '+r.version_no+' · ':''}${r.name_kind} · ${labels[cases.indexOf(r.grammatical_case)]} · ${r.value_text??'Очищено'} · ${origins[r.value_origin]||r.value_origin}${r.confirmed_by?' · '+r.confirmed_by:''}${r.confirmed_at?' · '+r.confirmed_at:''}`)]);}catch(error){status.textContent=error.message;}};
++   body.querySelector('[data-history]').onclick=async()=>{try{const data=await request('records/'+encodeURIComponent(record.name_version_id)+'/history');showHistory('Історія форм',[...(data.name_versions||[]).map(v=>'Версія найменування '+v.version_no+' · '+(v.full_original)+(v.short_original?' · '+v.short_original:'')),...(data.name_history||data.forms).map(r=>`${r.version_no?'Версія '+r.version_no+' · ':''}${r.name_kind} · ${labels[cases.indexOf(r.grammatical_case)]} · ${r.value_text??'Очищено'} · ${origins[r.value_origin]||r.value_origin}${r.confirmed_by?' · '+r.confirmed_by:''}${r.confirmed_at?' · '+r.confirmed_at:''}`)]);}catch(error){status.textContent=error.message;}};
+    save.onclick=async()=>{
+     const diff=changed();
+     if(Object.values(diff).some(v=>v.trim())&&!confirmBox.checked){status.textContent='Підтвердьте перевірку нових та змінених форм.';return;}
+diff --git a/pqm-public-assets.json b/pqm-public-assets.json
+--- a/pqm-public-assets.json
++++ b/pqm-public-assets.json
+@@ -77,7 +77,7 @@
+   "chat_annotations.css": "6efe23fc02f1135e0ba3f0aa8b1ae57ea4ded24b394a17a756ba8a3251c9ea7a",
+   "chat_ui.js": "c64bbd397587dbe708521640cd5410de1595df4f0584421d06f5741408d7a250",
+   "declension_ui.css": "fda58a1b147aa3062a6907714839106ddd4a0f04c8483106ac9d64be13238f9b",
+-  "declension_ui.js": "e175d9c2da24c4bcd15c6930a59c45c837ceb70bc5d20c4a82645689b7d24b18",
++  "declension_ui.js": "1df41608e82503b76dd79b44f4b362c642f77d9674d659e6272865dc7a3822d9",
+   "document_check_ui.css": "2d795db4869ca896e11d8cce125fd94e567a00a502b79eb42e7564f2bf48b76b",
+   "document_check_ui.js": "1158db1df75b4db1885bdeeffbdf1dbaa62a9453260336edce8fbf2aa0e4b618",
+   "filter_panels.css": "9a1eecc35e6ce03343f2d2a317e784ae3925526f3c35984bec0ed582b0a32dbe",
+diff --git a/server.py b/server.py
+--- a/server.py
++++ b/server.py
+@@ -1308,7 +1308,7 @@
+ def init_db() -> None:
+     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+     with db() as con:
+-        declension_store.create_schema(con)
++        declension_store.initialize_empty(con,realm=DECLENSION_STORE.realm)
+         import nazk_registry_evidence
+         nazk_registry_evidence.ensure_schema(con)
+         con.executescript("""
+@@ -12963,7 +12963,7 @@
+                 return self.send_json(DECLENSION_STORE.preview_rule(payload.get('rule'),payload.get('test_name',''),rule_id=payload.get('rule_id')))
+             rule=re.fullmatch(r'/api/declensions/rules/([^/]+)(/(?:history|restore))?',path)
+             if path=='/api/declensions/rules'and self.command=='POST':
+-                if DECLENSION_STORE.state()!='sqlite':raise declension_store.Conflict('Потрібний погоджений cutover.')
++                if DECLENSION_STORE.state()!='sqlite':raise declension_store.Unavailable('Сховище відмінювань недоступне.')
+                 return self.send_json(DECLENSION_STORE.save_rule(payload,actor=actor))
+             if rule:
+                 rid=urllib.parse.unquote(rule[1]);action=rule[2]
+@@ -12992,7 +12992,7 @@
+                 if payload.get('name_version_id'):
+                     record=DECLENSION_STORE.record(payload['name_version_id'])
+                     if record is None:raise KeyError(payload['name_version_id'])
+-                    d={'entity_type':record['entity_type'],'full_original':record['full_original'],'short_original':record['short_original'],'legacy_original':record['legacy_original']}
++                    d={'entity_type':record['entity_type'],'full_original':record['full_original'],'short_original':record['short_original']}
+                 else:d,_=declension_request_context(payload,actor)
+                 values={};proofs={}
+                 with declension.operation()as op:
+@@ -13000,7 +13000,7 @@
+                     if payload.get('name_version_id')and record:
+                         subject=op.connection.execute('SELECT identity_namespace,identifier_text FROM declension_subjects WHERE subject_id=?',(record['subject_id'],)).fetchone()
+                         if subject and subject['identifier_text']:identity={'identifier_text':subject['identifier_text'],'identity_namespace':subject['identity_namespace']}
+-                    for kind in ('legacy',)if d.get('legacy_original')else('full','short'):
++                    for kind in ('full','short'):
+                         original=d.get(kind+'_original')
+                         if not original:continue
+                         for case in declension_store.CASES:
+diff --git a/task_documents.py b/task_documents.py
+--- a/task_documents.py
++++ b/task_documents.py
+@@ -538,7 +538,15 @@
+     return _prepared_template(con,item,schema,AUTHORITY_KEY)
+ 
+ def readiness(con,item,schema):
+-    declensions=nazk_declension_review(con,item,schema)
++    if item.get('status') in operational_tasks.TERMINAL:
++        docs=documents(con,item['id'])
++        blocked={'ready':False,'errors':['Для завершеної задачі формування недоступне'],'declensions':[],'unresolved':[]}
++        return {**blocked,'documents':docs,'authority_request':{**blocked,'documents':[d for d in docs if d['document_type']==AUTHORITY_KEY]}}
++    try:declensions=nazk_declension_review(con,item,schema)
++    except (ValueError,OSError) as exc:
++        return {'ready':False,'errors':[str(exc)],'declensions':[],'unresolved':[],'documents':documents(con,item['id']),
++                'authority_request':{'ready':False,'errors':[str(exc)],'documents':[d for d in documents(con,item['id'])if d['document_type']==AUTHORITY_KEY]}}
++
+     result={'ready':False,'errors':[],'declensions':declensions,
+             'unresolved':[entry for entry in declensions if entry['status']!='resolved'],
+             'documents':documents(con,item['id'])}
+diff --git a/validation/test_reg0814_http.py b/validation/test_reg0814_http.py
+--- a/validation/test_reg0814_http.py
++++ b/validation/test_reg0814_http.py
+@@ -42,7 +42,8 @@
+     check('officer rules denied',officer('/api/declensions/rules','GET',None)[0]==403)
+     check('viewer rules denied',viewer('/api/declensions/rules','GET',None)[0]==403)
+     registry=call('rules');rules=registry['rules']
+-    imported=[r for r in rules if r['engine_source_key']]
++    # Stable test traversal; runtime UUID allocation and API order stay intact.
++    imported=sorted((r for r in rules if r['engine_source_key']),key=lambda r:r['engine_source_key'])
+     check('31 initial rules / 12 transferred editable',len(rules)==31 and len(imported)==12)
+     # These are the actual imported data, not simplified invented rules.
+     for rule in imported:
+@@ -78,11 +79,11 @@
+     before=fingerprint()
+     context=call('context','POST',source)
+     check('context GET semantics: zero DB changes',fingerprint()==before)
+-    check('legacy reuse preview contains exact accepted N/G',set(context['reusable_fields'])=={'full.nominative','full.genitive'})
++    check('empty dictionary has no implicit legacy reuse',context['reusable_fields']=={})
+     created=call('name-versions','POST',{**source,'descriptor_digest':context['descriptor_digest'],'reuse_digest':context['reuse_digest'],
+                  'expected_identity_revision':context['identity_revision'],'request_id':str(uuid.uuid4())})['record']
+     vid=created['name_version_id']
+-    check('raw legacy values accepted without new confirmation',created['fields']['full.genitive']['value_text']=='SYNTHETIC G'and created['fields']['full.genitive']['verification_state']=='legacy_accepted')
++    check('new source starts with no saved forms',created['fields']=={})
+     fields={'full.nominative':'SYNTHETIC MANUAL N','full.genitive':'SYNTHETIC MANUAL G','full.instrumental':'SYNTHETIC MANUAL O'}
+     review=call('review','POST',{'name_version_id':vid,'fields':fields})
+     payload={'expected_revision':created['edit_revision'],'request_id':str(uuid.uuid4()),'fields':fields,'field_receipts':review['field_receipts'],'statement_version':review['statement_version']}
+@@ -111,7 +112,7 @@
+     # Disable every transferred table together: a broader still-active table
+     # cannot conceal resurrection of one disabled stock key.
+     latest=call('rules')['rules'];disabled_ids=[]
+-    for rule in [r for r in latest if r['engine_source_key']]:
++    for rule in sorted((r for r in latest if r['engine_source_key']),key=lambda r:r['engine_source_key']):
+         item={'match_text':rule['match_text'],'forms':{c:rule[c]for c in CASES},'entity_types':['legal_entity'],'name_kinds':['full','short'],
+               'active':False,'expected_revision':rule['edit_revision'],'request_id':str(uuid.uuid4())}
+         call('rules/'+rule['rule_id'],'PATCH',item);disabled_ids.append(rule['rule_id'])
+@@ -127,7 +128,7 @@
+     from declension_store import CURRENT_OPERATION
+     with server.DECLENSION_STORE.operation()as operation:
+         head_count=len(operation.rules)
+-        for rule in operation.rules:
++        for rule in sorted(operation.rules,key=lambda r:r['normalized_match_key']):
+             for case in CASES:
+                 proposal=operation.rule_proposal(rule['match_text'],'legal_entity',case)
+                 check('approved table form '+rule['rule_id']+' '+case,proposal is not None and proposal['value']==rule[case])
+diff --git a/validation/test_reg0814_initialization.py b/validation/test_reg0814_initialization.py
+new file mode 100644
+--- /dev/null
++++ b/validation/test_reg0814_initialization.py
+@@ -0,0 +1,129 @@
++"""Empty SQLite initialization and data-preserving restart contracts."""
++from pathlib import Path
++import json,sqlite3,subprocess,sys,tempfile,unittest
++from unittest.mock import patch
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
++import declension_store as d
++
++class Initialization(unittest.TestCase):
++    def setUp(self):
++        self.tmp=tempfile.TemporaryDirectory(prefix='pqm-reg08-empty-')
++        self.path=Path(self.tmp.name)/'existing.sqlite3'
++        self.connections=[]
++        def connect():
++            c=sqlite3.connect(self.path,timeout=10);self.connections.append(c);return c
++        self.store=d.Store(connect,realm='owned')
++    def tearDown(self):
++        for c in self.connections:c.close()
++        self.tmp.cleanup()
++    def dump(self):
++        with self.store.connect()as c:return list(c.iterdump())
++    def seed_form(self):
++        ctx=self.store.context({'entity_type':'other','full_original':'OWNED NAME','identifier_text':'00001234','identity_namespace':'UA-counterparty'})
++        r=self.store.create_name_version(ctx['descriptor'],expected_identity_revision=0,expected_reuse_digest=ctx['reuse_digest'],actor='real-editor',request_id='name')
++        fields={'full.genitive':'REVIEWED FORM'};review=self.store.review(r['name_version_id'],fields)
++        self.store.save_record(r['name_version_id'],{'expected_revision':r['edit_revision'],'request_id':'form','fields':fields,'field_receipts':review['field_receipts'],'statement_version':d.STATEMENT},actor='real-editor')
++        return r['name_version_id']
++    def test_initial_zero_manual_and_exact31_rules12_guards(self):
++        self.assertFalse(self.store.initialize_empty()['already_applied'])
++        with self.store.connect()as c:
++            for table in ['subjects','name_versions','form_heads','form_revisions']:self.assertEqual(c.execute('SELECT count(*)FROM declension_'+table).fetchone()[0],0)
++            self.assertEqual(c.execute("SELECT count(*)FROM sqlite_master WHERE type='table'AND name LIKE 'declension_%'").fetchone()[0],7)
++        rules=self.store.list_rules()['rules'];self.assertEqual(len(rules),31)
++        self.assertEqual(sum(bool(r['engine_source_key'])for r in rules),12)
++    def test_repeat_initialization_is_byte_semantically_noop(self):
++        self.store.initialize_empty();before=self.dump()
++        self.assertTrue(self.store.initialize_empty()['already_applied']);self.assertEqual(self.dump(),before)
++    def test_manual_authorship_history_survive_new_store_restart(self):
++        self.store.initialize_empty();vid=self.seed_form();before=self.dump()
++        restarted=d.Store(self.store.factory,realm='owned');restarted.initialize_empty()
++        self.assertEqual(self.dump(),before);f=restarted.record(vid)['fields']['full.genitive']
++        self.assertEqual((f['value_text'],f['confirmed_by'],f['verification_state']),('REVIEWED FORM','real-editor','confirmed'))
++    def test_edited_deactivated_rule_and_history_survive_restart(self):
++        self.store.initialize_empty();r=self.store.list_rules()['rules'][0]
++        payload={'match_text':r['match_text'],'forms':{c:r[c]for c in d.CASES},'active':False,'entity_types':['legal_entity'],'name_kinds':['full','short'],'expected_revision':1,'request_id':'deactivate'}
++        self.store.save_rule(payload,actor='real-admin',rule_id=r['rule_id']);before=self.dump()
++        d.Store(self.store.factory,realm='owned').initialize_empty();self.assertEqual(self.dump(),before)
++        self.assertEqual(len(self.store.rule_history(r['rule_id'])),2)
++    def test_foreign_realm_never_writes_or_reinitializes(self):
++        self.store.initialize_empty();before=self.dump()
++        other=d.Store(self.store.factory,realm='foreign')
++        with self.assertRaises(d.Unavailable):other.initialize_empty()
++        with self.assertRaises(d.Unavailable):other.state()
++        self.assertEqual(self.dump(),before)
++    def corrupt(self,kind):
++        with self.store.connect()as c:
++            c.execute('DROP TRIGGER declension_change_sets_immutable')
++            if kind=='missing':
++                c.execute('DROP TRIGGER declension_change_sets_no_delete');c.execute("DELETE FROM declension_change_sets WHERE scope='store'")
++            else:
++                raw=c.execute("SELECT evidence_json FROM declension_change_sets WHERE scope='store'").fetchone()[0]
++                e=json.loads(raw)
++                if kind=='digest':e['seed_digest']='wrong'
++                if kind=='epoch':e['store_epoch']='wrong'
++                c.execute("UPDATE declension_change_sets SET evidence_json=? WHERE scope='store'",('not json'if kind=='malformed'else d.canonical(e),))
++    def check_corrupt(self,kind):
++        self.store.initialize_empty();self.seed_form();self.corrupt(kind);before=self.dump()
++        with self.assertRaises(d.Unavailable):self.store.state()
++        with self.assertRaises(d.Unavailable):self.store.initialize_empty()
++        self.assertEqual(self.dump(),before)
++    def test_missing_identity_with_data_fails_closed(self):self.check_corrupt('missing')
++    def test_malformed_identity_with_data_fails_closed(self):self.check_corrupt('malformed')
++    def test_wrong_seed_identity_with_data_fails_closed(self):self.check_corrupt('digest')
++    def test_wrong_epoch_identity_with_data_fails_closed(self):self.check_corrupt('epoch')
++    def test_partial_schema_with_data_never_cleaned(self):
++        with self.store.connect()as c:c.execute('CREATE TABLE declension_subjects(id TEXT)');c.execute("INSERT INTO declension_subjects VALUES('keep')")
++        before=self.dump()
++        with self.assertRaises(d.Unavailable):self.store.initialize_empty()
++        self.assertEqual(self.dump(),before)
++    def test_seed_failure_rolls_back_schema_rules_receipt_and_preserves_caller(self):
++        with self.store.connect()as c:
++            c.execute('CREATE TABLE business(id TEXT)');c.execute("INSERT INTO business VALUES('keep')")
++            with patch.object(d.Store,'_insert_rule',side_effect=RuntimeError('injected seed failure')):
++                with self.assertRaises(RuntimeError):d.initialize_empty(c,realm='owned')
++            self.assertEqual(c.execute('SELECT *FROM business').fetchall()[0][0],'keep')
++            self.assertEqual(c.execute("SELECT name FROM sqlite_master WHERE name LIKE 'declension_%'").fetchall(),[])
++    def test_caller_rollback_reverts_entire_initialization(self):
++        c=self.store.connect()
++        try:
++            c.execute('BEGIN IMMEDIATE');d.initialize_empty(c,realm='owned');c.rollback()
++            self.assertEqual(c.execute("SELECT name FROM sqlite_master WHERE name LIKE 'declension_%'").fetchall(),[])
++        finally:c.close()
++    def test_concurrent_first_initializers_two_processes(self):
++        script="import sys,sqlite3,json;sys.path.insert(0,sys.argv[1]);import declension_store as d;s=d.Store(lambda:sqlite3.connect(sys.argv[2],timeout=10),realm='owned');print(json.dumps(s.initialize_empty()))"
++        args=[sys.executable,'-B','-c',script,str(Path(d.__file__).parent),str(self.path)]
++        children=[subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)for _ in range(2)]
++        outcomes=[]
++        try:
++            for child in children:
++                out,err=child.communicate(timeout=20);self.assertEqual(child.returncode,0,err);outcomes.append(json.loads(out))
++        finally:
++            for child in children:
++                if child.poll()is None:child.terminate();child.communicate()
++        self.assertEqual(sorted(r['already_applied']for r in outcomes),[False,True]);self.assertEqual(len({r['receipt']for r in outcomes}),1)
++        self.assertEqual(len(self.store.list_rules()['rules']),31)
++    def test_no_csv_reads_for_initialize_rules_core_or_manual_resolution(self):
++        import declension as core
++        calls=[]
++        def audit(event,args):
++            if event=='open'and isinstance(args[0],(str,bytes))and str(args[0]).lower().endswith('.csv'):calls.append(str(args[0]));raise AssertionError('CSV accessed')
++        # Isolated child so the audit hook cannot affect other tests.
++        script="""import sys,sqlite3
++sys.path.insert(0,sys.argv[1])
++import declension_store as d,declension as core
++def audit(event,args):
++ if event=='open'and isinstance(args[0],(str,bytes))and str(args[0]).lower().endswith('.csv'):raise AssertionError('CSV accessed')
++sys.addaudithook(audit)
++s=d.Store(lambda:sqlite3.connect(sys.argv[2]),realm='owned');s.initialize_empty();core.configure_sqlite_store(s)
++assert core.decline_name('ПЕТРЕНКО ІВАН ІВАНОВИЧ','person','genitive').status=='resolved'
++assert core.decline_name('ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ «ТЕСТ»','legal_entity','genitive').status=='resolved'
++assert len(s.list_rules()['rules'])==31
++"""
++        r=subprocess.run([sys.executable,'-B','-c',script,str(Path(d.__file__).parent),str(self.path)],capture_output=True,timeout=15)
++        self.assertEqual(r.returncode,0,r.stderr)
++    def test_uninitialized_resolution_fails_instead_of_csv_or_unknown(self):
++        import declension as core
++        core.configure_sqlite_store(None)
++        with self.assertRaises(d.Unavailable):core.decline_name('NAME','other','genitive')
++
++if __name__=='__main__':unittest.main(verbosity=2)
+diff --git a/validation/test_reg0814_store.py b/validation/test_reg0814_store.py
+--- a/validation/test_reg0814_store.py
++++ b/validation/test_reg0814_store.py
+@@ -1,6 +1,4 @@
+ """Addressed REG-08/14 storage contracts on owned synthetic SQLite only."""
+-import csv
+-import io
+ import json
+ from pathlib import Path
+ import sqlite3
+@@ -10,9 +8,7 @@
+ 
+ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+ import declension_store as ds
+-from declension_overrides import decode_forms
+-
+-RAW=b'entity_type;original;genitive;dative;accusative;comment\nother;SYNTHETIC;SYNTHETIC G;;;\n'
++
+ 
+ class StoreContract(unittest.TestCase):
+     def setUp(self):
+@@ -31,19 +27,32 @@
+             connection.execute('INSERT INTO existing_business VALUES(?,?)',('00001234','unchanged'))
+             ds.create_schema(connection)
+         self.store=ds.Store(connect,realm='synthetic')
+-        self.plan=ds.plan_legacy(RAW,'synthetic',decode_forms)
++        self.fixture_id=None
+ 
+     def tearDown(self):
+         for connection in self.connections:
+             connection.close()
+         self.temp.cleanup()
+ 
+-    def import_source(self,raw=RAW,plan=None,rules=()):
+-        plan=plan or self.plan
+-        return self.store.import_legacy(raw,expected_source_sha256=plan['source_sha256'],expected_mapping_digest=plan['mapping_digest'],decoder=decode_forms,actor='fixture-import',request_id='fixture-import',rules=rules)
++    def initialize_fixture(self):
++        result=self.store.initialize_empty()
++        if self.fixture_id is None:
++            d={'entity_type':'other','full_original':'SYNTHETIC','short_original':None,'source_refs':{'kind':'manual_dictionary'}}
++            ctx=self.store.context(d)
++            record=self.store.create_name_version(d,expected_identity_revision=0,expected_reuse_digest=ctx['reuse_digest'],actor='fixture-editor',request_id='fixture-create')
++            self.fixture_id=record['name_version_id']
++            fields={'full.nominative':'SYNTHETIC','full.genitive':'SYNTHETIC G'}
++            review=self.store.review(self.fixture_id,fields)
++            self.store.save_record(self.fixture_id,{'expected_revision':1,'request_id':'fixture-confirm','fields':fields,'field_receipts':review['field_receipts'],'statement_version':ds.STATEMENT},actor='fixture-editor')
++        return result
++
++    def managed_rule(self):
++        return next(r for r in self.store.list_rules()['rules']if r['match_text']=='КОМУНАЛЬНЕ ПІДПРИЄМСТВО')
++
+ 
+     def record(self):
+-        return self.store.list_records()[0]
++        return self.store.record(self.fixture_id)
++
+ 
+     def save(self,fields,request='save',**extra):
+         record=self.record()
+@@ -51,89 +60,71 @@
+         payload={'expected_revision':record['edit_revision'],'request_id':request,'fields':fields,'statement_version':ds.STATEMENT,'field_receipts':review['field_receipts'],**extra}
+         return self.store.save_record(record['name_version_id'],payload,actor='fixture-editor'),payload
+ 
+-    def test_additive_schema_and_import_conservation(self):
+-        self.assertEqual(self.store.state(),'legacy')
+-        self.assertEqual(self.plan['status'],'READY')
+-        result=self.import_source()
+-        self.assertEqual(result['counts'],{'origins':1,'versions':1,'forms':2,'indirect':1})
+-        record=self.record()
+-        self.assertEqual(record['entity_type'],'other')
+-        self.assertEqual(record['fields']['legacy.genitive']['value_text'],'SYNTHETIC G')
+-        self.assertIsNone(record['fields']['legacy.genitive']['confirmed_by'])
++    def test_additive_schema_and_empty_initialization_conservation(self):
++        with self.assertRaises(ds.Unavailable):self.store.state()
++        result=self.store.initialize_empty()
++        self.assertFalse(result['already_applied'])
++        self.assertEqual(self.store.list_records(),[])
++        self.assertEqual(len(self.store.list_rules()['rules']),31)
+         with self.connect()as c:
+             self.assertEqual(c.execute('SELECT value FROM existing_business WHERE id=?',('00001234',)).fetchone()[0],'unchanged')
+-            self.assertEqual(c.execute('SELECT raw_row_bytes FROM declension_legacy_origins').fetchone()[0],RAW.split(b'\n',1)[1])
++            self.assertEqual(c.execute('SELECT count(*)FROM declension_form_revisions').fetchone()[0],0)
+             self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(),[])
+ 
++
+     def test_confirmed_save_and_idempotent_receipt(self):
+-        self.import_source();saved,payload=self.save({'legacy.genitive':'SYNTHETIC REVIEWED'})
++        self.initialize_fixture();saved,payload=self.save({'full.genitive':'SYNTHETIC REVIEWED'})
+         replay=self.store.save_record(saved['record']['name_version_id'],payload,actor='fixture-editor')
+         self.assertTrue(replay['replayed'])
+-        field=saved['record']['fields']['legacy.genitive']
++        field=saved['record']['fields']['full.genitive']
+         self.assertEqual(field['verification_state'],'confirmed')
+         self.assertEqual(field['confirmed_by'],'fixture-editor')
+         history=self.store.history(saved['record']['name_version_id'])
+         self.assertEqual([r['value_text']for r in history['forms']if r['grammatical_case']=='genitive'],['SYNTHETIC G','SYNTHETIC REVIEWED'])
+ 
+     def test_stale_and_unconfirmed_rejected_without_partial_writes(self):
+-        self.import_source();initial=self.record();version=initial['name_version_id']
++        self.initialize_fixture();initial=self.record();version=initial['name_version_id']
+         with self.assertRaises(ds.MissingRevision):
+             self.store.save_record(version,{'request_id':'missing','fields':{}},actor='fixture-editor')
+         with self.assertRaises(ds.StoreError):
+-            self.store.save_record(version,{'expected_revision':1,'request_id':'unreviewed','fields':{'legacy.genitive':'UNREVIEWED'}},actor='fixture-editor')
+-        self.assertEqual(self.record()['edit_revision'],1)
+-        self.save({'legacy.genitive':'REVIEWED'})
++            self.store.save_record(version,{'expected_revision':2,'request_id':'unreviewed','fields':{'full.genitive':'UNREVIEWED'}},actor='fixture-editor')
++        self.assertEqual(self.record()['edit_revision'],2)
++        self.save({'full.genitive':'REVIEWED'})
+         with self.assertRaises(ds.Conflict):
+             self.store.save_record(version,{'expected_revision':1,'request_id':'stale','fields':{}},actor='fixture-editor')
+-        self.assertEqual(self.record()['edit_revision'],2)
++        self.assertEqual(self.record()['edit_revision'],3)
+ 
+     def test_clear_is_revision_and_requires_acknowledgment(self):
+-        self.import_source()
+-        with self.assertRaises(ds.StoreError):self.save({'legacy.genitive':''},request='clear-denied')
+-        saved,unused=self.save({'legacy.genitive':''},request='clear',clear_ack=True)
+-        self.assertEqual(saved['record']['fields']['legacy.genitive']['verification_state'],'cleared')
+-        self.assertEqual(self.import_source()['already_applied'],True)
+-        self.assertEqual(self.record()['fields']['legacy.genitive']['verification_state'],'cleared')
+-
+-    def test_retire_retains_history_and_idempotent_import_does_not_resurrect(self):
+-        self.import_source();record=self.record();version=record['name_version_id']
+-        with self.assertRaises(ds.StoreError):self.store.retire(version,expected_revision=1,request_id='retire',actor='fixture-editor')
+-        self.store.retire(version,expected_revision=1,request_id='retire',actor='fixture-editor',acknowledged=True)
++        self.initialize_fixture()
++        with self.assertRaises(ds.StoreError):self.save({'full.genitive':''},request='clear-denied')
++        saved,unused=self.save({'full.genitive':''},request='clear',clear_ack=True)
++        self.assertEqual(saved['record']['fields']['full.genitive']['verification_state'],'cleared')
++        self.assertEqual(self.initialize_fixture()['already_applied'],True)
++        self.assertEqual(self.record()['fields']['full.genitive']['verification_state'],'cleared')
++
++    def test_retire_retains_history_and_restart_does_not_resurrect(self):
++        self.initialize_fixture();record=self.record();version=record['name_version_id']
++        with self.assertRaises(ds.StoreError):self.store.retire(version,expected_revision=2,request_id='retire',actor='fixture-editor')
++        self.store.retire(version,expected_revision=2,request_id='retire',actor='fixture-editor',acknowledged=True)
+         self.assertEqual(self.store.list_records(),[])
+         self.assertEqual(len(self.store.history(version)['forms']),2)
+-        self.import_source();self.assertEqual(self.store.list_records(),[])
+-
+-    def test_source_drift_and_conflicting_inputs_are_blocked(self):
+-        changed=RAW.replace(b'SYNTHETIC G',b'SYNTHETIC NEW')
+-        with self.assertRaises(ds.Conflict):self.import_source(changed)
+-        duplicate=RAW+b'other;SYNTHETIC;OTHER G;;;\n'
+-        plan=ds.plan_legacy(duplicate,'synthetic',decode_forms)
+-        self.assertEqual(plan['status'],'BLOCKED')
+-        self.assertEqual(len(plan['rows']),2)
+-        self.assertIn('duplicate_key',[x['code']for x in plan['issues']])
+-        with self.assertRaises(ds.Conflict):self.import_source(duplicate,plan)
+-        self.assertEqual(self.store.list_records(),[])
++        self.initialize_fixture();self.assertEqual(self.store.list_records(),[])
++
++
+ 
+     def test_append_only_database_constraints(self):
+-        self.import_source()
++        self.initialize_fixture()
+         with self.connect()as c:
+-            for statement in ['UPDATE declension_form_revisions SET value_text=\'forged\'','DELETE FROM declension_change_sets','UPDATE declension_legacy_origins SET raw_row_bytes=X\'00\'']:
++            for statement in ['UPDATE declension_form_revisions SET value_text=\'forged\'','DELETE FROM declension_change_sets','UPDATE declension_language_rule_revisions SET comment=\'forged\'']:
+                 with self.assertRaises(sqlite3.IntegrityError):c.execute(statement)
+ 
+     def test_field_confirmation_changes_only_edited_field(self):
+-        self.import_source();version=self.record()['name_version_id']
+-        first=self.store.review(version,{'legacy.genitive':'G2','legacy.dative':'D2'})
+-        second=self.store.review(version,{'legacy.genitive':'G3','legacy.dative':'D2'})
+-        self.assertNotEqual(first['field_receipts']['legacy.genitive'],second['field_receipts']['legacy.genitive'])
+-        self.assertEqual(first['field_receipts']['legacy.dative'],second['field_receipts']['legacy.dative'])
+-
+-    @staticmethod
+-    def rule_seed():
+-        from declension import LEGAL_FORMS
+-        head='КОМУНАЛЬНЕ ПІДПРИЄМСТВО'
+-        return {'match_text':head,'forms':dict(zip(ds.CASES,[head,*LEGAL_FORMS[head]])),'entity_types':['legal_entity'],'name_kinds':['full','short'],
+-                'active':True,'comment':'Synthetic imported table control','engine_source_key':'LEGAL_FORMS/'+head,
+-                'engine_source_sha256':'2471d7d8cc1fb869f5e62097e7d2fae8820b8c5b59c2a7add4d83f536bd112b9'}
++        self.initialize_fixture();version=self.record()['name_version_id']
++        first=self.store.review(version,{'full.genitive':'G2','full.dative':'D2'})
++        second=self.store.review(version,{'full.genitive':'G3','full.dative':'D2'})
++        self.assertNotEqual(first['field_receipts']['full.genitive'],second['field_receipts']['full.genitive'])
++        self.assertEqual(first['field_receipts']['full.dative'],second['field_receipts']['full.dative'])
++
+ 
+     def rule_payload(self,rule,**updates):
+         return {'match_text':rule['match_text'],'forms':{case:rule[case]or''for case in ds.CASES},
+@@ -141,26 +132,26 @@
+                 'name_kinds':[k for bit,k in[(1,'full'),(2,'short')]if rule['name_kind_scope_mask']&bit],
+                 'active':bool(rule['active']),'comment':rule['comment']or'','expected_revision':rule['edit_revision'],'request_id':'rule-save',**updates}
+ 
+-    def test_imported_rule_edit_deactivate_and_restore_are_data_operations(self):
+-        self.import_source(rules=[self.rule_seed()])
+-        rule=self.store.list_rules()['rules'][0]
++    def test_seeded_rule_edit_deactivate_and_restore_are_data_operations(self):
++        self.initialize_fixture()
++        rule=self.managed_rule()
+         changed={**{case:rule[case]for case in ds.CASES},'genitive':'ДЕМО НОВОЇ ФОРМИ'}
+         self.store.save_rule(self.rule_payload(rule,forms=changed),actor='fixture-admin',rule_id=rule['rule_id'])
+         with self.store.operation()as op:
+             self.assertEqual(op.rule_proposal('КОМУНАЛЬНЕ ПІДПРИЄМСТВО «ДЕМО»','legal_entity','genitive')['value'],'ДЕМО НОВОЇ ФОРМИ «ДЕМО»')
+             self.assertIsNone(op.rule_proposal('КОМУНАЛЬНЕ ПІДПРИЄМСТВО «ДЕМО','legal_entity','genitive'))
+-        latest=self.store.list_rules()['rules'][0]
++        latest=self.managed_rule()
+         self.store.save_rule(self.rule_payload(latest,active=False,request_id='deactivate'),actor='fixture-admin',rule_id=rule['rule_id'])
+         with self.store.operation()as op:
+             self.assertIsNone(op.rule_proposal('КОМУНАЛЬНЕ ПІДПРИЄМСТВО «ДЕМО»','legal_entity','genitive'))
+             self.assertIn('КОМУНАЛЬНЕ ПІДПРИЄМСТВО',op.suppressed_stock_keys)
+-        latest=self.store.list_rules()['rules'][0]
++        latest=self.managed_rule()
+         self.store.save_rule(self.rule_payload(latest,request_id='restore'),actor='fixture-admin',rule_id=rule['rule_id'],restore_revision=rule['rule_revision_id'])
+         self.assertEqual(len(self.store.rule_history(rule['rule_id'])),4)
+-        self.assertEqual(self.store.list_rules()['rules'][0]['genitive'],rule['genitive'])
++        self.assertEqual(self.managed_rule()['genitive'],rule['genitive'])
+ 
+     def test_rule_snapshot_remains_consistent_and_next_operation_is_fresh(self):
+-        self.import_source(rules=[self.rule_seed()]);rule=self.store.list_rules()['rules'][0]
++        self.initialize_fixture();rule=self.managed_rule()
+         other=ds.Store(self.connect,realm='synthetic')
+         with self.store.operation()as op:
+             old=op.rule_proposal('КОМУНАЛЬНЕ ПІДПРИЄМСТВО','legal_entity','genitive')['value']
+@@ -170,17 +161,17 @@
+         with self.store.operation()as op:self.assertEqual(op.rule_proposal('КОМУНАЛЬНЕ ПІДПРИЄМСТВО','legal_entity','genitive')['value'],'ДЕМО ДРУГОГО ЗРІЗУ')
+ 
+     def test_rule_conflicts_active_completeness_and_inactive_draft(self):
+-        self.import_source(rules=[self.rule_seed()]);rule=self.store.list_rules()['rules'][0]
++        self.initialize_fixture();rule=self.managed_rule()
+         payload=self.rule_payload(rule,expected_revision=0,request_id='duplicate')
+         with self.assertRaises(ds.Conflict):self.store.save_rule(payload,actor='fixture-admin')
+         payload.update(match_text='ДЕМО ЦЕНТР',forms={'nominative':'ДЕМО ЦЕНТР'},request_id='incomplete')
+         with self.assertRaises(ds.StoreError):self.store.save_rule(payload,actor='fixture-admin')
+         payload.update(active=False,request_id='inactive-draft')
+         result=self.store.save_rule(payload,actor='fixture-admin')
+-        self.assertTrue(result['saved']);self.assertEqual(len(self.store.list_rules()['rules']),2)
++        self.assertTrue(result['saved']);self.assertEqual(len(self.store.list_rules()['rules']),32)
+ 
+     def test_new_rule_head_phrase_has_whole_word_boundary(self):
+-        self.import_source()
++        self.initialize_fixture()
+         forms={case:'ДЕМО '+case for case in ds.CASES}
+         self.store.save_rule({'match_text':'ДЕМО ЦЕНТР','forms':forms,'entity_types':['legal_entity'],'name_kinds':['full','short'],'active':True,'expected_revision':0,'request_id':'new-rule'},actor='fixture-admin')
+         with self.store.operation()as op:
+@@ -193,10 +184,10 @@
+         return self.store.create_name_version(descriptor,expected_identity_revision=context['identity_revision'],expected_reuse_digest=context['reuse_digest'],actor='fixture-editor',request_id=request)
+ 
+     def test_text_identity_and_unchanged_source_reuse_without_reset(self):
+-        self.import_source()
++        self.initialize_fixture()
+         d={'entity_type':'other','full_original':'SYNTHETIC','short_original':'SYNTHETIC SHORT','identifier_text':'00001234','identity_namespace':'UA-counterparty','source_refs':{'fixture':True}}
+         first=self.create_paired(d)
+-        self.assertEqual(first['fields']['full.genitive']['verification_state'],'legacy_accepted')
++        self.assertEqual(first['fields']['full.genitive']['verification_state'],'confirmed')
+         fields={'short.genitive':'EXACT REVIEWED SHORT'}
+         review=self.store.review(first['name_version_id'],fields)
+         saved=self.store.save_record(first['name_version_id'],{'expected_revision':first['edit_revision'],'request_id':'paired-save','fields':fields,'statement_version':ds.STATEMENT,'field_receipts':review['field_receipts']},actor='fixture-editor')['record']
+@@ -212,17 +203,17 @@
+             self.assertEqual(c.execute("SELECT identifier_text FROM declension_subjects WHERE identity_kind='identified'").fetchone()[0],'00001234')
+ 
+     def test_source_change_rejects_stale_reuse_preview(self):
+-        self.import_source()
++        self.initialize_fixture()
+         d={'entity_type':'other','full_original':'SYNTHETIC','short_original':None,'identifier_text':'00123456','identity_namespace':'UA-counterparty','source_refs':{}}
+         context=self.store.context(d)
+-        self.save({'legacy.genitive':'EDIT AFTER PREVIEW'})
++        self.save({'full.genitive':'EDIT AFTER PREVIEW'})
+         with self.assertRaises(ds.Conflict):
+             self.store.create_name_version(d,expected_identity_revision=0,expected_reuse_digest=context['reuse_digest'],actor='fixture-editor',request_id='stale-source')
+         with self.connect()as c:self.assertEqual(c.execute("SELECT count(*)FROM declension_subjects WHERE identity_kind='identified'").fetchone()[0],0)
+ 
+     def test_same_name_different_identifiers_never_borrow_manual_forms(self):
+         import declension
+-        self.import_source()
++        self.initialize_fixture()
+         for code,value in [('00123456','REVIEWED FIRST SUBJECT'),('12345678','REVIEWED SECOND SUBJECT')]:
+             d={'entity_type':'other','full_original':'IDENTICAL SOURCE','short_original':None,'identifier_text':code,'identity_namespace':'UA-counterparty','source_refs':{'fixture':True}}
+             record=self.create_paired(d,'paired-'+code)
+@@ -239,7 +230,7 @@
+ 
+     def test_fop_shared_pib_basis_reuses_existing_algorithm_for_all_seven_cases(self):
+         import declension as core
+-        self.import_source();core.configure_sqlite_store(self.store)
++        self.initialize_fixture();core.configure_sqlite_store(self.store)
+         full='ПЕТРЕНКО ІВАН ІВАНОВИЧ';short='ФОП ПЕТРЕНКО І.І.'
+         try:
+             for case in ds.CASES:
+@@ -254,7 +245,7 @@
+         finally:core.configure_sqlite_store(None)
+ 
+     def test_fop_short_basis_change_does_not_reuse_different_person_forms(self):
+-        self.import_source()
++        self.initialize_fixture()
+         descriptor={'entity_type':'fop','full_original':'ФОП ПЕТРЕНКО ІВАН ІВАНОВИЧ','short_original':'ФОП ПЕТРЕНКО І.І.',
+                     'identifier_text':'0012345678','identity_namespace':'UA-counterparty','source_refs':{'fixture':True}}
+         first=self.create_paired(descriptor)
+@@ -268,7 +259,7 @@
+         self.assertNotIn('short.genitive',changed['fields'])
+ 
+     def test_old_name_version_rejects_new_write_but_preserves_its_exact_receipt(self):
+-        self.import_source()
++        self.initialize_fixture()
+         d={'entity_type':'other','full_original':'FIRST NAME','short_original':None,'identifier_text':'00001234','identity_namespace':'UA-counterparty','source_refs':{}}
+         first=self.create_paired(d)
+         fields={'full.genitive':'FIRST SAVED'};review=self.store.review(first['name_version_id'],fields)
+@@ -290,32 +281,20 @@
+             self.assertIsNone(c.execute("SELECT name FROM sqlite_master WHERE name='reg08_should_rollback'").fetchone())
+             self.assertEqual(c.execute('SELECT value FROM existing_business WHERE id=?',('SECOND',)).fetchone()[0],'caller transaction')
+ 
+-    def test_adverse_import_shapes_and_simulated_legacy_id_collision(self):
+-        from unittest.mock import patch
+-        bad=[RAW.replace(b'comment\n',b'comment;unknown\n'),RAW+b'other;SECOND;;;;[[pqm-forms-v2:broken]]\n',b'\xff'+RAW,
+-             RAW+b'other;SYNTHETIC;;NONOVERLAP D;;\n']
+-        for raw in bad:
+-            self.assertEqual(ds.plan_legacy(raw,'synthetic',decode_forms)['status'],'BLOCKED')
+-        # Inject a fixed identifier to exercise the collision *handler*. This
+-        # does not seek or compute cryptographic collisions.
+-        with patch.object(ds,'literal_key',lambda *unused:'forced-test-identifier'):
+-            plan=ds.plan_legacy(RAW+b'other;DIFFERENT;G;;;\n','synthetic',decode_forms)
+-        self.assertIn('old_id_collision',[r['code']for r in plan['issues']])
+-        with self.assertRaises(ds.Conflict):self.import_source(RAW+b'other;DIFFERENT;G;;;\n',plan)
+-        self.assertEqual(self.store.state(),'legacy')
++
+ 
+     def test_notes_only_unchanged_fields_and_forged_actor_are_not_reconfirmed(self):
+-        self.import_source();record=self.record();vid=record['name_version_id']
++        self.initialize_fixture();record=self.record();vid=record['name_version_id']
+         before=self.store.history(vid)['forms']
+-        result=self.store.save_record(vid,{'expected_revision':1,'request_id':'notes-only','fields':{},'note_text':'LOCAL NOTE'},actor='fixture-editor')
+-        self.assertEqual(result['record']['edit_revision'],2)
++        result=self.store.save_record(vid,{'expected_revision':2,'request_id':'notes-only','fields':{},'note_text':'LOCAL NOTE'},actor='fixture-editor')
++        self.assertEqual(result['record']['edit_revision'],3)
+         self.assertEqual(self.store.history(vid)['forms'],before)
+         payload={'expected_revision':2,'request_id':'forged','fields':{},'actor':'FAKE'}
+         with self.assertRaises(ds.StoreError):self.store.save_record(vid,payload,actor='fixture-editor')
+-        self.assertEqual(self.store.review(vid,{'legacy.genitive':'SYNTHETIC G'})['counts'],{'new':0,'changed':0,'cleared':0})
++        self.assertEqual(self.store.review(vid,{'full.genitive':'SYNTHETIC G'})['counts'],{'new':0,'changed':0,'cleared':0})
+ 
+     def test_rule_longest_prefix_scope_literal_data_and_no_cascade(self):
+-        self.import_source()
++        self.initialize_fixture()
+         for ordinal,head in enumerate(('ДЕМО','ДЕМО ЦЕНТР')):
+             self.store.save_rule({'match_text':head,'forms':{c:('ДЕМО ЦЕНТР'if ordinal==0 else'НАЙДОВШЕ')for c in ds.CASES},
+                 'entity_types':['other'],'name_kinds':['short'],'active':True,'expected_revision':0,'request_id':'prefix-'+str(ordinal)},actor='fixture-admin')
+@@ -328,7 +307,7 @@
+             with self.assertRaises(ds.StoreError):ds.validate_rule({'match_text':head})
+ 
+     def test_activation_conflict_is_checked_again_inside_write(self):
+-        self.import_source()
++        self.initialize_fixture()
+         payload={'match_text':'ДЕМО','forms':{c:'ФОРМА'for c in ds.CASES},'entity_types':['other'],'name_kinds':['full'],'active':False,'expected_revision':0}
+         ids=[]
+         for n in range(2):ids.append(self.store.save_rule({**payload,'request_id':'draft'+str(n)},actor='fixture-admin')['rule_id'])
+@@ -336,22 +315,17 @@
+         first=next(r for r in rows if r['rule_id']==ids[0]);second=next(r for r in rows if r['rule_id']==ids[1])
+         self.store.save_rule(self.rule_payload(first,active=True,request_id='activate-first'),actor='fixture-admin',rule_id=ids[0])
+         with self.assertRaises(ds.Conflict):ds.Store(self.connect,realm='synthetic').save_rule(self.rule_payload(second,active=True,request_id='activate-second'),actor='fixture-admin',rule_id=ids[1])
+-        self.assertEqual(sum(r['active']for r in self.store.list_rules()['rules']),1)
++        self.assertEqual(sum(r['active']for r in self.store.list_rules()['rules']),32)
+ 
+     def test_realm_mismatch_never_falls_back_to_csv(self):
+-        self.import_source()
++        self.initialize_fixture()
+         with self.assertRaises(ds.Unavailable):ds.Store(self.connect,realm='foreign').state()
+ 
+-    def test_input_rechecked_under_cutover_lock(self):
+-        csv_path=Path(self.temp.name)/'captured.csv';csv_path.write_bytes(RAW+b'other;NEW;NEW G;;;\n')
+-        with self.assertRaises(ds.Conflict):
+-            self.store.import_legacy(RAW,expected_source_sha256=self.plan['source_sha256'],expected_mapping_digest=self.plan['mapping_digest'],decoder=decode_forms,actor='fixture-import',request_id='drift',source_path=csv_path)
+-        self.assertEqual(self.store.state(),'legacy')
+-        self.assertEqual(self.store.list_records(),[])
++
+ 
+     def test_two_worker_snapshot_and_freshness_without_restart(self):
+         import subprocess
+-        self.import_source(rules=[self.rule_seed()]);rule=self.store.list_rules()['rules'][0]
++        self.initialize_fixture();rule=self.managed_rule()
+         script="""import json,sqlite3,sys
+ sys.path.insert(0,sys.argv[1])
+ import declension_store as d

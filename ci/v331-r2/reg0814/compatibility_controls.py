@@ -12,7 +12,7 @@ def run(page,url,output,server,switch):
  def snapshot():
   with server.db()as c:
    return {table:[tuple(row)for row in c.execute('SELECT * FROM '+table+' ORDER BY 1')]for table in
-    ('declension_subjects','declension_name_versions','declension_form_revisions','declension_form_heads','declension_change_sets','declension_legacy_origins','declension_language_rules','declension_language_rule_revisions')}
+    ('declension_subjects','declension_name_versions','declension_form_revisions','declension_form_heads','declension_change_sets','declension_language_rules','declension_language_rule_revisions')}
  page.evaluate("()=>openDeclensionEditor({entity_type:'other',original:'ROLLBACK OWNED SUBJECT'})")
  page.wait_for_selector('dialog.reg08-dialog [data-field="full.genitive"]')
  node=page.locator('dialog.reg08-dialog[open]')
@@ -26,11 +26,10 @@ def run(page,url,output,server,switch):
           'expected_revision':rule['edit_revision'],'request_id':str(uuid.uuid4())}
  payload['forms']['genitive']='ЗМІНЕНО ДО СУМІСНОГО РЕЖИМУ'
  api('rules/'+rule['rule_id'],'PATCH',payload)
- before=snapshot();before_csv=server.declension.DEFAULT_OVERRIDES_PATH
- before_csv=(before_csv.read_bytes()if before_csv.exists()else None)
+ before=snapshot()
  switch['active']=True
  page.reload(wait_until='domcontentloaded');page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'")
- check('same8 SQLite tables and every row survive code/UI switch',snapshot()==before)
+ check('same7 SQLite tables and every row survive code/UI switch',snapshot()==before)
  check('new manual form readable through compatibility API',api('records/'+vid)['fields']['full.genitive']['value_text']=='MANUAL FORM BEFORE ROLLBACK')
  check('new rule head survives compatibility switch',next(r for r in api('rules')['rules']if r['rule_id']==rule['rule_id'])['genitive']==payload['forms']['genitive'])
  page.evaluate('(id)=>openDeclensionEditor({id})',vid)
@@ -51,9 +50,8 @@ def run(page,url,output,server,switch):
  node=page.locator('dialog.reg08-dialog[open]');node.locator('[data-rule-case="genitive"]').fill('ЗМІНЕНО У СУМІСНОМУ РЕЖИМІ');node.locator('[data-save]').click()
  page.wait_for_function("!document.querySelector('dialog.reg08-dialog[open]')")
  check('compatibility retains managed rule editing without deployment',next(r for r in api('rules')['rules']if r['rule_id']==rule['rule_id'])['genitive']=='ЗМІНЕНО У СУМІСНОМУ РЕЖИМІ')
- check('all prior immutable table rows retained',all(set(rows)<=set(snapshot()[table])for table,rows in before.items()if table in('declension_form_revisions','declension_change_sets','declension_legacy_origins','declension_language_rule_revisions')))
- csv_path=server.declension.DEFAULT_OVERRIDES_PATH
- check('CSV unchanged and SQLite remains sole authority',(csv_path.read_bytes()if csv_path.exists()else None)==before_csv and api('state')['authority']=='sqlite')
+ check('all prior immutable table rows retained',all(set(rows)<=set(snapshot()[table])for table,rows in before.items()if table in('declension_form_revisions','declension_change_sets','declension_language_rule_revisions')))
+ check('SQLite remains sole authority after compatibility writes',api('state')['authority']=='sqlite')
  for theme in('light','dark'):
   page.evaluate('(theme)=>PqmThemeUI.apply(theme)',theme);page.screenshot(path=str(output/('compatibility-'+theme+'.png')))
  (output/'ROLLBACK-ROW-CONSERVATION.json').write_text(json.dumps({'tables':{k:{'before':len(v),'after':len(snapshot()[k])}for k,v in before.items()},'cases':cases},indent=2)+'\n',encoding='utf-8')

@@ -49,7 +49,7 @@ def install(lane,root):
    result=old_validate(root)
    from final_preconditions import require
    require(root,S.current(root),os.environ['R2_EXECUTION_SHA'])
-   result.update(coverage='V334_ALL_MANDATORY_CURRENT_GATE_NO_OLD_PASS_IMPORTED',lane=lane,currentSourceFiles=1516)
+   result.update(coverage='V334_ALL_MANDATORY_CURRENT_GATE_NO_OLD_PASS_IMPORTED',lane=lane,currentSourceFiles=1517)
    return result
   S.verify_preflight_boundary(root);S.owned(root);driver=S.driver(root)
   for name in ['prepare','retention',*phases]:

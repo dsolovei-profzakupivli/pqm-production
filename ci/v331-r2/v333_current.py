@@ -31,7 +31,7 @@ def verify(out,owner):
   for group,rule in spec['groups'].items():
    root=out/'changed'/(mode+'-'+group);entry=load(root/'CURRENT-ENTRY.json');end=load(root/'CURRENT-EXIT.json');process=load(root/'PROCESS.json');launch=load(root/'LAUNCH-CONTEXT.json');child=load(root/'CHILD-ENTRY.json');binding=load(root/'SOURCE-BINDING.json');transport=load(root/'CLEANUP.json')
    assert entry['owner']==end['owner']==process['owner']==launch['owner']==child['owner']==binding['owner']==owner,'CURRENT_CHILD_OWNER'
-   proof=cfg['frozenSource']|{'files':1516,'identitySHA256':cfg['sourceIdentitySHA256']};assert entry['source']==end['sourceBefore']==end['sourceAfter']==binding['source']==proof and binding['trees']==cfg['frozenSource'],'CURRENT_CHILD_SOURCE'
+   proof=cfg['frozenSource']|{'files':1517,'identitySHA256':cfg['sourceIdentitySHA256']};assert entry['source']==end['sourceBefore']==end['sourceAfter']==binding['source']==proof and binding['trees']==cfg['frozenSource'],'CURRENT_CHILD_SOURCE'
    pid=process['pid'];assert type(pid)is int and pid>0 and pid==entry['PID']==end['PID']==binding['PID']==child['pid']and entry['UID']==binding['UID']==10001,'CURRENT_CHILD_PID_UID'
    assert entry['mode']==end['mode']==binding['mode']==mode and entry['group']==end['group']==binding['group']==group and binding['startupT0Rows']==0,'CURRENT_CHILD_CASE'
    nonce=entry['nonce'];assert len(nonce)==64 and nonce==end['nonce']==binding['nonce']and hashlib.sha256(nonce.encode()).hexdigest()==process['nonceSHA256'],'CURRENT_CHILD_NONCE'

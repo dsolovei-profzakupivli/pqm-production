@@ -6,17 +6,18 @@ import r2_runtime as R
 from v334_reg08_common import H,load,sha,module
 def child(kind,out):
  m=module('reg08_actual_storage',R.C/'validation/test_reg0814_store.py');cases=[]
- if kind=='storage26':
+ if kind in ('storage23','initialization15'):
   class Result(unittest.TextTestResult):
    def addSuccess(self,test):
     super().addSuccess(test);cases.append({'id':test.id().split('.',1)[1],'status':'PASS'})
-  suite=unittest.defaultTestLoader.loadTestsFromTestCase(m.StoreContract)
+  test_class=m.StoreContract if kind=='storage23'else module('reg08_initializer',R.C/'validation/test_reg0814_initialization.py').Initialization
+  suite=unittest.defaultTestLoader.loadTestsFromTestCase(test_class)
   result=unittest.TextTestRunner(verbosity=2,resultclass=Result).run(suite)
-  assert result.wasSuccessful() and result.testsRun==26 and not result.skipped,'REG08_ACTUAL_STORAGE_SUITE'
+  assert result.wasSuccessful() and result.testsRun==(23 if kind=='storage23'else 15) and not result.skipped,'REG08_ACTUAL_STORAGE_SUITE'
   expected=next(r for r in load(H/'reg0814/inventory.json')if r['group']==kind)
   assert Counter(x['id']for x in cases)==Counter(expected['referenceOrderedIDs'])
  else:
-  c=m.StoreContract();c.setUp();c.import_source()
+  c=m.StoreContract();c.setUp();c.initialize_fixture()
   try:
    payload={'match_text':'OWN CONCURRENT PREFIX','forms':{k:'OWN '+k for k in m.ds.CASES},'entity_types':['other'],'name_kinds':['full'],'active':False,'expected_revision':0}
    ids=[c.store.save_rule({**payload,'request_id':'own-draft-'+str(i)},actor='own-admin')['rule_id']for i in range(2)]
@@ -31,7 +32,7 @@ def child(kind,out):
    for t in threads:t.join(10)
    assert sorted(outcomes)==['conflict','saved'] and all(not t.is_alive()for t in threads)
    cases.append({'id':'simultaneous activation one winner one conflict','status':'PASS'})
-   assert sum(r['active']for r in c.store.list_rules()['rules'])==1
+   assert sum(r['active']for r in c.store.list_rules()['rules']if r['match_text']=='OWN CONCURRENT PREFIX')==1
    cases.append({'id':'only one overlapping rule active','status':'PASS'})
   finally:c.tearDown()
  R.save(out,{'status':'PASS','mode':'synthetic-shared','group':kind,'cases':cases,'pid':os.getpid(),'source':R.source(),'owner':R.load('/work/OWNER.json'),'executionSHA256':sha(H/'execution-manifest.json')})
@@ -39,10 +40,10 @@ def run(out):
  # Existing bounded private HOME/TMP and unchanged R.command exit/log capture.
  from v334_reg0814 import private
  rows=[]
- for kind in ('storage26','simultaneous-activation'):
+ for kind in ('storage23','initialization15','simultaneous-activation'):
   folder=out/kind;env=private(folder)
   R.command([H/'v334_reg08_native.py','--child',kind,folder/'RESULT.json'],folder/'launch',180,env=env)
-  result=load(folder/'RESULT.json');assert result['status']=='PASS' and len(result['cases'])==(26 if kind=='storage26'else 2)
+  result=load(folder/'RESULT.json');assert result['status']=='PASS' and len(result['cases'])==(23 if kind=='storage23'else 15 if kind=='initialization15'else 2)
   rows.append({'group':kind,'mode':'synthetic-shared','path':kind+'/RESULT.json','sha256':sha(folder/'RESULT.json'),'actualCount':len(result['cases'])})
  return rows
 if __name__=='__main__':
