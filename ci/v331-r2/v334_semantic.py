@@ -68,6 +68,10 @@ def verify(folder,owner,execution,source):
     if row['group']=='browser59':
      observation=load(p.parent/'WHEEL-PASSIVE-OBSERVATIONS.json')
      assert observation['scope']=='PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES'and observation['owner']==owner and observation['source']==source and observation['observerPID']==roles['observer']['pid']and observation['fixturePID']==ready['PID']and observation['mode']==row['mode']and observation['group']==row['group']and observation['observerScriptSHA256']==sha(H/'reg0814/wheel_observer.js'),'REG08_WHEEL_PASSIVE_BINDING'
+     checkpoint=load(p.parent/'WHEEL-CHECKPOINTS.json')
+     assert checkpoint['owner']==owner and checkpoint['source']==source and checkpoint['mode']==row['mode']and checkpoint['group']==row['group']and checkpoint['observerPID']==roles['observer']['pid']and checkpoint['fixturePID']==ready['PID']and checkpoint['collectorSHA256']==sha(H/'wheel_checkpoint.py')and checkpoint['originalSHA256']=='d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc','REG08_EXACT_ORIGINAL_CHECKPOINT_BINDING'
+     from wheel_checkpoint import verify_packet
+     verify_packet(checkpoint['packet'],expected_count=2,require_pass=True,require_sync=True)
     if row['group']=='rule-ui11':assert load(p.parent/'OWN-CONTROLS.json')==cases
     if row['group']=='REG14-12':assert load(p.parent/'REG14-CONTROLS.json')==cases
     if row['group']=='compatibility11':

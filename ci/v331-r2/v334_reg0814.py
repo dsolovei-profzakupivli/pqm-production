@@ -3,6 +3,7 @@ from pathlib import Path
 from contextlib import contextmanager,closing
 import argparse,json,os,queue,secrets,signal,sqlite3,subprocess,sys,threading,time,traceback,types,urllib.parse
 import r2_runtime as R
+from wheel_checkpoint import Checkpoints,original_run_values
 from v334_reg08_common import H,load,sha,module,kernel,verify_roles,verify_cases,channel
 def private(base):
  base.mkdir(parents=True,exist_ok=False)
@@ -66,7 +67,7 @@ def browser_deadline():
  finally:signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,prior)
 def browser_group(fixture,group,out):
  from playwright.sync_api import sync_playwright
- errors=[]
+ errors=[];wheel_record=None
  with sync_playwright()as pw:
   browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-proxy-server','--disable-background-networking'])
   try:
@@ -80,7 +81,8 @@ def browser_group(fixture,group,out):
    page.goto(url,wait_until='domcontentloaded');page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'",timeout=45000)
    route={'browser59':R.C/'validation/reg0814_browser.py','rule-ui11':H/'reg0814/browser_controls.py','REG14-12':H/'reg0814/reg14_controls.py','compatibility11':H/'reg0814/compatibility_controls.py'}
    control=module('reg08_browser_control',route[group])
-   if group=='browser59':cases=control.run(page,url,out)
+   if group=='browser59':
+    with Checkpoints(control,page)as wheel_record:cases=control.run(wheel_record.page,url,out)
    elif group=='compatibility11':
     class Switch(dict):
      def __setitem__(self,k,v):
@@ -89,7 +91,9 @@ def browser_group(fixture,group,out):
    else:cases=control.run(page,url,out,fixture.proxy())
    assert not errors,errors
    if group=='browser59':
-    R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
+    observations=page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')
+    R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':observations})
+    R.save(out/'WHEEL-CHECKPOINTS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'mode':fixture.mode,'group':group,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'collectorSHA256':sha(H/'wheel_checkpoint.py'),'originalSHA256':'d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc','packet':wheel_record.packet(observations)})
    R.save(out/'BROWSER.json',{'version':browser.version,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'source':R.CFG['frozenSource']})
    return cases
   except BaseException:
@@ -102,14 +106,13 @@ def browser_group(fixture,group,out):
     tb=tb.tb_next
    R.save(out/'BROWSER-PRIMARY-FAILURE.json',{'traceback':traceback.format_exc(),'actualPartialAssertions':partial,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group})
    if group=='browser59':
-    values={};tb=sys.exc_info()[2]
-    while tb:
-     if 'control'in locals()and tb.tb_frame.f_code.co_filename==str(control.__file__):
-      frame=tb.tb_frame.f_locals
-      values={k:frame[k]for k in('before','after','center','theme')if k in frame}
-     tb=tb.tb_next
+    values=original_run_values(sys.exc_info()[2],control.run)if 'control'in locals()else{}
     R.save(out/'WHEEL-ORIGINAL-FAILURE-OPERANDS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'originalFailureUnchanged':True,'values':values,'observerPID':os.getpid(),'fixturePID':fixture.p.pid})
-    try:R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
+    try:
+     observations=page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')
+     R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':observations})
+     if wheel_record is not None:
+      R.save(out/'WHEEL-CHECKPOINTS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'mode':fixture.mode,'group':group,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'collectorSHA256':sha(H/'wheel_checkpoint.py'),'originalSHA256':'d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc','packet':wheel_record.packet(observations)})
     except BaseException:R.save(out/'WHEEL-OBSERVATION-COLLECTION-ERROR.json',{'secondaryTraceback':traceback.format_exc(),'originalFailurePreserved':True})
 
    try:page.screenshot(path=str(out/'PRIMARY-FAILURE.png'))

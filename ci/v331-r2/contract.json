@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v334-empty-sqlite-linux",
-  "futureCIParent": "670d253c93f7f028b518abe05f627048030a700b",
+  "futureCIParent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
+  "branch": "codex/v334-wheel-synchronized-full-gate-20261231",
   "frozenSource": {
     "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1495,7 +1495,7 @@
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     },
-    "mapSHA256": "061d55cb669e5fd7c00ba50353eebd8efcd6226e39104a3eb0a83ed311aaaa1f",
+    "mapSHA256": "7294c005d4f5699c46642c8118c2ee451c4f2a84a409ecef6612fa026f63719d",
     "slots": [
       "production|r1_browser|dependent:edr-type-action-inline",
       "sandbox|r1_browser|dependent:edr-type-action-inline"
@@ -1562,7 +1562,7 @@
     "fixtureInput": "205own application_fields.protocol_remarks, deterministic long text",
     "otherAssertionsChanged": false,
     "ownerApproved": true,
-    "mapSHA256": "1a490754d48d63352a8511424573db776aa96b2ee185fd31274cca278e2c7444"
+    "mapSHA256": "ea0a9bfb8ed4270d09b2c7237d0b5ebb652d8d6ebdf51ade55d37edebd6f14e7"
   },
   "approvedREG091012Lane": {
     "specSHA256": "a268cf13a28d1b2c44c5b423f7d8c2227fbca3eacd78affdefc689275e7391de",
@@ -1617,8 +1617,8 @@
     "priorCurrent495NotFresh": true
   },
   "v334": {
-    "parent": "670d253c93f7f028b518abe05f627048030a700b",
-    "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
+    "parent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
+    "branch": "codex/v334-wheel-synchronized-full-gate-20261231",
     "sourceStages": 4,
     "lanes": {
       "release-current": [
@@ -1734,5 +1734,26 @@
       "v332_union.applicability"
     ],
     "legacyMetadataMeaning": "Original R2/C1/completion provenance and pins retained, not admission of V33.4 current outcomes"
+  },
+  "approvedWheelSynchronization": {
+    "version": "V334_CURRENT_WHEEL_SYNC_1",
+    "ownerDecision": "Current direct GO for local execution-only synchronization correction after CI53008546626 original failure",
+    "source": {
+      "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+      "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+      "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+    },
+    "scope": "existing Production/Sandbox browser59 light/dark wheel slots only; no new outcomes",
+    "originalTestSHA256": "d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc",
+    "existingTimeoutMS": 15000,
+    "normativeConjuncts": [
+      "after.body > before.body",
+      "after.outer == 0",
+      "after.background == before.background"
+    ],
+    "originalWaitExpression": "document.querySelector('dialog.reg08-dialog .reg08-scroll').scrollTop>0",
+    "collector": "wheel_checkpoint.py",
+    "observer": "reg0814/wheel_observer.js",
+    "historicalFailuresReclassified": false
   }
 }

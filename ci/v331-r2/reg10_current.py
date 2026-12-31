@@ -1,7 +1,7 @@
 """Four exact applications text slots: full participant + real remarks disclosure."""
 from pathlib import Path
 import ast,copy,json,os,sys
-SOURCE={'productTree':'d0ec794befa969be565a75c688b1cd6ca1e53b95','validationTree':'52c28d449c3722c5137957ab58431f1f71b401c5','compositeTree':'a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f'}
+SOURCE={'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'}
 LONG_NAME='ДОВГЕ БАГАТОРЯДКОВЕ НАЙМЕНУВАННЯ ПОСТАЧАЛЬНИКА ДЛЯ ПЕРЕВІРКИ КОМПОНУВАННЯ '*5
 LONG_REMARKS=('Власне довге зауваження; його згортання має зберегтися. '*14).strip()
 REMARKS='tbody [data-column-key="protocolRemarks"] .pqm-expand-toggle:visible'

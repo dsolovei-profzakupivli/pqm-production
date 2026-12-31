@@ -318,8 +318,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 81614,
-      "sha256": "32ebbf27106b043a20e297cffff96c927e2c21c16891379017fb53b83720eca9"
+      "bytes": 82646,
+      "sha256": "e1ba3054c0964d88b4ef5c00674ae78a9a972eca96f13b2f0e0a9e01856a1d27"
     },
     {
       "path": "f03-policy.json",
@@ -618,13 +618,13 @@
     },
     {
       "path": "reg02-current-requirements.json",
-      "bytes": 721,
-      "sha256": "061d55cb669e5fd7c00ba50353eebd8efcd6226e39104a3eb0a83ed311aaaa1f"
+      "bytes": 705,
+      "sha256": "7294c005d4f5699c46642c8118c2ee451c4f2a84a409ecef6612fa026f63719d"
     },
     {
       "path": "reg02_current.py",
-      "bytes": 9088,
-      "sha256": "bae6d3b87c6cd64840eb017c1901a89a1fa7bcf70317517fb30fbe4260395ab2"
+      "bytes": 9093,
+      "sha256": "40472abfdf61b02f7958b79b85d3f6ff939869895f80d4f319b04e0f0caf1b0b"
     },
     {
       "path": "reg0814/browser_controls.py",
@@ -703,18 +703,18 @@
     },
     {
       "path": "reg0814/wheel_observer.js",
-      "bytes": 5407,
-      "sha256": "60c858da0372e96633563da351ba0304b669bfa72dbbcb31709ff9f26cb344f3"
+      "bytes": 11556,
+      "sha256": "b28bb82c871cc41f255d1c5ae9bd2bc11f4273fe30ceacd94246c6eac490e2b2"
     },
     {
       "path": "reg10-current-requirements.json",
       "bytes": 975,
-      "sha256": "1a490754d48d63352a8511424573db776aa96b2ee185fd31274cca278e2c7444"
+      "sha256": "ea0a9bfb8ed4270d09b2c7237d0b5ebb652d8d6ebdf51ade55d37edebd6f14e7"
     },
     {
       "path": "reg10_current.py",
-      "bytes": 7484,
-      "sha256": "537c0249ebd93f78c247cdb3d7e22b5bc8d0539021e832793c6f19efd851445f"
+      "bytes": 7489,
+      "sha256": "73d5ff502e26a85b43be79171d9598171ab28bfd67e7030ed046a71f287ce3fb"
     },
     {
       "path": "resource-browser-policy.json",
@@ -858,8 +858,8 @@
     },
     {
       "path": "v334_reg0814.py",
-      "bytes": 12176,
-      "sha256": "e61b323ecb1190093e0e1f203841956dec8b5f6cde10b10ff64ca37eab628f99"
+      "bytes": 12961,
+      "sha256": "6cfeff14ed4e12edce5d576fc67f9ab9b6de1253bfb01678db551490a99f1b65"
     },
     {
       "path": "v334_reg08_common.py",
@@ -883,13 +883,18 @@
     },
     {
       "path": "v334_semantic.py",
-      "bytes": 8449,
-      "sha256": "20b396c2039b99cc039d8003c9017b1bfc38024cb2b1e3393360be075cfaa59c"
+      "bytes": 9094,
+      "sha256": "c9ac0d066cae673588dc726d2eb882b5706e6217226d0c15a3c5456adc2e7735"
     },
     {
       "path": "v334_union.py",
       "bytes": 4686,
       "sha256": "8d2247ba467feed76172335b27c0db61f3ce495e35adc7b4660e7fba285ddf56"
+    },
+    {
+      "path": "wheel_checkpoint.py",
+      "bytes": 16143,
+      "sha256": "276a15c581d96cbef5bec2a62185d11d7ee6f56b59740992985cc8613e4ffaa9"
     }
   ]
 }
