@@ -318,8 +318,8 @@
     },
     {
       "path": "contract.json",
-      "bytes": 81600,
-      "sha256": "e8a68ca2921c398fe8a27d4cab6efc8ceb3d79d62bd034248b86490e9dd922fb"
+      "bytes": 81596,
+      "sha256": "36313df2314cefc3ef0c11ab77a93e38a192a9cfba65edc379cf91817e4d04bc"
     },
     {
       "path": "f03-policy.json",

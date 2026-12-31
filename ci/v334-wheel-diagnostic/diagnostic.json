@@ -1,0 +1,104 @@
+{
+  "source": {
+    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+  },
+  "image": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+    "layers": 51
+  },
+  "browserProfile": {
+    "cpus": "2",
+    "memory": "4g",
+    "swap": "4g",
+    "tmpfs": "2g",
+    "shm": "1g"
+  },
+  "browserDeadlineSeconds": 360,
+  "originalTestSHA256": "d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc",
+  "viewport": {
+    "width": 1536,
+    "height": 790
+  },
+  "chromiumArguments": [
+    "--no-proxy-server",
+    "--disable-background-networking"
+  ],
+  "version": "V334_ONE_LINUX_WHEEL_DIAGNOSTIC_V1",
+  "branch": "codex/v334-wheel-linux-diagnostic-20261230",
+  "parent": "3a23922c5a9e8162122e4c817a237f10d68cb58a",
+  "executionSHA256": "248791c77defdd796687d97d598421a9ea81601edda1d524be9820bb06eb2773",
+  "runArgs": [
+    "/usr/local/bin/python3.12",
+    "-B",
+    "/diagnostic/run.py"
+  ],
+  "modes": [
+    "production"
+  ],
+  "themes": [
+    "light"
+  ],
+  "wheelOperations": 1,
+  "noProductChanges": true,
+  "noGateAcceptance": true,
+  "originalCIFailure": "52774785114/attempt1 FAILURE_UNCHANGED",
+  "priorVisibility": "NOT_VERIFIED_EXPLICIT_CURRENT_OWNER_TREATMENT_ONLY",
+  "requiredEvidence": [
+    "gate/RESULT.json",
+    "gate/CHECKPOINT.json",
+    "gate/DOM-OBSERVATIONS.json",
+    "gate/TRAJECTORY.json",
+    "gate/BROWSER-IDENTITY.json",
+    "gate/HOME.json",
+    "gate/KERNEL-PROCESSES.jsonl",
+    "gate/PROCESS-ROLE-SUMMARY.json",
+    "gate/CLEANUP.json",
+    "gate/NETWORK.json",
+    "gate/PAGE-ERRORS.json",
+    "gate/trace.zip",
+    "gate/AFTER-OPERATION.png",
+    "CGROUP.json",
+    "EXIT.json",
+    "INSPECT-AFTER.json",
+    "CONTEXT.json"
+  ],
+  "prefixExpectedIDs": [
+    "all31 managed rules in real page",
+    "all12 transferred rules have enabled editors",
+    "editable transferred7 fields 0",
+    "editable transferred phrase/scope/active 0",
+    "editable transferred7 fields 1",
+    "editable transferred phrase/scope/active 1",
+    "editable transferred7 fields 2",
+    "editable transferred phrase/scope/active 2",
+    "editable transferred7 fields 3",
+    "editable transferred phrase/scope/active 3",
+    "editable transferred7 fields 4",
+    "editable transferred phrase/scope/active 4",
+    "editable transferred7 fields 5",
+    "editable transferred phrase/scope/active 5",
+    "editable transferred7 fields 6",
+    "editable transferred phrase/scope/active 6",
+    "editable transferred7 fields 7",
+    "editable transferred phrase/scope/active 7",
+    "editable transferred7 fields 8",
+    "editable transferred phrase/scope/active 8",
+    "editable transferred7 fields 9",
+    "editable transferred phrase/scope/active 9",
+    "editable transferred7 fields 10",
+    "editable transferred phrase/scope/active 10",
+    "editable transferred7 fields 11",
+    "editable transferred phrase/scope/active 11",
+    "seven previewed forms light",
+    "paired source two columns light",
+    "default4 fields each light",
+    "generate never replaces user draft light",
+    "all14 optional forms visible light",
+    "actual wheel central-only light"
+  ]
+}

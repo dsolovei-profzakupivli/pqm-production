@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "path": "host.py",
+      "bytes": 11411,
+      "sha256": "3d5d4090fcdf738b0e054ceead93fe09c2a8ffbf11c6989cd9ecdb5da32582af"
+    },
+    {
+      "path": "run.py",
+      "bytes": 12845,
+      "sha256": "aa876cb9995eddffd2a54e63ca618b1630dc828f870898465a37d48f0ae8bbe2"
+    },
+    {
+      "path": "observer.js",
+      "bytes": 5407,
+      "sha256": "60c858da0372e96633563da351ba0304b669bfa72dbbcb31709ff9f26cb344f3"
+    },
+    {
+      "path": "diagnostic.json",
+      "bytes": 3618,
+      "sha256": "0d5ac408d181efa2bfa9c918650597d84e52d49e70adcd31c756b7afd4f285b2"
+    }
+  ],
+  "executionManifestSHA256": "248791c77defdd796687d97d598421a9ea81601edda1d524be9820bb06eb2773"
+}
