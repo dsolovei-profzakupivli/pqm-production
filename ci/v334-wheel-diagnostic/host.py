@@ -94,9 +94,12 @@ def export(root):
  save(delivery/'EXPORT-RECEIPT.json',{'owner':S.current(root),'archiveSHA256':S.sha(archive),'archiveBytes':archive.stat().st_size,'manifestSHA256':S.sha(e/'MANIFEST.json'),'semantic':ok})
  return ok
 def final(root):
- aid=os.environ['ARTIFACT_ID'];expected=os.environ['ARTIFACT_DIGEST'];repo=os.environ['GITHUB_REPOSITORY'];token=os.environ['GH_TOKEN']
+ aid=os.environ['ARTIFACT_ID'];expected=os.environ['ARTIFACT_DIGEST'];repo=os.environ['GITHUB_REPOSITORY']
  def get(path):
-  with urllib.request.urlopen(urllib.request.Request('https://api.github.com/repos/'+repo+path,headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'}),timeout=60)as r:return r.read()
+  import re
+  assert re.fullmatch(r'/actions/artifacts/[0-9]+(?:/zip)?',path),'CLOSED_ARTIFACT_GET_ROUTE'
+  # Reuse the accepted gh api transport from v334_remote.py/provider readback.
+  return subprocess.run(['gh','api','--method','GET','repos/'+repo+path],capture_output=True,check=True,timeout=120).stdout
  meta=json.loads(get('/actions/artifacts/'+aid));assert meta['workflow_run']['id']==int(os.environ['GITHUB_RUN_ID'])and not meta['expired']and meta['name']=='pqm-v334-wheel-diagnostic-'+os.environ['GITHUB_RUN_ID']+'-1'
  raw=get('/actions/artifacts/'+aid+'/zip');assert hashlib.sha256(raw).hexdigest()==expected and meta['digest']=='sha256:'+expected
  with zipfile.ZipFile(io.BytesIO(raw))as z:

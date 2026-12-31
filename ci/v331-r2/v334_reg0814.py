@@ -75,6 +75,7 @@ def browser_group(fixture,group,out):
    response=ctx.request.post(url+'/api/login',data={'username':'v330.admin','password':'LocalV330FixtureOnly!'});assert response.status==200
    # The actual Secure login receipt is explicitly attached only to loopback.
    cookie=response.headers['set-cookie'].split(';')[0];name,value=cookie.split('=',1);ctx.add_cookies([{'name':name,'value':value,'url':url}])
+   if group=='browser59':ctx.add_init_script(path=str(H/'reg0814/wheel_observer.js'))
    page=ctx.new_page();page.set_default_timeout(15000);page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(url,wait_until='domcontentloaded');page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'",timeout=45000)
    route={'browser59':R.C/'validation/reg0814_browser.py','rule-ui11':H/'reg0814/browser_controls.py','REG14-12':H/'reg0814/reg14_controls.py','compatibility11':H/'reg0814/compatibility_controls.py'}
@@ -87,6 +88,8 @@ def browser_group(fixture,group,out):
     cases=control.run(page,url,out,fixture.proxy(),Switch(active=False))
    else:cases=control.run(page,url,out,fixture.proxy())
    assert not errors,errors
+   if group=='browser59':
+    R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
    R.save(out/'BROWSER.json',{'version':browser.version,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'source':R.CFG['frozenSource']})
    return cases
   except BaseException:
@@ -98,6 +101,17 @@ def browser_group(fixture,group,out):
       if isinstance(values.get(name),list):partial=values[name]
     tb=tb.tb_next
    R.save(out/'BROWSER-PRIMARY-FAILURE.json',{'traceback':traceback.format_exc(),'actualPartialAssertions':partial,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group})
+   if group=='browser59':
+    values={};tb=sys.exc_info()[2]
+    while tb:
+     if 'control'in locals()and tb.tb_frame.f_code.co_filename==str(control.__file__):
+      frame=tb.tb_frame.f_locals
+      values={k:frame[k]for k in('before','after','center','theme')if k in frame}
+     tb=tb.tb_next
+    R.save(out/'WHEEL-ORIGINAL-FAILURE-OPERANDS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'originalFailureUnchanged':True,'values':values,'observerPID':os.getpid(),'fixturePID':fixture.p.pid})
+    try:R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
+    except BaseException:R.save(out/'WHEEL-OBSERVATION-COLLECTION-ERROR.json',{'secondaryTraceback':traceback.format_exc(),'originalFailurePreserved':True})
+
    try:page.screenshot(path=str(out/'PRIMARY-FAILURE.png'))
    except BaseException:pass
    raise

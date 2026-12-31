@@ -36,7 +36,13 @@ def verify(folder,owner,execution,source):
   if row['mode']=='synthetic-shared':
    assert d['mode']==row['mode']and d['group']==row['group']and type(d['pid'])is int and d['pid']>0,'REG08_NATIVE_GROUP_PROVENANCE'
    spec=next(r for r in load(H/'reg0814/inventory.json')if r['group']==row['group'])
-   assert Counter(r['id']for r in cases)==Counter(spec.get('referenceOrderedIDs',spec.get('caseIDs')))
+   if row['group']=='simultaneous-activation':
+    required=['simultaneous activation one winner one conflict','only one overlapping rule active']
+    assert spec['mode']=='synthetic-shared' and spec['group']=='simultaneous-activation' and type(spec['count'])is int and spec['count']==2 and spec['referenceOrderedIDs']==[] and spec['caseIDs']==required,'REG08_EXACT_SIMULTANEOUS_FAMILY'
+    assert row['actualCount']==2 and len(cases)==2 and Counter(r['id']for r in cases)==Counter(required),'REG08_EXACT_SIMULTANEOUS_IDS'
+   else:
+    assert row['group']in ('storage23','initialization15'),'REG08_EXACT_NATIVE_FAMILY'
+    assert Counter(r['id']for r in cases)==Counter(spec['referenceOrderedIDs'])
    process=load(p.parent/'launch/PROCESS.json');assert process['exitCode']==0 and process['source']==owner['source']
    assert process['argv']==['/execution/v334_reg08_native.py','--child',row['group'],str(Path('/evidence/gate')/row['group']/'RESULT.json')],'REG08_NATIVE_COMMAND'
   else:
@@ -59,6 +65,9 @@ def verify(folder,owner,execution,source):
    assert receipt==d['receipt'],'REG08_RECOMPUTED_RECEIPT'
    if row['group']in ('browser59','rule-ui11','REG14-12','compatibility11'):
     b=load(p.parent/'BROWSER.json');assert b['pageErrors']==[]and b['observerPID']==roles['observer']['pid']and b['fixturePID']==ready['PID'] and b['source']==owner['source'] and b['mode']==row['mode'] and b['group']==row['group']
+    if row['group']=='browser59':
+     observation=load(p.parent/'WHEEL-PASSIVE-OBSERVATIONS.json')
+     assert observation['scope']=='PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES'and observation['owner']==owner and observation['source']==source and observation['observerPID']==roles['observer']['pid']and observation['fixturePID']==ready['PID']and observation['mode']==row['mode']and observation['group']==row['group']and observation['observerScriptSHA256']==sha(H/'reg0814/wheel_observer.js'),'REG08_WHEEL_PASSIVE_BINDING'
     if row['group']=='rule-ui11':assert load(p.parent/'OWN-CONTROLS.json')==cases
     if row['group']=='REG14-12':assert load(p.parent/'REG14-CONTROLS.json')==cases
     if row['group']=='compatibility11':

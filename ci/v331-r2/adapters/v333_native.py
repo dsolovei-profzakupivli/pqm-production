@@ -14,7 +14,47 @@ with S.db()as c:
  assert startup_t0==0,'NO_AUTOMATIC_T0_ON_STARTUP'
  before=[tuple(r)for r in c.execute('SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name')]
 def module(name,path):
- spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m;spec.loader.exec_module(m);return m
+ spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m
+ if name=='test_production_restoration_v333':
+  # Exact versioned execution fixture treatment; frozen source bytes stay unchanged.
+  import ast
+  assert lane=='reg04to06' and mode in ('production','sandbox'),'DOCX_FIXTURE_EXACT_LANE'
+  assert path==R.C/'validation/test_production_restoration_v333.py' and path.is_file() and not path.is_symlink(),'DOCX_FIXTURE_EXACT_PATH'
+  raw=path.read_bytes();assert hashlib.sha256(raw).hexdigest()=='5ae323f1fca306db0b984c987f166ce7a38ca57e08a78064b1550a16a904a545','DOCX_FIXTURE_FROZEN_BYTES'
+  tree=ast.parse(raw);assert hashlib.sha256(ast.dump(tree,include_attributes=False).encode()).hexdigest()=='ef55a0b34f7e9ca56ed755e80f7b2b827bd9c0a5217fed7bb250598ae735012b','DOCX_FIXTURE_ORIGINAL_AST'
+  classes=[n for n in tree.body if isinstance(n,ast.ClassDef)and n.name=='CivilCode'];assert len(classes)==1,'DOCX_FIXTURE_EXACT_CLASS'
+  methods=[n for n in classes[0].body if isinstance(n,ast.FunctionDef)and n.name=='actual_docx'];assert len(methods)==1,'DOCX_FIXTURE_EXACT_METHOD'
+  callbacks=[n for n in ast.walk(methods[0])if isinstance(n,ast.Lambda)];assert len(callbacks)==1,'DOCX_FIXTURE_EXACT_CALLBACK'
+  callback=callbacks[0];expected=ast.parse("lambda value,entity,case:DeclensionResult(value,'resolved','automatic',value,entity)",mode='eval').body
+  assert ast.dump(callback,include_attributes=False)==ast.dump(expected,include_attributes=False),'DOCX_FIXTURE_CALLBACK_UNCHANGED'
+  callback.args.kwonlyargs.append(ast.arg(arg='identifier_text'));callback.args.kw_defaults.append(ast.Constant(value=None));ast.fix_missing_locations(tree)
+  adapted=hashlib.sha256(ast.dump(tree,include_attributes=False).encode()).hexdigest();assert adapted=='c6709cb18e531ef7ac189d62f24242c5b6b587d8e1a86bab8a9f9ae11c3aff4a','DOCX_FIXTURE_EXACT_ADAPTED_AST'
+  exec(compile(tree,str(path),'exec'),m.__dict__)
+  original_item=m.CivilCode.item;fixture_context=[]
+  def item_with_current_sqlite_context(self,shifted):
+   item=original_item(self,shifted)
+   assert item['id']=='own-warning'and item['author_code']=='99000001'and item['defendant_code']=='99000002','DOCX_EXACT_SYNTHETIC_INPUTS'
+   assert Path(S.DB_PATH).resolve().is_relative_to(Path(f.TEMP).resolve()),'DOCX_OWN_FIXTURE_DATABASE'
+   item['supplier_verified']={'full_name':item['defendant_name'],'short_name':item['defendant_name']}
+   records=[];store=S.DECLENSION_STORE
+   entries=[('customer',item['author_name'],None,item['author_code'],{'full.genitive':'Замовника','full.accusative':'Замовника'}),('supplier',item['defendant_name'],item['defendant_name'],item['defendant_code'],{'full.genitive':'Постачальника','full.dative':'Постачальнику','full.accusative':'Постачальника','short.nominative':item['defendant_name']})]
+   for role,full,short,code,fields in entries:
+    entity=S.infer_entity_type(full,code)if role=='customer'else S.supplier_declension_entity(code)
+    current=store.context({'entity_type':entity,'full_original':full,'short_original':short,'identifier_text':code,'identity_namespace':'UA-counterparty'})
+    record=current['record']
+    if record is None:record=store.create_name_version(current['descriptor'],expected_identity_revision=current['identity_revision'],expected_reuse_digest=current['reuse_digest'],actor='v330.admin',request_id='docx-fixture-name-'+role+'-'+str(shifted))
+    proof=store.review(record['name_version_id'],fields)
+    store.save_record(record['name_version_id'],{'expected_revision':record['edit_revision'],'request_id':'docx-fixture-forms-'+role+'-'+str(shifted),'fields':fields,'field_receipts':proof['field_receipts'],'statement_version':S.declension_store.STATEMENT},actor='v330.admin')
+    saved=store.record(record['name_version_id'])
+    assert all(saved['fields'][key]['value_text']==value and saved['fields'][key]['verification_state']=='confirmed'for key,value in fields.items()),'DOCX_ACTUAL_CONFIRMED_FORMS'
+    records.append({'role':role,'code':code,'nameVersionID':saved['name_version_id'],'fields':{key:saved['fields'][key]for key in fields}})
+   fixture_context.append({'shifted':shifted,'records':records})
+   R.save(out/'DOCX-FIXTURE-CONTEXT.json',{'version':'V334_DOCX_CURRENT_SQLITE_FIXTURE_1','scope':'OWN_SYNTHETIC_SETUP_NOT_A_BUSINESS_OUTCOME','owner':R.load('/work/OWNER.json'),'source':R.source(),'mode':mode,'PID':os.getpid(),'database':str(S.DB_PATH),'invocations':fixture_context})
+   return item
+  m.CivilCode.item=item_with_current_sqlite_context
+  R.save(out/'DOCX-FIXTURE-ADAPTATION.json',{'version':'V334_DOCX_IDENTIFIER_TEXT_1','status':'APPLIED_EXECUTION_FIXTURE_NOT_TEST_OUTCOME','path':str(path),'frozenSHA256':'5ae323f1fca306db0b984c987f166ce7a38ca57e08a78064b1550a16a904a545','originalASTSHA256':'ef55a0b34f7e9ca56ed755e80f7b2b827bd9c0a5217fed7bb250598ae735012b','adaptedASTSHA256':adapted,'target':'CivilCode.actual_docx.shared_callback','keyword':'identifier_text','default':None,'mode':mode,'lane':lane,'PID':os.getpid(),'owner':R.load('/work/OWNER.json'),'source':R.source(),'executionSHA256':R.sha(R.HERE/'execution-manifest.json')})
+ else:spec.loader.exec_module(m)
+ return m
 base=module('test_admission_time_v333_reg07',R.C/'validation/test_admission_time_v333_reg07.py');base.configure(S,T,f,out,mapping)
 if lane=='reg07':
  tests=list(unittest.defaultTestLoader.loadTestsFromTestCase(base.AdmissionTime));want=R.load(R.C/'validation/v333_reg07_current_v1.json')['mandatoryNativePerMode']

@@ -28,6 +28,18 @@ def verify_contracts(out,owner):
    origins=load(root/'MODULE-ORIGINS.json');assert origins and any(r['module']=='server'for r in origins)
    for row in origins:
     assert row['path'].startswith('/candidate/');n=row['path'][len('/candidate/'):];assert n in entries and row['sha256']==entries[n]['sha256'],'V333_MODULE_ORIGIN'
+   if lane=='reg04to06':
+    adaptation=load(root/'DOCX-FIXTURE-ADAPTATION.json')
+    assert adaptation=={'version':'V334_DOCX_IDENTIFIER_TEXT_1','status':'APPLIED_EXECUTION_FIXTURE_NOT_TEST_OUTCOME','path':'/candidate/validation/test_production_restoration_v333.py','frozenSHA256':'5ae323f1fca306db0b984c987f166ce7a38ca57e08a78064b1550a16a904a545','originalASTSHA256':'ef55a0b34f7e9ca56ed755e80f7b2b827bd9c0a5217fed7bb250598ae735012b','adaptedASTSHA256':'c6709cb18e531ef7ac189d62f24242c5b6b587d8e1a86bab8a9f9ae11c3aff4a','target':'CivilCode.actual_docx.shared_callback','keyword':'identifier_text','default':None,'mode':mode,'lane':lane,'PID':binding['PID'],'owner':owner,'source':binding['source'],'executionSHA256':sha(H/'execution-manifest.json')},'V334_DOCX_EXACT_FIXTURE_ADAPTATION'
+   if lane=='reg04to06':
+    context=load(root/'DOCX-FIXTURE-CONTEXT.json')
+    assert context['version']=='V334_DOCX_CURRENT_SQLITE_FIXTURE_1'and context['scope']=='OWN_SYNTHETIC_SETUP_NOT_A_BUSINESS_OUTCOME'and context['owner']==owner and context['source']==binding['source']and context['mode']==mode and context['PID']==binding['PID']and context['database']==binding['database'],'V334_DOCX_SQLITE_CONTEXT_BINDING'
+    assert len(context['invocations'])==2 and {x['shifted']for x in context['invocations']}=={True,False},'V334_DOCX_EXACT_TWO_INVOCATIONS'
+    for invocation in context['invocations']:
+     assert [r['role']for r in invocation['records']]==['customer','supplier']and[r['code']for r in invocation['records']]==['99000001','99000002'],'V334_DOCX_EXACT_SUBJECTS'
+     expected=[{'full.genitive':'Замовника','full.accusative':'Замовника'},{'full.genitive':'Постачальника','full.dative':'Постачальнику','full.accusative':'Постачальника','short.nominative':'Постачальник'}]
+     for record,fields in zip(invocation['records'],expected):
+      assert record['nameVersionID']and set(record['fields'])==set(fields)and all(record['fields'][k]['value_text']==v and record['fields'][k]['verification_state']=='confirmed'for k,v in fields.items()),'V334_DOCX_CONFIRMED_REQUIRED_FIELDS'
    if lane=='original6':
     subs=outcome['subtests'];assert Counter(r['params'].get('variant')for r in subs)==Counter(['missing','malformed','foreign'])and all(r['outcome']=='PASS'for r in subs)
     original_variants.extend(mode+':'+r['params']['variant']for r in subs)

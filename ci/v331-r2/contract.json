@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "operation": "v334-empty-sqlite-linux",
-  "futureCIParent": "3a23922c5a9e8162122e4c817a237f10d68cb58a",
+  "futureCIParent": "670d253c93f7f028b518abe05f627048030a700b",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v334-wheel-linux-diagnostic-20261230",
+  "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
   "frozenSource": {
     "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1617,8 +1617,8 @@
     "priorCurrent495NotFresh": true
   },
   "v334": {
-    "parent": "3a23922c5a9e8162122e4c817a237f10d68cb58a",
-    "branch": "codex/v334-wheel-linux-diagnostic-20261230",
+    "parent": "670d253c93f7f028b518abe05f627048030a700b",
+    "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
     "sourceStages": 4,
     "lanes": {
       "release-current": [
