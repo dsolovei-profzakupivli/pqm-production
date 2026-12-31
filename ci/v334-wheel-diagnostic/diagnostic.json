@@ -28,14 +28,14 @@
     "--no-proxy-server",
     "--disable-background-networking"
   ],
-  "version": "V334_ONE_LINUX_WHEEL_DIAGNOSTIC_V1",
-  "branch": "codex/v334-wheel-linux-diagnostic-20261230",
-  "parent": "3a23922c5a9e8162122e4c817a237f10d68cb58a",
-  "executionSHA256": "248791c77defdd796687d97d598421a9ea81601edda1d524be9820bb06eb2773",
+  "version": "V334_EXACT_LINUX_CAUSAL_CHECKPOINT_1",
+  "branch": "codex/v334-wheel-causal-checkpoint-20261231",
+  "parent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
+  "executionSHA256": "f6b1e7656bec5c8e8954b123f625ab05de45700611eb055eca7101afc8149d4e",
   "runArgs": [
     "/usr/local/bin/python3.12",
     "-B",
-    "/diagnostic/run.py"
+    "/execution/adapters/v334_home.py"
   ],
   "modes": [
     "production"
@@ -49,23 +49,22 @@
   "originalCIFailure": "52774785114/attempt1 FAILURE_UNCHANGED",
   "priorVisibility": "NOT_VERIFIED_EXPLICIT_CURRENT_OWNER_TREATMENT_ONLY",
   "requiredEvidence": [
-    "gate/RESULT.json",
-    "gate/CHECKPOINT.json",
-    "gate/DOM-OBSERVATIONS.json",
-    "gate/TRAJECTORY.json",
-    "gate/BROWSER-IDENTITY.json",
-    "gate/HOME.json",
-    "gate/KERNEL-PROCESSES.jsonl",
-    "gate/PROCESS-ROLE-SUMMARY.json",
-    "gate/CLEANUP.json",
-    "gate/NETWORK.json",
-    "gate/PAGE-ERRORS.json",
-    "gate/trace.zip",
-    "gate/AFTER-OPERATION.png",
+    "gate/CAUSAL-RESULT.json",
+    "gate/EXIT.json",
+    "gate/SOURCE-PRE.json",
+    "gate/SOURCE-POST.json",
+    "gate/production-browser59/CAUSAL-CAPTURE.json",
+    "gate/production-browser59/AFTER-ORIGINAL-CHECKPOINT.png",
+    "gate/production-browser59/BROWSER.json",
     "CGROUP.json",
     "EXIT.json",
     "INSPECT-AFTER.json",
-    "CONTEXT.json"
+    "CONTEXT.json",
+    "HOME-RUNTIME.json",
+    "TRANSPORT-RESULT.json",
+    "HOME-PROCESSES.jsonl",
+    "SOURCE-BEFORE.json",
+    "SOURCE-AFTER.json"
   ],
   "prefixExpectedIDs": [
     "all31 managed rules in real page",
@@ -100,5 +99,34 @@
     "generate never replaces user draft light",
     "all14 optional forms visible light",
     "actual wheel central-only light"
+  ],
+  "scopeSHA256": "315a597eb802a704d890aa27ac4da98465147215aa4d0a4fd7bfdf142358f4eb",
+  "phaseDeadlineSeconds": 1800,
+  "prefix": [
+    [
+      "storage23",
+      "synthetic-shared",
+      23
+    ],
+    [
+      "initialization15",
+      "synthetic-shared",
+      15
+    ],
+    [
+      "simultaneous-activation",
+      "synthetic-shared",
+      2
+    ],
+    [
+      "http485",
+      "production",
+      485
+    ],
+    [
+      "http-negative18",
+      "production",
+      18
+    ]
   ]
 }

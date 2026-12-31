@@ -1,9 +1,9 @@
 {
-  "name": "PQM V33.4 consolidated service fixes full Linux Gate",
+  "name": "PQM V33.4 exact Linux causal checkpoint",
   "on": {
     "push": {
       "branches": [
-        "codex/v334-consolidated-service-fixes-gate-20261231"
+        "codex/v334-wheel-causal-checkpoint-20261231"
       ]
     }
   },
@@ -11,13 +11,13 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v334-consolidated-service-fixes",
+    "group": "pqm-v334-wheel-causal-checkpoint",
     "cancel-in-progress": false
   },
   "jobs": {
-    "release-current": {
+    "wheel-linux-diagnostic": {
       "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 300,
+      "timeout-minutes": 90,
       "permissions": {
         "contents": "read",
         "actions": "read",
@@ -26,10 +26,9 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ github.sha }}",
         "EXPECTED_CI_TREE": "",
-        "R2_EXECUTION_SHA": "59ba8310312ea015c8536fb0c704c3aa71bcea16158586d2265dca1a8b9e6a70",
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PQM_EXECUTION_LANE": "release-current",
-        "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux"
+        "R2_EXECUTION_SHA": "f6b1e7656bec5c8e8954b123f625ab05de45700611eb055eca7101afc8149d4e",
+        "DIAGNOSTIC_SHA": "eb3fec8f745fab62324f7d41816cb02e22bc2a28a594d0a97b419868d638f4a0",
+        "PYTHONDONTWRITEBYTECODE": "1"
       },
       "defaults": {
         "run": {
@@ -38,392 +37,94 @@
       },
       "steps": [
         {
-          "name": "Create owned evidence root before checkout",
-          "id": "bootstrap",
+          "name": "Owned bootstrap",
           "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'},'lane':'release-current'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-consolidated-service-fixes-gate-20261231'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\npython3 - <<'PY'\nimport json,os,pathlib\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-wheel-causal-checkpoint-20261231'\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':'','image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'}}\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root').mkdir();(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes());(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nPY\n",
           "env": {
-            "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
-            "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux",
+            "RUN_ROOT": "${{ runner.temp }}/pqm-v334-wheel-causal-${{ github.run_id }}-${{ github.run_attempt }}",
             "CREATED": "${{ github.event.created }}"
           }
         },
         {
-          "name": "Checkout exact V33.4 isolated execution child",
+          "name": "Checkout exact diagnostic child",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-          "with": {
-            "ref": "${{ github.sha }}",
-            "fetch-depth": 4,
-            "filter": "blob:none",
-            "sparse-checkout": "ci/v331-r2\nci/v332-r5-native-background-diagnostic",
-            "persist-credentials": false
-          },
-          "timeout-minutes": 4
-        },
-        {
-          "name": "Bind exact current child, sole parent and tree",
-          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'670d253c93f7f028b518abe05f627048030a700b']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
-          "timeout-minutes": 1
-        },
-        {
-          "name": "Fresh Linux and Docker platform preflight",
-          "id": "platform_preflight",
-          "timeout-minutes": 2,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" platform-preflight --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "prepare exact four-stage1517 source",
-          "id": "prepare",
-          "timeout-minutes": 15,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" prepare --root \"$RUN_ROOT\"",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
-        },
-        {
-          "name": "verify-image",
-          "id": "verify_image",
-          "timeout-minutes": 10,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" verify-image --root \"$RUN_ROOT\"",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
-        },
-        {
-          "name": "retention",
-          "id": "retention",
-          "timeout-minutes": 6,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" retention --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "compatibility",
-          "id": "compatibility",
           "timeout-minutes": 4,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" compatibility --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "path-guards",
-          "id": "path_guards",
-          "timeout-minutes": 6,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" path-guards --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "startup",
-          "id": "startup",
-          "timeout-minutes": 5,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" startup --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "v333-background",
-          "id": "v333_background",
-          "timeout-minutes": 14,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" v333-background --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "methods",
-          "id": "methods",
-          "timeout-minutes": 20,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" methods --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "akvatinta",
-          "id": "akvatinta",
-          "timeout-minutes": 5,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" akvatinta --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "interruption",
-          "id": "interruption",
-          "timeout-minutes": 12,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" interruption --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Bind existing fresh methods234 and background, without replay",
-          "id": "bind_preconditions",
-          "timeout-minutes": 1,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" bind-preconditions --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Blocking full provider readback and exact closed-component eligibility",
-          "id": "import_prior",
-          "timeout-minutes": 10,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" import-prior --root \"$RUN_ROOT\"",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
-        },
-        {
-          "name": "v333-contracts",
-          "id": "v333_contracts",
-          "timeout-minutes": 26,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" v333-contracts --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "browser",
-          "id": "browser",
-          "timeout-minutes": 31,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" browser --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "browser-extra",
-          "id": "browser_extra",
-          "timeout-minutes": 8,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" browser-extra --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "browser-parent",
-          "id": "browser_parent",
-          "timeout-minutes": 8,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" browser-parent --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "resource-flow",
-          "id": "resource_flow",
-          "timeout-minutes": 35,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" resource-flow --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "resource-category",
-          "id": "resource_category",
-          "timeout-minutes": 11,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" resource-category --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "resource-browser",
-          "id": "resource_browser",
-          "timeout-minutes": 13,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" resource-browser --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "postidentity",
-          "id": "postidentity",
-          "timeout-minutes": 3,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" postidentity --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Always collect current inspect/log/OOM and owned cleanup",
-          "id": "collect",
-          "timeout-minutes": 8,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" collect --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Always seal native evidence and original export receipt",
-          "id": "export",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "run": "set -euo pipefail\nstatus=0\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" export --root \"$RUN_ROOT\" || status=$?\nif [[ ! -d \"$RUN_ROOT/upload\" ]]; then\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" RUN_ROOT=\"$RUN_ROOT\" UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" /usr/bin/python3.12 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence';u=r/'upload';u.mkdir(exist_ok=True)\n(e/'EARLY-EXECUTION-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'Execution helper/import/root unavailable; bootstrap and primary diagnostics retained'}))\nfiles=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in e.rglob('*')if p.is_file()and p.name not in ('MANIFEST.json','SEAL.sha256')]\n(e/'MANIFEST.json').write_text(json.dumps({'files':files}))\nseal=hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest();(e/'SEAL.sha256').write_text(seal+'  MANIFEST.json\\n')\nwith tarfile.open(u/'evidence.tar.gz','w:gz')as t:t.add(e,arcname='evidence')\nsha=hashlib.sha256((u/'evidence.tar.gz').read_bytes()).hexdigest();(u/'evidence.tar.gz.sha256').write_text(sha+'  evidence.tar.gz\\n');receipt={'status':'FAIL','archiveSHA256':sha,'manifestSHA256':seal,'members':len(files)}\n(r/'export-receipt.json').write_text(json.dumps(receipt));(u/'export-receipt.json').write_text(json.dumps(receipt))\nfor p in [u,*u.iterdir()]:os.chown(p,int(os.environ['UPLOAD_UID']),int(os.environ['UPLOAD_GID']))\nPY\n  status=1\nfi\nexit \"$status\""
-        },
-        {
-          "name": "Always upload one canonical three-member evidence artifact",
-          "id": "upload",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
-          "with": {
-            "name": "pqm-v334-release-current-${{ github.run_id }}-${{ github.run_attempt }}",
-            "path": "${{ env.RUN_ROOT }}/upload/*",
-            "if-no-files-found": "error",
-            "retention-days": 90,
-            "compression-level": 0
-          }
-        },
-        {
-          "name": "Fresh post-upload final; every mandatory phase and original receipt",
-          "id": "final",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
-            "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
-            "COLLECT_OUTCOME": "${{ steps.collect.outcome }}",
-            "SEAL_OUTCOME": "${{ steps.export.outcome }}",
-            "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}"
-          },
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" COLLECT_OUTCOME=\"$COLLECT_OUTCOME\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" final --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Independent full provider artifact and complete semantic readback",
-          "id": "remote_readback",
-          "timeout-minutes": 8,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
-            "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
-            "COLLECT_OUTCOME": "${{ steps.collect.outcome }}",
-            "SEAL_OUTCOME": "${{ steps.export.outcome }}",
-            "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
-            "FINAL_OUTCOME": "${{ steps.final.outcome }}"
-          },
-          "run": "set -euo pipefail\nsudo -n env FINAL_OUTCOME=\"$FINAL_OUTCOME\" PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" COLLECT_OUTCOME=\"$COLLECT_OUTCOME\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_remote.py\" \"$RUN_ROOT\""
-        }
-      ],
-      "name": "V33.4 release-current"
-    },
-    "reg0814": {
-      "runs-on": "ubuntu-24.04",
-      "timeout-minutes": 300,
-      "permissions": {
-        "contents": "read",
-        "actions": "read",
-        "packages": "read"
-      },
-      "env": {
-        "EXPECTED_CI_SHA": "${{ github.sha }}",
-        "EXPECTED_CI_TREE": "",
-        "R2_EXECUTION_SHA": "59ba8310312ea015c8536fb0c704c3aa71bcea16158586d2265dca1a8b9e6a70",
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PQM_EXECUTION_LANE": "reg0814",
-        "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux"
-      },
-      "defaults": {
-        "run": {
-          "shell": "bash"
-        }
-      },
-      "steps": [
-        {
-          "name": "Create owned evidence root before checkout",
-          "id": "bootstrap",
-          "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'},'lane':'reg0814'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-consolidated-service-fixes-gate-20261231'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
-          "env": {
-            "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
-            "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux",
-            "CREATED": "${{ github.event.created }}"
-          }
-        },
-        {
-          "name": "Checkout exact V33.4 isolated execution child",
-          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "ref": "${{ github.sha }}",
-            "fetch-depth": 4,
+            "fetch-depth": 2,
             "filter": "blob:none",
-            "sparse-checkout": "ci/v331-r2\nci/v332-r5-native-background-diagnostic",
+            "sparse-checkout": "ci/v331-r2\nci/v332-r5-native-background-diagnostic\nci/v334-wheel-diagnostic",
             "persist-credentials": false
-          },
-          "timeout-minutes": 4
+          }
         },
         {
-          "name": "Bind exact current child, sole parent and tree",
-          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'670d253c93f7f028b518abe05f627048030a700b']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
-          "timeout-minutes": 1
+          "name": "Bind exact head parent tree owner",
+          "timeout-minutes": 1,
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip();parents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA'] and parents==[head,'f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6']\ncfg=json.loads(pathlib.Path('ci/v331-r2/contract.json').read_bytes());assert cfg['frozenSource']==d['source'] and cfg['futureCIParent']==parents[1] and cfg['branch']==os.environ['GITHUB_REF_NAME']\nbpath=r/'evidence/BOOTSTRAP.json';raw=bpath.read_bytes();b=json.loads(raw);assert b['owner']==d\nsnap=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json');snap.write_bytes(raw);b['initialPreBindSnapshot']={'sha256':hashlib.sha256(raw).hexdigest(),'rawUTF8':raw.decode()}\nd['ciTree']=tree;(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes());b['owner']=d;bpath.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_TREE='+tree+'\\n')\nPY\n"
         },
         {
-          "name": "Fresh Linux and Docker platform preflight",
-          "id": "platform_preflight",
+          "name": "Stock platform preflight",
           "timeout-minutes": 2,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" platform-preflight --root \"$RUN_ROOT\""
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" platform --root \"$RUN_ROOT\"\n"
         },
         {
-          "name": "prepare exact four-stage1517 source",
-          "id": "prepare",
+          "name": "Stock four-stage1517 source",
           "timeout-minutes": 15,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" prepare --root \"$RUN_ROOT\"",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" prepare --root \"$RUN_ROOT\"\n",
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
           }
         },
         {
-          "name": "verify-image",
-          "id": "verify_image",
+          "name": "Immutable image pull and verification",
           "timeout-minutes": 10,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" verify-image --root \"$RUN_ROOT\"",
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" image --root \"$RUN_ROOT\"\n",
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
           }
         },
         {
-          "name": "retention",
-          "id": "retention",
-          "timeout-minutes": 6,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" retention --root \"$RUN_ROOT\""
+          "name": "Observed543 prefix and original light checkpoint",
+          "timeout-minutes": 32,
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" run --root \"$RUN_ROOT\"\n"
         },
         {
-          "name": "Blocking full provider readback and exact closed-component eligibility",
-          "id": "import_prior",
-          "timeout-minutes": 10,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" import-prior --root \"$RUN_ROOT\"",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
-          }
+          "name": "Owned lifecycle cleanup",
+          "timeout-minutes": 2,
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" cleanup --root \"$RUN_ROOT\"\n",
+          "if": "${{ always() }}"
         },
         {
-          "name": "reg0814",
-          "id": "reg0814",
-          "timeout-minutes": 31,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" reg0814 --root \"$RUN_ROOT\""
+          "name": "Seal export diagnostic evidence",
+          "timeout-minutes": 4,
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" export --root \"$RUN_ROOT\"\n",
+          "if": "${{ always() }}"
         },
         {
-          "name": "postidentity",
-          "id": "postidentity",
-          "timeout-minutes": 3,
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" postidentity --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Always collect current inspect/log/OOM and owned cleanup",
-          "id": "collect",
-          "timeout-minutes": 8,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" collect --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Always seal native evidence and original export receipt",
-          "id": "export",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "run": "set -euo pipefail\nstatus=0\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" export --root \"$RUN_ROOT\" || status=$?\nif [[ ! -d \"$RUN_ROOT/upload\" ]]; then\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" RUN_ROOT=\"$RUN_ROOT\" UPLOAD_UID=\"$(id -u)\" UPLOAD_GID=\"$(id -g)\" /usr/bin/python3.12 - <<'PY'\nimport hashlib,json,os,pathlib,tarfile\nr=pathlib.Path(os.environ['RUN_ROOT']);e=r/'evidence';u=r/'upload';u.mkdir(exist_ok=True)\n(e/'EARLY-EXECUTION-FAIL.json').write_text(json.dumps({'status':'FAIL','reason':'Execution helper/import/root unavailable; bootstrap and primary diagnostics retained'}))\nfiles=[{'path':p.relative_to(e).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}for p in e.rglob('*')if p.is_file()and p.name not in ('MANIFEST.json','SEAL.sha256')]\n(e/'MANIFEST.json').write_text(json.dumps({'files':files}))\nseal=hashlib.sha256((e/'MANIFEST.json').read_bytes()).hexdigest();(e/'SEAL.sha256').write_text(seal+'  MANIFEST.json\\n')\nwith tarfile.open(u/'evidence.tar.gz','w:gz')as t:t.add(e,arcname='evidence')\nsha=hashlib.sha256((u/'evidence.tar.gz').read_bytes()).hexdigest();(u/'evidence.tar.gz.sha256').write_text(sha+'  evidence.tar.gz\\n');receipt={'status':'FAIL','archiveSHA256':sha,'manifestSHA256':seal,'members':len(files)}\n(r/'export-receipt.json').write_text(json.dumps(receipt));(u/'export-receipt.json').write_text(json.dumps(receipt))\nfor p in [u,*u.iterdir()]:os.chown(p,int(os.environ['UPLOAD_UID']),int(os.environ['UPLOAD_GID']))\nPY\n  status=1\nfi\nexit \"$status\""
-        },
-        {
-          "name": "Always upload one canonical three-member evidence artifact",
+          "name": "Upload original diagnostic evidence",
           "id": "upload",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
+          "if": "${{ always() }}",
           "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "timeout-minutes": 3,
           "with": {
-            "name": "pqm-v334-reg0814-${{ github.run_id }}-${{ github.run_attempt }}",
-            "path": "${{ env.RUN_ROOT }}/upload/*",
+            "name": "pqm-v334-wheel-causal-${{ github.run_id }}-1",
+            "path": "${{ env.RUN_ROOT }}/delivery/*",
             "if-no-files-found": "error",
-            "retention-days": 90,
-            "compression-level": 0
+            "retention-days": 14
           }
         },
         {
-          "name": "Fresh post-upload final; every mandatory phase and original receipt",
-          "id": "final",
-          "timeout-minutes": 5,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
+          "name": "Original post-upload diagnostic final",
+          "if": "${{ always() }}",
+          "timeout-minutes": 2,
+          "run": "set -euo pipefail\nsudo -n env GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" GITHUB_REPOSITORY=\"$GITHUB_REPOSITORY\" RUNNER_TEMP=\"$RUNNER_TEMP\" RUN_ROOT=\"$RUN_ROOT\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" DIAGNOSTIC_SHA=\"$DIAGNOSTIC_SHA\" GH_TOKEN=\"$GH_TOKEN\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v334-wheel-diagnostic/host.py\" final --root \"$RUN_ROOT\"\n",
           "env": {
             "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
             "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
-            "COLLECT_OUTCOME": "${{ steps.collect.outcome }}",
-            "SEAL_OUTCOME": "${{ steps.export.outcome }}",
-            "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}"
-          },
-          "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" COLLECT_OUTCOME=\"$COLLECT_OUTCOME\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" final --root \"$RUN_ROOT\""
-        },
-        {
-          "name": "Independent full provider artifact and complete semantic readback",
-          "id": "remote_readback",
-          "timeout-minutes": 8,
-          "if": "${{ always() && steps.bootstrap.outputs.ready == 'true' }}",
-          "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
-            "ARTIFACT_ID": "${{ steps.upload.outputs.artifact-id }}",
-            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}",
-            "COLLECT_OUTCOME": "${{ steps.collect.outcome }}",
-            "SEAL_OUTCOME": "${{ steps.export.outcome }}",
-            "UPLOAD_OUTCOME": "${{ steps.upload.outcome }}",
-            "FINAL_OUTCOME": "${{ steps.final.outcome }}"
-          },
-          "run": "set -euo pipefail\nsudo -n env FINAL_OUTCOME=\"$FINAL_OUTCOME\" PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" COLLECT_OUTCOME=\"$COLLECT_OUTCOME\" SEAL_OUTCOME=\"$SEAL_OUTCOME\" UPLOAD_OUTCOME=\"$UPLOAD_OUTCOME\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" ARTIFACT_ID=\"$ARTIFACT_ID\" ARTIFACT_DIGEST=\"$ARTIFACT_DIGEST\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_remote.py\" \"$RUN_ROOT\""
+            "ARTIFACT_DIGEST": "${{ steps.upload.outputs.artifact-digest }}"
+          }
         }
-      ],
-      "name": "V33.4 reg0814"
+      ]
     }
   }
 }

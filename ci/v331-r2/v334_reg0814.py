@@ -3,6 +3,7 @@ from pathlib import Path
 from contextlib import contextmanager,closing
 import argparse,json,os,queue,secrets,signal,sqlite3,subprocess,sys,threading,time,traceback,types,urllib.parse
 import r2_runtime as R
+from wheel_checkpoint import Checkpoints,original_run_values,causal_scope,CausalCheckpointComplete,causal_capture,run_values,verify_prefix
 from v334_reg08_common import H,load,sha,module,kernel,verify_roles,verify_cases,channel
 def private(base):
  base.mkdir(parents=True,exist_ok=False)
@@ -66,7 +67,7 @@ def browser_deadline():
  finally:signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,prior)
 def browser_group(fixture,group,out):
  from playwright.sync_api import sync_playwright
- errors=[]
+ errors=[];wheel_record=None
  with sync_playwright()as pw:
   browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-proxy-server','--disable-background-networking'])
   try:
@@ -80,7 +81,9 @@ def browser_group(fixture,group,out):
    page.goto(url,wait_until='domcontentloaded');page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'",timeout=45000)
    route={'browser59':R.C/'validation/reg0814_browser.py','rule-ui11':H/'reg0814/browser_controls.py','REG14-12':H/'reg0814/reg14_controls.py','compatibility11':H/'reg0814/compatibility_controls.py'}
    control=module('reg08_browser_control',route[group])
-   if group=='browser59':cases=control.run(page,url,out)
+   if group=='browser59':
+    if causal_scope():return causal_browser(control,page,url,out,fixture,errors,browser)
+    with Checkpoints(control,page)as wheel_record:cases=control.run(wheel_record.page,url,out)
    elif group=='compatibility11':
     class Switch(dict):
      def __setitem__(self,k,v):
@@ -89,7 +92,9 @@ def browser_group(fixture,group,out):
    else:cases=control.run(page,url,out,fixture.proxy())
    assert not errors,errors
    if group=='browser59':
-    R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
+    observations=page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')
+    R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':observations})
+    R.save(out/'WHEEL-CHECKPOINTS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'mode':fixture.mode,'group':group,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'collectorSHA256':sha(H/'wheel_checkpoint.py'),'originalSHA256':'d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc','packet':wheel_record.packet(observations)})
    R.save(out/'BROWSER.json',{'version':browser.version,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'source':R.CFG['frozenSource']})
    return cases
   except BaseException:
@@ -102,14 +107,13 @@ def browser_group(fixture,group,out):
     tb=tb.tb_next
    R.save(out/'BROWSER-PRIMARY-FAILURE.json',{'traceback':traceback.format_exc(),'actualPartialAssertions':partial,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group})
    if group=='browser59':
-    values={};tb=sys.exc_info()[2]
-    while tb:
-     if 'control'in locals()and tb.tb_frame.f_code.co_filename==str(control.__file__):
-      frame=tb.tb_frame.f_locals
-      values={k:frame[k]for k in('before','after','center','theme')if k in frame}
-     tb=tb.tb_next
+    values=original_run_values(sys.exc_info()[2],control.run)if 'control'in locals()else{}
     R.save(out/'WHEEL-ORIGINAL-FAILURE-OPERANDS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'originalFailureUnchanged':True,'values':values,'observerPID':os.getpid(),'fixturePID':fixture.p.pid})
-    try:R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')})
+    try:
+     observations=page.evaluate('window.__pqmWheelAddressedDiagnostic.finish()')
+     R.save(out/'WHEEL-PASSIVE-OBSERVATIONS.json',{'scope':'PASSIVE_OBSERVATIONS_NOT_ADDITIONAL_TEST_OUTCOMES','owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'observerScriptSHA256':sha(H/'reg0814/wheel_observer.js'),'observations':observations})
+     if wheel_record is not None:
+      R.save(out/'WHEEL-CHECKPOINTS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'mode':fixture.mode,'group':group,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'collectorSHA256':sha(H/'wheel_checkpoint.py'),'originalSHA256':'d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc','packet':wheel_record.packet(observations)})
     except BaseException:R.save(out/'WHEEL-OBSERVATION-COLLECTION-ERROR.json',{'secondaryTraceback':traceback.format_exc(),'originalFailurePreserved':True})
 
    try:page.screenshot(path=str(out/'PRIMARY-FAILURE.png'))
@@ -119,10 +123,75 @@ def browser_group(fixture,group,out):
 def native(out):
  from v334_reg08_native import run
  return run(out)
+def causal_browser(control,page,url,out,fixture,errors,browser):
+ """Unchanged frozen run; scope stop only after its first original wheel check."""
+ record=Checkpoints(control,page)
+ def stop(r):
+  assert r['checkpoint']=='actual wheel central-only light'
+  raise CausalCheckpointComplete('ORIGINAL_LIGHT_CHECKPOINT_COMPLETED')
+ record.after_checkpoint=stop
+ try:
+  with record:control.run(record.page,url,out)
+ except BaseException as original:
+  if not isinstance(original,CausalCheckpointComplete)and not(isinstance(original,AssertionError)and str(original)=='actual wheel central-only light'):raise
+  cases=run_values(sys.exc_info()[2],control.run)
+  if isinstance(original,AssertionError):
+   R.save(out/'BROWSER-PRIMARY-FAILURE.json',{'traceback':traceback.format_exc(),'actualPartialAssertions':cases,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':'browser59'})
+   R.save(out/'WHEEL-ORIGINAL-FAILURE-OPERANDS.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'originalFailureUnchanged':True,'values':original_run_values(sys.exc_info()[2],control.run),'observerPID':os.getpid(),'fixturePID':fixture.p.pid})
+  R.save(out/'BROWSER.json',{'version':browser.version,'pageErrors':errors,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':'browser59','source':R.CFG['frozenSource']})
+  try:
+   capture=causal_capture(record,page,cases,original)
+   R.save(out/'CAUSAL-CAPTURE.json',{'owner':R.load('/work/OWNER.json'),'source':R.source(),'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'collectorSHA256':sha(H/'wheel_checkpoint.py'),'capture':capture})
+   page.screenshot(path=str(out/'AFTER-ORIGINAL-CHECKPOINT.png'))
+  except BaseException:
+   R.save(out/'CAUSAL-COLLECTION-ERROR.json',{'traceback':traceback.format_exc(),'originalOutcome':record.records[0]['originalOutcome']if record.records else'NOT_REACHED','originalFailurePreserved':True})
+   if isinstance(original,AssertionError):raise original
+   raise
+  if isinstance(original,AssertionError):raise
+  assert not errors,errors
+  return cases
+ raise AssertionError('CAUSAL_SCOPED_STOP_NOT_REACHED')
+
+def causal_main(out,before):
+ scope=causal_scope();owner=R.load('/work/OWNER.json');groups=[];code=1;primary=None
+ try:
+  groups.extend(native(out))
+  for group in ('http485','http-negative18'):
+   folder=out/('production-'+group);f=Fixture('production',group,folder)
+   try:
+    d=f.rpc('http');cases=d['cases'];events=d['events'];receipt=verify_cases(group,'production',cases,events)
+    R.save(folder/'RESULT.json',{'status':'PASS','cases':cases,'receipt':receipt,'source':before,'owner':owner,'executionSHA256':sha(H/'execution-manifest.json'),'eventsSHA256':__import__('hashlib').sha256(json.dumps(events,ensure_ascii=False).encode()).hexdigest()})
+    groups.append({'group':group,'mode':'production','path':folder.relative_to(out).as_posix()+'/RESULT.json','sha256':sha(folder/'RESULT.json'),'actualCount':len(cases)})
+   finally:f.close()
+  verify_prefix(out,groups,owner,before,sha(H/'execution-manifest.json'),os.getpid())
+  folder=out/'production-browser59';f=Fixture('production','browser59',folder)
+  try:
+   try:
+    with browser_deadline():browser_group(f,'browser59',folder)
+   finally:
+    # Always collect the original fixture transcript after the checkpoint, also
+    # when original check() raised. This cannot alter its earlier raw operands.
+    f.rpc('events')
+  finally:f.close()
+  code=0
+ except BaseException:
+  primary=traceback.format_exc();R.save(out/'FAILURE.json',{'status':'FAIL','traceback':primary,'completedGroups':groups});traceback.print_exc()
+ finally:
+  R.save(out/'SOURCE-POST.json',R.source())
+  capturePath=out/'production-browser59/CAUSAL-CAPTURE.json'
+  outcome=load(capturePath)['capture']['packet']['checkpoints'][0]['originalOutcome']if capturePath.is_file()else'NOT_REACHED'
+  expected=0 if outcome=='PASS'else 1
+  harnessError=outcome not in('PASS','FAIL')or code!=expected or len(groups)!=5
+  if outcome=='FAIL'and primary is None:harnessError=True
+  R.save(out/'CAUSAL-RESULT.json',{'version':scope['version'],'diagnosticOnly':True,'fullGatePASS':False,'owner':owner,'source':before,'executionSHA256':sha(H/'execution-manifest.json'),'scopeSHA256':sha(H/'wheel-causal-scope.json'),'controllerPID':os.getpid(),'prefixGroups':groups,'originalOutcome':outcome,'originalLeafAttempts':575 if outcome in('PASS','FAIL')else None,'harnessError':harnessError})
+  R.save(out/'EXIT.json',{'exitCode':code,'completedGroups':len(groups),'expectedGroups':5,'diagnosticOnly':True})
+ return code
+
 def main():
  a=argparse.ArgumentParser();a.add_argument('--output',required=True);args=a.parse_args();out=Path(args.output)
  assert sys.platform.startswith('linux') and os.getuid()==os.getgid()==10001,'REG08_ACTUAL_LINUX_UID'
  out.mkdir(parents=True,exist_ok=False);R.prepare_home();before=R.source();R.save(out/'SOURCE-PRE.json',before);code=1;groups=[]
+ if causal_scope():return causal_main(out,before)
  try:
   groups.extend(native(out))
   for mode in ('production','sandbox'):

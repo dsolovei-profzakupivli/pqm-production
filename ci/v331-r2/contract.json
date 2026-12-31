@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "operation": "v334-empty-sqlite-linux",
-  "futureCIParent": "670d253c93f7f028b518abe05f627048030a700b",
+  "operation": "v334-exact-wheel-causal-checkpoint",
+  "futureCIParent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
+  "branch": "codex/v334-wheel-causal-checkpoint-20261231",
   "frozenSource": {
     "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
@@ -1617,8 +1617,8 @@
     "priorCurrent495NotFresh": true
   },
   "v334": {
-    "parent": "670d253c93f7f028b518abe05f627048030a700b",
-    "branch": "codex/v334-consolidated-service-fixes-gate-20261231",
+    "parent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
+    "branch": "codex/v334-wheel-causal-checkpoint-20261231",
     "sourceStages": 4,
     "lanes": {
       "release-current": [
@@ -1734,5 +1734,6 @@
       "v332_union.applicability"
     ],
     "legacyMetadataMeaning": "Original R2/C1/completion provenance and pins retained, not admission of V33.4 current outcomes"
-  }
+  },
+  "wheelCausalScopeSHA256": "315a597eb802a704d890aa27ac4da98465147215aa4d0a4fd7bfdf142358f4eb"
 }

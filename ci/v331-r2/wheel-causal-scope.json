@@ -1,0 +1,147 @@
+{
+  "source": {
+    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+  },
+  "image": {
+    "image": "ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba",
+    "runtimeManifestDigest": "sha256:092a4487211701bbf441618de6a4ae3513532379e0924b1ef13989370c7712c7",
+    "configDigest": "sha256:3cbc38cd15cb1b534482dfee49e3467b0fcde52991b6512ca2143c1da88f6174",
+    "attestationManifestDigest": "sha256:52513713932885ecd5f597e061155d094759d64aae4fd6a7737cd120fc071542",
+    "layers": 51
+  },
+  "browserProfile": {
+    "cpus": "2",
+    "memory": "4g",
+    "swap": "4g",
+    "tmpfs": "2g",
+    "shm": "1g"
+  },
+  "browserDeadlineSeconds": 360,
+  "originalTestSHA256": "d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc",
+  "viewport": {
+    "width": 1536,
+    "height": 790
+  },
+  "chromiumArguments": [
+    "--no-proxy-server",
+    "--disable-background-networking"
+  ],
+  "version": "V334_EXACT_LINUX_CAUSAL_CHECKPOINT_1",
+  "branch": "codex/v334-wheel-causal-checkpoint-20261231",
+  "parent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
+  "prefix": [
+    [
+      "storage23",
+      "synthetic-shared",
+      23
+    ],
+    [
+      "initialization15",
+      "synthetic-shared",
+      15
+    ],
+    [
+      "simultaneous-activation",
+      "synthetic-shared",
+      2
+    ],
+    [
+      "http485",
+      "production",
+      485
+    ],
+    [
+      "http-negative18",
+      "production",
+      18
+    ]
+  ],
+  "prefixLeaves": 543,
+  "maximumOriginalLeafAttempts": 575,
+  "target": "actual wheel central-only light",
+  "originalSHA256": "d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc",
+  "originalWait": "document.querySelector('dialog.reg08-dialog .reg08-scroll').scrollTop>0",
+  "profile": {
+    "cpus": 2,
+    "RAMGiB": 4,
+    "memoryPlusSwapGiB": 4,
+    "tmpfsGiB": 2,
+    "shmGiB": 1,
+    "UID": 10001,
+    "GID": 10001
+  },
+  "browserPrefixIDs": [
+    "all31 managed rules in real page",
+    "all12 transferred rules have enabled editors",
+    "editable transferred7 fields 0",
+    "editable transferred phrase/scope/active 0",
+    "editable transferred7 fields 1",
+    "editable transferred phrase/scope/active 1",
+    "editable transferred7 fields 2",
+    "editable transferred phrase/scope/active 2",
+    "editable transferred7 fields 3",
+    "editable transferred phrase/scope/active 3",
+    "editable transferred7 fields 4",
+    "editable transferred phrase/scope/active 4",
+    "editable transferred7 fields 5",
+    "editable transferred phrase/scope/active 5",
+    "editable transferred7 fields 6",
+    "editable transferred phrase/scope/active 6",
+    "editable transferred7 fields 7",
+    "editable transferred phrase/scope/active 7",
+    "editable transferred7 fields 8",
+    "editable transferred phrase/scope/active 8",
+    "editable transferred7 fields 9",
+    "editable transferred phrase/scope/active 9",
+    "editable transferred7 fields 10",
+    "editable transferred phrase/scope/active 10",
+    "editable transferred7 fields 11",
+    "editable transferred phrase/scope/active 11",
+    "seven previewed forms light",
+    "paired source two columns light",
+    "default4 fields each light",
+    "generate never replaces user draft light",
+    "all14 optional forms visible light"
+  ],
+  "originalCIFailures": [
+    52774785114,
+    52967308844
+  ],
+  "noGateCredit": true,
+  "causalCriteria": {
+    "decisions": [
+      {
+        "condition": "original FAIL + bound operands/wait/native identity; original checkpoint precedes current native completion beyond clock uncertainty; wait already satisfied before current wheel; no intervening input/state/owner/fixture change; late same-operation state satisfies all three",
+        "classification": "PREMATURE_ORIGINAL_CHECKPOINT_CAUSALLY_DEMONSTRATED_IN_THIS_RUN",
+        "restriction": "original FAIL and old UNKNOWN retained; no automatic synchronization fix"
+      },
+      {
+        "condition": "PASS or FAIL checkpoint before scrollend, without remaining causal conditions",
+        "classification": "EARLY_CHECKPOINT_OBSERVED_ONLY",
+        "restriction": "Before-scrollend alone is not a failure cause; partial scroll can legitimately satisfy original assertion"
+      },
+      {
+        "condition": "original FAIL after confirmed current completion, stable failed conjunct and valid target/range/fixture/source/owner",
+        "classification": "STABLE_RUNTIME_ASSERTION_FAILURE_OBSERVED; Product/test/environment attribution pending addressed evidence",
+        "restriction": "no product fix without separate owner decision"
+      },
+      {
+        "condition": "original PASS with complete valid evidence",
+        "classification": "NATURAL_FAILURE_NOT_REPRODUCED_ORIGINAL_LINUX_CAUSE_UNKNOWN",
+        "restriction": "new PASS does not erase two previous failures; no second run automatically"
+      },
+      {
+        "condition": "missing/foreign/timing-ambiguous proof, clock bounds overlap, no exact current wheel/scrollend or infrastructure error",
+        "classification": "UNKNOWN_OR_INCOMPLETE_DIAGNOSTIC_EVIDENCE",
+        "restriction": "stop and preserve raw evidence; never substitute late snapshots"
+      }
+    ],
+    "originalOperandsImmutable": true,
+    "clock": "Python check boundary + JS native epoch/performance fields; calibrate/record roundtrip uncertainty only after original checkpoint; do not infer order inside uncertainty interval",
+    "wait": "original scrollTop>0 truth/polling/timeout unchanged; logging wrapper returns exact original boolean",
+    "lateObservation": "after original result only; bounded by remaining original15s operation budget; no sleep, no UI/model/input injection, no second wheel",
+    "controlledNegativeInLinuxPlan": false
+  }
+}

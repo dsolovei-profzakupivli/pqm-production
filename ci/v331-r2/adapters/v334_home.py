@@ -119,7 +119,14 @@ def main():
         with(OUT/'client.stdout.log').open('wb')as out,(OUT/'client.stderr.log').open('wb')as err:
             proc=subprocess.Popen([sys.executable,'-B',*EXPECTED],cwd='/candidate',stdout=out,stderr=err);record['controllerPID']=proc.pid;exitcode=proc.wait(timeout=json.loads(Path('/execution/contract.json').read_bytes())['v334']['reg0814DeadlineSeconds']-10)
         observed_roles=roles(observed,str(home),wrapper_pid=os.getpid(),environment=record['environment']);check(all(observed_roles.values()),'HOME_ACTUAL_CONTROLLER_DRIVER_CHROMIUM');record['effectiveInheritance']=observed_roles
-        check(exitcode==0,'NATIVE_PREVIEW_CLIENT_EXIT');check(json.loads((OUT/'gate/GATE-RESULT.json').read_bytes())['status']=='PASS','NATIVE_PREVIEW_PRIMARY_PASS')
+        from wheel_checkpoint import causal_scope,verify_causal_gate
+        if causal_scope():
+            from r2_runtime import CFG,sha
+            result=verify_causal_gate(OUT/'gate',ctx['owner'],before_source,sha('/execution/execution-manifest.json'))
+            check(exitcode==(0 if result['originalAssertion']=='PASS'else 1),'CAUSAL_ORIGINAL_CHILD_EXIT')
+            record.update(diagnosticValidation='PASS_EXACT_CAUSAL_SCOPE',diagnosticScopeSHA256=sha('/execution/wheel-causal-scope.json'))
+        else:
+            check(exitcode==0,'NATIVE_PREVIEW_CLIENT_EXIT');check(json.loads((OUT/'gate/GATE-RESULT.json').read_bytes())['status']=='PASS','NATIVE_PREVIEW_PRIMARY_PASS')
         crash=home/'.config/chromium/Crash Reports';check(crash.is_dir(),'HOME_ACTUAL_CRASHPAD_DIRECTORY');record['crashpadWrite']=write_probe(crash,root);record['status']='PASS'
     except BaseException as e:record['primaryError']=type(e).__name__+': '+str(e);traceback.print_exc();exitcode=exitcode or 1
     finally:
