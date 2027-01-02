@@ -2,7 +2,7 @@
 from pathlib import Path
 from io import BytesIO
 from zipfile import ZipFile
-import hashlib,json,os,shutil
+import hashlib,json,os,shutil,stat
 import r2_runtime as R
 from v334_reg08_common import H,load,sha,module
 IDS=['AMCU.saved-full-short-forms.HTTP-DOCX','application.manual-nominative.HTTP-DOCX','NAZK.saved-manager-genitive.HTTP-DOCX','P49.2.saved-customer-RZ.HTTP-DOCX']
@@ -16,7 +16,13 @@ def inputs(S):
   original=H/'reg0814/documents'/(row['key']+'.docx');assert sha(original)==row['sha256'] and original.stat().st_size==row['bytes']
   target=Path(S.TEMPLATES[row['key']]) if row['key']in S.TEMPLATES else template_runtime.template_path(row['key'])
   assert target.resolve().is_relative_to(Path(S.DB_PATH).parent.resolve()),'REG08_SYNTHETIC_TEMPLATE_ROOT'
-  target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(original,target);installed.append({'key':row['key'],'sha256':sha(target)})
+  target.parent.mkdir(parents=True,exist_ok=True)
+  if target.exists() or target.is_symlink():
+   current=target.lstat()
+   assert not target.is_symlink() and stat.S_ISREG(current.st_mode) and current.st_nlink==1,'REG08_SYNTHETIC_TEMPLATE_FILE'
+   if os.name=='posix':assert current.st_uid==os.geteuid(),'REG08_SYNTHETIC_TEMPLATE_OWNER'
+   target.chmod(0o600)
+  shutil.copyfile(original,target);installed.append({'key':row['key'],'sha256':sha(target)})
   if row['key']=='application_protocol':os.environ['PQM_APPLICATION_PROTOCOL_TEMPLATE']=str(target)
  return installed
 def run(S,f,client,out):

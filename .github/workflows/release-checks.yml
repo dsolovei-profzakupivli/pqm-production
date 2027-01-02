@@ -1,9 +1,9 @@
 {
-  "name": "PQM V33.4 synchronized wheel consolidated ordinary Gate",
+  "name": "PQM V33.4 EOF01 consolidated full Gate proposal",
   "on": {
     "push": {
       "branches": [
-        "codex/v334-wheel-synchronized-full-gate-20261231"
+        "codex/v334-product-fixtures-gate-20270101"
       ]
     }
   },
@@ -11,7 +11,7 @@
     "contents": "read"
   },
   "concurrency": {
-    "group": "pqm-v334-wheel-synchronized-full-gate",
+    "group": "pqm-v334-product-fixtures-gate",
     "cancel-in-progress": false
   },
   "jobs": {
@@ -26,7 +26,7 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ github.sha }}",
         "EXPECTED_CI_TREE": "",
-        "R2_EXECUTION_SHA": "a9a9c6dca289172c9e73ec9855c3b3608b37397b7f9ef6d80f89ca0057fc4c8e",
+        "R2_EXECUTION_SHA": "a211c345c7c528d1175c32cc2f4c142664feed5668aae135802f9f142313d171",
         "PYTHONDONTWRITEBYTECODE": "1",
         "PQM_EXECUTION_LANE": "release-current",
         "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux"
@@ -41,7 +41,7 @@
           "name": "Create owned evidence root before checkout",
           "id": "bootstrap",
           "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'},'lane':'release-current'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-wheel-synchronized-full-gate-20261231'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': 'b55152645ee79672b06d2393d2c3ff3c5d0eef4e', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '81be8742724b542abfab2334addd0c65207bccd4'},'lane':'release-current'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-product-fixtures-gate-20270101'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
           "env": {
             "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
             "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux",
@@ -62,7 +62,7 @@
         },
         {
           "name": "Bind exact current child, sole parent and tree",
-          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'7fa9fe74d7fab57ab70041042e6d2e35dd33bc7c']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
           "timeout-minutes": 1
         },
         {
@@ -72,7 +72,7 @@
           "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" platform-preflight --root \"$RUN_ROOT\""
         },
         {
-          "name": "prepare exact four-stage1517 source",
+          "name": "prepare exact six-stage1519 source",
           "id": "prepare",
           "timeout-minutes": 15,
           "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" prepare --root \"$RUN_ROOT\"",
@@ -273,7 +273,7 @@
       "env": {
         "EXPECTED_CI_SHA": "${{ github.sha }}",
         "EXPECTED_CI_TREE": "",
-        "R2_EXECUTION_SHA": "a9a9c6dca289172c9e73ec9855c3b3608b37397b7f9ef6d80f89ca0057fc4c8e",
+        "R2_EXECUTION_SHA": "a211c345c7c528d1175c32cc2f4c142664feed5668aae135802f9f142313d171",
         "PYTHONDONTWRITEBYTECODE": "1",
         "PQM_EXECUTION_LANE": "reg0814",
         "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux"
@@ -288,7 +288,7 @@
           "name": "Create owned evidence root before checkout",
           "id": "bootstrap",
           "timeout-minutes": 1,
-          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'},'lane':'reg0814'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-wheel-synchronized-full-gate-20261231'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
+          "run": "set -euo pipefail\numask 077\nmkdir \"$RUN_ROOT\"\nmkdir \"$RUN_ROOT/evidence\"\nprintf 'RUN_ROOT=%s\n' \"$RUN_ROOT\" >> \"$GITHUB_ENV\"\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport json,os,pathlib\nr=pathlib.Path(os.environ['RUN_ROOT'])\nd={'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'ciSHA':os.environ['GITHUB_SHA'],'ciTree':os.environ['EXPECTED_CI_TREE'],'image':'ghcr.io/dsolovei-profzakupivli/pqm-v330-gate-ci@sha256:5e983a20b21252ea7a5154df60b919ed27698923ab846661db2d7ea2acf279ba','source':{'productTree': 'b55152645ee79672b06d2393d2c3ff3c5d0eef4e', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '81be8742724b542abfab2334addd0c65207bccd4'},'lane':'reg0814'}\n(r/'OWNER.json').write_text(json.dumps(d))\n(r/'evidence/original-run-root').mkdir()\n(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\n(r/'evidence/BOOTSTRAP.json').write_text(json.dumps({'status':'STARTED','owner':d}))\nassert os.environ['EXPECTED_CI_SHA']==os.environ['GITHUB_SHA']\nassert os.environ['GITHUB_REF_NAME']=='codex/v334-product-fixtures-gate-20270101'\nassert os.environ['PQM_APPROVED_OPERATION']=='v334-empty-sqlite-linux'\nPY\nprintf 'ready=true\n' >> \"$GITHUB_OUTPUT\"\npython3 - <<'PY'\nimport os\nassert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['CREATED']=='true' and os.environ['GITHUB_RUN_ATTEMPT']=='1'\nPY\n",
           "env": {
             "RUN_ROOT": "${{ runner.temp }}/pqm-v332-r1-${{ github.run_id }}-${{ github.run_attempt }}",
             "PQM_APPROVED_OPERATION": "v334-empty-sqlite-linux",
@@ -309,7 +309,7 @@
         },
         {
           "name": "Bind exact current child, sole parent and tree",
-          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
+          "run": "set -euo pipefail\npython3 - <<'PY'\nimport hashlib,json,os,pathlib,subprocess\nr=pathlib.Path(os.environ['RUN_ROOT']);d=json.loads((r/'OWNER.json').read_bytes())\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip()\nparents=subprocess.check_output(['git','rev-list','--parents','-n','1','HEAD'],text=True).strip().split()\nassert head==d['ciSHA']==os.environ['GITHUB_SHA']and parents==[head,'7fa9fe74d7fab57ab70041042e6d2e35dd33bc7c']\ncfg=json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'ci/v331-r2/contract.json').read_bytes())\nassert d['source']==cfg['frozenSource'],'BOOTSTRAP_CURRENT_SOURCE'\nassert d['lane']==os.environ['PQM_EXECUTION_LANE'],'BOOTSTRAP_CURRENT_LANE'\nassert cfg['branch']==cfg['v334']['branch']==os.environ['GITHUB_REF_NAME'],'BOOTSTRAP_CURRENT_BRANCH'\nassert cfg['futureCIParent']==cfg['v334']['parent']==parents[1],'BOOTSTRAP_CURRENT_PARENT'\nassert cfg['operation']==os.environ['PQM_APPROVED_OPERATION'],'BOOTSTRAP_CURRENT_OPERATION'\nbootstrap=r/'evidence/BOOTSTRAP.json';initial=bootstrap.read_bytes();b=json.loads(initial)\nassert b['status']=='STARTED'and b['owner']==d,'PRE_BIND_BOOTSTRAP_OWNER'\nsnapshot=r.with_name(r.name+'.BOOTSTRAP-PRE-BIND.json')\nwith snapshot.open('xb')as f:f.write(initial)\nb['initialPreBindSnapshot']={'path':str(snapshot),'bytes':len(initial),'sha256':hashlib.sha256(initial).hexdigest(),'rawUTF8':initial.decode('utf8')}\nd['ciTree']=tree\n(r/'OWNER.json').write_text(json.dumps(d));(r/'evidence/original-run-root/OWNER.json').write_bytes((r/'OWNER.json').read_bytes())\nb['owner']=d;bootstrap.write_text(json.dumps(b))\nwith open(os.environ['GITHUB_ENV'],'a')as f:f.write('EXPECTED_CI_SHA='+head+chr(10)+'EXPECTED_CI_TREE='+tree+chr(10))\nPY\n",
           "timeout-minutes": 1
         },
         {
@@ -319,7 +319,7 @@
           "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" platform-preflight --root \"$RUN_ROOT\""
         },
         {
-          "name": "prepare exact four-stage1517 source",
+          "name": "prepare exact six-stage1519 source",
           "id": "prepare",
           "timeout-minutes": 15,
           "run": "set -euo pipefail\nsudo -n env PQM_EXECUTION_LANE=\"$PQM_EXECUTION_LANE\" GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" GITHUB_SHA=\"$GITHUB_SHA\" GITHUB_ACTOR=\"$GITHUB_ACTOR\" GITHUB_WORKSPACE=\"$GITHUB_WORKSPACE\" RUNNER_TEMP=\"$RUNNER_TEMP\" EXPECTED_CI_SHA=\"$EXPECTED_CI_SHA\" EXPECTED_CI_TREE=\"$EXPECTED_CI_TREE\" R2_EXECUTION_SHA=\"$R2_EXECUTION_SHA\" GH_TOKEN=\"$GH_TOKEN\" /usr/bin/python3.12 -B \"$GITHUB_WORKSPACE/ci/v331-r2/v334_host.py\" prepare --root \"$RUN_ROOT\"",

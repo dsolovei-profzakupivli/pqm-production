@@ -95,6 +95,9 @@ def resource_flow(out):
  assert type(code)is int and code==0,'CURRENT_RC1_RESOURCE_EXECUTION_FAILED'
  proof=verify_resource(out,R.load('/work/OWNER.json'))
  R.save(out/'scenario.json',{'status':'PASS','id':'resource-flow','currentRC1':proof,'native':R.load(out/'native-resource.json'),'stressOwnResultPreserved':True})
+ from v334_edr_performance import benchmark
+ if f.TEMP.exists():f.cleanup()
+ benchmark(out/'edr-performance')
 def category(out):
  J.bind(out,'resource-category');f=install();S=f.server;import supplier_manual_classification as m,nazk_v33 as v
  from openpyxl import load_workbook

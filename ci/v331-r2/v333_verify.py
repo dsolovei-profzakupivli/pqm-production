@@ -17,7 +17,7 @@ def verify_contracts(out,owner):
    root=out/'native'/(mode+'-'+lane);binding=load(root/'NATIVE-BINDING.json');process=load(root/'PROCESS.json');launch=load(root/'LAUNCH-CONTEXT.json');entry=load(root/'CHILD-ENTRY.json')
    assert binding['owner']==launch['owner']==entry['owner']==process['owner']==owner,'V333_NATIVE_OWNER'
    assert binding['mode']==mode and binding['lane']==lane and binding['UID']==10001 and binding['startupT0Rows']==0
-   assert binding['source']==cfg['frozenSource']|{'files':1517,'identitySHA256':cfg['sourceIdentitySHA256']}and binding['executionSHA256']==sha(H/'execution-manifest.json'),'V333_NATIVE_SOURCE'
+   assert binding['source']==cfg['frozenSource']|{'files':1519,'identitySHA256':cfg['sourceIdentitySHA256']}and binding['executionSHA256']==sha(H/'execution-manifest.json'),'V333_NATIVE_SOURCE'
    assert type(process['pid'])is int and process['pid']==binding['PID']==entry['pid']and type(process['exitCode'])is int and process['exitCode']==0,'V333_NATIVE_PROCESS'
    assert process['argv'][1:3]==['-B','/execution/adapters/transport_child.py']and process['argv'][-3:]==['/execution/adapters/v333_native.py',mode,lane],'V333_EXACT_NATIVE_LAUNCH'
    outcome=load(root/'NATIVE-OUTCOMES.json');assert outcome['expected']==want and type(outcome['testsRun'])is int and outcome['testsRun']==len(want);exact(outcome['outcomes'],want)
@@ -73,7 +73,7 @@ def verify_background(out,owner):
  result=load(gate/'DIAGNOSTIC-RESULT.json');health=load(gate/'OBSERVATION-HEALTH.json')
  assert result['evidenceOutcome']=='COMPLETE'and result['backgroundOutcome']=='complete'and health['status']=='PASS'and not health['errors'],'V333_BACKGROUND_PRIMARY'
  for n in cfg['requiredEvidence']:assert(gate/n).is_file(),'V333_BACKGROUND_MISSING:'+n
- entry=load(gate/'ENTRY.json');assert entry['owner']==owner and entry['source']==main['frozenSource']|{'files':1517,'identitySHA256':main['sourceIdentitySHA256']}and entry['UID']==10001
+ entry=load(gate/'ENTRY.json');assert entry['owner']==owner and entry['source']==main['frozenSource']|{'files':1519,'identitySHA256':main['sourceIdentitySHA256']}and entry['UID']==10001
  start=load(gate/'START.json');terminal=load(gate/'TERMINAL.json');binding=load(gate/'BINDING.json');runtime=load(gate/'RUNTIME.json')
  assert runtime['SANDBOX_MODE']is True and runtime['SAFE_MODE']is True and runtime['modules']['server']['sha256']==cfg['serverSHA256']
  assert start['status']==202 and start['selection']=={'0':['mvs']}and terminal['jobID']==binding['requestedJobID']==start['body']['job_id']

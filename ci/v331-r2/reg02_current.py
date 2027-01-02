@@ -1,7 +1,7 @@
 """Exact owner-approved REG02 full-app control; no DOM/API/geometry substitution."""
 from pathlib import Path
 import json,os,sys
-SOURCE={'productTree': '14768040ff2f6a9d1de0a612d4c94672776adbec', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '213b91555d5ce1baffb7c510b6a9b01b48fbfd18'}
+SOURCE={'productTree': 'b55152645ee79672b06d2393d2c3ff3c5d0eef4e', 'validationTree': '52c28d449c3722c5137957ab58431f1f71b401c5', 'compositeTree': '81be8742724b542abfab2334addd0c65207bccd4'}
 SELECTOR='#edrMonitoringBody td[data-edr-column="supplier_name"] > div.edr-supplier-classification'
 GEO='''e=>{const b=e.querySelector('button.supplier-classification-action'),c=e.querySelector('.manual-classification-chip'),r=b.getBoundingClientRect(),s=getComputedStyle(e);return {button:r.toJSON(),chip:c.getBoundingClientRect().toJSON(),display:s.display,align:s.alignItems,gap:s.columnGap,visible:!!b.getClientRects().length&&getComputedStyle(b).visibility==='visible',hit:[[.15,.15],[.85,.15],[.15,.85],[.85,.85],[.5,.5]].every(([x,y])=>{const n=document.elementFromPoint(r.left+r.width*x,r.top+r.height*y);return n===b||b.contains(n)}),viewport:[innerWidth,innerHeight]}}'''
 def geometry(d):

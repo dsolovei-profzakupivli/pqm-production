@@ -59,9 +59,61 @@
         "validation/test_reg0814_initialization.py",
         "validation/test_reg0814_store.py"
       ]
+    },
+    {
+      "path": "source-alias-amcu.patch",
+      "sha256": "94ecd7954e100e83ca9ad25e30faaa41f580cf6fff6ad2a9852f71a7292218d1",
+      "before": {
+        "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+      },
+      "after": {
+        "productTree": "38dcc839a93b300b682325865cdb1a3324f2962d",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "dbc4b3024055dab0cb633fb37c40659ace97ca24"
+      },
+      "productFiles": 1475,
+      "validationFiles": 42,
+      "sourceFiles": 1517,
+      "delta": {
+        "modified": 6,
+        "added": 0,
+        "deleted": 0
+      },
+      "paths": [
+        "docx_conditionals.py",
+        "task_documents.py",
+        "template_catalog.py",
+        "template_runtime.py",
+        "validation/local_release_20260911/test_amcu_declension_contract.py",
+        "validation/local_release_20260911/test_docx_conditionals.py"
+      ]
+    },
+    {
+      "path": "source-edr-performance.patch",
+      "sha256": "26c9841af263f2ed0d19cf98c1a117c09e082d22a40c2e46b5ba0722bea07bae",
+      "before": {
+        "productTree": "38dcc839a93b300b682325865cdb1a3324f2962d",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "dbc4b3024055dab0cb633fb37c40659ace97ca24"
+      },
+      "after": {
+        "productTree": "b55152645ee79672b06d2393d2c3ff3c5d0eef4e",
+        "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+        "compositeTree": "81be8742724b542abfab2334addd0c65207bccd4"
+      },
+      "productFiles": 1477,
+      "validationFiles": 42,
+      "sourceFiles": 1519,
+      "delta": {
+        "modified": 6,
+        "added": 2,
+        "deleted": 0
+      }
     }
   ],
   "acceptedExistingPreparerStages": 2,
-  "requiredStages": 4,
+  "requiredStages": 6,
   "newProductCommitRequired": false
 }

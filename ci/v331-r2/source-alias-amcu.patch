@@ -1,0 +1,260 @@
+diff --git a/docx_conditionals.py b/docx_conditionals.py
+index 0b5331b8679c83297a40ecc0f87b424f91685314..69301eb6ce2f7994c2509c4c61670c861356a928 100644
+--- a/docx_conditionals.py
++++ b/docx_conditionals.py
+@@ -311,25 +311,38 @@
+     return output
+ 
+ 
+-def condition_keys(source, fields, document_type):
++
++def normalize_aliases(root, aliases=None):
++    """Apply configured aliases once, in memory, using the existing run-aware replacer."""
++    if aliases:
++        replace_tokens(root,{key:'{{'+value+'}}' for key,value in aliases.items()},
++                       re.compile(r'\{\{\s*(.*?)\s*\}\}'))
++    return root
++
++
++def condition_keys(source, fields, document_type, *, aliases=None):
+     """Return validated conditional discriminators without reading runtime data."""
+     keys = set()
+     with ZipFile(source) as archive:
+         for info in archive.infolist():
+             if info.filename.startswith('word/') and info.filename.endswith('.xml'):
+-                blocks, _ = plan(etree.fromstring(archive.read(info)), fields, document_type)
++                root = etree.fromstring(archive.read(info))
++                normalize_aliases(root, aliases)
++                blocks, _ = plan(root, fields, document_type)
+                 keys.update(condition.key for condition, _ in blocks)
+     return keys
+ 
+ 
+-def retained_scalar_keys(source, fields, document_type, context):
++def retained_scalar_keys(source, fields, document_type, context, *, aliases=None):
+     """Return placeholders from the selected branches; all branches stay schema-validated."""
+     keys = set()
+     with ZipFile(source) as archive:
+         for info in archive.infolist():
+             if not (info.filename.startswith('word/') and info.filename.endswith('.xml')):
+                 continue
+-            root = etree.fromstring(archive.read(info)); blocks, _ = plan(root, fields, document_type)
++            root = etree.fromstring(archive.read(info))
++            normalize_aliases(root, aliases)
++            blocks, _ = plan(root, fields, document_type)
+             for condition, nodes in blocks:
+                 keep = condition.evaluate(context, fields, document_type)
+                 for node in (nodes[0], nodes[-1]) if keep else nodes:
+@@ -373,9 +386,7 @@
+     for info, raw in parts:
+         if info.filename.startswith('word/') and info.filename.endswith('.xml'):
+             root = etree.fromstring(raw)
+-            if aliases:
+-                replace_tokens(root,{key:'{{'+value+'}}' for key,value in aliases.items()},
+-                               re.compile(r'\{\{\s*(.*?)\s*\}\}'))
++            normalize_aliases(root, aliases)
+             roots[info.filename] = root
+             original_trees[info.filename] = etree.tostring(root)
+             plans[info.filename] = plan(root, fields, document_type)
+diff --git a/task_documents.py b/task_documents.py
+index 2b6d5b2f5051baab7a8d5d75f0584488a9887e70..6441f2123f006eb3e12b262fb002e56d0836a9c8 100644
+--- a/task_documents.py
++++ b/task_documents.py
+@@ -260,7 +260,7 @@
+     entity_type='fop' if semantics['entity_type']=='individual_entrepreneur' else semantics['entity_type']
+     for key,(name_source,grammatical_case,subject_label) in AMCU_SUPPLIER_DECLENSIONS.items():
+         if key not in keys:continue
+-        original=data['document_short_name' if name_source=='short_name' else 'document_name']
++        original=data['short_name' if name_source=='short_name' else 'document_name']
+         result=document_decline(original,entity_type,grammatical_case,short=name_source=='short_name',identifier_text=code,person_basis=data['document_name'])
+         if result.status!='resolved':
+             unresolved.append({'subject_label':subject_label,'original':original,
+@@ -404,7 +404,7 @@
+ def context_declensions(con,item,schema,document_type):
+     fields=template_catalog.validate(template_catalog.load(),schema)
+     config=template_runtime.registered(document_type);source=template_runtime.template_path(document_type)
+-    condition_set=condition_keys(source,fields,document_type)
++    condition_set=condition_keys(source,fields,document_type,aliases=config.get('placeholder_aliases'))
+     if document_type==AMCU_PROTOCOL_KEY:
+         context=resolve_amcu_protocol_context(con,item,fields,sorted(condition_set))
+     elif document_type==TERMINATION_PROTOCOL_KEY:
+@@ -449,7 +449,7 @@
+     # of them from visible text.
+     required={'decision.number','decision.date','supplier.code'}
+     required.update(config.get('required_fields') or [])
+-    required.update(condition_keys(source,fields,AMCU_PROTOCOL_KEY))
++    required.update(condition_keys(source,fields,AMCU_PROTOCOL_KEY,aliases=config.get('placeholder_aliases')))
+     for key in report.get('recognized') or []:
+         required.add('amcu.decisions[]' if key.startswith('amcu.decisions[].') else key)
+     context=resolve_amcu_protocol_context(con,item,fields,sorted(required))
+@@ -522,9 +522,9 @@
+     fields=template_catalog.validate(template_catalog.load(),schema)
+     source=template_runtime.template_path(document_type)
+     report=template_runtime.validate_template(document_type,fields)
+-    required={key for key in config['required_fields']if next((f for f in fields if f['key']==key),{}).get('source_binding',{}).get('transformation_type')!='declension'}|condition_keys(source,fields,document_type)
++    required={key for key in config['required_fields']if next((f for f in fields if f['key']==key),{}).get('source_binding',{}).get('transformation_type')!='declension'}|condition_keys(source,fields,document_type,aliases=config.get('placeholder_aliases'))
+     context=resolve_context(con,item,fields,config,sorted(required),document_type)
+-    retained=retained_scalar_keys(source,fields,document_type,context)
++    retained=retained_scalar_keys(source,fields,document_type,context,aliases=config.get('placeholder_aliases'))
+     missing=retained-set(context)
+     if missing:context.update(resolve_context(con,item,fields,config,sorted(missing),document_type))
+     metadata=document_metadata.resolve_all(con,document_type,fields,
+diff --git a/template_catalog.py b/template_catalog.py
+index 0f269b13053c0a0791b6c6cd588c462c7706c9ea..8fda9628a9233c7043ecf82f86d8f777928b4bb8 100644
+--- a/template_catalog.py
++++ b/template_catalog.py
+@@ -159,7 +159,7 @@
+         return data
+ 
+ def scan_docx(path,fields,document_type,runtime_key='',aliases=None):
+-    from docx_conditionals import plan, repeat_plan
++    from docx_conditionals import plan, repeat_plan, normalize_aliases
+     from template_conditions import ConditionalError
+     from lxml import etree
+     conditional_errors=[]
+@@ -169,7 +169,7 @@
+             if not(name.startswith('word/') and name.endswith('.xml')):continue
+             raw=z.read(name)
+             root=ET.fromstring(raw)
+-            lxml_root=etree.fromstring(raw)
++            lxml_root=normalize_aliases(etree.fromstring(raw),aliases)
+             repeats=[]
+             try:
+                 repeats=repeat_plan(lxml_root,fields,document_type)
+diff --git a/template_runtime.py b/template_runtime.py
+index 95890da98bbfc25b7338fae80eaa9e72538bf538..13f2c0824f9819364e977d3d8fd7f2d65ebda122 100644
+--- a/template_runtime.py
++++ b/template_runtime.py
+@@ -14,7 +14,7 @@
+ from lxml import etree
+ import violation_protocol_docx as legacy
+ import template_catalog
+-from docx_conditionals import plan
++from docx_conditionals import plan, normalize_aliases
+ from protocol_template import replace_tokens
+ 
+ ROOT=Path(__file__).parent
+@@ -77,9 +77,7 @@
+             for name in archive.namelist():
+                 if name.startswith('word/') and name.endswith('.xml'):
+                     root=etree.fromstring(archive.read(name))
+-                    if config.get('placeholder_aliases'):
+-                        replace_tokens(root,{k:'{{'+v+'}}' for k,v in config['placeholder_aliases'].items()},
+-                                       re.compile(r'\{\{\s*(.*?)\s*\}\}'))
++                    normalize_aliases(root, config.get('placeholder_aliases'))
+                     conditions.extend(c for c,_ in plan(root,fields,config['document_type'])[0])
+         for field,variants in config.get('conditional_variants',{}).items():
+             actual=[c.literal for c in conditions if c.key==field]
+diff --git a/validation/local_release_20260911/test_amcu_declension_contract.py b/validation/local_release_20260911/test_amcu_declension_contract.py
+index 04a22b1dafaa0bb3c97f35a892d49acf06bf6216..b58c053134124189dc22aaf191f866f2882e25c0 100644
+--- a/validation/local_release_20260911/test_amcu_declension_contract.py
++++ b/validation/local_release_20260911/test_amcu_declension_contract.py
+@@ -81,5 +81,38 @@
+         self.assert_contract(keys)
+ 
+ 
++    def test_short_source_identity_is_not_document_quote_formatting(self):
++        from types import SimpleNamespace
++        for left,right in [('"','"'),('«','»'),('“','”'),('','')]:
++            with self.subTest(quotes=(left,right)):
++                full='ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ '+left+'КОНТРОЛЬ'+right
++                short='ТОВ '+left+'КОНТРОЛЬ'+right
++                self.con.execute('DELETE FROM supplier_edr_profiles')
++                self.con.execute('INSERT INTO supplier_edr_profiles(supplier_code,full_name,short_name) VALUES(?,?,?)',
++                                 (self.item['supplier_code'],full,short))
++                keys=['supplier.name_genitive','supplier.name_accusative',
++                      'supplier.short_name_genitive','supplier.short_name_accusative']
++                with patch.object(td,'document_decline',return_value=SimpleNamespace(status='resolved'))as lookup, \
++                     patch.object(td.derived_fields,'resolve',return_value={'accepted':'confirmed source'}):
++                    self.assertEqual(td.resolve_amcu_protocol_context(self.con,self.item,[],keys),
++                                     {'accepted':'confirmed source'})
++                self.assertEqual([call.args[0]for call in lookup.call_args_list],[full,full,short,short])
++                self.assertEqual([call.args[2]for call in lookup.call_args_list],
++                                 ['genitive','accusative','genitive','accusative'])
++                self.assertTrue(all(call.kwargs['identifier_text']==self.item['supplier_code']
++                                    and call.kwargs['person_basis']==full for call in lookup.call_args_list))
++
++    def test_missing_factual_short_name_is_not_replaced_with_full_name(self):
++        from types import SimpleNamespace
++        self.con.execute('INSERT INTO supplier_edr_profiles(supplier_code,full_name,short_name) VALUES(?,?,?)',
++                         (self.item['supplier_code'],'ТОВАРИСТВО «КОНТРОЛЬ»',''))
++        with patch.object(td,'document_decline',return_value=SimpleNamespace(status='unresolved'))as lookup:
++            with self.assertRaises(td.DeclensionRequired)as raised:
++                td.resolve_amcu_protocol_context(self.con,self.item,[],['supplier.short_name_genitive'])
++        self.assertEqual(lookup.call_args.args[0],'')
++        self.assertEqual(raised.exception.unresolved[0]['original'],'')
++        self.assertEqual(raised.exception.unresolved[0]['subject_label'],'Скорочена назва постачальника')
++
++
+ if __name__ == '__main__':
+     unittest.main()
+diff --git a/validation/local_release_20260911/test_docx_conditionals.py b/validation/local_release_20260911/test_docx_conditionals.py
+index 61579265729868adcee5dce9df145c445864fc13..4b686426d7c27bf8eeb57286a7f05730332abd81 100644
+--- a/validation/local_release_20260911/test_docx_conditionals.py
++++ b/validation/local_release_20260911/test_docx_conditionals.py
+@@ -260,3 +260,65 @@
+                 with self.assertRaises(ConditionalError):
+                     render(self.source,self.output,{'amcu.decisions[]':[]},self.fields,AMCU_TYPE)
+                 self.assertFalse(self.output.exists())
++
++    def test_configured_aliases_helpers_scanner_requirements_and_render_parity(self):
++        from docx_conditionals import condition_keys, retained_scalar_keys
++        aliases={'Назва постачальника':'supplier.name','ПІБ родовий':'manager.full_name_genitive'}
++        self.fixture([LEGAL,'{{ Назва постачальника }}',END,FOP,'{{ ПІБ родовий }}',END])
++        before=self.source.read_bytes()
++        self.assertEqual(condition_keys(self.source,self.fields,TYPE,aliases=aliases),{'supplier.entity_type'})
++        self.assertEqual(retained_scalar_keys(self.source,self.fields,TYPE,self.context,aliases=aliases),{'supplier.name'})
++        self.assertTrue(template_catalog.scan_docx(self.source,self.fields,TYPE,aliases=aliases)['can_activate_canonical'])
++        report=template_catalog.effective_declension_requirements(self.source,self.fields,TYPE,self.context,aliases=aliases)
++        self.assertNotIn('manager.full_name_genitive',report['active_keys'])
++        context={**self.context,'supplier.entity_type':'individual_entrepreneur','manager.full_name_genitive':'ПЕРЕВІРЕНИЙ РОДОВИЙ'}
++        report=template_catalog.effective_declension_requirements(self.source,self.fields,TYPE,context,aliases=aliases)
++        self.assertEqual({r['field_key']for r in report['requirements']},{'manager.full_name_genitive'})
++        render(self.source,self.output,context,self.fields,TYPE,aliases=aliases)
++        self.assertEqual([p.text for p in Document(self.output).paragraphs],['ПЕРЕВІРЕНИЙ РОДОВИЙ'])
++        self.assertEqual(self.source.read_bytes(),before)
++
++    def test_alias_unknown_and_malformed_refused_even_in_false_branch(self):
++        from docx_conditionals import condition_keys, retained_scalar_keys
++        aliases={'Відома назва':'supplier.name'}
++        for token in ['{{ Невідомий alias }}','{{unknown.field}}','{{ Відома назва }']:
++            with self.subTest(token=token):
++                self.fixture([FOP,token,END])
++                self.assertFalse(template_catalog.scan_docx(self.source,self.fields,TYPE,aliases=aliases)['can_activate_canonical'])
++                with self.assertRaises(ConditionalError):condition_keys(self.source,self.fields,TYPE,aliases=aliases)
++                with self.assertRaises(ConditionalError):retained_scalar_keys(self.source,self.fields,TYPE,self.context,aliases=aliases)
++                with self.assertRaises(ConditionalError):render(self.source,self.output,self.context,self.fields,TYPE,aliases=aliases)
++                self.assertFalse(self.output.exists())
++
++    def test_alias_normalization_is_single_pass(self):
++        from docx_conditionals import condition_keys, retained_scalar_keys
++        aliases={'Назва':'supplier.name','supplier.name':'supplier.email'}
++        self.fixture(['{{ Назва }}']);before=self.source.read_bytes()
++        self.assertEqual(condition_keys(self.source,self.fields,TYPE,aliases=aliases),set())
++        self.assertEqual(retained_scalar_keys(self.source,self.fields,TYPE,self.context,aliases=aliases),{'supplier.name'})
++        report=template_catalog.effective_declension_requirements(self.source,self.fields,TYPE,self.context,aliases=aliases)
++        self.assertEqual(report['active_keys'],['supplier.name'])
++        render(self.source,self.output,self.context,self.fields,TYPE,aliases=aliases)
++        self.assertEqual(Document(self.output).paragraphs[0].text,'Назва')
++        self.assertEqual(self.source.read_bytes(),before)
++
++    def test_alias_run_split_header_and_table_source_immutable(self):
++        from docx_conditionals import retained_scalar_keys
++        d=Document();p=d.add_paragraph();p.add_run('{{ На').bold=True;p.add_run('зва }}')
++        d.add_table(rows=1,cols=1).cell(0,0).text='{{ Назва }}'
++        d.sections[0].header.paragraphs[0].text='{{ Назва }}';d.save(self.source)
++        before=self.source.read_bytes();aliases={'Назва':'supplier.name'}
++        self.assertEqual(retained_scalar_keys(self.source,self.fields,TYPE,self.context,aliases=aliases),{'supplier.name'})
++        render(self.source,self.output,self.context,self.fields,TYPE,aliases=aliases);result=Document(self.output)
++        self.assertEqual(result.paragraphs[0].text,'Назва');self.assertTrue(result.paragraphs[0].runs[0].bold)
++        self.assertEqual(result.tables[0].cell(0,0).text,'Назва')
++        self.assertEqual(result.sections[0].header.paragraphs[0].text,'Назва');self.assertEqual(self.source.read_bytes(),before)
++
++    def test_requirements_keep_repeat_item_before_global_alias_lookup(self):
++        self.fixture(['{{decision.number}}','{{#repeat amcu.decisions[]}}','{{linked_reference}}','{{/repeat}}'])
++        before=self.source.read_bytes()
++        report=template_catalog.effective_declension_requirements(self.source,self.fields,AMCU_TYPE,
++            {'decision.number':'701','amcu.decisions[]':[{'linked_reference':'SCOPED VALUE'}]})
++        self.assertEqual(report['active_keys'],['decision.number'])
++        self.assertEqual(report['requirements'],[])
++        self.assertEqual(self.source.read_bytes(),before)

@@ -1,0 +1,1868 @@
+diff --git a/app.js b/app.js
+index 326552a682e1cd86c24a06665b0b327d94f1d7ce..e28463b26e7a47b66670a734c4232645d9799b7e 100644
+--- a/app.js
++++ b/app.js
+@@ -1829,7 +1829,10 @@
+   const extra=Number(Boolean($('#edrMonitoringFullName').value))+Number(Boolean($('#edrMonitoringShortName').value));
+   if(extra){const count=Number($('#edrMonitoringFilterSummary').textContent.match(/\d+/)?.[0]||0)+extra;$('#edrMonitoringFilterSummary').textContent=`Фільтри · ${count}`}
+ };
+-function updateEdrMonitoringSelection(){window.PqmPracticalSelection?.edr.update();PqmSupplierClassification.updateBulk();const selected=edrMonitoringSelected.size;$('#edrMonitoringCounts').textContent=`Знайдено: ${edrMonitoringTotal.toLocaleString('uk-UA')} · Вибрано: ${selected.toLocaleString('uk-UA')}`;const exportButton=$('#edrMonitoringExport');exportButton.textContent=`Експорт для ClarityChecker · ${(selected||edrMonitoringTotal).toLocaleString('uk-UA')}`;exportButton.href=edrMonitoringExportUrl();const createButton=$('#edrMonitoringCreateTermination');if(createButton){createButton.hidden=!selected;createButton.textContent=`Створити задачі на виключення · ${selected.toLocaleString('uk-UA')}`}const classifyButton=$('#supplierClassificationBulkOpen');if(classifyButton){classifyButton.hidden=!selected||currentMe?.permissions?.['suppliers.classification']!==true;classifyButton.textContent=`Уточнити тип вибраних · ${selected.toLocaleString('uk-UA')}`}Object.assign($('#edrMonitoringSelectPage'),PqmApplicationSelection.pageState(edrMonitoringSelected,edrMonitoringItems.map(item=>item.supplier_code)));updateEdrMonitoringFilters()}
++let edrMonitoringExportInFlight=null;
++function edrMonitoringSelectedExportPayload(){return{supplier_codes:[...edrMonitoringSelected].sort(),...(clarityCsvColumns()==='10'?{columns:'10'}:{}),view:'edr_monitoring',filters:JSON.parse(JSON.stringify(edrMonitoringParams())),entity_type:appliedFilterValue('edrMonitoringType')}}
++function renderEdrMonitoringExportState(){const button=$('#edrMonitoringExport');button.href=edrMonitoringExportUrl();if(edrMonitoringExportInFlight){button.textContent=`Експорт виконується · ${edrMonitoringExportInFlight.count.toLocaleString('uk-UA')}`;button.setAttribute('aria-busy','true');button.setAttribute('aria-disabled','true')}else{button.textContent=`Експорт для ClarityChecker · ${(edrMonitoringSelected.size||edrMonitoringTotal).toLocaleString('uk-UA')}`;button.removeAttribute('aria-busy');button.removeAttribute('aria-disabled')}}
++function updateEdrMonitoringSelection(){window.PqmPracticalSelection?.edr.update();PqmSupplierClassification.updateBulk();const selected=edrMonitoringSelected.size;$('#edrMonitoringCounts').textContent=`Знайдено: ${edrMonitoringTotal.toLocaleString('uk-UA')} · Вибрано: ${selected.toLocaleString('uk-UA')}`;const exportButton=$('#edrMonitoringExport');exportButton.textContent=`Експорт для ClarityChecker · ${(selected||edrMonitoringTotal).toLocaleString('uk-UA')}`;exportButton.href=edrMonitoringExportUrl();const createButton=$('#edrMonitoringCreateTermination');if(createButton){createButton.hidden=!selected;createButton.textContent=`Створити задачі на виключення · ${selected.toLocaleString('uk-UA')}`}const classifyButton=$('#supplierClassificationBulkOpen');if(classifyButton){classifyButton.hidden=!selected||currentMe?.permissions?.['suppliers.classification']!==true;classifyButton.textContent=`Уточнити тип вибраних · ${selected.toLocaleString('uk-UA')}`}Object.assign($('#edrMonitoringSelectPage'),PqmApplicationSelection.pageState(edrMonitoringSelected,edrMonitoringItems.map(item=>item.supplier_code)));updateEdrMonitoringFilters();renderEdrMonitoringExportState()}
+ function manualClassificationErrorMessage(error){return Number(error?.httpStatus)===404?'Сервер Sandbox не підтримує збереження типу постачальника. Оновіть сторінку після оновлення Sandbox.':(error?.message||'Не вдалося зберегти тип постачальника.')}
+ function decorateEdrMonitoringRows(){
+   $$('#edrMonitoringBody td[colspan="12"]').forEach(cell=>cell.colSpan=14);
+@@ -1886,7 +1889,7 @@
+ function edrMonitoringDisplayParams(){const q=new URLSearchParams(edrMonitoringParams());if(window.PqmPracticalSelection?.edr.only()){q.set('display_selected','1');for(const code of edrMonitoringSelected)q.append('display_code',code)}return q}
+ async function edrMonitoringLatestResponse(){saveEdrMonitoringFilters();const sequence=++edrMonitoringLoadSequence,query=edrMonitoringDisplayParams().toString();try{const data=await request(`${API}/edr-monitoring?${query}`);return sequence===edrMonitoringLoadSequence&&query===edrMonitoringDisplayParams().toString()?data:null}catch(error){if(sequence!==edrMonitoringLoadSequence||query!==edrMonitoringDisplayParams().toString())return null;throw error}}
+ async function loadEdrMonitoring(){const body=$('#edrMonitoringBody');body.innerHTML='<tr><td colspan="12">Завантаження…</td></tr>';const started=performance.now();try{if(!frameworkOptions.length)await loadFrameworks();const data=await edrMonitoringLatestResponse();if(!data)return;edrMonitoringItems=data.items||[];edrMonitoringTotal=Number(data.total||0);edrMonitoringPages=Math.max(1,Number(data.pages||1));if(edrMonitoringPage>edrMonitoringPages){edrMonitoringPage=edrMonitoringPages;return loadEdrMonitoring()}renderEdrMonitoringEdrStatuses(data.edr_statuses||[]);$$('#edrMonitoringKpis button strong').forEach(target=>target.textContent='0');Object.entries(data.kpis||{}).forEach(([key,value])=>{const target=$(`#edrMonitoringKpis [data-freshness="${key}"] strong`);if(target)target.textContent=Number(value||0).toLocaleString('uk-UA')});$$('#edrMonitoringKpis button').forEach(button=>button.classList.toggle('active',button.dataset.freshness===$('#edrMonitoringFreshness').value));$$('#edrMonitoringView [data-edr-sort]').forEach(header=>{header.classList.toggle('active-sort',header.dataset.edrSort===edrMonitoringSort);header.dataset.direction=header.dataset.edrSort===edrMonitoringSort?edrMonitoringDirection:''});body.innerHTML=edrMonitoringItems.map(item=>{const termination=[item.termination_details,item.termination_record_date,item.termination_record_number].filter(Boolean).join(' · '),note=item.google_note?`<button type="button" class="edr-supplier-note" title="${esc(item.google_note)}" aria-label="Примітка з Google">📝</button>`:'';return`<tr data-edr-code="${esc(item.supplier_code)}"><td data-edr-column="selected"><input class="edr-monitoring-check" type="checkbox" ${edrMonitoringSelected.has(String(item.supplier_code))?'checked':''} aria-label="Вибрати ${esc(item.supplier_code)}"></td><td data-edr-column="freshness"><span class="edr-freshness ${esc(item.freshness)}">${esc(edrFreshnessLabels[item.freshness]||edrFreshnessLabels.not_checked)}</span></td><td data-edr-column="supplier_code">${esc(item.supplier_code)}</td><td data-edr-column="supplier_name"><span class="supplier-name-with-note">${esc(item.supplier_name)||'—'}${note}</span></td><td data-edr-column="manager_name">${esc(item.manager_name)||'—'}</td><td data-edr-column="edr_status">${esc(item.edr_status)||'—'}</td><td data-edr-column="prozorro_status">${esc(item.prozorro_status)}</td><td data-edr-column="termination_details">${esc(termination)||'—'}</td><td data-edr-column="latest_application_date">${esc(displayDateOnly(item.latest_application_date))||'—'}</td><td data-edr-column="verification_date">${esc(displayDate(item.verification_timestamp||item.verification_date))||'—'}</td><td data-edr-column="verification_officer">${esc(item.verification_officer)||'—'}</td><td data-edr-column="google_note"><span class="source-note-text">${esc(item.google_note)||'—'}</span></td></tr>`}).join('')||'<tr><td colspan="12">За вибраними умовами постачальників не знайдено</td></tr>';body.querySelectorAll('.edr-monitoring-check').forEach(input=>input.onchange=event=>{const code=event.target.closest('tr').dataset.edrCode;event.target.checked?edrMonitoringSelected.add(code):edrMonitoringSelected.delete(code);updateEdrMonitoringSelection()});body.querySelectorAll('.edr-supplier-note').forEach(button=>button.onclick=event=>{event.stopPropagation();const item=edrMonitoringItems.find(value=>String(value.supplier_code)===event.target.closest('tr').dataset.edrCode);openGoogleNote(item)});const from=edrMonitoringTotal?(edrMonitoringPage-1)*100+1:0,to=Math.min(edrMonitoringPage*100,edrMonitoringTotal);$('#edrMonitoringPageInfo').textContent=`Показано ${from}–${to} із ${edrMonitoringTotal.toLocaleString('uk-UA')} · сторінка ${edrMonitoringPage} із ${edrMonitoringPages} · ${Number(data.elapsed_ms||performance.now()-started).toLocaleString('uk-UA')} мс`;$('#edrMonitoringPrev').disabled=edrMonitoringPage<=1;$('#edrMonitoringNext').disabled=edrMonitoringPage>=edrMonitoringPages;applyEdrMonitoringColumns();updateEdrMonitoringSelection()}catch(error){body.innerHTML=`<tr><td colspan="12">${esc(error.message)}</td></tr>`}}
+-async function exportSelectedEdrMonitoring(){return downloadSelectionExport(`${API}/supplier-edr-export`,{supplier_codes:[...edrMonitoringSelected].sort(),...(clarityCsvColumns()==='10'?{columns:'10'}:{}),view:'edr_monitoring',filters:edrMonitoringParams(),entity_type:appliedFilterValue('edrMonitoringType')},'ClarityChecker_вибрані.csv')}
++async function exportSelectedEdrMonitoring(payload=edrMonitoringSelectedExportPayload()){return downloadSelectionExport(`${API}/supplier-edr-export`,payload,'ClarityChecker_вибрані.csv')}
+ let supplierNazkReviewTimer=null;
+ async function loadSupplierNazkReviewStatus(){
+   try{const data=await request(`${API}/supplier-nazk-review-sync-status?t=${Date.now()}`),state=data.state||{},last=data.last,button=$('#supplierNazkReviewSync');
+@@ -3239,7 +3242,7 @@
+ document.addEventListener('click',event=>{const drawer=$('#edrMonitoringAdvanced'),panel=$('#edrMonitoringFilterPanel'),summary=$('#edrMonitoringFilterSummary');if(drawer.open&&!panel.contains(event.target)&&!summary.contains(event.target))drawer.open=false});
+ $('#edrMonitoringSelectPage').onchange=event=>{PqmApplicationSelection.togglePage(edrMonitoringSelected,edrMonitoringItems.map(item=>item.supplier_code),event.target.checked);$$('#edrMonitoringBody .edr-monitoring-check').forEach(input=>input.checked=event.target.checked);updateEdrMonitoringSelection()};
+ $('#edrMonitoringPrev').onclick=()=>{if(edrMonitoringPage>1){edrMonitoringPage--;loadEdrMonitoring()}};$('#edrMonitoringNext').onclick=()=>{if(edrMonitoringPage<edrMonitoringPages){edrMonitoringPage++;loadEdrMonitoring()}};
+-$('#edrMonitoringExport').onclick=async event=>{const button=event.currentTarget;if(button.getAttribute('aria-disabled')==='true'){event.preventDefault();return}if(!edrMonitoringSelected.size)return;event.preventDefault();button.setAttribute('aria-disabled','true');try{await exportSelectedEdrMonitoring()}catch(error){toast(error.message,'error')}finally{button.removeAttribute('aria-disabled')}};
++$('#edrMonitoringExport').onclick=async event=>{const button=event.currentTarget;if(edrMonitoringExportInFlight||button.getAttribute('aria-disabled')==='true'){event.preventDefault();return}if(!edrMonitoringSelected.size)return;event.preventDefault();const payload=edrMonitoringSelectedExportPayload();edrMonitoringExportInFlight={count:payload.supplier_codes.length};renderEdrMonitoringExportState();try{await exportSelectedEdrMonitoring(payload)}catch(error){toast(error.message,'error')}finally{edrMonitoringExportInFlight=null;renderEdrMonitoringExportState()}};
+ $('#edrMonitoringCreateTermination').onclick=previewTerminationExclusions;
+ $('#edrMonitoringSync').onclick=()=>supplierEdrOauth.authorized&&!supplierEdrReconnectRequired?previewSupplierEdrSync():connectSupplierGoogle();
+ $$('#edrMonitoringView [data-edr-sort]').forEach(header=>header.onclick=()=>{const key=header.dataset.edrSort;if(edrMonitoringSort===key)edrMonitoringDirection=edrMonitoringDirection==='asc'?'desc':'asc';else{edrMonitoringSort=key;edrMonitoringDirection='asc'}edrMonitoringPage=1;loadEdrMonitoring()});
+diff --git a/edr_sync_v2.py b/edr_sync_v2.py
+index 84cfa18d5986059a2ae1309c3f276b1d9fa8781e..110ff9efbec47526050341a7d8e626079742db7e 100644
+--- a/edr_sync_v2.py
++++ b/edr_sync_v2.py
+@@ -436,15 +436,25 @@
+ MONITORING_POPULATION_SQL = "SELECT supplier_code FROM (" + MONITORING_ELIGIBILITY_SQL + ")"
+ 
+ 
+-def monitoring_eligibility(con) -> dict[str, str]:
++def monitoring_eligibility(con, supplier_codes=None) -> dict[str, str]:
+     """One literal supplier code and Google status per decided application group."""
++    if supplier_codes is not None:
++        codes = sorted({str(code) for code in supplier_codes if str(code or '').strip()})
++        result = {}
++        for offset in range(0, len(codes), 500):
++            batch = codes[offset:offset + 500]
++            source = DECIDED_APPLICATIONS_SQL + ' AND s.supplier_code IN (' + ','.join('?' for _ in batch) + ')'
++            sql = MONITORING_ELIGIBILITY_SQL.replace(DECIDED_APPLICATIONS_SQL, source)
++            result.update((row[0], 'Активний' if row[1] else 'Ще не в реєстрі')
++                          for row in con.execute(sql, batch))
++        return result
+     return {row[0]: ("Активний" if row[1] else "Ще не в реєстрі")
+             for row in con.execute(MONITORING_ELIGIBILITY_SQL)}
+ 
+ 
+-def monitoring_population_codes(con) -> set[str]:
++def monitoring_population_codes(con, supplier_codes=None) -> set[str]:
+     """The same qualification-status population used by Google sync."""
+-    return set(monitoring_eligibility(con))
++    return set(monitoring_eligibility(con, supplier_codes))
+ 
+ 
+ def google_prozorro_presentation(status: str) -> str:
+@@ -454,10 +464,22 @@
+             "Призупинений": "🟠 Призупинений"}[status]
+ 
+ 
+-def _eligible_codes(con, supplier_codes=None) -> set[str]:
++def _eligible_codes(con, supplier_codes=None, *, _source_codes=None) -> set[str]:
+     if not _table_exists(con, "submissions") or not _table_exists(con, "qualifications"):
+         return set()
+     requested = {normalize_code(code) for code in (supplier_codes or []) if normalize_code(code)}
++    if _source_codes is not None:
++        literal = sorted(set(_source_codes))
++        result = set()
++        link = "q.id=s.qualification_id" if "qualification_id" in _columns(con, "submissions") else "q.submission_id=s.id"
++        for offset in range(0, len(literal), 500):
++            batch = literal[offset:offset + 500]
++            result.update(normalize_code(row[0]) for row in con.execute(f"""
++              SELECT DISTINCT s.supplier_code FROM submissions s JOIN qualifications q ON {link}
++              WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''
++                AND s.supplier_code IN ({','.join('?' for _ in batch)})""", batch)
++                          if normalize_code(row[0]))
++        return result
+     suffix, args = "", ()
+     if requested:
+         suffix = " AND s.supplier_code IN (" + ",".join("?" for _ in requested) + ")"
+@@ -1169,7 +1191,67 @@
+     return (instant, priority, int(item.get("id") or 0))
+ 
+ 
+-def projected_verification_officer(con, value: str, event_type: str = '') -> str:
++def _verification_officer_lookup(con, values):
++    """Snapshot-local SQL-derived keys; ambiguous matches retain the point query."""
++    raw_values = list(dict.fromkeys(" ".join(str(value or "").split()) for value in values))
++    raw_values = [value for value in raw_values
++                  if value and value.upper() not in {"НЕ ВИЗНАЧЕНО", "НЕ ПРИЗНАЧЕНО"}]
++    if not raw_values:
++        return lambda raw: None
++    tables = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table' "
++                                         "AND name IN ('authorized_officers','auth_users')")}
++    if 'authorized_officers' not in tables:
++        return lambda raw: None
++    names = {}
++    for row in con.execute('SELECT full_name,NORMALIZE_NAME(full_name) FROM authorized_officers'):
++        names.setdefault(row[1], []).append((row[0],))
++    keys = {row[0]: (row[1], row[2]) for row in con.execute(
++        'SELECT value,NORMALIZE_NAME(value),LOWER(value) FROM json_each(?)',
++        (json.dumps(raw_values, ensure_ascii=False),))}
++    result, ambiguous_names, missing = {}, {}, []
++    for raw in raw_values:
++        matches = names.get(keys[raw][0], [])
++        if len(matches) == 1:
++            result[raw] = matches[0]
++        elif matches:
++            ambiguous_names.setdefault(keys[raw][0], raw)
++        else:
++            missing.append(raw)
++    if ambiguous_names:
++        chosen = {row[0]: (row[1],) for row in con.execute(
++            '''SELECT j.value,(SELECT full_name FROM authorized_officers
++               WHERE NORMALIZE_NAME(full_name)=NORMALIZE_NAME(j.value))
++               FROM json_each(?) j''', (json.dumps(list(ambiguous_names.values()), ensure_ascii=False),))}
++        for raw in raw_values:
++            representative = ambiguous_names.get(keys[raw][0])
++            if representative is not None:
++                result[raw] = chosen[representative]
++    if missing and 'auth_users' in tables:
++        usernames = {}
++        for row in con.execute('''SELECT LOWER(u.username),o.full_name FROM auth_users u
++              JOIN authorized_officers o ON o.id=u.officer_id'''):
++            usernames.setdefault(row[0], []).append((row[1],))
++        ambiguous_users = {}
++        for raw in missing:
++            matches = usernames.get(keys[raw][1], [])
++            if len(matches) == 1:
++                result[raw] = matches[0]
++            elif matches:
++                ambiguous_users.setdefault(keys[raw][1], raw)
++        if ambiguous_users:
++            chosen = {row[0]: (row[1],) for row in con.execute(
++                '''SELECT j.value,(SELECT o.full_name FROM auth_users u
++                   JOIN authorized_officers o ON o.id=u.officer_id
++                   WHERE LOWER(u.username)=LOWER(j.value)) FROM json_each(?) j''',
++                (json.dumps(list(ambiguous_users.values()), ensure_ascii=False),))}
++            for raw in missing:
++                representative = ambiguous_users.get(keys[raw][1])
++                if representative is not None:
++                    result[raw] = chosen[representative]
++    return result.get
++
++
++def projected_verification_officer(con, value: str, event_type: str = '', *, _lookup=None) -> str:
+     """The UI's existing officer presentation rule, shared with integrations."""
+     raw = " ".join(str(value or "").split())
+     if event_type == 'announcement_complete':
+@@ -1183,15 +1265,18 @@
+         return ""
+     if raw.upper() in {"НЕ ВИЗНАЧЕНО", "НЕ ПРИЗНАЧЕНО"}:
+         return "Не визначено"
+-    if not _table_exists(con, "authorized_officers"):
+-        return raw
+-    row = con.execute(
+-        "SELECT full_name FROM authorized_officers WHERE NORMALIZE_NAME(full_name)=NORMALIZE_NAME(?)",
+-        (raw,)).fetchone()
+-    if not row and _table_exists(con, "auth_users"):
+-        row = con.execute("""SELECT o.full_name FROM auth_users u
+-          JOIN authorized_officers o ON o.id=u.officer_id
+-          WHERE LOWER(u.username)=LOWER(?)""", (raw,)).fetchone()
++    if _lookup is None:
++        if not _table_exists(con, "authorized_officers"):
++            return raw
++        row = con.execute(
++            "SELECT full_name FROM authorized_officers WHERE NORMALIZE_NAME(full_name)=NORMALIZE_NAME(?)",
++            (raw,)).fetchone()
++        if not row and _table_exists(con, "auth_users"):
++            row = con.execute("""SELECT o.full_name FROM auth_users u
++              JOIN authorized_officers o ON o.id=u.officer_id
++              WHERE LOWER(u.username)=LOWER(?)""", (raw,)).fetchone()
++    else:
++        row = _lookup(raw)
+     if not row:
+         return raw
+     parts = " ".join(str(row[0]).split()).split()
+@@ -1248,15 +1333,21 @@
+                  (admission_resolver.evidence_instant(previous_edr["occurred_at"]), previous_edr["submission_id"]))):
+                 edr_admissions[code] = {"occurred_at": checked, "submission_id": row["submission_id"],
+                                         "officer": row["officer"] or ""}
++    selected_by_code = {}
++    for code in codes:
++        admission = admissions.get(code)
++        if admission:
++            candidates[code].append({"event_type": "admission", "occurred_at": admission["occurred_at"],
++              "officer": admission["officer"], "source": "PQM application",
++              "created_at": admission["submission_id"]})
++        selected_by_code[code] = max(candidates[code], key=_verification_event_sort_key) if candidates[code] else {}
++    officer_lookup = _verification_officer_lookup(con,
++        [item.get('officer') for item in selected_by_code.values()])
+     result = {}
+     for code in codes:
+         admission = admissions.get(code)
+         edr_admission = edr_admissions.get(code)
+-        if admission:
+-            candidates[code].append({"event_type": "admission", "occurred_at": admission["occurred_at"],
+-              "officer": admission["officer"], "source": "PQM application",
+-              "created_at": admission["submission_id"]})
+-        selected = max(candidates[code], key=_verification_event_sort_key) if candidates[code] else {}
++        selected = selected_by_code[code]
+         raw_officer = str(selected.get("officer") or "").strip()
+         selected_raw = str(selected.get('occurred_at') or '')
+         verified_signed_at = verified_admission_signature(selected)
+@@ -1265,7 +1356,7 @@
+           "verification_datetime_precision":precision,
+           "signature_timestamp_available":bool(verified_signed_at),
+           "signature_timestamp_source":'verified_protocol_signature' if verified_signed_at else 'NOT_AVAILABLE',
+-          "verification_officer": projected_verification_officer(con, raw_officer, selected.get('event_type','')),
++          "verification_officer": projected_verification_officer(con, raw_officer, selected.get('event_type',''), _lookup=officer_lookup),
+           "verification_officer_raw": raw_officer,
+           "verification_event_type": selected.get("event_type", ""),
+           "verification_source": selected.get("source", ""),
+@@ -1384,42 +1475,56 @@
+     return compatible_edr_status(profile_status)
+ 
+ 
+-def active_qualification_dates(con) -> dict[str, str]:
++def active_qualification_dates(con, supplier_codes=None) -> dict[str, str]:
+     """Latest dated effective qualification, using the shared activity predicate."""
+     dates = {}
+-    for row in con.execute(f"""SELECT rc.supplier_code,q.decision_date
++    query = f"""SELECT rc.supplier_code,q.decision_date
+       FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id
+       LEFT JOIN qualifications q ON q.id=rc.qualification_id
+-      WHERE {supplier_activity.effective_active_sql('rc', 'f')}"""):
+-        qualified_day = normalized_date(row[1])
+-        code = str(row[0] or "")
+-        if qualified_day > dates.get(code, ""):
+-            dates[code] = qualified_day
++      WHERE {supplier_activity.effective_active_sql('rc', 'f')}"""
++    codes = sorted(set(supplier_codes)) if supplier_codes is not None else None
++    batches = [None] if codes is None else [codes[i:i + 500] for i in range(0, len(codes), 500)]
++    for batch in batches:
++        scope = ' AND rc.supplier_code IN (' + ','.join('?' for _ in batch) + ')' if batch is not None else ''
++        for row in con.execute(query + scope, batch or ()):
++            qualified_day = normalized_date(row[1])
++            code = str(row[0] or "")
++            if qualified_day > dates.get(code, ""):
++                dates[code] = qualified_day
+     return dates
+ 
+ 
+-def prozorro_statuses(con, supplier_codes=None) -> dict[str, str]:
++def prozorro_statuses(con, supplier_codes=None, *, _source_codes=None) -> dict[str, str]:
+     """One shared four-state resolver for every supplier code in PQM."""
+     requested = {normalize_code(code) for code in (supplier_codes or []) if normalize_code(code)}
+-    eligible = _eligible_codes(con, requested or None)
++    eligible = _eligible_codes(con, requested or None, _source_codes=_source_codes)
+     ever, active, suspended = set(), set(), set()
+     framework_columns = _columns(con, "frameworks")
+     raw_expr = "COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')" \
+         if "raw_json" in framework_columns else "''"
+     registry_filter, registry_args = "", ()
+-    if requested:
++    if requested and _source_codes is None:
+         registry_filter = " AND rc.supplier_code IN (" + ",".join("?" for _ in requested) + ")"
+         registry_args = tuple(requested)
+-    for row in con.execute(f"""SELECT rc.supplier_code,
++    query = f"""SELECT rc.supplier_code,
+       MAX(CASE WHEN rc.status='active' AND LOWER(COALESCE(f.status,''))='active'
+         AND ({raw_expr}='' OR DATE(SUBSTR({raw_expr},1,10))>=DATE('now')) THEN 1 ELSE 0 END) effective_active,
+       MAX(CASE WHEN rc.status='suspended' THEN 1 ELSE 0 END) suspended
+       FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id
+       WHERE TRIM(COALESCE(rc.supplier_code,''))<>''{registry_filter}
+-      GROUP BY rc.supplier_code""", registry_args):
+-        code = normalize_code(row[0]); ever.add(code)
+-        if row[1]: active.add(code)
+-        if row[2]: suspended.add(code)
++      GROUP BY rc.supplier_code"""
++    source_codes = sorted(set(_source_codes)) if _source_codes is not None else None
++    batches = [None] if source_codes is None else [source_codes[i:i + 500] for i in range(0, len(source_codes), 500)]
++    for batch in batches:
++        sql, args = query, registry_args
++        if batch is not None:
++            scope = ' AND rc.supplier_code IN (' + ','.join('?' for _ in batch) + ')'
++            sql = query.replace(' GROUP BY rc.supplier_code', scope + ' GROUP BY rc.supplier_code')
++            args = batch
++        for row in con.execute(sql, args):
++            code = normalize_code(row[0]); ever.add(code)
++            if row[1]: active.add(code)
++            if row[2]: suspended.add(code)
+     result = {}
+     for code in ever | eligible:
+         result[code] = ("Активний" if code in active else "Призупинений" if code in suspended
+@@ -1427,16 +1532,35 @@
+     return result
+ 
+ 
+-def canonical_prozorro_statuses(con, supplier_codes) -> dict[str, str]:
++def canonical_prozorro_statuses(con, supplier_codes, *, _scoped=False) -> dict[str, str]:
+     """The same literal-code resolver for EDR monitoring and full-registry."""
+     codes = {str(code) for code in supplier_codes if str(code or "").strip()}
+-    statuses = prozorro_statuses(con)
++    if _scoped and not codes:
++        return {}
++    dependencies = None
++    if _scoped:
++        wanted = {code.strip() for code in codes}
++        # Preserve existing numeric/strip status dependencies without reading global facts.
++        dependencies = {str(row[0]) for row in con.execute('''SELECT supplier_code FROM submissions
++            WHERE supplier_code IS NOT NULL UNION SELECT supplier_code FROM registry_contracts
++            WHERE supplier_code IS NOT NULL''')
++            if normalize_code(row[0]) in wanted or str(row[0]).strip() in wanted}
++    statuses = prozorro_statuses(con, _source_codes=dependencies)
+     active = supplier_activity.effective_active_sql("rc", "f")
+-    activity = {str(row["supplier_code"] or "").strip(): bool(row["is_active"])
+-      for row in con.execute(f"""SELECT rc.supplier_code,
++    query = f"""SELECT rc.supplier_code,
+         MAX(CASE WHEN {active} THEN 1 ELSE 0 END) is_active
+         FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id
+-        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' GROUP BY rc.supplier_code""")}
++        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' GROUP BY rc.supplier_code"""
++    dependency_list = sorted(dependencies) if dependencies is not None else None
++    batches = [None] if dependency_list is None else [dependency_list[i:i + 500] for i in range(0, len(dependency_list), 500)]
++    activity = {}
++    for batch in batches:
++        sql = query
++        if batch is not None:
++            scope = ' AND rc.supplier_code IN (' + ','.join('?' for _ in batch) + ')'
++            sql = query.replace(' GROUP BY rc.supplier_code', scope + ' GROUP BY rc.supplier_code')
++        activity.update((str(row['supplier_code'] or '').strip(), bool(row['is_active']))
++                        for row in con.execute(sql, batch or ()))
+     return {code: statuses.get(code.strip()) or ("Активний" if activity.get(code.strip()) else "Неактивний")
+             for code in codes}
+ 
+diff --git a/pqm-public-assets.json b/pqm-public-assets.json
+index cff6175d5858c397a17faa88aa3c29305a1703dc..53feb9894c89ea736e7579c1a812b88980621cb2 100644
+--- a/pqm-public-assets.json
++++ b/pqm-public-assets.json
+@@ -1,5 +1,5 @@
+ {
+-  "app.js": "213df383df46094e0587ee350654f961b99152118a9dd786079ea93109f16b5a",
++  "app.js": "6d238e23c47db0e803caedbd31a96463950b5a5581763e0f160501c955111d18",
+   "application_documents_ui.css": "9f0da85ad162c333d8e149ad906fa8ef94588ff21b418b23c105c2ff5f4ba1d4",
+   "application_documents_ui.js": "512839413c2f3ad4bc300cdab7b0a0d915e6de908872fcd73f89f79363886ac4",
+   "application_selection.js": "e1d0f4f271347f042967d4b1c7cbb5463b84a5b3bfc5ab558d24cc6e09f4346c",
+diff --git a/server.py b/server.py
+index d26cb0e5c935c1328fec4d59bb7c9ec4cd2bd12d..672b4219064048b586d1753b169469af29550a4f 100644
+--- a/server.py
++++ b/server.py
+@@ -5419,13 +5419,14 @@
+ EDR_EXPORT_EXTENDED_HEADERS = [*EDR_EXPORT_HEADERS, "Повна назва з ЄДР", "Скорочена назва з ЄДР"]
+ 
+ 
+-def extend_clarity_csv(raw: bytes) -> bytes:
++def extend_clarity_csv(raw: bytes, *, profiles=None) -> bytes:
+     """Append current exact-ID EDR names; never use an application-name fallback."""
+     reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig'),newline=''))
+     if reader.fieldnames!=EDR_EXPORT_HEADERS:raise ValueError('Невідомий базовий формат ClarityChecker')
+     rows=list(reader)
+-    with db() as con:
+-        profiles={str(row['supplier_code']):dict(row) for row in con.execute('SELECT supplier_code,full_name,short_name FROM supplier_edr_profiles')}
++    if profiles is None:
++        with db() as con:
++            profiles={str(row['supplier_code']):dict(row) for row in con.execute('SELECT supplier_code,full_name,short_name FROM supplier_edr_profiles')}
+     stream=io.StringIO(newline='')
+     writer=csv.DictWriter(stream,fieldnames=EDR_EXPORT_EXTENDED_HEADERS,delimiter=',',lineterminator='\r\n');writer.writeheader()
+     for row in rows:
+@@ -5601,10 +5602,10 @@
+     return ("\ufeff" + stream.getvalue()).encode("utf-8")
+ 
+ 
+-def edr_monitoring_export_csv(supplier_codes) -> bytes:
++def edr_monitoring_export_csv(supplier_codes, *, rows=None) -> bytes:
+     """Serialize the exact monitoring population with the established ClarityChecker contract."""
+     requested = {str(code or "") for code in supplier_codes if str(code or "")}
+-    source = {row["supplier_code"]: row for row in _edr_monitoring_rows()}
++    source = {row["supplier_code"]: row for row in (_edr_monitoring_rows() if rows is None else rows)}
+     stream = io.StringIO(newline="")
+     writer = csv.DictWriter(stream, fieldnames=EDR_EXPORT_HEADERS, delimiter=",", lineterminator="\r\n")
+     writer.writeheader()
+@@ -6262,10 +6263,26 @@
+ EDR_MONITORING_CACHE_LOCK = threading.Lock()
+ 
+ 
+-def _edr_monitoring_revision() -> tuple:
+-    paths = [DB_PATH, Path(str(DB_PATH) + "-wal")]
+-    return tuple((path.stat().st_mtime_ns, path.stat().st_size) if path.exists() else (0, 0)
+-                 for path in paths)
++def _edr_monitoring_revision() -> tuple | None:
++    """A confirmed main/WAL observation, or None when capture crosses a change."""
++    def metadata(path, *, optional=False):
++        try:
++            info = path.stat()
++        except FileNotFoundError:
++            if optional:
++                return None
++            raise
++        return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
++                info.st_mtime_ns, info.st_ctime_ns)
++
++    def observation():
++        return (metadata(DB_PATH), metadata(Path(str(DB_PATH) + "-wal"), optional=True))
++
++    # Each observation uses one stat object per file. A second observation is a
++    # consistency check, not a retry; an uncertain capture never names a cache.
++    before = observation()
++    after = observation()
++    return before if before == after else None
+ 
+ 
+ def _edr_monitoring_name(value) -> str:
+@@ -6278,13 +6295,15 @@
+     return edr_sync_v2.compatible_edr_status(value)
+ 
+ 
++
++
+ def _edr_monitoring_rows() -> list[dict]:
+     """Cache the set-based projection; every request still filters and paginates on the server."""
+-    fingerprint = _edr_monitoring_revision()
+     with EDR_MONITORING_CACHE_LOCK:
+-        if EDR_MONITORING_CACHE["fingerprint"] == fingerprint:
++        fingerprint = _edr_monitoring_revision()
++        if fingerprint is not None and EDR_MONITORING_CACHE["fingerprint"] == fingerprint:
+             return EDR_MONITORING_CACHE["rows"]
+-        with db() as con:
++        with db() as con, supplier_classification._classification_snapshot(con) as snapshot:
+             profiles = {row["supplier_code"]: dict(row) for row in con.execute(
+                 "SELECT * FROM supplier_edr_profiles WHERE supplier_code<>''")}
+             registry = {row["supplier_code"]: dict(row) for row in con.execute(
+@@ -6308,7 +6327,7 @@
+                 if edr_sync_v2.normalized_date(item.get("occurred_at")):
+                     ledger.setdefault(code, []).append(item)
+             population = edr_sync_v2.monitoring_population_codes(con)
+-            supplier_types = supplier_classification.build_index(con)
++            supplier_types = supplier_classification.resolve_many(con, _snapshot=snapshot)
+             manual_types = supplier_manual_classification.build_index(con)
+             card_identities = set(profiles) | set(registry) | set(latest_app)
+             card_variants = {}
+@@ -6318,65 +6337,132 @@
+                     card_variants.setdefault(normalized, set()).add(literal)
+             verifications = edr_sync_v2.current_verification_projections(con, population)
+             canonical_statuses = edr_sync_v2.canonical_prozorro_statuses(con, population)
++            dk_map = _edr_monitoring_dk_snapshot(con)
+             rows = []
+             for code in population:
+-                profile, reg, application = profiles.get(code, {}), registry.get(code, {}), latest_app.get(code, {})
+-                verification = verifications[code]
+-                status = canonical_statuses[code]
+-                checked = verification["verification_date"]
+-                officer_raw = verification["verification_officer_raw"]
+-                displayed_edr_status = edr_sync_v2.operational_edr_status(
+-                    status, active_qualification_dates.get(code, ""), ledger.get(code, []),
+-                    profile.get("edr_status", ""), profile.get("edr_checked_at", ""),
+-                    verification.get("edr_admission_date", ""),
+-                    verification.get("edr_admission_officer", ""))
+-                classification = supplier_manual_classification.apply_effective(
+-                    supplier_classification.resolve(supplier_types, code), manual_types.get(code))
+-                rows.append({"supplier_code": code, "_entity_type": classification["entity_type"],
+-                  **supplier_classification.public_fields(classification),
+-                  "supplier_card_available": code in card_identities,
+-                  "supplier_name": profile.get("full_name") or application.get("supplier_name") or reg.get("supplier_name", ""),
+-                  "edr_full_name": _edr_monitoring_name(profile.get("full_name")),
+-                  "edr_short_name": _edr_monitoring_name(profile.get("short_name")),
+-                  "manager_name": managers.get(code) or profile.get("manager_name") or application.get("manager_name", ""),
+-                  "edr_status": _edr_monitoring_status(displayed_edr_status), "prozorro_status": status,
+-                  "termination_details": str(profile.get("termination_decision_details") or "").strip(),
+-                  "termination_record_date": str(profile.get("termination_record_date") or "").strip(),
+-                  "termination_record_number": str(profile.get("termination_record_number") or "").strip(),
+-                  "last_admission_date": verification["last_admission_date"],
+-                  "latest_application_date": edr_sync_v2.normalized_date(application.get("latest_application_date")),
+-                  "verification_date": checked,
+-                  "verification_officer": verification["verification_officer"],
+-                  "verification_officer_raw": officer_raw,
+-                  "verification_event_type": verification["verification_event_type"],
+-                  "verification_source": verification["verification_source"],
+-                  "google_note": str(profile.get("edr_notes") or "").strip(),
+-                  "freshness": edr_sync_v2.freshness_state(status, checked)["bucket"]})
++                row = _edr_monitoring_row(code, profiles, registry, latest_app, verifications, canonical_statuses, active_qualification_dates, ledger, supplier_types, manual_types, card_identities, managers)
++                row['_edr_dk_codes'] = frozenset(dk_map.get(code, ()))
++                profile = profiles.get(code, {})
++                row['_edr_profile_names'] = (profile.get('full_name'), profile.get('short_name'))
++                rows.append(row)
+         # Re-read after building: a concurrent mutation invalidates rather than blessing stale rows.
+         final_fingerprint = _edr_monitoring_revision()
+-        if final_fingerprint == fingerprint:
++        if fingerprint is not None and final_fingerprint == fingerprint:
+             EDR_MONITORING_CACHE.update(fingerprint=fingerprint, rows=rows)
+         return rows
+ 
+ 
++def _edr_monitoring_row(code, profiles, registry, latest_app, verifications, canonical_statuses, active_qualification_dates, ledger, supplier_types, manual_types, card_identities, managers) -> dict:
++    profile, reg, application = profiles.get(code, {}), registry.get(code, {}), latest_app.get(code, {})
++    verification = verifications[code]
++    status = canonical_statuses[code]
++    checked = verification["verification_date"]
++    officer_raw = verification["verification_officer_raw"]
++    displayed_edr_status = edr_sync_v2.operational_edr_status(
++        status, active_qualification_dates.get(code, ""), ledger.get(code, []),
++        profile.get("edr_status", ""), profile.get("edr_checked_at", ""),
++        verification.get("edr_admission_date", ""),
++        verification.get("edr_admission_officer", ""))
++    classification = supplier_manual_classification.apply_effective(
++        supplier_classification.resolve(supplier_types, code), manual_types.get(code))
++    return {"supplier_code": code, "_entity_type": classification["entity_type"],
++      **supplier_classification.public_fields(classification),
++      "supplier_card_available": code in card_identities,
++      "supplier_name": profile.get("full_name") or application.get("supplier_name") or reg.get("supplier_name", ""),
++      "edr_full_name": _edr_monitoring_name(profile.get("full_name")),
++      "edr_short_name": _edr_monitoring_name(profile.get("short_name")),
++      "manager_name": managers.get(code) or profile.get("manager_name") or application.get("manager_name", ""),
++      "edr_status": _edr_monitoring_status(displayed_edr_status), "prozorro_status": status,
++      "termination_details": str(profile.get("termination_decision_details") or "").strip(),
++      "termination_record_date": str(profile.get("termination_record_date") or "").strip(),
++      "termination_record_number": str(profile.get("termination_record_number") or "").strip(),
++      "last_admission_date": verification["last_admission_date"],
++      "latest_application_date": edr_sync_v2.normalized_date(application.get("latest_application_date")),
++      "verification_date": checked,
++      "verification_officer": verification["verification_officer"],
++      "verification_officer_raw": officer_raw,
++      "verification_event_type": verification["verification_event_type"],
++      "verification_source": verification["verification_source"],
++      "google_note": str(profile.get("edr_notes") or "").strip(),
++      "freshness": edr_sync_v2.freshness_state(status, checked)["bucket"]}
++
++
++def _edr_monitoring_scoped_rows(con, supplier_codes, *, with_dk=False):
++    """One caller-owned snapshot; only eligible literal selected rows and their dependencies."""
++    population = edr_sync_v2.monitoring_population_codes(con, supplier_codes)
++    codes = sorted(population)
++    profiles, registry, latest_app, managers, ledger, manual_types, dk_map = {}, {}, {}, {}, {}, {}, {}
++    manual_available = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='supplier_manual_classifications'").fetchone()
++    for offset in range(0, len(codes), 500):
++        batch = codes[offset:offset + 500]
++        marks = ','.join('?' for _ in batch)
++        profiles.update((row['supplier_code'], dict(row)) for row in con.execute(
++            f'SELECT * FROM supplier_edr_profiles WHERE supplier_code IN ({marks})', batch))
++        registry.update((row['supplier_code'], dict(row)) for row in con.execute(
++            f'SELECT * FROM supplier_registry_summary WHERE supplier_code IN ({marks})', batch))
++        latest_app.update((row['supplier_code'], dict(row)) for row in con.execute(f"""SELECT * FROM (
++          SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,
++            COALESCE(s.date_published,'') latest_application_date,
++            ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY
++              COALESCE(s.date_published,'') DESC,s.id DESC) rank
++          FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id
++          JOIN qualifications q ON q.id=s.qualification_id
++          WHERE s.supplier_code IN ({marks}) AND q.status IN ('active','unsuccessful')) WHERE rank=1""", batch))
++        managers.update((row['supplier_code'], row['manager_name']) for row in con.execute(f"""SELECT supplier_code,manager_name FROM (
++          SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY
++            COALESCE(updated_at,created_at,'') DESC,id DESC) rank FROM supplier_managers
++          WHERE supplier_code IN ({marks}) AND is_current=1 AND TRIM(COALESCE(manager_name,''))<>'') WHERE rank=1""", batch))
++        for row in con.execute(f'SELECT * FROM supplier_edr_verification_events WHERE supplier_code IN ({marks})', batch):
++            item = dict(row)
++            if edr_sync_v2.normalized_date(item.get('occurred_at')):
++                ledger.setdefault(item['supplier_code'], []).append(item)
++        if manual_available:
++            manual_types.update((row['supplier_code'], dict(row)) for row in con.execute(
++                f'SELECT * FROM supplier_manual_classifications WHERE supplier_code IN ({marks})', batch))
++        if with_dk:
++            for row in con.execute(f"""SELECT supplier_code,dk_code FROM (
++              SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id
++                WHERE rc.supplier_code IN ({marks}) AND COALESCE(f.dk_code,'')<>''
++              UNION SELECT s.supplier_code,f.dk_code FROM submissions s JOIN frameworks f ON f.id=s.framework_id
++                WHERE s.supplier_code IN ({marks}) AND COALESCE(f.dk_code,'')<>'')""", [*batch, *batch]):
++                dk_map.setdefault(str(row[0] or ''), set()).add(str(row[1] or ''))
++    active_dates = edr_sync_v2.active_qualification_dates(con, codes)
++    supplier_types = supplier_classification.resolve_many(con, codes)
++    verifications = edr_sync_v2.current_verification_projections(con, codes)
++    statuses = edr_sync_v2.canonical_prozorro_statuses(con, codes, _scoped=True)
++    card_identities = set(profiles) | set(registry) | set(latest_app)
++    rows = []
++    for code in population:
++        row = _edr_monitoring_row(code, profiles, registry, latest_app, verifications, statuses,
++                                  active_dates, ledger, supplier_types, manual_types, card_identities, managers)
++        rows.append(row)
++    return rows, profiles, dk_map
++
++
++def _edr_monitoring_dk_snapshot(con) -> dict[str, set[str]]:
++    result: dict[str, set[str]] = {}
++    for row in con.execute("""SELECT supplier_code,dk_code FROM (
++      SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc
++        JOIN frameworks f ON f.id=rc.framework_id WHERE COALESCE(f.dk_code,'')<>''
++      UNION SELECT s.supplier_code,f.dk_code FROM submissions s
++        JOIN frameworks f ON f.id=s.framework_id WHERE COALESCE(f.dk_code,'')<>'')"""):
++        result.setdefault(str(row[0] or ""), set()).add(str(row[1] or ""))
++    return result
++
++
+ def _edr_monitoring_dk_map() -> dict[str, set[str]]:
+     fingerprint = _edr_monitoring_revision()
+-    if EDR_MONITORING_DK_CACHE["fingerprint"] == fingerprint:
++    if fingerprint is not None and EDR_MONITORING_DK_CACHE["fingerprint"] == fingerprint:
+         return EDR_MONITORING_DK_CACHE["codes"]
+-    result: dict[str, set[str]] = {}
+     with db() as con:
+-        for row in con.execute("""SELECT supplier_code,dk_code FROM (
+-          SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc
+-            JOIN frameworks f ON f.id=rc.framework_id WHERE COALESCE(f.dk_code,'')<>''
+-          UNION SELECT s.supplier_code,f.dk_code FROM submissions s
+-            JOIN frameworks f ON f.id=s.framework_id WHERE COALESCE(f.dk_code,'')<>'')"""):
+-            result.setdefault(str(row[0] or ""), set()).add(str(row[1] or ""))
+-    if _edr_monitoring_revision() == fingerprint:
++        result = _edr_monitoring_dk_snapshot(con)
++    final_fingerprint = _edr_monitoring_revision()
++    if fingerprint is not None and final_fingerprint == fingerprint:
+         EDR_MONITORING_DK_CACHE.update(fingerprint=fingerprint, codes=result)
+     return result
+ 
+ 
+-def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_freshness=True) -> list[dict]:
++def _filter_edr_monitoring_rows(rows: list[dict], params: dict, *, include_freshness=True, dk_map=None) -> list[dict]:
+     value = lambda key: str((params.get(key) or [""])[0] or "").strip()
+     values = lambda key: {part.strip() for raw in (params.get(key) or []) for part in str(raw or "").split(",") if part.strip()}
+     search, dk_codes = value("search").casefold(), values("dk_code")
+@@ -6393,7 +6479,12 @@
+     if entity_type and entity_type not in (supplier_classification.ENTITY_TYPES | {'nonexistent'}):
+         raise ValueError("Невідомий тип постачальника")
+     result = []
+-    dk_map = _edr_monitoring_dk_map() if dk_codes else {}
++    if not dk_codes:
++        dk_map = {}
++    elif dk_map is None:
++        dk_map = ({row["supplier_code"]: row["_edr_dk_codes"] for row in rows}
++                  if all("_edr_dk_codes" in row for row in rows)
++                  else _edr_monitoring_dk_map())
+     for row in rows:
+         if search and search not in " ".join((row["supplier_code"], row["supplier_name"], row["manager_name"], str(row.get("google_note") or ""))).casefold(): continue
+         if dk_codes and not dk_codes.intersection(dk_map.get(row["supplier_code"], ())): continue
+@@ -13906,7 +13997,8 @@
+                 if query.get("view") == ["edr_monitoring"]:
+                     if "status" in listing_params:
+                         listing_params["prozorro_status"] = listing_params.pop("status")
+-                    filtered_codes = set(edr_monitoring_filtered_codes(listing_params))
++                    # This view selects and serializes one projection snapshot below.
++                    filtered_codes = None
+                 else:
+                     if sheet_type == "ФОП":
+                         listing_params["entity_type"] = ["individual_entrepreneur"]
+@@ -13933,12 +14025,15 @@
+                     typed_group = {"ФОП": "individual_entrepreneur", "ЮО": "legal_entity"}.get(sheet_type)
+                     codes = {row["supplier_code"] for row in rows
+                              if not typed_group or row["_entity_type"] == typed_group}
+-                    raw = edr_monitoring_export_csv(codes & selected_codes if mode == "selected" else codes)
++                    raw = edr_monitoring_export_csv(codes & selected_codes if mode == "selected" else codes, rows=rows)
++                    if csv_columns == '10':
++                        monitoring_profiles = {row["supplier_code"]: dict(zip(
++                            ('full_name', 'short_name'), row['_edr_profile_names'])) for row in rows}
+                 else:
+                     raw = supplier_edr_export_csv(sheet_type, filters)
+             except ValueError as exc:
+                 return self.send_json({"error": str(exc)}, 400)
+-            if csv_columns=='10':raw=extend_clarity_csv(raw)
++            if csv_columns=='10':raw=extend_clarity_csv(raw, profiles=monitoring_profiles if query.get('view') == ['edr_monitoring'] else None)
+             filename = (f"{sheet_type}_ЄДР.csv" if sheet_type in {"ФОП", "ЮО"}
+                         else "ClarityChecker_відфільтровані.csv")
+             self.send_response(200)
+@@ -15240,14 +15335,21 @@
+                           if isinstance(value, (str, int))}
+                 params.setdefault("entity_type", [str(payload.get("entity_type") or "")])
+                 try:
+-                    filtered_codes = set(edr_monitoring_filtered_codes(params))
++                    with db() as con:
++                        con.execute('BEGIN')
++                        con.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
++                        rows, selected_profiles, dk_map = _edr_monitoring_scoped_rows(
++                            con, selected_codes, with_dk=bool(params.get('dk_code')))
++                        filtered_rows = _filter_edr_monitoring_rows(rows, params, dk_map=dk_map)
++                        raw = edr_monitoring_export_csv(selected_codes, rows=filtered_rows)
++                        if csv_columns == '10':
++                            raw = extend_clarity_csv(raw, profiles=selected_profiles)
+                 except ValueError as exc:
+                     return self.send_json({"error": str(exc)}, 400)
+-                raw = edr_monitoring_export_csv(selected_codes & filtered_codes)
+             else:
+                 raw = supplier_edr_export_csv("ALL", {"supplier_codes": selected_codes, "selected_mode": True,
+                                                        "prozorro_statuses": {"Активний", "Призупинений", "Неактивний", "Ще не в реєстрі"}})
+-            if csv_columns=='10':raw=extend_clarity_csv(raw)
++            if csv_columns=='10' and payload.get('view') != 'edr_monitoring':raw=extend_clarity_csv(raw)
+             filename = "ClarityChecker_вибрані.csv"
+             self.send_response(200)
+             self.send_header("Content-Type", "text/csv; charset=utf-8")
+diff --git a/validation/edr_export_performance_browser.py b/validation/edr_export_performance_browser.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..68d8d3df57d0fbfa54a72baf3a736b0bb97e5a63
+--- /dev/null
++++ b/validation/edr_export_performance_browser.py
+@@ -0,0 +1,131 @@
++"""Actual full-app EDR export UI controls; caller supplies the accepted browser/fixture."""
++import csv
++import hashlib
++import io
++import json
++
++
++def run(browser, base_url, output, control, *, expected_red=False,
++        themes=('light', 'dark'), column_counts=(8, 10)):
++    """No fabricated API rows: success uses the shipped authenticated HTTP backend."""
++    checks = []
++    run.last = checks
++    for theme in themes:
++        for columns in column_counts:
++            context = browser.new_context(viewport={'width': 1536, 'height': 790}, locale='uk-UA')
++            control.bind_static(context)
++            page = context.new_page()
++            page.set_default_timeout(15000)
++            errors = []
++            page.on('pageerror', lambda error: errors.append(str(error)))
++            login = context.request.post(base_url + '/api/login', data={
++                'username': 'v330.admin', 'password': 'LocalV330FixtureOnly!'})
++            assert login.status == 200
++            # APIRequestContext excludes Secure cookies on plain HTTP; the actual
++            # authenticated receipt is attached only to this owned loopback oracle.
++            cookie = login.headers['set-cookie'].split(';')[0]
++            try:
++                page.goto(base_url + '/?view=edrMonitoring', wait_until='domcontentloaded')
++                page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'", timeout=45000)
++                page.wait_for_function("document.querySelectorAll('#edrMonitoringBody .edr-monitoring-check').length===100")
++                page.evaluate('(theme)=>{document.documentElement.dataset.theme=theme}', theme)
++                page.locator('#clarityCsvColumns').select_option(str(columns))
++                page.locator('#edrMonitoringSelectPage').check()
++                selected = page.locator('#edrMonitoringBody tr[data-edr-code]').evaluate_all(
++                    '(rows)=>rows.map(row=>row.dataset.edrCode).sort()')
++                control.arm('hold')
++                with page.expect_download() as download_info:
++                    page.locator('#edrMonitoringExport').click()
++                    assert control.wait_started(3), 'actual export request did not reach backend'
++                    label = page.locator('#edrMonitoringExport')
++                    visible = label.inner_text()
++                    busy = label.get_attribute('aria-busy')
++                    page.screenshot(path=str(output / f'{theme}-{columns}-busy.png'))
++                    if expected_red:
++                        control.release()
++                        assert not (visible == 'Експорт виконується · 100' and busy == 'true')
++                        checks.append({'id': 'UI01-RED', 'theme': theme, 'columns': columns,
++                                       'observedText': visible, 'ariaBusy': busy,
++                                       'actualBackendRequest': True, 'status': 'EXPECTED_RED'})
++                    else:
++                        assert visible == 'Експорт виконується · 100' and busy == 'true'
++                        page.locator('#edrMonitoringExport').dispatch_event('click')
++                        assert control.request_count() == 1, 'second export escaped busy guard'
++                        page.locator('#edrMonitoringBody .edr-monitoring-check').first.uncheck()
++                        page.locator('#edrMonitoringSearch').fill('fixture note 1')
++                        page.wait_for_function("document.querySelector('#edrMonitoringSearch').value==='fixture note 1'")
++                        assert label.inner_text() == 'Експорт виконується · 100'
++                        assert not page.locator('#edrMonitoringSearch').is_disabled()
++                        control.release()
++                download = download_info.value
++                target = output / f'{theme}-{columns}-success.csv'
++                download.save_as(str(target))
++                raw = target.read_bytes()
++                rows = list(csv.reader(io.StringIO(raw.decode('utf-8-sig'), newline='')))
++                assert len(rows[0]) == columns and len(rows) == 101
++                assert sorted(row[0] for row in rows[1:]) == selected
++                page.wait_for_function("document.querySelector('#edrMonitoringExport').getAttribute('aria-disabled')!=='true'")
++                if expected_red:
++                    return {'status': 'EXPECTED_RED', 'checks': checks}
++                assert page.locator('#edrMonitoringExport').get_attribute('aria-busy') is None
++                assert page.locator('#edrMonitoringExport').inner_text() == 'Експорт для ClarityChecker · 99'
++                assert page.locator('#edrMonitoringSearch').input_value() == 'fixture note 1'
++                payload = control.last_payload()
++                assert sorted(payload['supplier_codes']) == selected
++                assert not payload['filters'].get('search'), 'payload mutated while pending'
++                assert payload.get('columns', '8') == str(columns)
++                assert control.request_count() == 1
++                assert errors == [], errors
++                checks.append({'id': 'UI01-SUCCESS-BUSY-PAYLOAD-CLEANUP', 'theme': theme,
++                               'columns': columns, 'rows': 100, 'requests': 1,
++                               'downloadSHA256': hashlib.sha256(raw).hexdigest(), 'status': 'PASS'})
++                control.arm('503')
++                page.locator('#edrMonitoringExport').click()
++                page.wait_for_function("document.querySelector('#edrMonitoringExport').getAttribute('aria-busy')===null")
++                assert 'Синтетична помилка експорту' in page.locator('body').inner_text()
++                assert page.locator('#edrMonitoringExport').get_attribute('aria-disabled') is None
++                page.screenshot(path=str(output / f'{theme}-{columns}-error.png'))
++                checks.append({'id': 'UI01-HTTP503-CLEANUP', 'theme': theme,
++                               'columns': columns, 'status': 'PASS'})
++                control.arm('disconnect')
++                page.locator('#edrMonitoringExport').click()
++                assert control.wait_started(3)
++                page.wait_for_function("document.querySelector('#edrMonitoringExport').getAttribute('aria-busy')===null")
++                assert page.locator('#edrMonitoringExport').get_attribute('aria-disabled') is None
++                assert control.request_count() == 1
++                assert any(message in page.locator('body').inner_text() for message in ('Failed to fetch', 'NetworkError', 'Load failed'))
++                page.screenshot(path=str(output / f'{theme}-{columns}-transport-error.png'))
++                checks.append({'id': 'UI01-TRANSPORT-CLEANUP', 'theme': theme,
++                               'columns': columns, 'requests': 1, 'status': 'PASS'})
++                control.arm('pass')
++                page.reload(wait_until='domcontentloaded')
++                page.wait_for_function("document.documentElement.dataset.pqmBoot==='ready'", timeout=45000)
++                page.wait_for_function("document.querySelectorAll('#edrMonitoringBody .edr-monitoring-check').length>0")
++                page.evaluate('(theme)=>{document.documentElement.dataset.theme=theme}', theme)
++                page.locator('#clarityCsvColumns').select_option(str(columns))
++                page.wait_for_function("document.querySelector('#edrMonitoringCounts').textContent.includes('Вибрано: 0')")
++                link = page.locator('#edrMonitoringExport').get_attribute('href')
++                assert 'view=edr_monitoring' in link and 'search=fixture' in link
++                expected = context.request.get(base_url + link if link.startswith('/') else link, headers={'Cookie': cookie})
++                (output / f'{theme}-{columns}-filtered-GET.json').write_text(json.dumps({
++                    'href': link, 'resolved': base_url + link if link.startswith('/') else link,
++                    'status': expected.status, 'body': expected.text() if expected.status != 200 else None,
++                    'contentType': expected.headers.get('content-type')}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
++                assert expected.status == 200, (link, expected.status, expected.text()[:500])
++                with page.expect_download() as no_selection_download:
++                    page.locator('#edrMonitoringExport').click()
++                filtered_path = output / f'{theme}-{columns}-filtered-no-selection.csv'
++                no_selection_download.value.save_as(str(filtered_path))
++                assert filtered_path.read_bytes() == expected.body()
++                assert control.request_count() == 0, 'filtered GET was converted to selected POST'
++                assert page.locator('#edrMonitoringExport').get_attribute('aria-busy') is None
++                assert page.locator('#edrMonitoringSearch').input_value() == 'fixture note 1'
++                assert errors == [], errors
++                checks.append({'id': 'UI01-FILTERED-NO-SELECTION', 'theme': theme,
++                               'columns': columns, 'href': link,
++                               'downloadSHA256': hashlib.sha256(filtered_path.read_bytes()).hexdigest(),
++                               'status': 'PASS'})
++            finally:
++                control.release()
++                context.close()
++    return {'status': 'PASS', 'checks': checks}
+diff --git a/validation/local_release_20260911/test_edr_monitoring.py b/validation/local_release_20260911/test_edr_monitoring.py
+index 452d71692bb5cead0fe26f5573563806030094e9..c3c782344f0f0ce1c984904671c23e185a0c119b 100644
+--- a/validation/local_release_20260911/test_edr_monitoring.py
++++ b/validation/local_release_20260911/test_edr_monitoring.py
+@@ -144,14 +144,14 @@
+ 
+     def rows(self):
+         return [
+-            {"supplier_code": "001", "supplier_name": "Active supplier", "manager_name": "Manager A",
++            {"_entity_type": "unknown", "supplier_code": "001", "supplier_name": "Active supplier", "manager_name": "Manager A",
+              "edr_full_name": "Active supplier LLC", "edr_short_name": "AS LLC",
+              "edr_status": "Зареєстровано", "prozorro_status": "Активний", "freshness": "gt90",
+              "verification_date": "2026-01-01", "verification_officer": "УО 1",
+              "last_admission_date": "2025-01-01", "latest_application_date": "2026-09-10", "termination_details": "",
+              "termination_record_date": "", "termination_record_number": "",
+              "verification_event_type": "google_clarity", "verification_source": "Google"},
+-            {"supplier_code": "002", "supplier_name": "Inactive supplier", "manager_name": "Manager B",
++            {"_entity_type": "unknown", "supplier_code": "002", "supplier_name": "Inactive supplier", "manager_name": "Manager B",
+              "edr_full_name": "Inactive supplier LLC", "edr_short_name": "",
+              "edr_status": "Припинено", "prozorro_status": "Неактивний", "freshness": "not_current",
+              "verification_date": "2026-09-01", "verification_officer": "УО 2",
+@@ -333,7 +333,38 @@
+         self.assertIn('saveEdrMonitoringFilters();updateEdrMonitoringFilters();loadEdrMonitoring()', names_handler)
+         query_loader = next(line for line in app.splitlines()
+                             if line.startswith('async function edrMonitoringLatestResponse()'))
+-        self.assertIn('new URLSearchParams(edrMonitoringParams()).toString()', query_loader)
++        # Versioned PERF-LEGACY-CRITERION-03: base filters -> display scope -> request.
++        base_params = next(line for line in app.splitlines()
++                           if line.startswith('function edrMonitoringParams()'))
++        for binding in (
++            "search:$('#edrMonitoringSearch').value.trim()",
++            "dk_code:$('#edrMonitoringDk').value.trim()",
++            "entity_type:appliedFilterValue('edrMonitoringType')",
++            "prozorro_status:[...edrMonitoringStatusSelections.prozorro_status].join(',')",
++            "edr_status:[...edrMonitoringStatusSelections.edr_status].join(',')",
++            "edr_names:$('#edrMonitoringNames').value",
++            "freshness:$('#edrMonitoringFreshness').value",
++            "verification_from:$('#edrMonitoringVerifiedFrom').value",
++            "verification_to:$('#edrMonitoringVerifiedTo').value",
++            "application_from:$('#edrMonitoringApplicationFrom').value",
++            "application_to:$('#edrMonitoringApplicationTo').value",
++            "sort:edrMonitoringSort", "direction:edrMonitoringDirection",
++            "page:String(edrMonitoringPage)", "size:'100'",
++        ):
++            self.assertIn(binding, base_params)
++        display_params = next(line for line in app.splitlines()
++                              if line.startswith('function edrMonitoringDisplayParams()'))
++        self.assertIn('const q=new URLSearchParams(edrMonitoringParams());', display_params)
++        self.assertIn("if(window.PqmPracticalSelection?.edr.only()){q.set('display_selected','1');"
++                      "for(const code of edrMonitoringSelected)q.append('display_code',code)}return q}",
++                      display_params)
++        self.assertIn('const sequence=++edrMonitoringLoadSequence,query=edrMonitoringDisplayParams().toString();',
++                      query_loader)
++        self.assertIn('await request(`${API}/edr-monitoring?${query}`)', query_loader)
++        self.assertIn('return sequence===edrMonitoringLoadSequence&&query===edrMonitoringDisplayParams().toString()?data:null',
++                      query_loader)
++        self.assertIn('if(sequence!==edrMonitoringLoadSequence||query!==edrMonitoringDisplayParams().toString())return null;throw error',
++                      query_loader)
+         self.assertIn('`${API}/edr-monitoring?${query}`', query_loader,
+                       'the selected names filter is included in the registry request')
+         self.assertLess(html.index('data-edr-column="supplier_name" data-edr-sort="supplier_name"'),
+diff --git a/validation/local_release_20260911/test_edr_performance_contract.py b/validation/local_release_20260911/test_edr_performance_contract.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ee30ecf0e40c63ad97aadfa0d917ee5d1c950ae
+--- /dev/null
++++ b/validation/local_release_20260911/test_edr_performance_contract.py
+@@ -0,0 +1,966 @@
++"""Permanent EDR scope, officer and cache contracts on owned synthetic data."""
++import contextlib
++import datetime
++import hashlib
++import json
++import sqlite3
++import threading
++import unittest
++from unittest.mock import patch
++
++import server
++import edr_sync_v2 as edr
++
++
++def seed_population(con, start, stop, mode):
++    """Deterministic owned fixture population, with real pre/post-T0 predicates."""
++    import admission_resolver
++    if start == 0:
++        con.execute("INSERT INTO frameworks(id,pretty_id,status,raw_json,synced_at,dk_code)VALUES('perf','UA-F-PERFORMANCE','active','{}','2026-12-01','30190000-7')")
++        marker = admission_resolver.activate(con, expected_environment=mode,
++                    release_as='0' * 40, actor='owned synthetic performance acceptance')
++    else:
++        marker = admission_resolver.activation(con)
++    for i in range(start, stop):
++        code = f'{i + 1:08d}'
++        is_fop, foreign, missing_country = i % 8 == 1, i % 8 == 2, i % 8 == 3
++        name = ('ФОП Іван ПРІЗВИЩЕ ' if is_fop else 'ТОВ «Синтетичний, ') + str(i) + ('' if is_fop else '»')
++        officer = 'ТЕСТОВА УО' if i % 2 else 'v330.officer'
++        con.execute('''INSERT INTO supplier_edr_profiles(supplier_code,full_name,short_name,manager_name,
++          edr_status,edr_checked_at,edr_officer,synced_at,edr_notes)VALUES(?,?,?,?,?,?,?,?,?)''',
++          (code, name if i % 17 else '', 'ТЕСТ ' + str(i) if i % 19 else '', 'Іван ІВАНЕНКО',
++           'Зареєстровано' if i % 11 else 'Припинено', '2026-12-01T12:34:56.123+02:00', officer,
++           '2026-12-01', 'fixture note ' + str(i)))
++        con.execute("INSERT INTO supplier_registry_summary(supplier_code,supplier_name,active_count,refreshed_at)VALUES(?,?,1,'2026-12-01')", (code, name))
++        org = {'identifier': {'id': code, 'legalName': name}, 'name': name,
++               'legalForm': 'individual_entrepreneur' if is_fop else 'legal_entity',
++               'address': {} if missing_country else {'countryCode': 'PL' if foreign else 'UA'}}
++        raw = json.dumps({'tenderers': [org], 'padding': 'x' * 1536}, ensure_ascii=False)
++        for version in range(3 + i % 5):
++            sid = 'perf-' + code + '-' + str(version); qid = 'q-' + sid
++            stamp = (marker['instant'] + datetime.timedelta(days=1 if version % 2 == 0 else -1)).isoformat()
++            con.execute("INSERT INTO submissions(id,framework_id,supplier_code,supplier_name,date_published,raw_json,synced_at,qualification_id)VALUES(?,'perf',?,?,'2026-12-01',?,'2026-12-01',?)", (sid, code, name, raw, qid))
++            con.execute("INSERT INTO qualifications(id,framework_id,submission_id,status,raw_json,synced_at,decision_date)VALUES(?,'perf',?,? ,?,'2026-12-01','2026-12-01')", (qid, sid, 'active' if version % 3 else 'unsuccessful', json.dumps({'date': stamp})))
++            con.execute("INSERT INTO application_fields(submission_id,protocol_decision,protocol_date,protocol_generated_at,protocol_officer)VALUES(?,'admit','2026-12-01','2026-12-01T12:00:00+02:00',?)", (sid, officer))
++        state = 'suspended' if i % 7 == 0 else 'terminated' if i % 13 == 0 else 'active'
++        con.execute("INSERT INTO registry_contracts(id,framework_id,qualification_id,supplier_code,status,raw_json,synced_at)VALUES(?,'perf',?, ?,?,'{}','2026-12-01')", ('rc-' + code, 'q-perf-' + code + '-1', code, state))
++        for version in range(i % 3):
++            stamp = f'2026-12-{2 + version:02d}T13:14:15.123+02:00'
++            snapshot = json.dumps({'fixture': code, 'version': version})
++            con.execute('''INSERT INTO supplier_edr_verification_events(supplier_code,event_type,occurred_at,
++              officer,source,snapshot_hash,snapshot_json,created_at)VALUES(?,'google_clarity',?,?,'owned synthetic',?,?,?)''',
++              (code, stamp, officer, hashlib.sha256(snapshot.encode()).hexdigest(), snapshot, stamp))
++    return marker
++
++
++def officer_fixture(count=100):
++    con = sqlite3.connect(':memory:')
++    con.row_factory = sqlite3.Row
++    con.create_function('NORMALIZE_NAME', 1, server.normalize_manager_name, deterministic=True)
++    con.executescript('''
++      CREATE TABLE authorized_officers(id INTEGER PRIMARY KEY,full_name TEXT UNIQUE,active INTEGER);
++      CREATE TABLE auth_users(username TEXT PRIMARY KEY,officer_id INTEGER);
++      CREATE TABLE supplier_edr_profiles(supplier_code TEXT PRIMARY KEY,edr_checked_at TEXT,
++        edr_officer TEXT,synced_at TEXT,edr_status TEXT);
++      CREATE TABLE supplier_edr_verification_events(id INTEGER PRIMARY KEY,supplier_code TEXT);
++      CREATE TABLE submissions(id TEXT PRIMARY KEY,supplier_code TEXT,qualification_id TEXT);
++      CREATE TABLE qualifications(id TEXT PRIMARY KEY,status TEXT,decision_date TEXT,raw_json TEXT);
++      CREATE TABLE application_fields(submission_id TEXT PRIMARY KEY,protocol_decision TEXT,
++        protocol_date TEXT,protocol_generated_at TEXT,protocol_officer TEXT);
++    ''')
++    for i in range(count):
++        name = 'Імя' + str(i) + ' ПРІЗВИЩЕ' + str(i)
++        con.execute('INSERT INTO authorized_officers VALUES(?,?,1)', (i + 1, name))
++        con.execute('INSERT INTO auth_users VALUES(?,?)', ('user' + str(i), i + 1))
++    return con
++
++
++def profile(con, code, raw):
++    con.execute('INSERT INTO supplier_edr_profiles VALUES(?,?,?,?,?)',
++                (code, '2026-12-01T12:34:56+02:00', raw, '2026-12-01', 'Зареєстровано'))
++
++
++class OfficerBatchContracts(unittest.TestCase):
++    def test_unique_authors_do_not_execute_officer_sql_per_supplier(self):
++        with contextlib.closing(officer_fixture(200)) as con:
++            codes = [f'{i + 1:08d}' for i in range(200)]
++            for i, code in enumerate(codes):
++                profile(con, code, 'user' + str(i))
++            expected = {code: edr.projected_verification_officer(con, 'user' + str(i))
++                        for i, code in enumerate(codes)}
++            trace = []
++            con.set_trace_callback(trace.append)
++            actual = edr.current_verification_projections(con, codes)
++            con.set_trace_callback(None)
++            self.assertEqual({k: v['verification_officer'] for k, v in actual.items()}, expected)
++            lookups = [sql for sql in trace if 'authorized_officers' in sql or 'auth_users' in sql]
++            self.assertLessEqual(len(lookups), 4, '\n'.join(lookups[:12]))
++
++    def test_duplicate_normalization_and_username_precedence_match_point_lookup(self):
++        with contextlib.closing(officer_fixture(2)) as con:
++            con.execute("INSERT INTO authorized_officers VALUES(10,'Петро ПЕТРЕНКО',0)")
++            con.execute("INSERT INTO authorized_officers VALUES(11,'ПЕТРО ПЕТРЕНКО',1)")
++            con.execute("INSERT INTO auth_users VALUES('ADMIN',10)")
++            con.execute("INSERT INTO auth_users VALUES('admin',11)")
++            con.execute("INSERT INTO auth_users VALUES('Петро ПЕТРЕНКО',1)")
++            names = ['  Петро   ПЕТРЕНКО ', 'ПЕТРО ПЕТРЕНКО', 'aDmIn', 'user0',
++                     'НЕ ПРИЗНАЧЕНО', 'не визначено', '', 'UNKNOWN RAW', 'USER1',
++                     '  Імя0   ПРІЗВИЩЕ0  ']
++            codes = [f'{i + 1:08d}' for i in range(len(names))]
++            expected = dict(zip(codes, [edr.projected_verification_officer(con, n) for n in names]))
++            for code, name in zip(codes, names):
++                profile(con, code, name)
++            actual = edr.current_verification_projections(con, codes)
++            self.assertEqual({k: v['verification_officer'] for k, v in actual.items()}, expected)
++
++    def test_missing_officer_directory_keeps_raw_fallback(self):
++        with contextlib.closing(officer_fixture(1)) as con:
++            con.execute('DROP TABLE authorized_officers')
++            profile(con, '00135390', 'Невідомий АВТОР')
++            self.assertEqual(edr.current_verification_projections(con, ['00135390'])['00135390']
++                             ['verification_officer'], 'Невідомий АВТОР')
++
++    def test_missing_username_directory_and_sql_lower_keep_point_semantics(self):
++        with contextlib.closing(officer_fixture(2)) as con:
++            con.execute("INSERT INTO auth_users VALUES('ПЕТРО',1)")
++            con.execute("INSERT INTO auth_users VALUES('петро',2)")
++            names = ['ПЕТРО', 'петро', 'User0', 'user1', 'UNKNOWN']
++            codes = [f'{i + 10:08d}' for i in range(len(names))]
++            for code, raw in zip(codes, names):
++                profile(con, code, raw)
++            for absent in (False, True):
++                if absent:
++                    con.execute('DROP TABLE auth_users')
++                expected = dict(zip(codes, [edr.projected_verification_officer(con, n) for n in names]))
++                actual = edr.current_verification_projections(con, codes)
++                self.assertEqual({k: v['verification_officer'] for k, v in actual.items()}, expected)
++
++
++class ScopedStatusContracts(unittest.TestCase):
++    def test_numeric_and_strip_dependencies_preserve_global_canonical_result(self):
++        with contextlib.closing(officer_fixture(1)) as con:
++            con.executescript('''CREATE TABLE frameworks(id TEXT PRIMARY KEY,status TEXT,raw_json TEXT);
++              CREATE TABLE registry_contracts(id TEXT PRIMARY KEY,supplier_code TEXT,framework_id TEXT,status TEXT);
++              INSERT INTO frameworks VALUES('f','active','{}');''')
++            codes = ['00135390', '00 135390', '135390', '00135390 ', '\u00a000135390',
++                     'DE-101', 'DE101', 'DE-101 ', '99999999']
++            for i, code in enumerate(codes):
++                qid = 'q' + str(i)
++                con.execute('INSERT INTO submissions VALUES(?,?,?)', ('s' + str(i), code, qid))
++                con.execute('INSERT INTO qualifications VALUES(?,?,?,?)',
++                            (qid, 'active' if i % 2 else 'unsuccessful', '2026-12-01', '{}'))
++                con.execute('INSERT INTO registry_contracts VALUES(?,?,?,?)',
++                            ('r' + str(i), code, 'f', 'active' if i % 3 else 'suspended'))
++            for selection in ([codes[0]], [codes[2]], [codes[5]], codes, []):
++                self.assertEqual(edr.canonical_prozorro_statuses(con, selection, _scoped=True),
++                                 edr.canonical_prozorro_statuses(con, selection))
++
++    def test_empty_scopes_do_not_mean_all_suppliers(self):
++        with contextlib.closing(officer_fixture(1)) as con:
++            trace = []
++            con.set_trace_callback(trace.append)
++            self.assertEqual(edr.monitoring_population_codes(con, []), set())
++            self.assertEqual(edr.canonical_prozorro_statuses(con, [], _scoped=True), {})
++            self.assertEqual(edr.active_qualification_dates(con, []), {})
++            self.assertEqual(trace, [])
++
++
++class _ObservedLock:
++    def __init__(self):
++        self.inner = threading.Lock()
++        self.attempted = threading.Event()
++    def __enter__(self):
++        self.attempted.set()
++        self.inner.acquire()
++        return self
++    def __exit__(self, *error):
++        self.inner.release()
++
++
++class CacheLockContracts(unittest.TestCase):
++    @contextlib.contextmanager
++    def empty_projection(self, revision, lock, builds):
++        class EmptyCursor(list):
++            def fetchone(self):
++                return self[0] if self else None
++        class Empty:
++            in_transaction = False
++            total_changes = 0
++            def __enter__(self):
++                return self
++            def __exit__(self, *args):
++                return False
++            def execute(self, sql, *args):
++                if sql == 'BEGIN':
++                    self.in_transaction = True
++                if sql == 'PRAGMA database_list':
++                    return EmptyCursor([(0, 'main', '')])
++                if sql == 'PRAGMA schema_version':
++                    return EmptyCursor([(0,)])
++                return EmptyCursor()
++            def rollback(self):
++                self.in_transaction = False
++        def db():
++            builds.append('build')
++            return Empty()
++        with contextlib.ExitStack() as stack:
++            stack.enter_context(patch.object(server, 'db', db))
++            stack.enter_context(patch.object(server, '_edr_monitoring_revision', lambda: revision[0]))
++            stack.enter_context(patch.object(server, 'EDR_MONITORING_CACHE_LOCK', lock))
++            stack.enter_context(patch.object(server, 'EDR_MONITORING_CACHE', {'fingerprint': None, 'rows': []}))
++            for name in ('active_qualification_dates', 'current_verification_projections',
++                         'canonical_prozorro_statuses'):
++                stack.enter_context(patch.object(edr, name, return_value={}))
++            stack.enter_context(patch.object(edr, 'monitoring_population_codes', return_value=set()))
++            stack.enter_context(patch.object(server.supplier_classification, 'resolve_many', return_value={}))
++            stack.enter_context(patch.object(server.supplier_manual_classification, 'build_index', return_value={}))
++            yield
++
++    def test_waiter_uses_current_fingerprint_after_acquiring_lock(self):
++        revision, builds, lock, errors = [0], [], _ObservedLock(), []
++        with self.empty_projection(revision, lock, builds):
++            lock.inner.acquire()
++            def run():
++                try:
++                    server._edr_monitoring_rows()
++                except Exception as exc:
++                    errors.append(repr(exc))
++            worker = threading.Thread(target=run)
++            worker.start()
++            try:
++                self.assertTrue(lock.attempted.wait(2))
++                revision[0] = 1
++                server.EDR_MONITORING_CACHE.update(fingerprint=1, rows=[])
++            finally:
++                lock.inner.release()
++                worker.join(3)
++            self.assertFalse(worker.is_alive())
++            self.assertEqual(errors, [])
++            self.assertEqual(builds, [], 'ready current cache must prevent a redundant rebuild')
++
++    def test_changed_revision_requires_rebuild_and_final_validation_is_preserved(self):
++        revision, builds, lock = [1], [], _ObservedLock()
++        with self.empty_projection(revision, lock, builds):
++            server.EDR_MONITORING_CACHE.update(fingerprint=0, rows=[])
++            self.assertEqual(server._edr_monitoring_rows(), [])
++            self.assertEqual(builds, ['build'])
++            self.assertEqual(server.EDR_MONITORING_CACHE['fingerprint'], 1)
++            calls = []
++            def changing():
++                calls.append(1)
++                return 2 if len(calls) == 1 else 3
++            with patch.object(server, '_edr_monitoring_revision', changing):
++                server._edr_monitoring_rows()
++            self.assertEqual(server.EDR_MONITORING_CACHE['fingerprint'], 1)
++            self.assertEqual(builds, ['build', 'build'])
++
++
++def run_http_snapshot_controls(fixture, mode, output):
++    """Actual bounded HTTP snapshot closure on the existing owned fixture factory.
++
++    Observers only wrap real calls; the writer uses one real SQLite transaction.
++    This is a supplemental acceptance entrypoint, not a replacement test platform.
++    """
++    import base64
++    import csv
++    import http.cookiejar
++    import io
++    from pathlib import Path
++    import time
++    import traceback
++    import urllib.error
++    import urllib.request
++    S = fixture.server
++    assert S is server and mode in ('sandbox', 'production')
++    assert S.SANDBOX_MODE == (mode == 'sandbox')
++    output = Path(output)
++    real_db = S.db
++    with real_db() as con:
++        assert con.execute("SELECT count(*) FROM submissions WHERE id LIKE 'perf-%'").fetchone()[0] == 0
++        seed_population(con, 0, 4, mode)
++        con.execute("INSERT INTO frameworks(id,pretty_id,status,raw_json,synced_at,dk_code)VALUES('perf2','UA-F-SNAPSHOT-2','active','{}','fixture','99999999-9')")
++        con.execute("UPDATE submissions SET framework_id='perf2' WHERE supplier_code='00000002'")
++        con.execute("UPDATE qualifications SET framework_id='perf2' WHERE submission_id IN(SELECT id FROM submissions WHERE supplier_code='00000002')")
++        con.execute("UPDATE registry_contracts SET framework_id='perf2' WHERE supplier_code='00000002'")
++        for code in ('00000001', '00000002'):
++            con.execute("INSERT INTO supplier_edr_verification_events(supplier_code,event_type,occurred_at,officer,source,snapshot_hash,snapshot_json,created_at)VALUES(?,'manual_edr','2030-01-01T12:00:00+02:00','Old AUTHOR','owned snapshot',?,'{}','fixture')", (code, 'snapshot-' + code))
++        original_raw = {r[0]: r[1] for r in con.execute("SELECT id,raw_json FROM submissions WHERE supplier_code IN('00000001','00000002')")}
++    keeper = real_db()
++    records, connections, owners, locks = [], [], [], []
++    gate = None
++    global_calls = [0]
++    originals = {name: getattr(S, name) for name in (
++        '_filter_edr_monitoring_rows', 'extend_clarity_csv', '_edr_monitoring_rows')}
++    real_resolve = S.supplier_classification.resolve_many
++    class Cursor:
++        def __init__(self, cursor, con, sql):
++            self.cursor, self.con, self.sql = cursor, con, sql
++        def __getattr__(self, name):
++            return getattr(self.cursor, name)
++        def __iter__(self):
++            return self
++        def __next__(self):
++            try:
++                return next(self.cursor)
++            except StopIteration:
++                if self.sql.upper().startswith('SELECT * FROM SUPPLIER_EDR_PROFILES WHERE SUPPLIER_CODE'):
++                    observe('profile', self.con)
++                raise
++    class Connection:
++        def __init__(self, con):
++            self.con = con
++            self.record = {'SQL': [], 'closed': False}
++            connections.append(self.record)
++        def __getattr__(self, name):
++            return getattr(self.con, name)
++        def __enter__(self):
++            self.con.__enter__()
++            return self
++        def __exit__(self, *error):
++            self.record['transactionBeforeClose'] = self.con.in_transaction
++            try:
++                return self.con.__exit__(*error)
++            finally:
++                try:
++                    self.con.in_transaction
++                except sqlite3.ProgrammingError:
++                    self.record['closed'] = True
++        def execute(self, sql, args=()):
++            if any(t in sql.lower() for t in ('supplier_edr_', 'submissions', 'registry_contracts', 'qualifications', 'supplier_manual_')) or sql.upper() == 'BEGIN':
++                self.record['SQL'].append({'sql': sql, 'parameters': list(args), 'transaction': self.con.in_transaction})
++            return Cursor(self.con.execute(sql, args), self.con, sql)
++    class Lock:
++        def __init__(self, inner):
++            self.inner = inner
++            self.local = threading.local()
++        def __enter__(self):
++            self.local.record = {'waitMs': 0, 'holdMs': 0}
++            started = time.monotonic()
++            self.inner.__enter__()
++            self.local.record['waitMs'] = (time.monotonic() - started) * 1000
++            self.local.entered = time.monotonic()
++            return self
++        def __exit__(self, *error):
++            self.local.record['holdMs'] = (time.monotonic() - self.local.entered) * 1000
++            locks.append(dict(self.local.record))
++            return self.inner.__exit__(*error)
++    def observe(phase, con=None):
++        current = gate
++        if current is None or current['fired'] or current['phase'] != phase:
++            return
++        current['fired'] = True
++        current['transactionAtBarrier'] = con.in_transaction if con is not None else None
++        current['ready'].set()
++        assert current['release'].wait(8), 'DATA02 observer barrier timeout'
++        if current.get('fault'):
++            raise ValueError('Owned DATA02 observer failure')
++    def resolve(con, *args, **kwargs):
++        token = kwargs.get('_snapshot')
++        if token is not None:
++            owners.append({'active': token.get('active'), 'stable': token.get('stable'),
++                           'connectionMatches': token.get('connection') is con,
++                           'inTransaction': con.in_transaction, 'changes': con.total_changes})
++        observe('resolver', con)
++        return real_resolve(con, *args, **kwargs)
++    def filtered(*args, **kwargs):
++        observe('filter')
++        return originals['_filter_edr_monitoring_rows'](*args, **kwargs)
++    def extended(*args, **kwargs):
++        observe('csv10')
++        return originals['extend_clarity_csv'](*args, **kwargs)
++    def rows(*args, **kwargs):
++        global_calls[0] += 1
++        return originals['_edr_monitoring_rows'](*args, **kwargs)
++    jar = http.cookiejar.CookieJar()
++    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
++    service = S.ThreadingHTTPServer(('127.0.0.1', 0), S.Handler)
++    worker_server = threading.Thread(target=service.serve_forever, daemon=True)
++    worker_server.start()
++    url = 'http://127.0.0.1:' + str(service.server_port)
++    def call(path, payload=None):
++        headers = {'Content-Type': 'application/json', 'Origin': url, 'Referer': url + '/'}
++        if list(jar):
++            headers['Cookie'] = '; '.join(c.name + '=' + c.value for c in jar)
++        request = urllib.request.Request(url + path, data=None if payload is None else json.dumps(payload).encode(), headers=headers)
++        try:
++            response = opener.open(request, timeout=20)
++        except urllib.error.HTTPError as error:
++            response = error
++        with response:
++            return response.status, response.read()
++    assert call('/api/login', {'username': 'v330.admin', 'password': 'LocalV330FixtureOnly!'})[0] == 200
++    def normalize(raw, path):
++        if path.startswith('/api/edr-monitoring'):
++            value = json.loads(raw)
++            value.pop('elapsed_ms', None)
++            return json.dumps(value, ensure_ascii=False, sort_keys=True).encode()
++        return raw
++    def footprint():
++        return {p.name: p.stat().st_size for p in (S.DB_PATH, Path(str(S.DB_PATH) + '-wal'), Path(str(S.DB_PATH) + '-shm')) if p.exists()}
++    def set_state(con, newer):
++        for code in ('00000001', '00000002'):
++            label = ('НОВЕ ' if newer else 'СТАРЕ ') + code
++            stamp = '2031-01-01T12:00:00+02:00' if newer else '2030-01-01T12:00:00+02:00'
++            con.execute('UPDATE supplier_edr_profiles SET full_name=?,short_name=?,edr_checked_at=? WHERE supplier_code=?',
++                        ('ТОВ «' + label + '»', '  "' + label + ',short"\n  ', stamp, code))
++            con.execute('UPDATE supplier_edr_verification_events SET occurred_at=?,officer=? WHERE snapshot_hash=?',
++                        (stamp, 'New AUTHOR' if newer else 'Old AUTHOR', 'snapshot-' + code))
++            con.execute('UPDATE registry_contracts SET status=? WHERE supplier_code=?', ('terminated' if newer else 'active', code))
++            con.execute('UPDATE qualifications SET status=? WHERE submission_id IN(SELECT id FROM submissions WHERE supplier_code=?)',
++                        ('unsuccessful' if newer else 'active', code))
++        for sid, raw in original_raw.items():
++            value = json.loads(raw)
++            if newer:
++                value['tenderers'][0]['address'] = {'countryCode': 'PL'}
++            con.execute('UPDATE submissions SET raw_json=? WHERE id=?', (json.dumps(value, ensure_ascii=False), sid))
++        con.execute("UPDATE frameworks SET dk_code=? WHERE id='perf'", ('99999999-9' if newer else '30190000-7',))
++        con.execute("UPDATE frameworks SET dk_code=? WHERE id='perf2'", ('30190000-7' if newer else '99999999-9',))
++    tests = [
++        ('global-profile-state', 'profile', '/api/edr-monitoring?page=1&size=100', None, 'commit'),
++        ('classification-status-activity', 'resolver', '/api/edr-monitoring?page=1&size=100', None, 'commit'),
++        ('DK-filter-KPI', 'filter', '/api/edr-monitoring?dk_code=30190000-7&page=1&size=100', None, 'commit'),
++        ('filtered-GET8', 'filter', '/api/supplier-edr-export?view=edr_monitoring&columns=8&dk_code=30190000-7', None, 'commit'),
++        ('filtered-GET10-names', 'csv10', '/api/supplier-edr-export?view=edr_monitoring&columns=10&search=00000001', None, 'commit'),
++        ('selected10-snapshot', 'profile', '/api/supplier-edr-export', {'view': 'edr_monitoring', 'columns': '10', 'supplier_codes': ['00000001', '00000002']}, 'commit'),
++        ('writer-rollback', 'profile', '/api/edr-monitoring?page=1&size=100', None, 'rollback'),
++        ('unrelated-service-write', 'profile', '/api/edr-monitoring?page=1&size=100', None, 'service'),
++        ('error-release', 'profile', '/api/edr-monitoring?page=1&size=100', None, 'fault'),
++    ]
++    failures = []
++    try:
++        with contextlib.ExitStack() as stack:
++            stack.enter_context(patch.object(S, 'db', lambda: Connection(real_db())))
++            stack.enter_context(patch.object(S, 'EDR_MONITORING_CACHE_LOCK', Lock(S.EDR_MONITORING_CACHE_LOCK)))
++            stack.enter_context(patch.object(S.supplier_classification, 'resolve_many', resolve))
++            for name, fn in [('_filter_edr_monitoring_rows', filtered), ('extend_clarity_csv', extended), ('_edr_monitoring_rows', rows)]:
++                stack.enter_context(patch.object(S, name, fn))
++            for ident, phase, path, payload, action in tests:
++                started = time.monotonic()
++                with real_db() as con:
++                    set_state(con, False)
++                S.EDR_MONITORING_CACHE.update(fingerprint=None, rows=[])
++                status, before = call(path, payload)
++                assert status == 200, (ident, status, before[:500])
++                S.EDR_MONITORING_CACHE.update(fingerprint=None, rows=[])
++                connection_start, owner_start, lock_start, global_start = len(connections), len(owners), len(locks), global_calls[0]
++                gate = {'phase': phase, 'ready': threading.Event(), 'release': threading.Event(), 'fired': False, 'fault': action == 'fault'}
++                response, errors = {}, []
++                def reader():
++                    try:
++                        response['status'], response['raw'] = call(path, payload)
++                    except Exception:
++                        errors.append(traceback.format_exc())
++                thread = threading.Thread(target=reader)
++                thread.start()
++                try:
++                    assert gate['ready'].wait(8), (ident, 'missing barrier', errors, response)
++                    wal_before = footprint()
++                    writer_started = time.perf_counter()
++                    with real_db() as con:
++                        con.execute('BEGIN IMMEDIATE')
++                        if action == 'service':
++                            con.execute("UPDATE auth_users SET last_seen_at='owned unrelated write' WHERE username='v330.admin'")
++                        elif action != 'fault':
++                            set_state(con, True)
++                        if action == 'rollback':
++                            con.rollback()
++                    writer_ms = (time.perf_counter() - writer_started) * 1000
++                    wal_after = footprint()
++                finally:
++                    gate['release'].set()
++                thread.join(10)
++                assert not thread.is_alive() and not errors, (ident, errors)
++                observed_gate = {k: v for k, v in gate.items() if k not in ('ready', 'release')}
++                gate = None
++                observed_revision = S._edr_monitoring_revision()
++                cache = {'published': S.EDR_MONITORING_CACHE['fingerprint'] is not None,
++                         'current': observed_revision is not None and S.EDR_MONITORING_CACHE['fingerprint'] == observed_revision}
++                request_connections = connections[connection_start:]
++                request_owners = owners[owner_start:]
++                request_locks = locks[lock_start:]
++                request_builds = global_calls[0] - global_start
++                post_status, after = call(path, payload)
++                assert post_status == 200, (ident, post_status)
++                normalized_before, normalized_after = normalize(before, path), normalize(after, path)
++                if action == 'fault':
++                    good = response['status'] == 400 and b'Owned DATA02 observer failure' in response['raw']
++                else:
++                    good = response['status'] == 200 and normalize(response['raw'], path) in (normalized_before, normalized_after)
++                if action in ('rollback', 'service'):
++                    assert normalized_before == normalized_after, (ident, 'unexpected business state changed')
++                assert all(c['closed'] for c in request_connections), (ident, 'leaked connection')
++                if ident.startswith('selected'):
++                    assert request_builds == 0, 'selected export called global projection'
++                if action == 'commit' and phase in ('profile', 'resolver') and not ident.startswith('selected'):
++                    assert not cache['current'], (ident, 'stale snapshot blessed as current')
++                    assert request_owners and all(o['active'] and o['connectionMatches'] and o['inTransaction'] for o in request_owners)
++                entry = {'id': ident, 'mode': mode, 'phase': phase, 'action': action, 'HTTP': response['status'],
++                         'coherentBeforeOrAfter': good, 'barrier': observed_gate, 'cache': cache,
++                         'ownership': request_owners, 'connections': request_connections, 'locks': request_locks,
++                         'globalProjectionCalls': request_builds, 'WALBefore': wal_before, 'WALAfter': wal_after, 'writerMs': writer_ms,
++                         'elapsedMs': (time.monotonic() - started) * 1000,
++                         'before': base64.b64encode(before).decode(), 'actual': base64.b64encode(response['raw']).decode(),
++                         'after': base64.b64encode(after).decode(), 'status': 'PASS' if good else 'FAIL'}
++                records.append(entry)
++                (output/'SNAPSHOT-HTTP.json').write_text(json.dumps({'mode': mode, 'cases': records, 'actualHTTP': True}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
++                if not good:
++                    failures.append(ident)
++        assert not failures, ('DATA02 snapshot failures', failures)
++        return records
++    finally:
++        if gate is not None:
++            gate['release'].set()
++        service.shutdown()
++        service.server_close()
++        worker_server.join(3)
++        keeper.close()
++
++
++def run_manual_http_controls(fixture, mode, output):
++    """Set/change/cancel and actual cross-module views on the owned HTTP backend."""
++    import http.cookiejar
++    import urllib.error
++    import urllib.request
++    from pathlib import Path
++    S = fixture.server
++    with S.db() as con:
++        seed_population(con, 0, 2, mode)
++        expected_author = con.execute('SELECT full_name FROM authorized_officers WHERE id=33000').fetchone()[0]
++    service = S.ThreadingHTTPServer(('127.0.0.1', 0), S.Handler)
++    worker = threading.Thread(target=service.serve_forever, daemon=True)
++    worker.start()
++    url = 'http://127.0.0.1:' + str(service.server_port)
++    def client(role):
++        jar = http.cookiejar.CookieJar()
++        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
++        def call(path, payload=None):
++            headers = {'Content-Type': 'application/json', 'Origin': url, 'Referer': url + '/'}
++            if list(jar):
++                headers['Cookie'] = '; '.join(c.name + '=' + c.value for c in jar)
++            req = urllib.request.Request(url + path, data=None if payload is None else json.dumps(payload).encode(), headers=headers)
++            try:
++                response = opener.open(req, timeout=20)
++            except urllib.error.HTTPError as error:
++                response = error
++            with response:
++                raw = response.read()
++                return response.status, json.loads(raw) if 'application/json' in response.headers.get('Content-Type', '') else raw
++        assert call('/api/login', {'username': 'v330.' + role, 'password': 'LocalV330FixtureOnly!'})[0] == 200
++        return call
++    checks = []
++    try:
++        admin, viewer = client('admin'), client('viewer')
++        path = '/api/suppliers/00000001/classification'
++        read_path = '/api/supplier-classifications/00000001'
++        status, initial = admin(read_path)
++        assert status == 200
++        initial_automatic = initial['automatic']
++        def inspect(label, source, revision, subject=None, group=None):
++            status, detail = admin(read_path)
++            assert status == 200
++            effective = detail['effective']
++            assert effective['source'] == source and effective['revision'] == revision, detail
++            if subject is not None:
++                assert effective['subject_type'] == subject
++            if group is not None:
++                assert effective['google_group'] == group
++            assert detail['automatic'] == initial_automatic
++            status, profile = admin('/api/supplier-profile/00000001')
++            assert status == 200, profile
++            assert profile['supplier_classification']['effective'] == effective
++            status, listing = admin('/api/edr-monitoring?search=00000001')
++            assert status == 200 and len(listing['items']) == 1
++            row = listing['items'][0]
++            assert row['classification_source'] == source
++            assert row['google_sheet_group_label'] == effective['google_group_label']
++            status, registry = admin('/api/suppliers-registry?search=00000001')
++            assert status == 200 and len(registry['items']) == 1, registry
++            assert registry['items'][0]['classification_source'] == source
++            assert registry['items'][0]['google_sheet_group_label'] == effective['google_group_label']
++            checks.append({'id': label, 'effective': effective, 'EDR': row,
++                           'profileEffective': profile['supplier_classification']['effective'],
++                           'registryItem': registry['items'][0], 'status': 'PASS'})
++            return detail
++        inspect('automatic-before', 'automatic_v3', 0)
++        status, saved = admin(path, {'operation': 'set', 'expected_revision': 0,
++                                    'subject_type': 'individual_entrepreneur', 'residency': 'UA'})
++        assert status == 200 and saved['saved'] is True, saved
++        detail = inspect('manual-set', 'manual', 1, 'individual_entrepreneur', 'fop')
++        assert saved['classification']['effective'] == detail['effective']
++        status, stale = admin(path, {'operation': 'set', 'expected_revision': 0,
++                                    'subject_type': 'legal_entity', 'residency': 'nonresident', 'confirm_replace': True})
++        assert status == 409 and stale['code'] == 'classification_revision_conflict'
++        status, saved = admin(path, {'operation': 'set', 'expected_revision': 1,
++                                    'subject_type': 'legal_entity', 'residency': 'nonresident', 'confirm_replace': True})
++        assert status == 200 and saved['saved'] is True, saved
++        detail = inspect('manual-change', 'manual', 2, 'legal_entity', 'nonresident')
++        assert saved['classification']['effective'] == detail['effective']
++        status, denied = viewer(path, {'operation': 'cancel', 'expected_revision': 2})
++        assert status == 403
++        status, saved = admin(path, {'operation': 'cancel', 'expected_revision': 2})
++        assert status == 200 and saved['saved'] is True
++        detail = inspect('manual-cancel', 'automatic_v3', 3)
++        assert saved['classification']['effective'] == detail['effective']
++        with S.db() as con:
++            events = [dict(row) for row in con.execute("SELECT revision,action,changed_by,changed_officer_id,changed_officer_name,changed_at FROM supplier_manual_classification_events WHERE supplier_code='00000001' ORDER BY revision")]
++            current = dict(con.execute("SELECT revision,is_active FROM supplier_manual_classifications WHERE supplier_code='00000001'").fetchone())
++        assert [r['action'] for r in events] == ['set', 'change', 'cancel']
++        assert [r['revision'] for r in events] == [1, 2, 3]
++        assert all(r['changed_by'] == 'v330.admin' and r['changed_officer_id'] == 33000 and r['changed_officer_name'] == expected_author and r['changed_at'] for r in events)
++        assert current == {'revision': 3, 'is_active': 0}
++        result = {'mode': mode, 'checks': checks, 'events': events, 'stale409': True,
++                  'viewer403': True, 'automaticUnchanged': True, 'status': 'PASS'}
++        (Path(output)/'MANUAL-HTTP.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
++        return result
++    finally:
++        service.shutdown()
++        service.server_close()
++        worker.join(3)
++
++
++def run_cache_reader_controls(fixture, mode, output):
++    """Real four-reader and lock-waiter cache scheduling, with call-through observers."""
++    import http.cookiejar
++    import urllib.error
++    import urllib.request
++    import time
++    from pathlib import Path
++    S = fixture.server
++    real_db = S.db
++    with real_db() as con:
++        seed_population(con, 0, 32, mode)
++    keeper = real_db()
++    service = S.ThreadingHTTPServer(('127.0.0.1', 0), S.Handler)
++    server_thread = threading.Thread(target=service.serve_forever, daemon=True)
++    server_thread.start()
++    url = 'http://127.0.0.1:' + str(service.server_port)
++    jar = http.cookiejar.CookieJar()
++    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
++    def call(path, payload=None):
++        headers = {'Content-Type': 'application/json', 'Origin': url, 'Referer': url + '/'}
++        if list(jar):
++            headers['Cookie'] = '; '.join(c.name + '=' + c.value for c in jar)
++        request = urllib.request.Request(url + path, data=None if payload is None else json.dumps(payload).encode(), headers=headers)
++        try:
++            response = opener.open(request, timeout=20)
++        except urllib.error.HTTPError as error:
++            response = error
++        with response:
++            return response.status, json.loads(response.read())
++    assert call('/api/login', {'username': 'v330.admin', 'password': 'LocalV330FixtureOnly!'})[0] == 200
++    mutex = threading.Lock()
++    counter = [0]
++    fingerprints = []
++    class Connection:
++        def __init__(self, con):
++            self.con = con
++        def __getattr__(self, name):
++            return getattr(self.con, name)
++        def __enter__(self):
++            self.con.__enter__()
++            return self
++        def __exit__(self, *error):
++            return self.con.__exit__(*error)
++        def execute(self, sql, args=()):
++            if sql == "SELECT * FROM supplier_edr_profiles WHERE supplier_code<>'':"[:-1]:
++                with mutex:
++                    counter[0] += 1
++            return self.con.execute(sql, args)
++    revision = S._edr_monitoring_revision
++    def observed_revision():
++        value = revision()
++        with mutex:
++            fingerprints.append({'thread': threading.current_thread().name, 'value': value})
++        return value
++    records = []
++    try:
++        with contextlib.ExitStack() as stack:
++            stack.enter_context(patch.object(S, 'db', lambda: Connection(real_db())))
++            stack.enter_context(patch.object(S, '_edr_monitoring_revision', observed_revision))
++            S.EDR_MONITORING_CACHE.update(fingerprint=None, rows=[])
++            barrier = threading.Barrier(5)
++            replies, errors = [], []
++            def reader():
++                try:
++                    barrier.wait(timeout=5)
++                    status, result = call('/api/edr-monitoring?page=1&size=100')
++                    result.pop('elapsed_ms', None)
++                    replies.append((status, result))
++                except Exception as error:
++                    errors.append(repr(error))
++            workers = [threading.Thread(target=reader, name='owned-cache-reader-' + str(i)) for i in range(4)]
++            for worker in workers:
++                worker.start()
++            barrier.wait(timeout=5)
++            for worker in workers:
++                worker.join(10)
++            assert not errors and all(not worker.is_alive() for worker in workers), errors
++            assert len(replies) == 4 and all(status == 200 for status, _ in replies)
++            assert all(data == replies[0][1] for _, data in replies)
++            assert counter[0] == 1, ('stable source rebuilt more than once', counter, fingerprints)
++            records.append({'id': 'four-readers-one-global-build', 'readers': 4, 'builds': counter[0],
++                            'fingerprints': list(fingerprints), 'status': 'PASS'})
++            class GateLock:
++                def __init__(self, inner):
++                    self.inner = inner
++                    self.wait_next = True
++                    self.waiting = threading.Event()
++                    self.release = threading.Event()
++                def __enter__(self):
++                    with mutex:
++                        hold = self.wait_next
++                        self.wait_next = False
++                    if hold:
++                        self.waiting.set()
++                        assert self.release.wait(8), 'cache waiter gate timeout'
++                    self.inner.__enter__()
++                    return self
++                def __exit__(self, *error):
++                    return self.inner.__exit__(*error)
++            lock = GateLock(S.EDR_MONITORING_CACHE_LOCK)
++            stack.enter_context(patch.object(S, 'EDR_MONITORING_CACHE_LOCK', lock))
++            S.EDR_MONITORING_CACHE.update(fingerprint=None, rows=[])
++            counter[0] = 0
++            fingerprints.clear()
++            response, errors = {}, []
++            def waiter():
++                try:
++                    response['status'], response['data'] = call('/api/edr-monitoring?search=00000001&page=1&size=100')
++                except Exception as error:
++                    errors.append(repr(error))
++            worker = threading.Thread(target=waiter, name='owned-cache-waiter-client')
++            worker.start()
++            try:
++                assert lock.waiting.wait(5)
++                with real_db() as con:
++                    con.execute("UPDATE supplier_edr_profiles SET full_name='ТОВ «ПІСЛЯ LOCK WAIT»' WHERE supplier_code='00000001'")
++                # Actual cache producer prepares the current revision while the older request waits.
++                prepared = S._edr_monitoring_rows()
++                assert any(row['supplier_name'] == 'ТОВ «ПІСЛЯ LOCK WAIT»' for row in prepared)
++                before_release = counter[0]
++            finally:
++                lock.release.set()
++            worker.join(10)
++            assert not worker.is_alive() and not errors, errors
++            assert response['status'] == 200
++            assert response['data']['items'][0]['supplier_name'] == 'ТОВ «ПІСЛЯ LOCK WAIT»'
++            assert before_release == 1 and counter[0] == 1, (counter, fingerprints)
++            records.append({'id': 'waiter-current-fingerprint-no-extra-build', 'preparedBuilds': before_release,
++                            'buildsAfterWaiter': counter[0], 'fingerprints': list(fingerprints), 'status': 'PASS'})
++        result = {'mode': mode, 'records': records, 'status': 'PASS', 'actualSQLAndHTTP': True}
++        (Path(output)/'CACHE-READERS.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
++        return result
++    finally:
++        service.shutdown()
++        service.server_close()
++        server_thread.join(3)
++        keeper.close()
++
++
++
++
++class WALRevisionContracts(unittest.TestCase):
++    """Rare metadata branches are explicitly unit models, not native evidence."""
++    def info(self, inode=1, size=4096, mtime=1, ctime=1):
++        from types import SimpleNamespace
++        return SimpleNamespace(st_dev=1, st_ino=inode, st_mode=0o100600,
++                               st_size=size, st_mtime_ns=mtime, st_ctime_ns=ctime)
++
++    def capture(self, values):
++        from pathlib import Path
++        values = iter(values)
++        seen = []
++        def stat(path, *args, **kwargs):
++            seen.append(str(path))
++            value = next(values)
++            if isinstance(value, BaseException):
++                raise value
++            return value
++        with patch.object(Path, 'stat', stat), patch.object(Path, 'exists', side_effect=AssertionError('TOCTOU_EXISTS')):
++            result = server._edr_monitoring_revision()
++        self.assertEqual(len(seen), 4)
++        return result
++
++    def test_stable_present_and_absent_have_confirmed_revision(self):
++        main, wal = self.info(), self.info(2)
++        self.assertIsNotNone(self.capture([main, wal, main, wal]))
++        absent = self.capture([main, FileNotFoundError(), main, FileNotFoundError()])
++        self.assertIsNotNone(absent)
++        self.assertIsNone(absent[1])
++
++    def test_transitions_never_name_a_current_revision(self):
++        main, wal = self.info(), self.info(2)
++        controls = {
++            'disappear': [main, wal, main, FileNotFoundError()],
++            'appear': [main, FileNotFoundError(), main, wal],
++            'replace': [main, wal, main, self.info(3)],
++            'main-change': [main, wal, self.info(mtime=2), wal],
++            'wal-change': [main, wal, main, self.info(2, size=8192)],
++            'same-size-inode-ctime-change': [main, wal, main, self.info(2, ctime=2)],
++        }
++        for label, values in controls.items():
++            with self.subTest(label=label):
++                self.assertIsNone(self.capture(values))
++
++    def test_missing_main_and_other_filesystem_errors_propagate(self):
++        from pathlib import Path
++        for error in (FileNotFoundError('main'), PermissionError('denied'), OSError(5, 'I/O')):
++            with self.subTest(error=type(error).__name__), patch.object(Path, 'stat', side_effect=error):
++                with self.assertRaises(type(error)):
++                    server._edr_monitoring_revision()
++        for error in (PermissionError('wal denied'), OSError(5, 'wal I/O')):
++            with self.subTest(walError=type(error).__name__), patch.object(Path, 'stat', side_effect=[self.info(), error]):
++                with self.assertRaises(type(error)):
++                    server._edr_monitoring_revision()
++
++    def test_unknown_global_revision_never_hits_or_publishes(self):
++        fixture = CacheLockContracts()
++        builds = []
++        with fixture.empty_projection([None], threading.Lock(), builds):
++            server.EDR_MONITORING_CACHE['rows'] = [{'poison': True}]
++            self.assertEqual(server._edr_monitoring_rows(), [])
++            self.assertEqual(server._edr_monitoring_rows(), [])
++            self.assertEqual(len(builds), 2)
++            self.assertEqual(server.EDR_MONITORING_CACHE['rows'], [{'poison': True}])
++            self.assertIsNone(server.EDR_MONITORING_CACHE['fingerprint'])
++
++    def test_unknown_dk_revision_never_hits_or_publishes(self):
++        fixture = CacheLockContracts()
++        with fixture.empty_projection([None], threading.Lock(), []), \
++                patch.object(server, 'EDR_MONITORING_DK_CACHE', {'fingerprint': None, 'codes': {'poison': {1}}}), \
++                patch.object(server, '_edr_monitoring_dk_snapshot', return_value={'ok': {2}}) as reader:
++            self.assertEqual(server._edr_monitoring_dk_map(), {'ok': {2}})
++            self.assertEqual(server._edr_monitoring_dk_map(), {'ok': {2}})
++            self.assertEqual(reader.call_count, 2)
++            self.assertEqual(server.EDR_MONITORING_DK_CACHE['codes'], {'poison': {1}})
++
++
++def run_wal_http_controls(fixture, mode, output):
++    """Actual SQLite last-close/removal and appearance/replacement on owned DB."""
++    from pathlib import Path
++    import http.cookiejar
++    import urllib.request
++    import urllib.error
++    import time
++    import traceback
++    S = fixture.server
++    real_stat = Path.stat
++    revision = S._edr_monitoring_revision
++    keeper = None
++    with S.db() as con:
++        seed_population(con, 0, 4, mode)
++    service = S.ThreadingHTTPServer(('127.0.0.1', 0), S.Handler)
++    worker = threading.Thread(target=service.serve_forever, daemon=True)
++    worker.start()
++    url = 'http://127.0.0.1:' + str(service.server_port)
++    jar = http.cookiejar.CookieJar()
++    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
++    def call(path, data=None):
++        headers = {'Content-Type': 'application/json', 'Origin': url, 'Referer': url + '/'}
++        if list(jar):
++            headers['Cookie'] = '; '.join(c.name + '=' + c.value for c in jar)
++        req = urllib.request.Request(url + path, data=None if data is None else json.dumps(data).encode(), headers=headers)
++        try:
++            r = opener.open(req, timeout=15)
++        except urllib.error.HTTPError as error:
++            r = error
++        with r:
++            body = json.loads(r.read())
++            body.pop('elapsed_ms', None)
++            return r.status, body
++    checks = []
++    wal = Path(str(S.DB_PATH) + '-wal')
++    def open_keeper():
++        con = S.db()
++        con.execute("UPDATE auth_users SET last_seen_at=last_seen_at WHERE username='v330.admin'")
++        con.commit()
++        assert wal.exists()
++        return con
++    try:
++        assert call('/api/login', {'username': 'v330.admin', 'password': 'LocalV330FixtureOnly!'})[0] == 200
++        baseline = call('/api/edr-monitoring?size=100')
++        assert baseline[0] == 200 and baseline[1]['total'] == 4
++        for case in ('stable-present', 'stable-absent', 'disappear', 'appear', 'replace'):
++            if keeper is not None:
++                keeper.close()
++                keeper = None
++            assert not wal.exists(), 'NATIVE_LAST_CLOSE_DID_NOT_REMOVE_WAL'
++            if case in ('stable-present', 'disappear', 'replace'):
++                keeper = open_keeper()
++            entered, released = threading.Event(), threading.Event()
++            armed = [case in ('disappear', 'appear', 'replace')]
++            observations, revisions, answer = [], [], {}
++            S.EDR_MONITORING_CACHE.update(fingerprint=None, rows=[])
++            def stat(path, *args, **kwargs):
++                try:
++                    value = real_stat(path, *args, **kwargs)
++                    missing = False
++                    missing_error = None
++                except FileNotFoundError as error:
++                    value, missing, missing_error = None, True, error
++                if str(path) == str(wal) and threading.current_thread() is not threading.main_thread() and armed[0]:
++                    armed[0] = False
++                    observations.append({'event': 'actual-first-WAL-stat', 'missing': missing,
++                                         'inode': None if missing else value.st_ino,
++                                         'size': None if missing else value.st_size})
++                    entered.set()
++                    assert released.wait(5), 'LIFECYCLE_BARRIER_RELEASE'
++                if missing:
++                    raise missing_error
++                return value
++            def observed_revision():
++                value = revision()
++                revisions.append(value)
++                return value
++            def fetch():
++                try:
++                    answer['response'] = call('/api/edr-monitoring?size=100')
++                except BaseException:
++                    answer['error'] = traceback.format_exc()
++            with patch.object(Path, 'stat', stat), patch.object(S, '_edr_monitoring_revision', observed_revision):
++                client = threading.Thread(target=fetch)
++                client.start()
++                if case in ('disappear', 'appear', 'replace'):
++                    assert entered.wait(5), 'ACTUAL_STAT_BARRIER_NOT_REACHED'
++                    if keeper is not None:
++                        keeper.close()
++                        keeper = None
++                        observations.append({'event': 'SQLite-last-close', 'walExists': wal.exists()})
++                        assert not wal.exists()
++                    if case in ('appear', 'replace'):
++                        keeper = open_keeper()
++                        info = real_stat(wal)
++                        observations.append({'event': 'SQLite-open-created-WAL', 'inode': info.st_ino, 'size': info.st_size})
++                    released.set()
++                client.join(12)
++                assert not client.is_alive(), 'HTTP_OR_LOCK_LEAK'
++            assert answer.get('response') == baseline, answer
++            if case in ('disappear', 'appear', 'replace'):
++                assert revisions[0] is None, (case, revisions)
++                assert S.EDR_MONITORING_CACHE['fingerprint'] is None, 'UNCERTAIN_REVISION_PUBLISHED'
++            else:
++                assert revisions[0] is not None, (case, revisions)
++            stable = call('/api/edr-monitoring?size=100')
++            assert stable == baseline
++            assert S.EDR_MONITORING_CACHE_LOCK.acquire(timeout=1)
++            S.EDR_MONITORING_CACHE_LOCK.release()
++            checks.append({'id': case, 'status': 'PASS', 'actualHTTP': answer['response'],
++                           'revisions': revisions, 'observations': observations,
++                           'stableNextHTTP': stable[0], 'unknownNotPublished': revisions[0] is None,
++                           'SQLite': sqlite3.sqlite_version})
++            (Path(output)/'WAL-HTTP.json').write_text(json.dumps({'mode': mode, 'checks': checks}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
++        return checks
++    finally:
++        if 'released' in locals():
++            released.set()
++        if 'client' in locals() and client.is_alive():
++            client.join(12)
++        if keeper is not None:
++            keeper.close()
++        service.shutdown()
++        service.server_close()
++        worker.join(3)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/validation/local_release_20260911/test_sandbox_clarity_csv.py b/validation/local_release_20260911/test_sandbox_clarity_csv.py
+index e704fc04fcf833303e8412edeb2c66ab059915e3..bc138ad1df9236f342c628dd79499e120a3f767a 100644
+--- a/validation/local_release_20260911/test_sandbox_clarity_csv.py
++++ b/validation/local_release_20260911/test_sandbox_clarity_csv.py
+@@ -43,7 +43,7 @@
+             self.assertEqual(server._clarity_prozorro_status('🟢 '+value),value)
+ 
+     def test_monitoring_serialization_preserves_code_current_name_quoting_and_time(self):
+-        source=[dict(supplier_code='00400001',supplier_name='ТОВ «Синтетичний, тест»\nДруга лінія',
++        source=[dict(_entity_type='unknown',supplier_code='00400001',supplier_name='ТОВ «Синтетичний, тест»\nДруга лінія',
+                      edr_status='Зареєстровано',manager_name='Керівник',
+                      verification_date='2026-10-29T16:50:47.123+02:00',prozorro_status='Активний',
+                      latest_application_date='2026-10-28',verification_officer='Перевіряла УО')]

@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "operation": "v334-empty-sqlite-linux",
-  "futureCIParent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
+  "futureCIParent": "7fa9fe74d7fab57ab70041042e6d2e35dd33bc7c",
   "repository": "dsolovei-profzakupivli/pqm-production",
-  "branch": "codex/v334-wheel-synchronized-full-gate-20261231",
+  "branch": "codex/v334-product-fixtures-gate-20270101",
   "frozenSource": {
-    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+    "productTree": "b55152645ee79672b06d2393d2c3ff3c5d0eef4e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+    "compositeTree": "81be8742724b542abfab2334addd0c65207bccd4"
   },
-  "sourceIdentitySHA256": "bc5f2207c71a90b655a1f0c65dd8370101a7f8a8bd4ffff77d91c190339d0a6b",
+  "sourceIdentitySHA256": "ec8be04afbbd9d7ffde13dc4ef56bcb7c9e776ba01e97d2ca144e1f6b74b5893",
   "methodIDs": {
     "reader": [
       "__main__.Reader.test_active_manager_dependents_share_supplier_savepoint",
@@ -292,7 +292,7 @@
     "artifact": 17483470017,
     "automaticNewSourcePASS": false
   },
-  "sourceFiles": 1517,
+  "sourceFiles": 1519,
   "requiredArtifacts": {
     "everyPhase": [
       "PLAN.json",
@@ -1495,7 +1495,7 @@
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
       "compositeTree": "a98ca4933dcb764a8d3963a3d351b6b0f7e0b70f"
     },
-    "mapSHA256": "7294c005d4f5699c46642c8118c2ee451c4f2a84a409ecef6612fa026f63719d",
+    "mapSHA256": "7183da933acd19a6c31c7cfe90cb62fbbb65dea827c34f158019e02ee1dee156",
     "slots": [
       "production|r1_browser|dependent:edr-type-action-inline",
       "sandbox|r1_browser|dependent:edr-type-action-inline"
@@ -1562,7 +1562,7 @@
     "fixtureInput": "205own application_fields.protocol_remarks, deterministic long text",
     "otherAssertionsChanged": false,
     "ownerApproved": true,
-    "mapSHA256": "ea0a9bfb8ed4270d09b2c7237d0b5ebb652d8d6ebdf51ade55d37edebd6f14e7"
+    "mapSHA256": "6329b0c135e142bdd4227c345ebf8e94e01f36cada9efcfb0b3aa59ed82f6f7c"
   },
   "approvedREG091012Lane": {
     "specSHA256": "a268cf13a28d1b2c44c5b423f7d8c2227fbca3eacd78affdefc689275e7391de",
@@ -1612,14 +1612,14 @@
   },
   "approvedResourceBrowserCompletion": {
     "version": "V333_EXACT_RESOURCE_BROWSER_COMPLETION_V1",
-    "policySHA256": "d665e450793af6f818ef00c6bba3d6fd32f325aae10aed277d64baaf7bc169bc",
+    "policySHA256": "2972d6e83b8c23fcd68a6780f13b2aac97b1003c59156ce5cbfe03daded5e250",
     "originalWholeCIFailurePreserved": true,
     "priorCurrent495NotFresh": true
   },
   "v334": {
-    "parent": "f4ca1a5838f7e77b4ebd8f78e08cf240cac284c6",
-    "branch": "codex/v334-wheel-synchronized-full-gate-20261231",
-    "sourceStages": 4,
+    "parent": "7fa9fe74d7fab57ab70041042e6d2e35dd33bc7c",
+    "branch": "codex/v334-product-fixtures-gate-20270101",
+    "sourceStages": 6,
     "lanes": {
       "release-current": [
         "compatibility",
@@ -1733,15 +1733,33 @@
       "r2_prior.verify",
       "v332_union.applicability"
     ],
-    "legacyMetadataMeaning": "Original R2/C1/completion provenance and pins retained, not admission of V33.4 current outcomes"
+    "legacyMetadataMeaning": "Original R2/C1/completion provenance and pins retained, not admission of V33.4 current outcomes",
+    "EDRPerformanceSupplement": {
+      "module": "v334_edr_performance.py",
+      "groupsPerMode": [
+        "edr-units",
+        "edr-data02",
+        "edr-wal",
+        "edr-cache",
+        "edr-ui"
+      ],
+      "legacyMode": "production",
+      "legacyMethods": 38,
+      "executions": 128,
+      "performancePhase": "resource-flow",
+      "performanceProfile": "target",
+      "modeBudgetSeconds": 900,
+      "operationCapSeconds": 30,
+      "LinuxFreshRequired": true
+    }
   },
   "approvedWheelSynchronization": {
     "version": "V334_CURRENT_WHEEL_SYNC_1",
     "ownerDecision": "Current direct GO for local execution-only synchronization correction after CI53008546626 original failure",
     "source": {
-      "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+      "productTree": "b55152645ee79672b06d2393d2c3ff3c5d0eef4e",
       "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-      "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+      "compositeTree": "81be8742724b542abfab2334addd0c65207bccd4"
     },
     "scope": "existing Production/Sandbox browser59 light/dark wheel slots only; no new outcomes",
     "originalTestSHA256": "d53041b3a0f379f2e79e2d4a59fae6b05434f6e4121126dace1e5bfd525d1ecc",

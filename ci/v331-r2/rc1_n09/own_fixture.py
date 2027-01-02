@@ -10,6 +10,30 @@ S=f.server;f.install_transport()
 import test_v330_successor as base
 helper=base.Successor(next(n for n in dir(base.Successor)if n.startswith('test_')))
 OFFICER='СВІТЛАНА НАМЯСЕНКО';LEGAL='ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ "КОНТРОЛЬ"';COUNTER=0
+CONFIRMED_PREREQUISITES=[]
+def confirm_document_prerequisites(source_context):
+ import tempfile,declension,declension_store
+ assert f.TEMP.name.startswith('pqm-v330-tests-') and f.TEMP.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+ assert Path(S.DB_PATH).resolve().is_relative_to(f.TEMP.resolve()),'N09_OWN_SYNTHETIC_DICTIONARY'
+ actor='v330.officer';payload={'source_context':source_context}
+ descriptor,requirements=S.declension_request_context(payload,actor)
+ unresolved=[r for r in requirements if r['status']!='resolved']
+ if not unresolved:return
+ store=S.DECLENSION_STORE;context=store.context(descriptor);record=context['record']
+ if record is None:
+  record=store.create_name_version(descriptor,expected_identity_revision=context['identity_revision'],actor=actor,request_id=str(uuid.uuid4()),expected_reuse_digest=context['reuse_digest'],verify_source=lambda c:S.declension_request_context(payload,actor)[0])
+ fields={}
+ for row in unresolved:
+  kind=row['name_kind'];case=row['grammatical_case'];original=descriptor[kind+'_original']
+  identity={'identifier_text':descriptor['identifier_text'],'identity_namespace':descriptor['identity_namespace']or'UA-counterparty'}
+  proposal=(declension.decline_short_name(original,descriptor['entity_type'],case,person_basis=declension_store.fop_person_basis(descriptor['short_original'],descriptor['full_original']),**identity)if kind=='short'else declension.decline_name(original,descriptor['entity_type'],case,**identity))
+  assert proposal.status=='resolved' and proposal.value,'N09_SYNTHETIC_FORM_PROPOSAL_REQUIRED'
+  fields[kind+'.'+case]=proposal.value
+ review=store.review(record['name_version_id'],fields)
+ saved=store.save_record(record['name_version_id'],{'expected_revision':record['edit_revision'],'request_id':str(uuid.uuid4()),'fields':fields,'field_receipts':review['field_receipts'],'statement_version':review['statement_version']},actor=actor)
+ _,after=S.declension_request_context(payload,actor);assert after and all(r['status']=='resolved'for r in after),'N09_CONFIRMED_DOCUMENT_PREREQUISITES'
+ CONFIRMED_PREREQUISITES.append({'source_context':source_context,'descriptor':descriptor,'fields':fields,'receipt':saved['receipt'],'after':after})
+ output=Path(os.environ['ACCEPT_OUTPUT']);(output/'DECLENSION-FIXTURE-PREREQUISITES.json').write_text(json.dumps(CONFIRMED_PREREQUISITES,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 with S.db()as con:
  con.execute('UPDATE authorized_officers SET full_name=? WHERE id=33001',(OFFICER,))
  con.execute("UPDATE frameworks SET raw_json=? WHERE id='v330'",(json.dumps({'qualificationPeriod':{'endDate':'2099-01-01'}}),))
@@ -52,6 +76,10 @@ def task_seeds():
   con.execute("INSERT INTO operational_task_applications(task_id,application_id,relation_type)VALUES(?,?,'active_application')",(termination,'v330-'+fop))
   con.execute("INSERT INTO operational_task_qualification_decisions(task_id,qualification_id,registry_contract_id,decision,note,updated_at,updated_by)VALUES(?,?,?,'exclude','OWN exclusion','2026-12-23','v330.officer')",(termination,'q-'+fop,'rc-'+fop))
  S.refresh_supplier_registry_summary()
+ for key,document_type in(('supplier',S.task_documents.KEY),('authority',S.task_documents.AUTHORITY_KEY),('amcu',S.task_documents.AMCU_PROTOCOL_KEY),('termination',S.task_documents.TERMINATION_PROTOCOL_KEY)):
+  task={'supplier':nazk,'authority':nazk,'amcu':amcu,'termination':termination}[key]
+  targets=('supplier','manager')if key in('supplier','authority')else('supplier',)
+  for target in targets:confirm_document_prerequisites({'kind':'operational_task','id':task,'document_type':document_type,'name_target':target})
  return {'supplier':nazk,'authority':nazk,'amcu':amcu,'termination':termination}
 
 def violation_seed():
@@ -66,4 +94,5 @@ def violation_seed():
  S.api_get=api_get;S.save_violation_report(report)
  with S.db()as con:
   con.execute("INSERT INTO violation_report_reviews(report_id,review_status,assigned_officer,assigned_officer_id,internal_decision,decision_justification,protocol_number,protocol_date,customer_verified_full_name,customer_verified_short_name,updated_at,updated_by)VALUES(?,'in_review',?,33001,'decline','Переможця не визначено. Власне обґрунтування УО для контролю N09.','INDEPENDENT-R5-VIOLATION','2026-12-23',?,?, '2026-12-23','v330.officer')",(rid,OFFICER,'ДЕРЖАВНЕ ПІДПРИЄМСТВО "ЗАМОВНИК"','ДП "ЗАМОВНИК"'))
+ for side in('customer','supplier'):confirm_document_prerequisites({'kind':'violation_report','id':rid,'side':side,'document_type':''})
  return rid

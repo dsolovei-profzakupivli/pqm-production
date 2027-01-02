@@ -1,15 +1,15 @@
 {
   "version": "V334_LC00_LC12_TWO_LANE_FRESH_V1",
   "source": {
-    "productTree": "14768040ff2f6a9d1de0a612d4c94672776adbec",
+    "productTree": "b55152645ee79672b06d2393d2c3ff3c5d0eef4e",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "213b91555d5ce1baffb7c510b6a9b01b48fbfd18"
+    "compositeTree": "81be8742724b542abfab2334addd0c65207bccd4"
   },
   "LC": [
     {
       "ID": "LC-00",
       "existing": "source/platform/image/module/postidentity",
-      "supplement": "exact1517/source-stages4/source metadata pin; EX01",
+      "supplement": "exact1519/source-stages6/source metadata pin; EX01",
       "LinuxStatus": "NOT_RUN",
       "readyForPublication": null,
       "blockingPreparation": null
@@ -105,7 +105,7 @@
     {
       "ID": "LC-12",
       "existing": "collector/export/upload/original final/remote readback",
-      "supplement": "new lane-union/REG08 evidence/actual-ID correlation and postidentity1517",
+      "supplement": "new lane-union/REG08 evidence/actual-ID correlation and postidentity1519",
       "LinuxStatus": "NOT_RUN",
       "readyForPublication": null,
       "blockingPreparation": null
@@ -9500,5 +9500,12 @@
     }
   ],
   "logicalInventoryOccurrences": 1104,
-  "standaloneDuplicateOAuthExecutions": 0
+  "standaloneDuplicateOAuthExecutions": 0,
+  "EDRPerformanceSupplement": {
+    "executions": 128,
+    "legacyMethods": 38,
+    "historicalOutcomesImported": 0,
+    "targetPerformanceSamples": 112,
+    "fullOriginalScopeUnchanged": true
+  }
 }

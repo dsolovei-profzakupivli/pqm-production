@@ -33,9 +33,30 @@ def verify(q,run,jobs,lanes):
   assert readback['owner']==owner and readback['lane']==lane and readback['artifact']==meta['id']and readback['artifactDigest']==meta['digest']and readback['manifestSHA256']==a.receipt['manifestSHA256']and readback['executionSHA256']==q['executionManifestSHA256']and readback['moduleSHA256']==sha(H/'v334_remote.py')
   assert readback['members']==len(a.files)==a.receipt['members']+2,'UNION_REMOTE_COMPLETE_MEMBER_COUNT'
   assert readback['originalEvidenceChanged']is False and readback['newTestsExecuted']==0 and readback['semanticVerdict']==final['verdict'],'UNION_COMPLETE_SEMANTIC_BINDING'
-  proof=q['source']|{'files':1517,'identitySHA256':q['sourceIdentitySHA256']};assert a.j('SOURCE-PRE.json')==readback['source']==proof
-  post=a.j('containers/postidentity/gate/SOURCE-INVENTORY.json');identity=load(H/'source-identity.json');assert post==[{'path':r['path'],'sha256':r['sha256'],'uid':0,'mode':'0o555'if r['mode']=='100755'else'0o444'}for r in identity['productEntries']+identity['validationEntries']],'UNION_POSTIDENTITY1517'
+  proof=q['source']|{'files':1519,'identitySHA256':q['sourceIdentitySHA256']};assert a.j('SOURCE-PRE.json')==readback['source']==proof
+  post=a.j('containers/postidentity/gate/SOURCE-INVENTORY.json');identity=load(H/'source-identity.json');assert post==[{'path':r['path'],'sha256':r['sha256'],'uid':0,'mode':'0o555'if r['mode']=='100755'else'0o444'}for r in identity['productEntries']+identity['validationEntries']],'UNION_POSTIDENTITY1519'
   assert a.j('PREUPLOAD-VERDICT.json')==final['verdict']
+  if lane=='reg0814':
+   prefix='containers/reg0814/gate/';index=a.j(prefix+'REG08-INDEX.json');source=proof
+   from v334_docx_guard import verify_receipt as docx_receipt
+   name=prefix+'owned-docx-guard/RESULT.json'
+   receipt=docx_receipt(a.j(name),a.j(prefix+'owned-docx-guard/launch/PROCESS.json'),a.files['evidence/'+name]['sha256'],owner,q['executionManifestSHA256'],source)
+   process_identity=a.j(name)['binding'];observer=a.j('containers/reg0814/HOME-RUNTIME.json')['controllerPID']
+   assert process_identity['PPID']==observer and process_identity['PID']!=observer,'UNION_DOCX_GUARD_ACTUAL_OBSERVER_CHILD'
+   from v334_edr_performance import archive_verify
+   edr=archive_verify(a,prefix,owner,q['executionManifestSHA256'],proof,'supplement')
+   assert index['EDRPerformanceSupplement']==edr==final['verdict']['REG0814']['EDRPerformanceSupplement'],'UNION_MANDATORY_EDR_SUPPLEMENT'
+   assert index['ownedDOCXGuard']==receipt,'UNION_MANDATORY_DOCX_GUARD'
+   from v334_historical_amcu import verify_mode_packet,VERSION
+   amcu=[]
+   for mode in ('production','sandbox'):
+    base=prefix+'historical-amcu-'+mode+'/';packet=a.j(base+'RESULT.json')
+    verify_mode_packet(packet,a.j(base+'launch/PROCESS.json'),a.j(base+'CLEANUP.json'),owner,q['executionManifestSHA256'],source,mode)
+    amcu.append({'mode':mode,'path':'historical-amcu-'+mode+'/RESULT.json','sha256':a.files['evidence/'+base+'RESULT.json']['sha256'],'methods':6,'scope':VERSION})
+   assert index['historicalAMCU']==amcu,'UNION_MANDATORY_AMCU_ROLES'
+  if lane=='release-current':
+   from v334_edr_performance import archive_verify
+   assert archive_verify(a,'containers/resource-flow/gate/edr-performance/',owner,q['executionManifestSHA256'],proof,'benchmark')==final['verdict']['EDRPerformance'],'UNION_MANDATORY_EDR_RAW_SAMPLES'
   out[lane]={'status':'SCOPED_PASS_ACTUAL_ORIGINAL_AND_REMOTE','artifact':meta['id'],'digest':meta['digest'],'manifestSHA256':a.receipt['manifestSHA256'],'members':a.receipt['members'],'owner':owner}
  assert {k:v for k,v in owners[0].items()if k!='lane'}=={k:v for k,v in owners[1].items()if k!='lane'},'UNION_FOREIGN_RUN_OR_SOURCE'
  return {'status':'SCOPED_GO_EXACT_TWO_LANE_LINUX_ONLY','run':run['id'],'commit':q['proposedCommit'],'tree':q['proposedTree'],'source':q['source'],'lanes':out,'ReleaseGO':False,'deploymentAuthorized':False,'priorLinuxPASSAutomaticallyTransferred':False}

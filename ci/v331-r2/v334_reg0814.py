@@ -24,7 +24,13 @@ class Fixture:
    self.q.put({'EOF':True,'exit':self.p.poll()})
   self.reader=threading.Thread(target=consume,daemon=True);self.reader.start()
   self.ready=self.get(80);assert self.ready['ready']is True and self.ready['PID']==self.p.pid and self.ready['mode']==mode and self.ready['group']==group
-  roles={'observer':kernel(os.getpid()),'fixture':kernel(self.p.pid)};verify_roles(roles['observer'],roles['fixture'],os.getpid());R.save(out/'ACTUAL-KERNEL-ROLES.json',roles)
+  roles={'observer':kernel(os.getpid()),'fixture':kernel(self.p.pid)}
+  if group in('edr-perf-old','edr-perf-new'):
+   from v334_reg08_common import resource_flow_context,verify_resource_flow_roles
+   roles['resourceContext']=resource_flow_context(out)
+   verify_resource_flow_roles(roles['observer'],roles['fixture'],os.getpid(),roles['resourceContext'],load('/work/OWNER.json'),os.environ['R2_EXECUTION_SHA'],mode,group,out)
+  else:verify_roles(roles['observer'],roles['fixture'],os.getpid())
+  R.save(out/'ACTUAL-KERNEL-ROLES.json',roles)
   assert self.ready['kernel']==roles['fixture'] and self.ready['source']==R.source(),'REG08_ACTUAL_READY_BINDING'
  def get(self,timeout=180):
   d=self.q.get(timeout=timeout);assert not d.get('EOF'),('REG08_CHILD_EOF',d)
@@ -71,6 +77,11 @@ def browser_group(fixture,group,out):
  with sync_playwright()as pw:
   browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-proxy-server','--disable-background-networking'])
   try:
+   if group=='edr-ui':
+    from v334_edr_performance import browser_controls
+    cases=browser_controls(browser,fixture,out)
+    R.save(out/'BROWSER.json',{'version':browser.version,'observerPID':os.getpid(),'fixturePID':fixture.p.pid,'mode':fixture.mode,'group':group,'source':R.source()})
+    return cases
    ctx=browser.new_context(viewport={'width':1536,'height':790},locale='uk-UA')
    url=fixture.ready['url'];ctx.route('**/*',lambda r:r.continue_()if urllib.parse.urlsplit(r.request.url).hostname in ('127.0.0.1','localhost','::1')else r.abort())
    response=ctx.request.post(url+'/api/login',data={'username':'v330.admin','password':'LocalV330FixtureOnly!'});assert response.status==200
@@ -128,6 +139,10 @@ def main():
  out.mkdir(parents=True,exist_ok=False);R.prepare_home();before=R.source();R.save(out/'SOURCE-PRE.json',before);code=1;groups=[]
  try:
   groups.extend(native(out))
+  from v334_historical_amcu import run_linux as historical_amcu
+  amcu_receipts=historical_amcu(out)
+  from v334_docx_guard import run_linux as docx_guard
+  docx_guard_receipt=docx_guard(out)
   for mode in ('production','sandbox'):
    for group in ('http485','http-negative18','browser59','rule-ui11','REG14-12','compatibility11','document-consumer-synthetic'):
     folder=out/(mode+'-'+group);f=Fixture(mode,group,folder)
@@ -144,8 +159,10 @@ def main():
      R.save(folder/'RESULT.json',{'status':'PASS','cases':cases,'receipt':receipt,'source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':sha(H/'execution-manifest.json'),'eventsSHA256':__import__('hashlib').sha256(json.dumps(events,ensure_ascii=False).encode()).hexdigest()})
      groups.append({'group':group,'mode':mode,'path':folder.relative_to(out).as_posix()+'/RESULT.json','sha256':sha(folder/'RESULT.json'),'actualCount':len(cases)})
     finally:f.close()
+  from v334_edr_performance import run_supplement
+  edr_supplement=run_supplement(out)
   assert R.source()==before
-  R.save(out/'REG08-INDEX.json',{'status':'PASS','groups':groups,'source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':sha(H/'execution-manifest.json'),'priorLocalPASSImported':False})
+  R.save(out/'REG08-INDEX.json',{'status':'PASS','groups':groups,'source':before,'owner':R.load('/work/OWNER.json'),'executionSHA256':sha(H/'execution-manifest.json'),'priorLocalPASSImported':False,'historicalAMCU':amcu_receipts,'ownedDOCXGuard':docx_guard_receipt,'EDRPerformanceSupplement':edr_supplement})
   R.save(out/'SOURCE-POST.json',R.source());R.save(out/'BINDING.json',{'phase':'reg0814','source':before,'executionSHA256':sha(H/'execution-manifest.json'),'owner':R.load('/work/OWNER.json')});code=0
   ids=[r['mode']+'.'+r['group']for r in groups]
   R.save(out/'phase-outcomes.json',R.report(ids));job={'name':'r2-reg0814','kind':'unittest','expected':ids,'relativeResult':'phase-outcomes.json','status':'PASS','exitCode':0}

@@ -80,7 +80,7 @@ try:
    geometry=page.evaluate("""()=>{if(!window.__rc1Readiness.ready())throw Error('GEOMETRY_READINESS_REQUIRED');const s=document.getElementById('tableScroll'),t=document.getElementById('applicationsTable'),f=document.getElementById('nextPage').parentElement;return {scroll:s.getBoundingClientRect().toJSON(),table:t.getBoundingClientRect().toJSON(),footer:f.getBoundingClientRect().toJSON(),columns:getCols().map(c=>[c.key,c.width]),height:innerHeight,doc:document.documentElement.scrollHeight}}""")
    packet=page.evaluate('window.__rc1Readiness.capture()')
    assert packet['geometry']==geometry,'GEOMETRY_SNAPSHOT_CHANGED'
-   packet.update(mode=mode,producerPID=os.getpid(),moduleSHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),source='213b91555d5ce1baffb7c510b6a9b01b48fbfd18')
+   packet.update(mode=mode,producerPID=os.getpid(),moduleSHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),source='81be8742724b542abfab2334addd0c65207bccd4')
    readiness_snapshots.append(packet);save('LAYOUT-READINESS.json',{'version':'RC1_LAYOUT_READINESS_V1','snapshots':readiness_snapshots})
    return geometry
   def observe_readback(key):
@@ -168,7 +168,7 @@ try:
   check('assets.actual-overlay',all(any(a['name']==s['name'] and a['overlay'] and a['sha256']==s['sha256'] for a in actual) for s in static),static)
   show(1);page.evaluate('()=>openDocs(rows[0])');page.locator('#docsMvsFile').select_option('0');background_start=time.monotonic_ns();page.locator('#verifyDocumentsBtn').click();page.wait_for_selector('#documentCheckDialog .check-loading',timeout=2000);indications.append({'kind':'background','dispatch_ns':background_start,'observed_ns':time.monotonic_ns(),'limitSeconds':2});page.wait_for_function("document.getElementById('documentCheckDialog').open&&!document.querySelector('#documentCheckDialog .check-loading')",timeout=600000);background_db=db()['field'];background_result=json.loads(background_db['document_check_result_json']);check('RC1.background-current',bool(background_result.get('document_check_job_id')) and background_db['updated_by']=='PQM manual document check',{'DB':background_db,'UI':page.locator('#documentCheckBody').inner_text()});page.screenshot(path=str(O/'RC1-background-current.png'));save('INDICATIONS.json',indications)
   save('PAGE-ERRORS.json',{'pageErrors':errors,'outcome':'FAIL'if errors else'PASS'});assert not errors,'PRODUCT_CONTROL_FAIL: page-errors'
-  save('NETWORK.json',network);save('RESULT.json',{'status':'PASS_CURRENT_NATIVE_UI_CONTROLS','mode':mode,'checks':checks,'pageErrors':errors,'ChromeVersion':browser.version,'sourceIdentity':'213b91555d5ce1baffb7c510b6a9b01b48fbfd18','Linux':'ACTUAL_NATIVE_UI_CONTROL_SCOPE','RC1':'NOT_RUN','release':'NO_GO'})
+  save('NETWORK.json',network);save('RESULT.json',{'status':'PASS_CURRENT_NATIVE_UI_CONTROLS','mode':mode,'checks':checks,'pageErrors':errors,'ChromeVersion':browser.version,'sourceIdentity':'81be8742724b542abfab2334addd0c65207bccd4','Linux':'ACTUAL_NATIVE_UI_CONTROL_SCOPE','RC1':'NOT_RUN','release':'NO_GO'})
   ctx.close();browser.close();browser=None
 except BaseException:
  save('FAILURE.json',{'traceback':traceback.format_exc(),'checks':checks,'pageErrors':errors,'network':network})

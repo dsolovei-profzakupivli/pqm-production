@@ -21,6 +21,9 @@ def install(lane,root):
    if phase=='methods':
     d=load(folder/'negative-controls.json');assert len(d['actualResultControls'])==10 and all(r['rejected']is True for r in d['actualResultControls'])and d['mandatoryInstances']==222,'V334_INHERITED_NEGATIVE_ACCOUNTING'
     process=load(folder/'launch/negative-controls/PROCESS.json');assert process['exitCode']==0 and process['argv']==['/execution/adapters/validate_contracts.py']and process['source']==S.CFG['frozenSource']
+   if phase=='resource-flow':
+    from v334_edr_performance import verify_benchmark
+    result['EDRPerformance']=verify_benchmark(folder/'edr-performance',S.current(root),os.environ['R2_EXECUTION_SHA'],S.source(root/'source',posix=False))
    return result
   assert lane=='reg0814';plan=load(folder/'PLAN.json');assert [(r['name'],r['expected'])for r in plan['jobs']]==S.required(phase)
   S.D_ORIGINAL_VERIFY(folder)
@@ -49,7 +52,8 @@ def install(lane,root):
    result=old_validate(root)
    from final_preconditions import require
    require(root,S.current(root),os.environ['R2_EXECUTION_SHA'])
-   result.update(coverage='V334_ALL_MANDATORY_CURRENT_GATE_NO_OLD_PASS_IMPORTED',lane=lane,currentSourceFiles=1517)
+   from v334_edr_performance import verify_benchmark
+   result.update(coverage='V334_ALL_MANDATORY_CURRENT_GATE_NO_OLD_PASS_IMPORTED',lane=lane,currentSourceFiles=1519,EDRPerformance=verify_benchmark(root/'evidence/containers/resource-flow/gate/edr-performance',S.current(root),os.environ['R2_EXECUTION_SHA'],S.source(root/'source',posix=False)))
    return result
   S.verify_preflight_boundary(root);S.owned(root);driver=S.driver(root)
   for name in ['prepare','retention',*phases]:

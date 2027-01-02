@@ -1,0 +1,19 @@
+{
+  "CLIInputFiles": 1127,
+  "integrityProviderFiles": 1129,
+  "originalPinnedFiles": 101,
+  "additions": {
+    "validation/release_test_package_experience_v6.json": {
+      "kind": "candidate",
+      "path": "validation/release_test_package_experience_v6.json",
+      "sha256": "cdd5c0f2d06ec99c63358f94f36aeba2fee8c4738425251bd8f069747a096a19",
+      "bytes": 9100
+    },
+    "validation/sandbox_experience_policy_v1.json": {
+      "kind": "candidate",
+      "path": "validation/sandbox_experience_policy_v1.json",
+      "sha256": "9938e1c5186c3e33fea327ae1b39097d1f2c43f8dcd81ae3986eaf085ca5d828",
+      "bytes": 140379
+    }
+  }
+}

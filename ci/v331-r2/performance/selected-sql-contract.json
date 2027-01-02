@@ -1,0 +1,5066 @@
+{
+  "source": {
+    "productTree": "d7fece89918739e8d59932cf7f022b69db020f9f",
+    "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
+    "compositeTree": "785904680a02dd1a3dcb05027627c663c05dc331"
+  },
+  "statements": [
+    {
+      "SQL": "SELECT username,password_hash,role,officer_id,active FROM auth_users",
+      "classification": "positive-auth-or-officer-directory",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12814,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12704,
+          "name": "_authorize"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 488,
+          "name": "auth_accounts"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          216,
+          "SCAN auth_users"
+        ]
+      ],
+      "canonicalSQL": "SELECT username,password_hash,role,officer_id,active FROM auth_users"
+    },
+    {
+      "SQL": "SELECT r.* FROM auth_user_roles u JOIN auth_roles r ON r.code=u.role_code WHERE u.username=?",
+      "classification": "positive-auth-or-officer-directory",
+      "parameters": [
+        "v330.admin"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 362,
+          "name": "finish_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12846,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\auth_access.py",
+          "line": 104,
+          "name": "effective"
+        }
+      ],
+      "queryPlan": [
+        [
+          5,
+          0,
+          46,
+          "SEARCH u USING INDEX sqlite_autoindex_auth_user_roles_1 (username=?)"
+        ],
+        [
+          12,
+          0,
+          46,
+          "SEARCH r USING INDEX sqlite_autoindex_auth_roles_1 (code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT r.* FROM auth_user_roles u JOIN auth_roles r ON r.code=u.role_code WHERE u.username=?"
+    },
+    {
+      "SQL": "SELECT permission_key,allowed FROM auth_role_permissions WHERE role_code=?",
+      "classification": "positive-auth-or-officer-directory",
+      "parameters": [
+        "admin"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 362,
+          "name": "finish_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12846,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\auth_access.py",
+          "line": 108,
+          "name": "effective"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          62,
+          "SEARCH auth_role_permissions USING INDEX sqlite_autoindex_auth_role_permissions_1 (role_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT permission_key,allowed FROM auth_role_permissions WHERE role_code=?"
+    },
+    {
+      "SQL": "BEGIN",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 362,
+          "name": "finish_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15322,
+          "name": "_do_POST"
+        }
+      ],
+      "canonicalSQL": "BEGIN"
+    },
+    {
+      "SQL": "SELECT 1 FROM sqlite_master LIMIT 1",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 362,
+          "name": "finish_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15323,
+          "name": "_do_POST"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          216,
+          "SCAN sqlite_master"
+        ]
+      ],
+      "canonicalSQL": "SELECT 1 FROM sqlite_master LIMIT 1"
+    },
+    {
+      "SQL": "\nSELECT supplier_code,\n  MAX(CASE WHEN status='active' THEN 1 ELSE 0 END) has_admitted,\n  MAX(CASE WHEN status='unsuccessful' THEN 1 ELSE 0 END) has_rejected\nFROM (\n\nSELECT s.id,s.supplier_code,s.date_published,q.status\nFROM submissions s JOIN qualifications q ON q.id=s.qualification_id\nWHERE TRIM(COALESCE(s.supplier_code,''))<>''\n  AND q.status IN ('active','unsuccessful')\n AND s.supplier_code IN (?)\n) GROUP BY supplier_code\nHAVING has_admitted=1 OR has_rejected=1\n",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6376,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 457,
+          "name": "monitoring_population_codes"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 449,
+          "name": "monitoring_eligibility"
+        }
+      ],
+      "queryPlan": [
+        [
+          15,
+          0,
+          61,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          22,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ]
+      ],
+      "canonicalSQL": "\nSELECT supplier_code,\n  MAX(CASE WHEN status='active' THEN 1 ELSE 0 END) has_admitted,\n  MAX(CASE WHEN status='unsuccessful' THEN 1 ELSE 0 END) has_rejected\nFROM (\n\nSELECT s.id,s.supplier_code,s.date_published,q.status\nFROM submissions s JOIN qualifications q ON q.id=s.qualification_id\nWHERE TRIM(COALESCE(s.supplier_code,''))<>''\n  AND q.status IN ('active','unsuccessful')\n AND s.supplier_code IN (?)\n) GROUP BY supplier_code\nHAVING has_admitted=1 OR has_rejected=1\n"
+    },
+    {
+      "SQL": "SELECT 1 FROM sqlite_master WHERE type='table' AND name='supplier_manual_classifications'",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6379,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          216,
+          "SCAN sqlite_master"
+        ]
+      ],
+      "canonicalSQL": "SELECT 1 FROM sqlite_master WHERE type='table' AND name='supplier_manual_classifications'"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_profiles WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6383,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          39,
+          "SEARCH supplier_edr_profiles USING INDEX sqlite_autoindex_supplier_edr_profiles_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_profiles WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_registry_summary WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6385,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          39,
+          "SEARCH supplier_registry_summary USING INDEX sqlite_autoindex_supplier_registry_summary_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_registry_summary WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT * FROM (\n          SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,\n            COALESCE(s.date_published,'') latest_application_date,\n            ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY\n              COALESCE(s.date_published,'') DESC,s.id DESC) rank\n          FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id\n          JOIN qualifications q ON q.id=s.qualification_id\n          WHERE s.supplier_code IN (?) AND q.status IN ('active','unsuccessful')) WHERE rank=1",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6387,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-1)"
+        ],
+        [
+          5,
+          2,
+          0,
+          "CO-ROUTINE (subquery-3)"
+        ],
+        [
+          13,
+          5,
+          61,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          20,
+          5,
+          46,
+          "SEARCH af USING INDEX sqlite_autoindex_application_fields_1 (submission_id=?) LEFT-JOIN"
+        ],
+        [
+          28,
+          5,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ],
+        [
+          60,
+          5,
+          0,
+          "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ],
+        [
+          84,
+          2,
+          48,
+          "SCAN (subquery-3)"
+        ],
+        [
+          138,
+          0,
+          48,
+          "SCAN (subquery-1)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM (\n          SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,\n            COALESCE(s.date_published,'') latest_application_date,\n            ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY\n              COALESCE(s.date_published,'') DESC,s.id DESC) rank\n          FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id\n          JOIN qualifications q ON q.id=s.qualification_id\n          WHERE s.supplier_code IN (?) AND q.status IN ('active','unsuccessful')) WHERE rank=1"
+    },
+    {
+      "SQL": "SELECT supplier_code,manager_name FROM (\n          SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY\n            COALESCE(updated_at,created_at,'') DESC,id DESC) rank FROM supplier_managers\n          WHERE supplier_code IN (?) AND is_current=1 AND TRIM(COALESCE(manager_name,''))<>'') WHERE rank=1",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6395,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-1)"
+        ],
+        [
+          5,
+          2,
+          0,
+          "CO-ROUTINE (subquery-3)"
+        ],
+        [
+          9,
+          5,
+          45,
+          "SEARCH supplier_managers USING INDEX ux_supplier_managers_current (supplier_code=?)"
+        ],
+        [
+          38,
+          2,
+          14,
+          "SCAN (subquery-3)"
+        ],
+        [
+          84,
+          0,
+          14,
+          "SCAN (subquery-1)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,manager_name FROM (\n          SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY\n            COALESCE(updated_at,created_at,'') DESC,id DESC) rank FROM supplier_managers\n          WHERE supplier_code IN (?) AND is_current=1 AND TRIM(COALESCE(manager_name,''))<>'') WHERE rank=1"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_verification_events WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6399,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          62,
+          "SEARCH supplier_edr_verification_events USING INDEX ix_supplier_edr_verification_events_current (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_verification_events WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_manual_classifications WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6404,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          39,
+          "SEARCH supplier_manual_classifications USING INDEX sqlite_autoindex_supplier_manual_classifications_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_manual_classifications WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,q.decision_date\n      FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n      LEFT JOIN qualifications q ON q.id=rc.qualification_id\n      WHERE rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) AND rc.supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6413,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1489,
+          "name": "active_qualification_dates"
+        }
+      ],
+      "queryPlan": [
+        [
+          7,
+          0,
+          61,
+          "SEARCH rc USING INDEX ix_nazk_v33_contract_code (supplier_code=? AND status=?)"
+        ],
+        [
+          15,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?)"
+        ],
+        [
+          38,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,q.decision_date\n      FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n      LEFT JOIN qualifications q ON q.id=rc.qualification_id\n      WHERE rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) AND rc.supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT name FROM sqlite_master WHERE type='table'",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6414,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 326,
+          "name": "resolve_many"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 228,
+          "name": "_primary_records"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          216,
+          "SCAN sqlite_master"
+        ]
+      ],
+      "canonicalSQL": "SELECT name FROM sqlite_master WHERE type='table'"
+    },
+    {
+      "SQL": "PRAGMA table_info(submissions)",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6414,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 326,
+          "name": "resolve_many"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 231,
+          "name": "_primary_records"
+        }
+      ],
+      "canonicalSQL": "PRAGMA table_info(submissions)"
+    },
+    {
+      "SQL": "SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),\n      json_extract(payload,'$.tenderers[0].address.countryName'),\n      json_extract(payload,'$.tenderers[0].address.countryName_en'),\n      json_extract(payload,'$.tenderers[0].address.countryName_uk'),\n      json_extract(payload,'$.tenderers[0].address.countryName_ru'),\n      json_extract(payload,'$.tenderers[0].address.countryCode'),\n      json_extract(payload,'$.tenderers[0].legalForm'),\n      json_extract(payload,'$.tenderers[0].legalFormCode'),\n      json_extract(payload,'$.tenderers[0].organizationType'),\n      json_extract(payload,'$.tenderers[0].typeOfEntity'),\n      json_extract(payload,'$.tenderers[0].identifier.legalName'),\n      json_extract(payload,'$.tenderers[0].name'),source_date FROM (SELECT supplier_code,id,\n              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{}' END payload,\n              COALESCE(date_published,'') source_date FROM submissions WHERE supplier_code=?\n              ORDER BY COALESCE(date_published,'') DESC, id DESC LIMIT 1)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6414,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 326,
+          "name": "resolve_many"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 257,
+          "name": "_primary_records"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-1)"
+        ],
+        [
+          7,
+          2,
+          61,
+          "SEARCH submissions USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          33,
+          2,
+          0,
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        [
+          42,
+          0,
+          16,
+          "SCAN (subquery-1)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),\n      json_extract(payload,'$.tenderers[0].address.countryName'),\n      json_extract(payload,'$.tenderers[0].address.countryName_en'),\n      json_extract(payload,'$.tenderers[0].address.countryName_uk'),\n      json_extract(payload,'$.tenderers[0].address.countryName_ru'),\n      json_extract(payload,'$.tenderers[0].address.countryCode'),\n      json_extract(payload,'$.tenderers[0].legalForm'),\n      json_extract(payload,'$.tenderers[0].legalFormCode'),\n      json_extract(payload,'$.tenderers[0].organizationType'),\n      json_extract(payload,'$.tenderers[0].typeOfEntity'),\n      json_extract(payload,'$.tenderers[0].identifier.legalName'),\n      json_extract(payload,'$.tenderers[0].name'),source_date FROM (SELECT supplier_code,id,\n              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{}' END payload,\n              COALESCE(date_published,'') source_date FROM submissions WHERE supplier_code=?\n              ORDER BY COALESCE(date_published,'') DESC, id DESC LIMIT 1)"
+    },
+    {
+      "SQL": "SELECT DISTINCT supplier_code FROM submissions WHERE COALESCE(supplier_code,'')<>''",
+      "classification": "positive-identifier-only-alias-guard",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6414,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 327,
+          "name": "resolve_many"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 284,
+          "name": "_alias_context"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          210,
+          "SCAN submissions USING COVERING INDEX ix_submissions_supplier"
+        ]
+      ],
+      "canonicalSQL": "SELECT DISTINCT supplier_code FROM submissions WHERE COALESCE(supplier_code,'')<>''"
+    },
+    {
+      "SQL": "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [
+        "qualifications"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1298,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 412,
+          "name": "_table_exists"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          216,
+          "SCAN sqlite_master"
+        ]
+      ],
+      "canonicalSQL": "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?"
+    },
+    {
+      "SQL": "PRAGMA table_info(qualifications)",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1301,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 416,
+          "name": "_columns"
+        }
+      ],
+      "canonicalSQL": "PRAGMA table_info(qualifications)"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_verification_events\n          WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1304,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          62,
+          "SEARCH supplier_edr_verification_events USING INDEX ix_supplier_edr_verification_events_current (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_verification_events\n          WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT supplier_code,edr_checked_at,edr_officer,synced_at,edr_status\n          FROM supplier_edr_profiles WHERE supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1309,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          39,
+          "SEARCH supplier_edr_profiles USING INDEX sqlite_autoindex_supplier_edr_profiles_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,edr_checked_at,edr_officer,synced_at,edr_status\n          FROM supplier_edr_profiles WHERE supplier_code IN (?)"
+    },
+    {
+      "SQL": "PRAGMA table_info(runtime_feature_settings)",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1317,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1111,
+          "name": "_admission_projection_sql"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\admission_resolver.py",
+          "line": 124,
+          "name": "activation"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\admission_resolver.py",
+          "line": 62,
+          "name": "_columns"
+        }
+      ],
+      "canonicalSQL": "PRAGMA table_info(runtime_feature_settings)"
+    },
+    {
+      "SQL": "SELECT feature_key,enabled,updated_at,updated_by FROM runtime_feature_settings WHERE feature_key=?",
+      "classification": "positive-activation-metadata",
+      "parameters": [
+        "edr_admission_time_v1"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1317,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1111,
+          "name": "_admission_projection_sql"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\admission_resolver.py",
+          "line": 126,
+          "name": "activation"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          39,
+          "SEARCH runtime_feature_settings USING INDEX sqlite_autoindex_runtime_feature_settings_1 (feature_key=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT feature_key,enabled,updated_at,updated_by FROM runtime_feature_settings WHERE feature_key=?"
+    },
+    {
+      "SQL": "PRAGMA table_info(application_fields)",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1317,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1130,
+          "name": "_admission_projection_sql"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 416,
+          "name": "_columns"
+        }
+      ],
+      "canonicalSQL": "PRAGMA table_info(application_fields)"
+    },
+    {
+      "SQL": "SELECT s.supplier_code,s.id submission_id,\n          COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,'')) raw_date,\n          COALESCE(af.protocol_officer,'') officer\n          FROM submissions s JOIN application_fields af ON af.submission_id=s.id\n          LEFT JOIN qualifications q ON q.id=s.qualification_id\n          WHERE (af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL)) AND ADMISSION_LEGACY(q.raw_json,af.protocol_generated_at,'2027-01-01T19:14:41.250306+00:00')=1 AND s.supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1318,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          7,
+          0,
+          61,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          14,
+          0,
+          46,
+          "SEARCH af USING INDEX sqlite_autoindex_application_fields_1 (submission_id=?)"
+        ],
+        [
+          22,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT s.supplier_code,s.id submission_id,\n          COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,'')) raw_date,\n          COALESCE(af.protocol_officer,'') officer\n          FROM submissions s JOIN application_fields af ON af.submission_id=s.id\n          LEFT JOIN qualifications q ON q.id=s.qualification_id\n          WHERE (af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL)) AND ADMISSION_LEGACY(q.raw_json,af.protocol_generated_at,'@OWNED_SNAPSHOT_T0@')=1 AND s.supplier_code IN (?)"
+    },
+    {
+      "SQL": "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('authorized_officers','auth_users')",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1344,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1201,
+          "name": "_verification_officer_lookup"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          216,
+          "SCAN sqlite_master"
+        ]
+      ],
+      "canonicalSQL": "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('authorized_officers','auth_users')"
+    },
+    {
+      "SQL": "SELECT full_name,NORMALIZE_NAME(full_name) FROM authorized_officers",
+      "classification": "positive-auth-or-officer-directory",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1344,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1206,
+          "name": "_verification_officer_lookup"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          211,
+          "SCAN authorized_officers USING COVERING INDEX sqlite_autoindex_authorized_officers_1"
+        ]
+      ],
+      "canonicalSQL": "SELECT full_name,NORMALIZE_NAME(full_name) FROM authorized_officers"
+    },
+    {
+      "SQL": "SELECT value,NORMALIZE_NAME(value),LOWER(value) FROM json_each(?)",
+      "classification": "positive-schema-or-officer-key-materialization",
+      "parameters": [
+        "[\"ТЕСТОВА УО\", \"v330.officer\"]"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1344,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1208,
+          "name": "_verification_officer_lookup"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "SCAN json_each VIRTUAL TABLE INDEX 1:"
+        ]
+      ],
+      "canonicalSQL": "SELECT value,NORMALIZE_NAME(value),LOWER(value) FROM json_each(?)"
+    },
+    {
+      "SQL": "SELECT LOWER(u.username),o.full_name FROM auth_users u\n              JOIN authorized_officers o ON o.id=u.officer_id",
+      "classification": "positive-auth-or-officer-directory",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1344,
+          "name": "current_verification_projections"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1231,
+          "name": "_verification_officer_lookup"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          216,
+          "SCAN u"
+        ],
+        [
+          5,
+          0,
+          45,
+          "SEARCH o USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT LOWER(u.username),o.full_name FROM auth_users u\n              JOIN authorized_officers o ON o.id=u.officer_id"
+    },
+    {
+      "SQL": "SELECT supplier_code FROM submissions\n            WHERE supplier_code IS NOT NULL UNION SELECT supplier_code FROM registry_contracts\n            WHERE supplier_code IS NOT NULL",
+      "classification": "positive-identifier-only-alias-guard",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1544,
+          "name": "canonical_prozorro_statuses"
+        }
+      ],
+      "queryPlan": [
+        [
+          1,
+          0,
+          0,
+          "COMPOUND QUERY"
+        ],
+        [
+          2,
+          1,
+          0,
+          "LEFT-MOST SUBQUERY"
+        ],
+        [
+          5,
+          2,
+          209,
+          "SEARCH submissions USING COVERING INDEX ix_submissions_supplier (supplier_code>?)"
+        ],
+        [
+          13,
+          1,
+          0,
+          "UNION USING TEMP B-TREE"
+        ],
+        [
+          15,
+          13,
+          209,
+          "SEARCH registry_contracts USING COVERING INDEX ix_registry_contracts_supplier (supplier_code>?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code FROM submissions\n            WHERE supplier_code IS NOT NULL UNION SELECT supplier_code FROM registry_contracts\n            WHERE supplier_code IS NOT NULL"
+    },
+    {
+      "SQL": "\n              SELECT DISTINCT s.supplier_code FROM submissions s JOIN qualifications q ON q.id=s.qualification_id\n              WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''\n                AND s.supplier_code IN (?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1548,
+          "name": "canonical_prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1500,
+          "name": "prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 477,
+          "name": "_eligible_codes"
+        }
+      ],
+      "queryPlan": [
+        [
+          12,
+          0,
+          61,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          19,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ]
+      ],
+      "canonicalSQL": "\n              SELECT DISTINCT s.supplier_code FROM submissions s JOIN qualifications q ON q.id=s.qualification_id\n              WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''\n                AND s.supplier_code IN (?)"
+    },
+    {
+      "SQL": "PRAGMA table_info(frameworks)",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1548,
+          "name": "canonical_prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1502,
+          "name": "prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 416,
+          "name": "_columns"
+        }
+      ],
+      "canonicalSQL": "PRAGMA table_info(frameworks)"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,\n      MAX(CASE WHEN rc.status='active' AND LOWER(COALESCE(f.status,''))='active'\n        AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')='' OR DATE(SUBSTR(COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),''),1,10))>=DATE('now')) THEN 1 ELSE 0 END) effective_active,\n      MAX(CASE WHEN rc.status='suspended' THEN 1 ELSE 0 END) suspended\n      FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n      WHERE TRIM(COALESCE(rc.supplier_code,''))<>''\n      AND rc.supplier_code IN (?) GROUP BY rc.supplier_code",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1548,
+          "name": "canonical_prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1524,
+          "name": "prozorro_statuses"
+        }
+      ],
+      "queryPlan": [
+        [
+          14,
+          0,
+          55,
+          "SEARCH rc USING COVERING INDEX ix_registry_contracts_integration_activity (supplier_code=?)"
+        ],
+        [
+          20,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,\n      MAX(CASE WHEN rc.status='active' AND LOWER(COALESCE(f.status,''))='active'\n        AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')='' OR DATE(SUBSTR(COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),''),1,10))>=DATE('now')) THEN 1 ELSE 0 END) effective_active,\n      MAX(CASE WHEN rc.status='suspended' THEN 1 ELSE 0 END) suspended\n      FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n      WHERE TRIM(COALESCE(rc.supplier_code,''))<>''\n      AND rc.supplier_code IN (?) GROUP BY rc.supplier_code"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,\n        MAX(CASE WHEN rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) THEN 1 ELSE 0 END) is_active\n        FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' AND rc.supplier_code IN (?) GROUP BY rc.supplier_code",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1563,
+          "name": "canonical_prozorro_statuses"
+        }
+      ],
+      "queryPlan": [
+        [
+          14,
+          0,
+          55,
+          "SEARCH rc USING COVERING INDEX ix_registry_contracts_integration_activity (supplier_code=?)"
+        ],
+        [
+          20,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,\n        MAX(CASE WHEN rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) THEN 1 ELSE 0 END) is_active\n        FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' AND rc.supplier_code IN (?) GROUP BY rc.supplier_code"
+    },
+    {
+      "SQL": "\nSELECT supplier_code,\n  MAX(CASE WHEN status='active' THEN 1 ELSE 0 END) has_admitted,\n  MAX(CASE WHEN status='unsuccessful' THEN 1 ELSE 0 END) has_rejected\nFROM (\n\nSELECT s.id,s.supplier_code,s.date_published,q.status\nFROM submissions s JOIN qualifications q ON q.id=s.qualification_id\nWHERE TRIM(COALESCE(s.supplier_code,''))<>''\n  AND q.status IN ('active','unsuccessful')\n AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\n) GROUP BY supplier_code\nHAVING has_admitted=1 OR has_rejected=1\n",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6376,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 457,
+          "name": "monitoring_population_codes"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 449,
+          "name": "monitoring_eligibility"
+        }
+      ],
+      "queryPlan": [
+        [
+          9,
+          0,
+          127,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          327,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ]
+      ],
+      "canonicalSQL": "\nSELECT supplier_code,\n  MAX(CASE WHEN status='active' THEN 1 ELSE 0 END) has_admitted,\n  MAX(CASE WHEN status='unsuccessful' THEN 1 ELSE 0 END) has_rejected\nFROM (\n\nSELECT s.id,s.supplier_code,s.date_published,q.status\nFROM submissions s JOIN qualifications q ON q.id=s.qualification_id\nWHERE TRIM(COALESCE(s.supplier_code,''))<>''\n  AND q.status IN ('active','unsuccessful')\n AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\n) GROUP BY supplier_code\nHAVING has_admitted=1 OR has_rejected=1\n"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_profiles WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6383,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          112,
+          "SEARCH supplier_edr_profiles USING INDEX sqlite_autoindex_supplier_edr_profiles_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_profiles WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_registry_summary WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6385,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          112,
+          "SEARCH supplier_registry_summary USING INDEX sqlite_autoindex_supplier_registry_summary_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_registry_summary WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT * FROM (\n          SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,\n            COALESCE(s.date_published,'') latest_application_date,\n            ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY\n              COALESCE(s.date_published,'') DESC,s.id DESC) rank\n          FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id\n          JOIN qualifications q ON q.id=s.qualification_id\n          WHERE s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND q.status IN ('active','unsuccessful')) WHERE rank=1",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6387,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-1)"
+        ],
+        [
+          5,
+          2,
+          0,
+          "CO-ROUTINE (subquery-3)"
+        ],
+        [
+          13,
+          5,
+          127,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          326,
+          5,
+          46,
+          "SEARCH af USING INDEX sqlite_autoindex_application_fields_1 (submission_id=?) LEFT-JOIN"
+        ],
+        [
+          334,
+          5,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ],
+        [
+          367,
+          5,
+          0,
+          "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ],
+        [
+          391,
+          2,
+          114,
+          "SCAN (subquery-3)"
+        ],
+        [
+          445,
+          0,
+          114,
+          "SCAN (subquery-1)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM (\n          SELECT s.supplier_code,s.supplier_name,COALESCE(af.manager_name,'') manager_name,\n            COALESCE(s.date_published,'') latest_application_date,\n            ROW_NUMBER() OVER(PARTITION BY s.supplier_code ORDER BY\n              COALESCE(s.date_published,'') DESC,s.id DESC) rank\n          FROM submissions s LEFT JOIN application_fields af ON af.submission_id=s.id\n          JOIN qualifications q ON q.id=s.qualification_id\n          WHERE s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND q.status IN ('active','unsuccessful')) WHERE rank=1"
+    },
+    {
+      "SQL": "SELECT supplier_code,manager_name FROM (\n          SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY\n            COALESCE(updated_at,created_at,'') DESC,id DESC) rank FROM supplier_managers\n          WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND is_current=1 AND TRIM(COALESCE(manager_name,''))<>'') WHERE rank=1",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6395,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-1)"
+        ],
+        [
+          5,
+          2,
+          0,
+          "CO-ROUTINE (subquery-3)"
+        ],
+        [
+          9,
+          5,
+          111,
+          "SEARCH supplier_managers USING INDEX ux_supplier_managers_current (supplier_code=?)"
+        ],
+        [
+          345,
+          2,
+          80,
+          "SCAN (subquery-3)"
+        ],
+        [
+          391,
+          0,
+          80,
+          "SCAN (subquery-1)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,manager_name FROM (\n          SELECT supplier_code,manager_name,ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY\n            COALESCE(updated_at,created_at,'') DESC,id DESC) rank FROM supplier_managers\n          WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND is_current=1 AND TRIM(COALESCE(manager_name,''))<>'') WHERE rank=1"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_verification_events WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6399,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          128,
+          "SEARCH supplier_edr_verification_events USING INDEX ix_supplier_edr_verification_events_current (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_verification_events WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_manual_classifications WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6404,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          112,
+          "SEARCH supplier_manual_classifications USING INDEX sqlite_autoindex_supplier_manual_classifications_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_manual_classifications WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,q.decision_date\n      FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n      LEFT JOIN qualifications q ON q.id=rc.qualification_id\n      WHERE rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6413,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1489,
+          "name": "active_qualification_dates"
+        }
+      ],
+      "queryPlan": [
+        [
+          7,
+          0,
+          127,
+          "SEARCH rc USING INDEX ix_nazk_v33_contract_code (supplier_code=? AND status=?)"
+        ],
+        [
+          321,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?)"
+        ],
+        [
+          344,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,q.decision_date\n      FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n      LEFT JOIN qualifications q ON q.id=rc.qualification_id\n      WHERE rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "WITH ranked AS (SELECT supplier_code,id,\n              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{}' END payload,\n              COALESCE(date_published,'') source_date,\n              ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY COALESCE(date_published,'') DESC, id DESC) rn\n              FROM submissions WHERE COALESCE(supplier_code,'')<>''\n                AND supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)) SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),\n      json_extract(payload,'$.tenderers[0].address.countryName'),\n      json_extract(payload,'$.tenderers[0].address.countryName_en'),\n      json_extract(payload,'$.tenderers[0].address.countryName_uk'),\n      json_extract(payload,'$.tenderers[0].address.countryName_ru'),\n      json_extract(payload,'$.tenderers[0].address.countryCode'),\n      json_extract(payload,'$.tenderers[0].legalForm'),\n      json_extract(payload,'$.tenderers[0].legalFormCode'),\n      json_extract(payload,'$.tenderers[0].organizationType'),\n      json_extract(payload,'$.tenderers[0].typeOfEntity'),\n      json_extract(payload,'$.tenderers[0].identifier.legalName'),\n      json_extract(payload,'$.tenderers[0].name'),source_date FROM ranked WHERE rn=1",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6414,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 326,
+          "name": "resolve_many"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\supplier_classification.py",
+          "line": 268,
+          "name": "_primary_records"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE ranked"
+        ],
+        [
+          5,
+          2,
+          0,
+          "CO-ROUTINE (subquery-3)"
+        ],
+        [
+          9,
+          5,
+          127,
+          "SEARCH submissions USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          346,
+          5,
+          0,
+          "USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY"
+        ],
+        [
+          370,
+          2,
+          114,
+          "SCAN (subquery-3)"
+        ],
+        [
+          427,
+          0,
+          114,
+          "SCAN ranked"
+        ]
+      ],
+      "canonicalSQL": "WITH ranked AS (SELECT supplier_code,id,\n              CASE WHEN json_valid(raw_json) THEN raw_json ELSE '{}' END payload,\n              COALESCE(date_published,'') source_date,\n              ROW_NUMBER() OVER(PARTITION BY supplier_code ORDER BY COALESCE(date_published,'') DESC, id DESC) rn\n              FROM submissions WHERE COALESCE(supplier_code,'')<>''\n                AND supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)) SELECT supplier_code,id,json_extract(payload,'$.tenderers[0].identifier.id'),\n      json_extract(payload,'$.tenderers[0].address.countryName'),\n      json_extract(payload,'$.tenderers[0].address.countryName_en'),\n      json_extract(payload,'$.tenderers[0].address.countryName_uk'),\n      json_extract(payload,'$.tenderers[0].address.countryName_ru'),\n      json_extract(payload,'$.tenderers[0].address.countryCode'),\n      json_extract(payload,'$.tenderers[0].legalForm'),\n      json_extract(payload,'$.tenderers[0].legalFormCode'),\n      json_extract(payload,'$.tenderers[0].organizationType'),\n      json_extract(payload,'$.tenderers[0].typeOfEntity'),\n      json_extract(payload,'$.tenderers[0].identifier.legalName'),\n      json_extract(payload,'$.tenderers[0].name'),source_date FROM ranked WHERE rn=1"
+    },
+    {
+      "SQL": "SELECT * FROM supplier_edr_verification_events\n          WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1304,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          128,
+          "SEARCH supplier_edr_verification_events USING INDEX ix_supplier_edr_verification_events_current (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT * FROM supplier_edr_verification_events\n          WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT supplier_code,edr_checked_at,edr_officer,synced_at,edr_status\n          FROM supplier_edr_profiles WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1309,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          3,
+          0,
+          112,
+          "SEARCH supplier_edr_profiles USING INDEX sqlite_autoindex_supplier_edr_profiles_1 (supplier_code=?)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,edr_checked_at,edr_officer,synced_at,edr_status\n          FROM supplier_edr_profiles WHERE supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT s.supplier_code,s.id submission_id,\n          COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,'')) raw_date,\n          COALESCE(af.protocol_officer,'') officer\n          FROM submissions s JOIN application_fields af ON af.submission_id=s.id\n          LEFT JOIN qualifications q ON q.id=s.qualification_id\n          WHERE (af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL)) AND ADMISSION_LEGACY(q.raw_json,af.protocol_generated_at,'2027-01-01T19:14:41.250306+00:00')=1 AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6415,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1318,
+          "name": "current_verification_projections"
+        }
+      ],
+      "queryPlan": [
+        [
+          7,
+          0,
+          127,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          320,
+          0,
+          46,
+          "SEARCH af USING INDEX sqlite_autoindex_application_fields_1 (submission_id=?)"
+        ],
+        [
+          328,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT s.supplier_code,s.id submission_id,\n          COALESCE(NULLIF(af.protocol_date,''),NULLIF(q.decision_date,'')) raw_date,\n          COALESCE(af.protocol_officer,'') officer\n          FROM submissions s JOIN application_fields af ON af.submission_id=s.id\n          LEFT JOIN qualifications q ON q.id=s.qualification_id\n          WHERE (af.protocol_decision='admit' AND (q.status='active' OR q.id IS NULL)) AND ADMISSION_LEGACY(q.raw_json,af.protocol_generated_at,'@OWNED_SNAPSHOT_T0@')=1 AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "\n              SELECT DISTINCT s.supplier_code FROM submissions s JOIN qualifications q ON q.id=s.qualification_id\n              WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''\n                AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1548,
+          "name": "canonical_prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1500,
+          "name": "prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 477,
+          "name": "_eligible_codes"
+        }
+      ],
+      "queryPlan": [
+        [
+          6,
+          0,
+          127,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          324,
+          0,
+          46,
+          "SEARCH q USING INDEX sqlite_autoindex_qualifications_1 (id=?)"
+        ]
+      ],
+      "canonicalSQL": "\n              SELECT DISTINCT s.supplier_code FROM submissions s JOIN qualifications q ON q.id=s.qualification_id\n              WHERE q.status IN ('active','unsuccessful') AND TRIM(COALESCE(s.supplier_code,''))<>''\n                AND s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,\n      MAX(CASE WHEN rc.status='active' AND LOWER(COALESCE(f.status,''))='active'\n        AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')='' OR DATE(SUBSTR(COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),''),1,10))>=DATE('now')) THEN 1 ELSE 0 END) effective_active,\n      MAX(CASE WHEN rc.status='suspended' THEN 1 ELSE 0 END) suspended\n      FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n      WHERE TRIM(COALESCE(rc.supplier_code,''))<>''\n      AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) GROUP BY rc.supplier_code",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1548,
+          "name": "canonical_prozorro_statuses"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1524,
+          "name": "prozorro_statuses"
+        }
+      ],
+      "queryPlan": [
+        [
+          8,
+          0,
+          121,
+          "SEARCH rc USING COVERING INDEX ix_registry_contracts_integration_activity (supplier_code=?)"
+        ],
+        [
+          325,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,\n      MAX(CASE WHEN rc.status='active' AND LOWER(COALESCE(f.status,''))='active'\n        AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')='' OR DATE(SUBSTR(COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),''),1,10))>=DATE('now')) THEN 1 ELSE 0 END) effective_active,\n      MAX(CASE WHEN rc.status='suspended' THEN 1 ELSE 0 END) suspended\n      FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n      WHERE TRIM(COALESCE(rc.supplier_code,''))<>''\n      AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) GROUP BY rc.supplier_code"
+    },
+    {
+      "SQL": "SELECT rc.supplier_code,\n        MAX(CASE WHEN rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) THEN 1 ELSE 0 END) is_active\n        FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) GROUP BY rc.supplier_code",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6416,
+          "name": "_edr_monitoring_scoped_rows"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\edr_sync_v2.py",
+          "line": 1563,
+          "name": "canonical_prozorro_statuses"
+        }
+      ],
+      "queryPlan": [
+        [
+          8,
+          0,
+          121,
+          "SEARCH rc USING COVERING INDEX ix_registry_contracts_integration_activity (supplier_code=?)"
+        ],
+        [
+          325,
+          0,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?) LEFT-JOIN"
+        ]
+      ],
+      "canonicalSQL": "SELECT rc.supplier_code,\n        MAX(CASE WHEN rc.status='active'\n      AND LOWER(COALESCE(f.status,''))='active'\n      AND (COALESCE(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),'')=''\n        OR date(substr(json_extract(f.raw_json,'$.qualificationPeriod.endDate'),1,10))>=date('now')) THEN 1 ELSE 0 END) is_active\n        FROM registry_contracts rc LEFT JOIN frameworks f ON f.id=rc.framework_id\n        WHERE TRIM(COALESCE(rc.supplier_code,''))<>'' AND rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) GROUP BY rc.supplier_code"
+    },
+    {
+      "SQL": "UPDATE auth_users SET last_seen_at=? WHERE username=?",
+      "classification": "transaction-or-auth-service-write",
+      "parameters": [
+        "2027-01-01T19:15:51.712433+00:00",
+        "v330.admin"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 362,
+          "name": "finish_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\socketserver.py",
+          "line": 766,
+          "name": "__init__"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12814,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12727,
+          "name": "_authorize"
+        }
+      ],
+      "canonicalSQL": "UPDATE auth_users SET last_seen_at=? WHERE username=?"
+    },
+    {
+      "SQL": "SELECT supplier_code,dk_code FROM (\n              SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n                WHERE rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND COALESCE(f.dk_code,'')<>''\n              UNION SELECT s.supplier_code,f.dk_code FROM submissions s JOIN frameworks f ON f.id=s.framework_id\n                WHERE s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND COALESCE(f.dk_code,'')<>'')",
+      "classification": "bound-requested-business-read",
+      "parameters": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100",
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005",
+        "00000006",
+        "00000007",
+        "00000008",
+        "00000009",
+        "00000010",
+        "00000011",
+        "00000012",
+        "00000013",
+        "00000014",
+        "00000015",
+        "00000016",
+        "00000017",
+        "00000018",
+        "00000019",
+        "00000020",
+        "00000021",
+        "00000022",
+        "00000023",
+        "00000024",
+        "00000025",
+        "00000026",
+        "00000027",
+        "00000028",
+        "00000029",
+        "00000030",
+        "00000031",
+        "00000032",
+        "00000033",
+        "00000034",
+        "00000035",
+        "00000036",
+        "00000037",
+        "00000038",
+        "00000039",
+        "00000040",
+        "00000041",
+        "00000042",
+        "00000043",
+        "00000044",
+        "00000045",
+        "00000046",
+        "00000047",
+        "00000048",
+        "00000049",
+        "00000050",
+        "00000051",
+        "00000052",
+        "00000053",
+        "00000054",
+        "00000055",
+        "00000056",
+        "00000057",
+        "00000058",
+        "00000059",
+        "00000060",
+        "00000061",
+        "00000062",
+        "00000063",
+        "00000064",
+        "00000065",
+        "00000066",
+        "00000067",
+        "00000068",
+        "00000069",
+        "00000070",
+        "00000071",
+        "00000072",
+        "00000073",
+        "00000074",
+        "00000075",
+        "00000076",
+        "00000077",
+        "00000078",
+        "00000079",
+        "00000080",
+        "00000081",
+        "00000082",
+        "00000083",
+        "00000084",
+        "00000085",
+        "00000086",
+        "00000087",
+        "00000088",
+        "00000089",
+        "00000090",
+        "00000091",
+        "00000092",
+        "00000093",
+        "00000094",
+        "00000095",
+        "00000096",
+        "00000097",
+        "00000098",
+        "00000099",
+        "00000100"
+      ],
+      "origin": [
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 436,
+          "name": "handle"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\pqm_http_diagnostics.py",
+          "line": 38,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\http\\server.py",
+          "line": 424,
+          "name": "handle_one_request"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12938,
+          "name": "do_POST"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 12919,
+          "name": "_dispatch"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 15324,
+          "name": "_do_POST"
+        },
+        {
+          "file": "C:\\Users\\User\\Documents\\Codex\\pqm-v334-edr-data02-successor-local-20270101\\final_export_acceptance.py",
+          "line": 61,
+          "name": "wrapped"
+        },
+        {
+          "file": "D:\\AI\\Codex\\Projects\\pqm-v332-r1-local-20261222\\candidate\\server.py",
+          "line": 6407,
+          "name": "_edr_monitoring_scoped_rows"
+        }
+      ],
+      "queryPlan": [
+        [
+          2,
+          0,
+          0,
+          "CO-ROUTINE (subquery-2)"
+        ],
+        [
+          3,
+          2,
+          0,
+          "COMPOUND QUERY"
+        ],
+        [
+          4,
+          3,
+          0,
+          "LEFT-MOST SUBQUERY"
+        ],
+        [
+          9,
+          4,
+          121,
+          "SEARCH rc USING COVERING INDEX ix_registry_contracts_integration_activity (supplier_code=?)"
+        ],
+        [
+          321,
+          4,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?)"
+        ],
+        [
+          336,
+          3,
+          0,
+          "UNION USING TEMP B-TREE"
+        ],
+        [
+          341,
+          336,
+          127,
+          "SEARCH s USING INDEX ix_submissions_supplier (supplier_code=?)"
+        ],
+        [
+          654,
+          336,
+          46,
+          "SEARCH f USING INDEX sqlite_autoindex_frameworks_1 (id=?)"
+        ],
+        [
+          676,
+          0,
+          124,
+          "SCAN (subquery-2)"
+        ]
+      ],
+      "canonicalSQL": "SELECT supplier_code,dk_code FROM (\n              SELECT rc.supplier_code,f.dk_code FROM registry_contracts rc JOIN frameworks f ON f.id=rc.framework_id\n                WHERE rc.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND COALESCE(f.dk_code,'')<>''\n              UNION SELECT s.supplier_code,f.dk_code FROM submissions s JOIN frameworks f ON f.id=s.framework_id\n                WHERE s.supplier_code IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND COALESCE(f.dk_code,'')<>'')"
+    }
+  ],
+  "scope": "canonical selected1/100 shapes only; no generic SQL parser",
+  "mandatorySelectedShapes": {
+    "1": [
+      "02ad4aadb6b34a52c94b1e0b9c5bc5296959ebfa0346da71a1b27014ddf79ee9",
+      "07486413b111e2d532977c09ef514228f45e1169f8503f98c085601459d0beb8",
+      "09c50c6c944e2e8e7317f9c98928d58ce9e79913c9e7c0391ce596a9329f240c",
+      "13708c93b33570d07b452b867a3281cccf67082d0d0aae8eb3dd5a9132c49c47",
+      "1b85aff3cd88eff1b843d45d266979795593eff0910af6708d3ec8af1cc87c4b",
+      "2062de361e90073c4ca742f52c39b2bb78391f57400f1962b94221321a8432d0",
+      "2a424651d113995d54b6e6b47ba4985376aee115aa3654b8fc7defb27d4ab4b3",
+      "2dd43fe9595aa16cd87dfe8759cca59a4c4f34ce04b062b7e0c2cf4f1bc92e4a",
+      "31f8b281c2e5618cea4060a086e87740b76d3659fe1939809d37596329277db4",
+      "3843c1a744350ef30b8bf27e85681a020f3847d37476f7dc2757c1465b1de49e",
+      "3c52f1f8323825ca38caeb38e2e6bf05bcb442e8af2afbb0141d665a03f8969c",
+      "3e8bbaacdc59c7bfac2952a5c07b807d0404f141e3abc594c1d27e669b1689d2",
+      "41b1f7baf98fdaec7972ad0c31ec0c9ef28f0bbd0d6d2d9e8dc8c69e8b1da64a",
+      "507f249bab1ee9ad3cc5de0bb6f347cd4d023284b69574eb3ea943a573af0005",
+      "5815d3fae2ae1684d38fc16b8c38a7df146179f3d9a6e76e9a4894382126407f",
+      "5f647efdc882ddc4b4d2730aab4e7add3845afb6154925e82472a6bb172696fe",
+      "658093fb70049a378d8cd63bbb9b848485dc1e5d345c49590804a706c0c9884b",
+      "6f1972fd285bfbbc7647998bf3660fcce7b7dcb7bf25348f3ad8b485651ad8ab",
+      "7a40b65634dcf5d44e2d1d2bb03d267cad10e7c27519c01b7dfdd9ecf501689d",
+      "83ba03b26cbb1f7106ab06c9b658e5d2cdf1bc2317c9e6d56876bdcceab174e0",
+      "85a9293606f60c3ddb78211fc69608b0a89079736dd5962380cc4ae6a3c63ab6",
+      "8d66989d1472152ef651a033f2b0901d9b9053034cc2e659f90c655c37fbba00",
+      "9f09806dda9907e47fd79b1f056d1e0bb61a5bfdc4a8bb42d32d9acfa9d9387c",
+      "a2c214f9aa61ebafa3fb3bea4f7efee77bf50b7df46a2abe0f13d4586f391456",
+      "a7b1e4ed1e6c3798489ae6a67682b052e85c235ed4f8e62b9a1a1be1638b9f7a",
+      "a8402858d4f1e1d27afee976520485ebb4b96a5387355b823f0d0b8079729032",
+      "b1dd81729885927e6f0160693705f1d351d4703ea433fbd7fcf0d9bd33fde4f2",
+      "b239fcb0536ce4489cdc0133bd266635163ccda320c3eef4fa50a70de5cc6b28",
+      "bc7a737374336e06e846a13e7400feafc0a8329abacb33735d354803bd741906",
+      "c1cd03ec28b7a3634025285021d1684cce496519c393848f57c8413d5f0933bb",
+      "c4957217df9ecd87c749c277f0a0ce050fd85ce312c52a46e93fd36c104b4b89",
+      "e806bb067d42cfbd8a224665d91e2233b59ab99f87d0fe9754a8a5be1022719a",
+      "e8dcf598068ed771dfc682c528bcbe9f3ffc5767c46c2298c744d425027e76e2",
+      "f4c2a01a75c7fcc0dc0f37340028787d5ff2f55f9b3eb1a33c8ab9864b646cd6",
+      "f7f7366bffdcc3432fd0448ec45709837320bea9ef2b10d444563a123a916289"
+    ],
+    "100": [
+      "02ad4aadb6b34a52c94b1e0b9c5bc5296959ebfa0346da71a1b27014ddf79ee9",
+      "07486413b111e2d532977c09ef514228f45e1169f8503f98c085601459d0beb8",
+      "0a735f536f80ba0f9adb61f91993d5f6e1457ff5f8a4c06ebacf8ff6517c2404",
+      "136ed889574b9b9e42b6068138be11cd656bb8504b6ce7a9423295e734ce13ab",
+      "1489509d5d7c179f1ee130fccfab0bb399d39403243b3291375b3c6f77227874",
+      "1b85aff3cd88eff1b843d45d266979795593eff0910af6708d3ec8af1cc87c4b",
+      "2a424651d113995d54b6e6b47ba4985376aee115aa3654b8fc7defb27d4ab4b3",
+      "2b35750f8dcb36785c5f89d5a085f3cbc682f14878a2dc1289ad1da160bfebe7",
+      "2dd43fe9595aa16cd87dfe8759cca59a4c4f34ce04b062b7e0c2cf4f1bc92e4a",
+      "31f8b281c2e5618cea4060a086e87740b76d3659fe1939809d37596329277db4",
+      "34c06a1491a1e403f3b02dc88f358c355a075c2673d5a7db82b3ed75b9042b5d",
+      "39b6016c89bbe3de30ecaa803470a10e0f48d340904ce636305558db0a67d00b",
+      "41b1f7baf98fdaec7972ad0c31ec0c9ef28f0bbd0d6d2d9e8dc8c69e8b1da64a",
+      "507f249bab1ee9ad3cc5de0bb6f347cd4d023284b69574eb3ea943a573af0005",
+      "50828fea07d0ba2894a885909eba2ef5cbf3bbfe773bd4a0fc00b3f68d4b1820",
+      "51d334ef64c3db96d12097449ec6adc2f5aa812ed9659f62ec5fa828e6900b9e",
+      "5815d3fae2ae1684d38fc16b8c38a7df146179f3d9a6e76e9a4894382126407f",
+      "5f647efdc882ddc4b4d2730aab4e7add3845afb6154925e82472a6bb172696fe",
+      "658093fb70049a378d8cd63bbb9b848485dc1e5d345c49590804a706c0c9884b",
+      "6f1972fd285bfbbc7647998bf3660fcce7b7dcb7bf25348f3ad8b485651ad8ab",
+      "7a40b65634dcf5d44e2d1d2bb03d267cad10e7c27519c01b7dfdd9ecf501689d",
+      "8e1c45467f14091763287784c1e2fb442adaea8a9b933791d9499569b0ee7e38",
+      "9f09806dda9907e47fd79b1f056d1e0bb61a5bfdc4a8bb42d32d9acfa9d9387c",
+      "a83f5801e69b15f073b97121a18e3092e7268c5dd717b8d9df36245fcfc6df73",
+      "a8402858d4f1e1d27afee976520485ebb4b96a5387355b823f0d0b8079729032",
+      "add48d32881734fcbd1ed37ac696e2221ca8d7a48a5b14576d08b4dd9bc09266",
+      "b1dd81729885927e6f0160693705f1d351d4703ea433fbd7fcf0d9bd33fde4f2",
+      "bc7a737374336e06e846a13e7400feafc0a8329abacb33735d354803bd741906",
+      "c1cd03ec28b7a3634025285021d1684cce496519c393848f57c8413d5f0933bb",
+      "d4fb01b1019ec6eb880268e3e601287e6b6ef6eb175548ef091c3b4d46f3e3ab",
+      "d867158557d68d2f5249d7dbd5e188797c5b462898f25c6ce07a8db3ffd0da34",
+      "d902ba360f1038f735e55db6a7eb3de61de99ff116248524dac821ef281e1e92",
+      "dfa86ddb48e790767a68ae559d93ee1f7198cdd07e4cc1a1f5f52114d2e1810e",
+      "e8dcf598068ed771dfc682c528bcbe9f3ffc5767c46c2298c744d425027e76e2",
+      "f4c2a01a75c7fcc0dc0f37340028787d5ff2f55f9b3eb1a33c8ab9864b646cd6"
+    ]
+  },
+  "dynamicLiteralContract": {
+    "only": "ADMISSION_LEGACY(q.raw_json,af.protocol_generated_at,actualFixtureT0)=1",
+    "binding": "row.activationT0 == exact actual seed/activation channel evidence; no global normalization",
+    "rawSQLAndPlansRetained": true
+  }
+}

@@ -22,8 +22,16 @@ def home(folder,owner,source):
 def verify(folder,owner,execution,source):
  folder=Path(folder);index=load(folder/'REG08-INDEX.json')
  assert index['status']=='PASS' and index['owner']==owner and index['executionSHA256']==execution and index['source']==source and index['priorLocalPASSImported']is False,'REG08_CURRENT_INDEX'
+ from v334_historical_amcu import verify_linux_receipts
+ assert index['historicalAMCU']==verify_linux_receipts(folder,owner,execution,source),'HISTORICAL_AMCU_MANDATORY_CURRENT_RECEIPTS'
+ from v334_docx_guard import verify_linux_receipt
+ assert index['ownedDOCXGuard']==verify_linux_receipt(folder,owner,execution,source),'DOCX_GUARD_MANDATORY_CURRENT_RECEIPT'
+ from v334_edr_performance import verify_supplement
+ edr=verify_supplement(folder,owner,execution,source);assert index['EDRPerformanceSupplement']==edr,'MANDATORY_EDR_SUPPLEMENT'
  rows=index['groups'];assert Counter((r['mode'],r['group'],r['actualCount'])for r in rows)==Counter(expected()),'REG08_CLOSED_GROUP_UNION'
  private_home=home(folder.parent,owner,source)
+ docx_process=load(folder/'owned-docx-guard/RESULT.json')['binding']
+ assert docx_process['PPID']==private_home['observerPID']and docx_process['PID']!=private_home['observerPID'],'DOCX_GUARD_ACTUAL_OBSERVER_CHILD'
  assert load(folder/'SOURCE-PRE.json')==load(folder/'SOURCE-POST.json')==source
  assert load(folder/'BINDING.json')=={'phase':'reg0814','source':source,'executionSHA256':execution,'owner':owner}
  assert load(folder/'EXIT.json')=={'exitCode':0,'completedGroups':17,'expectedGroups':17}
@@ -80,4 +88,4 @@ def verify(folder,owner,execution,source):
      assert any(e.get('asset')=='declension_ui.js'and e.get('assetSHA256')==asset['sha256']and e.get('assetBytes')==asset['bytes']and e.get('compatibility')is True for e in events),'REG08_ACTUAL_COMPATIBILITY_HTTP_ASSET'
   total+=len(cases)
  assert total==1240,'REG08_TOTAL_ACTUAL_EXECUTIONS'
- return {'status':'PASS_CURRENT_REG0814_SCOPED','groups':17,'actualExecutions':total,'source':source,'owner':owner,'executionSHA256':execution,'priorOutcomesImported':0,'syntheticDocumentsNotWorkingTemplates':True,'releaseGO':False}
+ return {'status':'PASS_CURRENT_REG0814_SCOPED','groups':17,'actualExecutions':total,'source':source,'owner':owner,'executionSHA256':execution,'priorOutcomesImported':0,'syntheticDocumentsNotWorkingTemplates':True,'EDRPerformanceSupplement':edr,'releaseGO':False}

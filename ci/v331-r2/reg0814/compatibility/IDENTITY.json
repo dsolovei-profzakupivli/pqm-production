@@ -1,8 +1,8 @@
 {
   "trees": {
-    "productTree": "b2dcb9835da8c327b3f44f67ce69ccd700284655",
+    "productTree": "a7807deaff63ac956d383771ea71da3e2f4ccbd7",
     "validationTree": "52c28d449c3722c5137957ab58431f1f71b401c5",
-    "compositeTree": "53b9392cf68678df35f948ba8a32b42a4612737e"
+    "compositeTree": "3675e9c6a1e39b0cb2ef0ed08acb04b90e8e0da8"
   },
   "assets": [
     {
@@ -16,8 +16,8 @@
       "path": "pqm-public-assets.json",
       "mode": "100644",
       "bytes": 13265,
-      "sha256": "01a5b119e649025855dcb9e31ce3da8c7ef81d4f9201e4442e657fd4a6b7190a",
-      "oid": "23b1cc0299e28474b099af03e8b53dc79a26c509"
+      "sha256": "a940a55042ff193429b7ee848c05ae31f46d53fb96ec86f9cb886ebc5f8eda39",
+      "oid": "896bbf721932effb8e82a1822c6085f089782e8e"
     }
   ],
   "contract": "same-successor-engine-schema-manual-UI-only"
